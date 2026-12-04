@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>SmartCheck OS — Piattaforma Registro, Presenze & Laboratorio</title>
     <meta name="theme-color" content="#060913">
     
@@ -89,11 +89,22 @@
             .class-list-container { gap: 15px !important; }
         }
 
+        /* RIDIMENSIONAMENTO FLUIDO AUTOMATICO CROSS-PC (LARGHEZZA + ALTEZZA) */
         @media (min-width: 768px) {
+            html {
+                font-size: clamp(11.5px, min(0.86vw, 1.66vh), 18px);
+            }
             #classroom-grid { display: grid !important; }
             #mobile-classroom-grid { display: none !important; }
             .desk-switcher-mobile { display: none !important; }
             .header-divider { display: block !important; }
+        }
+
+        /* Adattamento extra per laptop compatti / 1366x768 / 1080p con scaling Windows 150% */
+        @media (min-width: 768px) and (max-height: 680px) {
+            html {
+                font-size: clamp(10.5px, min(0.82vw, 1.60vh), 15px);
+            }
         }
         
         input[type="date"] { color-scheme: dark; background-color: transparent; }
@@ -191,13 +202,13 @@
             <div class="login-glow-cyan absolute -bottom-44 -right-32 w-[560px] h-[560px] rounded-full"></div>
         </div>
 
-        <div class="relative z-10 w-full max-w-6xl min-h-[600px] lg:min-h-[680px] rounded-[28px] sm:rounded-[34px] overflow-hidden border border-slate-700/60 bg-[#080d1b]/90 backdrop-blur-2xl shadow-[0_30px_90px_-20px_rgba(0,0,0,0.88)] grid grid-cols-1 lg:grid-cols-12 fade-in my-auto">
+        <div class="relative z-10 w-full max-w-6xl min-h-0 lg:min-h-[36rem] rounded-[1.75rem] sm:rounded-[2rem] overflow-hidden border border-slate-700/60 bg-[#080d1b]/90 backdrop-blur-2xl shadow-[0_30px_90px_-20px_rgba(0,0,0,0.88)] grid grid-cols-1 lg:grid-cols-12 fade-in my-auto">
             
             <!-- Top Accent Line -->
             <div class="lg:col-span-12 h-[3px] w-full bg-gradient-to-r from-blue-500 via-cyan-400 to-emerald-400 opacity-85"></div>
 
             <!-- COLONNA SINISTRA: IDENTITÀ OS & MODULI -->
-            <div class="lg:col-span-7 relative p-7 sm:p-10 lg:p-14 xl:p-16 flex flex-col justify-between bg-gradient-to-br from-[#0c152b]/95 via-[#091022]/90 to-[#060a16]/95 border-b lg:border-b-0 lg:border-r border-slate-800/80">
+            <div class="lg:col-span-7 relative p-6 sm:p-8 lg:p-10 xl:p-12 flex flex-col justify-between bg-gradient-to-br from-[#0c152b]/95 via-[#091022]/90 to-[#060a16]/95 border-b lg:border-b-0 lg:border-r border-slate-800/80">
                 <div>
                     <!-- Top Status Strip -->
                     <div class="flex items-center justify-end gap-3 mb-7 sm:mb-10">
@@ -278,7 +289,7 @@
             </div>
 
             <!-- COLONNA DESTRA: PANNELLO AUTENTICAZIONE -->
-            <div class="lg:col-span-5 p-7 sm:p-10 lg:p-12 xl:p-14 flex flex-col justify-center bg-[#070c18]/95">
+            <div class="lg:col-span-5 p-6 sm:p-8 lg:p-10 xl:p-12 flex flex-col justify-center bg-[#070c18]/95">
                 <div class="w-full max-w-md mx-auto space-y-6 sm:space-y-7">
                     
                     <!-- Stepper Visivo 2 Fasi -->
@@ -666,7 +677,7 @@
     </div>
 
     <!-- ================= 2. CLASS HUB ================= -->
-    <div id="view-hub" class="hidden min-h-screen p-4 sm:p-6 md:p-10 fade-in w-full max-w-[1850px] mx-auto flex flex-col justify-between">
+    <div id="view-hub" class="hidden min-h-screen p-4 sm:p-6 md:p-8 fade-in w-full max-w-[115rem] mx-auto flex flex-col justify-between">
         <div>
             <header class="flex flex-wrap justify-between items-center gap-4 mb-6 sm:mb-8 pb-4 sm:pb-6 border-b border-slate-800/80">
                 <div class="flex items-center gap-3 sm:gap-4">
@@ -720,78 +731,78 @@
     <div id="view-classroom" class="hidden min-h-screen flex flex-col relative fade-in">
         
         <!-- Header HUD -->
-        <header class="bg-[#0b1121]/95 backdrop-blur-xl border-b border-slate-800/80 px-3 sm:px-6 lg:px-8 xl:px-10 py-2.5 sm:py-3 sticky top-0 z-40">
-            <div class="w-full grid grid-cols-2 gap-y-2.5 items-center md:flex md:justify-between md:items-center">
+        <header class="bg-[#0b1121]/95 backdrop-blur-xl border-b border-slate-800/80 px-3 sm:px-5 lg:px-6 py-1.5 sm:py-2 sticky top-0 z-40">
+            <div class="w-full max-w-[118rem] mx-auto grid grid-cols-2 gap-y-2 items-center md:flex md:flex-nowrap md:justify-between md:items-center md:gap-2.5">
                 
-                <div class="col-start-1 row-start-1 flex items-center gap-2.5 sm:gap-3.5 shrink-0">
-                    <button id="back-btn" onclick="backToHub()" title="Torna all'Hub" class="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center bg-slate-800/80 border border-slate-700/60 rounded-xl hover:bg-slate-700 text-slate-300 transition shrink-0">
-                        <i class="fa-solid fa-arrow-left text-xs sm:text-sm"></i>
+                <div class="col-start-1 row-start-1 flex items-center gap-2 sm:gap-2.5 shrink-0">
+                    <button id="back-btn" onclick="backToHub()" title="Torna all'Hub" class="w-8 h-8 md:w-9 md:h-9 flex items-center justify-center bg-slate-800/80 border border-slate-700/60 rounded-xl hover:bg-slate-700 text-slate-300 transition shrink-0">
+                        <i class="fa-solid fa-arrow-left text-xs"></i>
                     </button>
                     
                     <div class="flex flex-col justify-center leading-none">
-                        <span class="text-[8px] sm:text-[9px] font-mono text-slate-400 font-bold uppercase tracking-widest leading-none mb-0.5">CLASSE</span>
-                        <h1 class="text-base sm:text-xl md:text-2xl font-bold text-white tracking-tight leading-none" id="class-header-name">--</h1>
+                        <span class="text-[0.5rem] sm:text-[0.55rem] font-mono text-slate-400 font-bold uppercase tracking-widest leading-none mb-0.5">CLASSE</span>
+                        <h1 class="text-base sm:text-lg md:text-xl font-bold text-white tracking-tight leading-none" id="class-header-name">--</h1>
                     </div>
 
-                    <div class="flex items-center ml-2 sm:ml-3">
-                        <span id="role-badge" class="px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg text-[9px] sm:text-[10px] font-mono uppercase tracking-wider font-extrabold shadow-sm">--</span>
+                    <div class="flex items-center ml-1 sm:ml-2">
+                        <span id="role-badge" class="px-2 py-0.5 rounded-lg text-[0.56rem] sm:text-[0.625rem] font-mono uppercase tracking-wider font-extrabold shadow-sm">--</span>
                     </div>
                 </div>
 
                 <!-- Controlli: Selettore Modalità (Aula / Lab / Armadio / Telefoni), Data, Elenco, Registro -->
-                <div class="col-span-2 row-start-2 border-t border-slate-800/60 pt-2 md:border-t-0 md:pt-0 flex flex-wrap items-center justify-between md:justify-end gap-2 sm:gap-3 md:ml-auto md:order-2">
+                <div class="col-span-2 row-start-2 border-t border-slate-800/60 pt-1.5 md:border-t-0 md:pt-0 flex flex-wrap md:flex-nowrap items-center justify-between md:justify-end gap-1.5 sm:gap-2 md:ml-auto md:order-2 min-w-0">
                     
                     <!-- SWITCHER MODALITÀ -->
-                    <div class="flex items-center bg-slate-900/95 p-1 rounded-xl border border-slate-700/80 max-w-full overflow-x-auto scrollbar-none text-[11px] font-mono font-bold">
-                        <button onclick="switchMainMode('aula')" id="mode-btn-aula" class="px-2.5 py-1.5 md:px-4 md:py-2.5 rounded-lg text-[11px] md:text-sm whitespace-nowrap bg-blue-600 text-white shadow flex items-center gap-1.5 transition">
-                            <i class="fa-solid fa-chalkboard"></i> <span>Aula</span>
+                    <div class="flex items-center bg-slate-900/95 p-0.5 sm:p-1 rounded-xl border border-slate-700/80 max-w-full overflow-x-auto scrollbar-none text-[0.68rem] font-mono font-bold">
+                        <button onclick="switchMainMode('aula')" id="mode-btn-aula" class="px-2.5 py-1 md:px-3 md:py-1.5 rounded-lg text-[0.68rem] md:text-xs whitespace-nowrap bg-blue-600 text-white shadow flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-chalkboard text-[0.75em]"></i> <span>Aula</span>
                         </button>
-                        <button onclick="switchMainMode('lab')" id="mode-btn-lab" class="px-2.5 py-1.5 md:px-4 md:py-2.5 rounded-lg text-[11px] md:text-sm whitespace-nowrap text-slate-400 hover:text-white flex items-center gap-1.5 transition">
-                            <i class="fa-solid fa-flask"></i> <span>Banchi Lab</span>
-                            <span id="badge-lab-inuse" class="hidden px-1.5 py-0.2 rounded-full bg-amber-500 text-black text-[9px] font-black">0</span>
+                        <button onclick="switchMainMode('lab')" id="mode-btn-lab" class="px-2.5 py-1 md:px-3 md:py-1.5 rounded-lg text-[0.68rem] md:text-xs whitespace-nowrap text-slate-400 hover:text-white flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-flask text-[0.75em]"></i> <span>Banchi Lab</span>
+                            <span id="badge-lab-inuse" class="hidden px-1.5 py-0.5 rounded-full bg-amber-500 text-black text-[0.55rem] font-black leading-none">0</span>
                         </button>
-                        <button onclick="switchMainMode('cabinet')" id="mode-btn-cabinet" class="px-2.5 py-1.5 md:px-4 md:py-2.5 rounded-lg text-[11px] md:text-sm whitespace-nowrap text-slate-400 hover:text-white flex items-center gap-1.5 transition">
-                            <i class="fa-solid fa-boxes-stacked"></i> <span>Armadio</span>
+                        <button onclick="switchMainMode('cabinet')" id="mode-btn-cabinet" class="px-2.5 py-1 md:px-3 md:py-1.5 rounded-lg text-[0.68rem] md:text-xs whitespace-nowrap text-slate-400 hover:text-white flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-boxes-stacked text-[0.75em]"></i> <span>Armadio</span>
                         </button>
-                        <button onclick="switchMainMode('phones')" id="mode-btn-phones" class="px-2.5 py-1.5 md:px-4 md:py-2.5 rounded-lg text-[11px] md:text-sm whitespace-nowrap text-slate-400 hover:text-white flex items-center gap-1.5 transition">
-                            <i class="fa-solid fa-mobile-screen"></i> <span>Telefoni</span>
+                        <button onclick="switchMainMode('phones')" id="mode-btn-phones" class="px-2.5 py-1 md:px-3 md:py-1.5 rounded-lg text-[0.68rem] md:text-xs whitespace-nowrap text-slate-400 hover:text-white flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-mobile-screen text-[0.75em]"></i> <span>Telefoni</span>
                         </button>
                     </div>
 
                     <!-- Selettore Data -->
-                    <div class="relative group cursor-pointer" onclick="openNativeDatePicker()">
-                        <div class="glass-panel px-3 py-1.5 md:px-4 md:py-2.5 rounded-xl flex items-center gap-2 border border-slate-700/70 hover:border-blue-500/60 transition relative">
+                    <div class="relative group cursor-pointer shrink-0" onclick="openNativeDatePicker()">
+                        <div class="glass-panel h-8 md:h-9 px-2.5 md:px-3 rounded-xl flex items-center gap-1.5 sm:gap-2 border border-slate-700/70 hover:border-blue-500/60 transition relative">
                             <i class="fa-regular fa-calendar text-xs text-blue-400 shrink-0"></i>
-                            <div class="flex flex-col text-left">
-                                <span class="text-[7px] text-slate-500 font-mono font-bold uppercase tracking-widest leading-none">DATA</span>
-                                <span id="date-display" class="font-mono text-xs font-bold text-white uppercase tracking-wider truncate">OGGI</span>
+                            <div class="flex flex-col text-left leading-none">
+                                <span class="text-[0.45rem] text-slate-500 font-mono font-bold uppercase tracking-widest leading-none">DATA</span>
+                                <span id="date-display" class="font-mono text-[0.7rem] md:text-xs font-bold text-white uppercase tracking-wider truncate mt-0.5">OGGI</span>
                             </div>
                             <input type="date" id="date-picker" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-30" onchange="changeDate(this.value)">
-                            <button type="button" onclick="event.stopPropagation(); resetToToday();" class="text-[8px] font-mono font-black uppercase px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 hover:bg-blue-500/30 z-40 relative">OGGI</button>
+                            <button type="button" onclick="event.stopPropagation(); resetToToday();" class="text-[0.5rem] font-mono font-black uppercase px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 hover:bg-blue-500/30 z-40 relative">OGGI</button>
                         </div>
                     </div>
 
-                    <button onclick="openListModal()" class="px-3 py-2 md:px-4 md:py-3 bg-slate-800/90 hover:bg-slate-700 border border-slate-700 rounded-xl text-xs md:text-sm font-bold text-slate-200 transition flex items-center gap-1.5 shadow-sm shrink-0">
-                        <i class="fa-solid fa-list-check text-slate-400 text-sm md:text-lg"></i> <span class="hidden sm:inline">Elenco</span>
+                    <button onclick="openListModal()" title="Elenco Studenti" class="h-8 md:h-9 px-2.5 md:px-3 bg-slate-800/90 hover:bg-slate-700 border border-slate-700 rounded-xl text-xs font-bold text-slate-200 transition flex items-center justify-center gap-1.5 shadow-sm shrink-0">
+                        <i class="fa-solid fa-list-check text-slate-400 text-xs md:text-sm"></i> <span class="hidden lg:inline">Elenco</span>
                     </button>
 
-                    <button id="sign-btn" onclick="openSignModal()" class="px-3.5 py-2 md:px-5 md:py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs md:text-sm font-bold uppercase tracking-wider shadow-lg shadow-blue-600/30 transition flex items-center gap-1.5 shrink-0">
-                        <i class="fa-solid fa-pen-nib text-sm md:text-lg"></i> <span class="hidden sm:inline">Registro</span>
+                    <button id="sign-btn" onclick="openSignModal()" title="Registro di Classe" class="h-8 md:h-9 px-3 md:px-3.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold uppercase tracking-wider shadow-lg shadow-blue-600/30 transition flex items-center justify-center gap-1.5 shrink-0">
+                        <i class="fa-solid fa-pen-nib text-xs md:text-sm"></i> <span class="hidden lg:inline">Registro</span>
                     </button>
                 </div>
 
-                <div class="header-divider shrink-0 h-8 w-[1.5px] bg-slate-700/80 mx-2.5 sm:mx-3 lg:mx-4 md:order-3"></div>
+                <div class="header-divider shrink-0 h-6 w-[1px] bg-slate-700/80 mx-1 lg:mx-2 md:order-3"></div>
 
                 <!-- Blocco Orologio & Logout -->
-                <div class="col-start-2 row-start-1 justify-self-end flex items-center gap-2.5 sm:gap-3 md:order-4 shrink-0">
+                <div class="col-start-2 row-start-1 justify-self-end flex items-center gap-1.5 sm:gap-2 md:order-4 shrink-0">
                     <div class="text-right flex flex-col justify-center">
-                        <div id="clock" class="mono text-sm sm:text-xl font-bold text-white tracking-wider leading-none">00:00:00</div>
-                        <div id="hour-badge" class="text-[7px] sm:text-[9px] font-mono text-purple-400 font-bold uppercase tracking-widest text-right leading-none mt-0.5">CARICAMENTO...</div>
+                        <div id="clock" class="mono text-sm sm:text-base md:text-lg font-bold text-white tracking-wider leading-none">00:00:00</div>
+                        <div id="hour-badge" class="text-[0.48rem] sm:text-[0.56rem] font-mono text-purple-400 font-bold uppercase tracking-widest text-right leading-none mt-0.5">CARICAMENTO...</div>
                     </div>
-                    <button onclick="openChangePasswordModal()" title="Account, Username, Email e Password" class="w-9 h-9 md:w-12 md:h-12 flex items-center justify-center text-sm md:text-base bg-slate-800/80 text-cyan-400 border border-slate-700/70 rounded-xl hover:bg-slate-700 hover:text-white transition shrink-0">
+                    <button onclick="openChangePasswordModal()" title="Account, Username, Email e Password" class="w-8 h-8 md:w-9 md:h-9 flex items-center justify-center text-xs md:text-sm bg-slate-800/80 text-cyan-400 border border-slate-700/70 rounded-xl hover:bg-slate-700 hover:text-white transition shrink-0">
                         <i class="fa-solid fa-user-gear"></i>
                     </button>
-                    <button onclick="logout()" title="Disconnetti" class="w-9 h-9 md:w-12 md:h-12 flex items-center justify-center text-sm md:text-lg bg-red-950/30 text-red-400 border border-red-900/40 rounded-xl text-sm hover:bg-red-900/40 hover:text-white transition shrink-0">
+                    <button onclick="logout()" title="Disconnetti" class="w-8 h-8 md:w-9 md:h-9 flex items-center justify-center text-xs md:text-sm bg-red-950/30 text-red-400 border border-red-900/40 rounded-xl hover:bg-red-900/40 hover:text-white transition shrink-0">
                         <i class="fa-solid fa-power-off"></i>
                     </button>
                 </div>
@@ -800,11 +811,11 @@
         </header>
 
         <!-- ================= CONTENUTO 3A: MAPPA AULA TRADIZIONALE ================= -->
-        <main id="section-mode-aula" class="flex-grow flex flex-col items-center justify-between w-full px-3 lg:px-6 xl:px-8 pt-2 pb-24 max-w-none mx-auto min-h-[calc(100vh-65px)]">
+        <main id="section-mode-aula" class="flex-grow flex flex-col items-center justify-between w-full px-3 lg:px-6 xl:px-8 pt-1.5 pb-[4.6rem] max-w-[118rem] mx-auto min-h-[calc(100dvh-3.5rem)]">
             
-            <div id="history-warning" class="hidden w-full max-w-md bg-amber-950/30 border border-amber-500/40 rounded-full py-1 px-4 mb-1.5 flex items-center justify-center gap-2 text-amber-300 backdrop-blur-md animate-pulse text-center">
+            <div id="history-warning" class="hidden w-full max-w-md bg-amber-950/30 border border-amber-500/40 rounded-full py-1 px-4 mb-1 flex items-center justify-center gap-2 text-amber-300 backdrop-blur-md animate-pulse text-center">
                 <i class="fa-solid fa-clock-rotate-left text-xs"></i> 
-                <span class="text-[10px] font-mono font-bold uppercase tracking-wider">Archivio Storico</span>
+                <span class="text-[0.625rem] font-mono font-bold uppercase tracking-wider">Archivio Storico</span>
             </div>
 
             <!-- Telemetria Bagno Interattiva -->
@@ -821,27 +832,27 @@
             </div>
 
             <div id="mobile-classroom-grid" class="w-full space-y-3"></div>
-            <div class="grid-cols-3 gap-4 lg:gap-6 xl:gap-8 w-full my-auto flex-grow items-center" id="classroom-grid"></div>
+            <div class="grid-cols-3 gap-3 lg:gap-5 xl:gap-6 w-full my-auto flex-grow items-center" id="classroom-grid"></div>
 
             <!-- Cattedra Docente + Cassetta Telefoni (Fixed Mobile Alignment) -->
-            <div class="mt-4 lg:mt-6 mb-2 flex items-stretch justify-center gap-2.5 sm:gap-4 lg:gap-5 w-full max-w-3xl">
-                <div id="teacher-desk" onclick="openSignModal()" class="flex-1 min-w-0 min-h-[68px] lg:min-h-[76px] px-3 sm:px-6 py-3 bg-gradient-to-r from-blue-950/80 via-slate-900/90 to-blue-950/80 glass-panel border-2 border-blue-500/50 border-b-4 border-b-blue-500 rounded-2xl sm:rounded-3xl flex items-center justify-between cursor-pointer hover:border-blue-400 hover:shadow-2xl hover:shadow-blue-500/30 hover:scale-[1.01] transition-all group shadow-xl relative overflow-hidden">
-                    <div class="flex items-center gap-2.5 sm:gap-4 min-w-0">
-                        <div class="w-10 h-10 sm:w-11 sm:h-11 lg:w-12 lg:h-12 rounded-xl sm:rounded-2xl bg-blue-600/20 border border-blue-400/40 flex items-center justify-center text-blue-400 text-base sm:text-lg lg:text-xl group-hover:bg-blue-600 group-hover:text-white transition shrink-0">
+            <div class="mt-3 lg:mt-4 mb-1 flex items-stretch justify-center gap-2.5 sm:gap-3.5 lg:gap-4 w-full max-w-3xl">
+                <div id="teacher-desk" onclick="openSignModal()" class="flex-1 min-w-0 min-h-[3.8rem] lg:min-h-[4.2rem] px-3 sm:px-5 py-2.5 bg-gradient-to-r from-blue-950/80 via-slate-900/90 to-blue-950/80 glass-panel border-2 border-blue-500/50 border-b-4 border-b-blue-500 rounded-2xl sm:rounded-3xl flex items-center justify-between cursor-pointer hover:border-blue-400 hover:shadow-2xl hover:shadow-blue-500/30 hover:scale-[1.01] transition-all group shadow-xl relative overflow-hidden">
+                    <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+                        <div class="w-9 h-9 sm:w-10 sm:h-10 lg:w-11 lg:h-11 rounded-xl sm:rounded-2xl bg-blue-600/20 border border-blue-400/40 flex items-center justify-center text-blue-400 text-sm sm:text-base lg:text-lg group-hover:bg-blue-600 group-hover:text-white transition shrink-0">
                             <i class="fa-solid fa-chalkboard-user"></i>
                         </div>
                         <div class="min-w-0">
                             <div class="flex items-center gap-1.5 sm:gap-2">
-                                <span class="font-display text-blue-400 font-bold tracking-[0.08em] sm:tracking-[0.2em] uppercase text-[11px] sm:text-xs lg:text-sm leading-none truncate">CATTEDRA DOCENTE</span>
+                                <span class="font-display text-blue-400 font-bold tracking-[0.08em] sm:tracking-[0.18em] uppercase text-[0.68rem] sm:text-xs lg:text-sm leading-none truncate">CATTEDRA DOCENTE</span>
                                 <span class="w-2 h-2 rounded-full bg-blue-400 animate-pulse shrink-0"></span>
                             </div>
-                            <div id="signature-display" class="text-[11px] sm:text-xs lg:text-sm text-slate-300 font-mono mt-1 truncate">
+                            <div id="signature-display" class="text-[0.68rem] sm:text-xs text-slate-300 font-mono mt-1 truncate">
                                 Clicca per aprire il Registro di Classe
                             </div>
                         </div>
                     </div>
-                    <div class="hidden sm:flex items-center gap-2.5 pl-4 border-l border-slate-800 shrink-0">
-                        <span class="text-[11px] font-mono font-bold uppercase text-slate-400 group-hover:text-white">Giornale</span>
+                    <div class="hidden sm:flex items-center gap-2 pl-3.5 border-l border-slate-800 shrink-0">
+                        <span class="text-[0.68rem] font-mono font-bold uppercase text-slate-400 group-hover:text-white">Giornale</span>
                         <i class="fa-solid fa-arrow-right text-xs text-slate-500 group-hover:text-blue-400"></i>
                     </div>
                 </div>
@@ -855,7 +866,7 @@
         </main>
 
         <!-- ================= CONTENUTO 3B: VISTA BANCHI LABORATORIO & RICERCA COMPONENTI ================= -->
-        <section id="section-mode-lab" class="hidden flex-grow flex flex-col w-full px-4 lg:px-10 xl:px-16 pt-4 pb-24 max-w-[1850px] mx-auto">
+        <section id="section-mode-lab" class="hidden flex-grow flex flex-col w-full px-4 lg:px-8 xl:px-12 pt-4 pb-20 max-w-[115rem] mx-auto">
             
             <!-- Banner Stato Laboratorio & Ricerca Componenti -->
             <div class="glass-panel p-4 sm:p-5 rounded-3xl border border-slate-800 mb-6 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
@@ -869,7 +880,7 @@
                 </div>
 
                 <!-- Barra di Ricerca Componente -->
-                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 min-w-[280px] lg:min-w-[460px]">
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto lg:min-w-[26rem]">
                     <div class="relative flex-grow">
                         <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-amber-400 text-xs"></i>
                         <input type="text" id="lab-search-input" oninput="renderLabView()" placeholder="Cerca componente (es. Multimetro, Sonda, ESP32) o studente..." class="w-full bg-slate-900/90 border border-slate-700 focus:border-amber-400 rounded-xl pl-9 pr-4 py-2.5 text-xs sm:text-sm text-white outline-none">
@@ -885,7 +896,7 @@
         </section>
 
         <!-- ================= CONTENUTO 3C: PANNELLO OPERATORE ARMADIO COMPONENTI ================= -->
-        <section id="section-mode-cabinet" class="hidden flex-grow flex flex-col w-full px-4 lg:px-10 xl:px-16 pt-4 pb-24 max-w-[1850px] mx-auto">
+        <section id="section-mode-cabinet" class="hidden flex-grow flex flex-col w-full px-4 lg:px-8 xl:px-12 pt-4 pb-20 max-w-[115rem] mx-auto">
             
             <!-- Alert Superiore Controllo Mancanze -->
             <div id="cabinet-status-banner" class="mb-5 p-4 sm:p-5 rounded-3xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"></div>
@@ -940,30 +951,30 @@
         </section>
 
         <!-- Dock Barra Inferiore -->
-        <div class="fixed bottom-2.5 sm:bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-20px)] sm:w-auto max-w-5xl glass-panel px-3 sm:px-6 py-1.5 sm:py-2 rounded-2xl flex items-center justify-between sm:justify-center gap-3 sm:gap-6 shadow-2xl z-50 border border-slate-700/60 backdrop-blur-2xl">
-            <div class="flex items-center gap-2 sm:gap-3.5 shrink-0">
-                <button onclick="openAgendaModal()" class="dock-btn w-10 h-10 md:w-14 md:h-14 rounded-xl flex flex-col items-center justify-center text-pink-400 hover:text-pink-300 group" title="Agenda Impegni">
-                    <i class="fa-solid fa-calendar-check text-base md:text-2xl"></i>
-                    <span class="text-[8px] md:text-[11px] font-mono font-bold uppercase mt-0.5 text-slate-400 group-hover:text-white">Agenda</span>
+        <div class="fixed bottom-2 sm:bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-20px)] sm:w-auto max-w-5xl glass-panel px-3 sm:px-5 py-1.5 rounded-2xl flex items-center justify-between sm:justify-center gap-3 sm:gap-5 shadow-2xl z-50 border border-slate-700/60 backdrop-blur-2xl">
+            <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+                <button onclick="openAgendaModal()" class="dock-btn w-9 h-9 md:w-11 md:h-11 rounded-xl flex flex-col items-center justify-center text-pink-400 hover:text-pink-300 group" title="Agenda Impegni">
+                    <i class="fa-solid fa-calendar-check text-sm md:text-base"></i>
+                    <span class="text-[0.48rem] md:text-[0.58rem] font-mono font-bold uppercase mt-0.5 text-slate-400 group-hover:text-white leading-none">Agenda</span>
                 </button>
-                <button onclick="toggleNoticeModal()" class="dock-btn w-10 h-10 md:w-14 md:h-14 rounded-xl flex flex-col items-center justify-center text-amber-400 hover:text-amber-300 group" title="Bacheca Circolari">
-                    <i class="fa-solid fa-bullhorn text-base md:text-2xl"></i>
-                    <span class="text-[8px] md:text-[11px] font-mono font-bold uppercase mt-0.5 text-slate-400 group-hover:text-white">Avvisi</span>
+                <button onclick="toggleNoticeModal()" class="dock-btn w-9 h-9 md:w-11 md:h-11 rounded-xl flex flex-col items-center justify-center text-amber-400 hover:text-amber-300 group" title="Bacheca Circolari">
+                    <i class="fa-solid fa-bullhorn text-sm md:text-base"></i>
+                    <span class="text-[0.48rem] md:text-[0.58rem] font-mono font-bold uppercase mt-0.5 text-slate-400 group-hover:text-white leading-none">Avvisi</span>
                 </button>
-                <button onclick="openBathroomQueueModal()" class="dock-btn relative w-10 h-10 md:w-14 md:h-14 rounded-xl flex flex-col items-center justify-center text-cyan-400 hover:text-cyan-300 group" title="Coda Bagno">
-                    <i class="fa-solid fa-restroom text-base md:text-2xl"></i>
-                    <span class="text-[8px] md:text-[11px] font-mono font-bold uppercase mt-0.5 text-slate-400 group-hover:text-white">Coda</span>
-                    <span id="queue-badge-count" class="hidden absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-cyan-500 text-[9px] font-black text-black flex items-center justify-center font-mono shadow-md animate-pulse">0</span>
+                <button onclick="openBathroomQueueModal()" class="dock-btn relative w-9 h-9 md:w-11 md:h-11 rounded-xl flex flex-col items-center justify-center text-cyan-400 hover:text-cyan-300 group" title="Coda Bagno">
+                    <i class="fa-solid fa-restroom text-sm md:text-base"></i>
+                    <span class="text-[0.48rem] md:text-[0.58rem] font-mono font-bold uppercase mt-0.5 text-slate-400 group-hover:text-white leading-none">Coda</span>
+                    <span id="queue-badge-count" class="hidden absolute -top-1.5 -right-1.5 min-w-[1rem] h-4 px-1 rounded-full bg-cyan-500 text-[0.55rem] font-black text-black flex items-center justify-center font-mono shadow-md animate-pulse">0</span>
                 </button>
-                <button onclick="switchMainMode('lab')" class="dock-btn relative w-10 h-10 md:w-14 md:h-14 rounded-xl flex flex-col items-center justify-center text-purple-400 hover:text-purple-300 group" title="Vista Laboratorio & Armadio">
-                    <i class="fa-solid fa-screwdriver-wrench text-base md:text-2xl"></i>
-                    <span class="text-[8px] md:text-[11px] font-mono font-bold uppercase mt-0.5 text-slate-400 group-hover:text-white">Lab</span>
+                <button onclick="switchMainMode('lab')" class="dock-btn relative w-9 h-9 md:w-11 md:h-11 rounded-xl flex flex-col items-center justify-center text-purple-400 hover:text-purple-300 group" title="Vista Laboratorio & Armadio">
+                    <i class="fa-solid fa-screwdriver-wrench text-sm md:text-base"></i>
+                    <span class="text-[0.48rem] md:text-[0.58rem] font-mono font-bold uppercase mt-0.5 text-slate-400 group-hover:text-white leading-none">Lab</span>
                 </button>
             </div>
             
-            <div class="h-6 w-[1px] bg-slate-700 shrink-0"></div>
+            <div class="h-5 w-[1px] bg-slate-700 shrink-0"></div>
 
-            <div class="flex items-center gap-3 sm:gap-3.5 text-[9px] sm:text-[10px] font-mono uppercase text-slate-300 font-bold overflow-x-auto py-0.5 scrollbar-none shrink">
+            <div class="flex items-center gap-2.5 sm:gap-3 text-[0.56rem] sm:text-[0.625rem] font-mono uppercase text-slate-300 font-bold overflow-x-auto py-0.5 scrollbar-none shrink">
                 <span class="flex items-center gap-1.5 whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Presente</span>
                 <span class="flex items-center gap-1.5 whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse"></span> Bagno</span>
                 <span class="flex items-center gap-1.5 whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Ritardo</span>
@@ -2087,8 +2098,8 @@
             if (badge) {
                 badge.innerText = isStud ? 'STUDENTE' : (currentUser?.role || 'DOCENTE').toUpperCase();
                 badge.className = isStud 
-                    ? 'px-2 py-0.5 rounded-lg bg-emerald-950/60 text-emerald-400 border border-emerald-700/50 text-[10px] font-mono font-bold'
-                    : 'px-2 py-0.5 rounded-lg bg-blue-950/60 text-blue-300 border border-blue-700/50 text-[10px] font-mono font-bold';
+                    ? 'px-2 py-0.5 rounded-lg bg-emerald-950/60 text-emerald-400 border border-emerald-700/50 text-[0.625rem] font-mono font-bold'
+                    : 'px-2 py-0.5 rounded-lg bg-blue-950/60 text-blue-300 border border-blue-700/50 text-[0.625rem] font-mono font-bold';
             }
 
             setLoading(true, `Caricamento ${cls}...`);
@@ -2188,7 +2199,7 @@
             const w = document.createElement('button');
             w.type = 'button';
             w.onclick = () => switchMainMode('phones');
-            w.className = 'w-[134px] sm:w-44 lg:w-52 min-h-[68px] lg:min-h-[76px] h-full rounded-2xl sm:rounded-3xl border-2 border-slate-600/80 bg-slate-900/80 hover:bg-slate-800/90 hover:border-fuchsia-500/60 transition px-2.5 sm:px-3.5 py-2 flex flex-col justify-between gap-1.5 outline-none overflow-hidden shadow-xl';
+            w.className = 'w-[8.5rem] sm:w-[11rem] lg:w-[12.5rem] min-h-[3.8rem] lg:min-h-[4.2rem] h-full rounded-2xl sm:rounded-3xl border-2 border-slate-600/80 bg-slate-900/80 hover:bg-slate-800/90 hover:border-fuchsia-500/60 transition px-2.5 sm:px-3.5 py-2 flex flex-col justify-between gap-1.5 outline-none overflow-hidden shadow-xl';
             w.innerHTML = `
                 <div class="w-full flex items-center justify-between gap-1 text-[9px] sm:text-[11px] font-mono font-bold text-slate-300 leading-none whitespace-nowrap">
                     <span class="inline-flex items-center gap-1 text-slate-200"><i class="fa-solid fa-mobile-screen-button text-fuchsia-400 text-[10px] sm:text-xs shrink-0"></i><span>TELEFONI</span></span>
@@ -2238,9 +2249,9 @@
                 if (!btn) return;
                 if (m === mode) {
                     const activeColor = m === 'aula' ? 'bg-blue-600' : (m === 'lab' ? 'bg-amber-600' : (m === 'phones' ? 'bg-fuchsia-600' : 'bg-emerald-600'));
-                    btn.className = `px-2.5 py-1.5 md:px-4 md:py-2.5 rounded-lg text-[11px] md:text-sm whitespace-nowrap ${activeColor} text-white shadow flex items-center gap-1.5 transition`;
+                    btn.className = `px-2.5 py-1 md:px-3 md:py-1.5 rounded-lg text-[0.68rem] md:text-xs whitespace-nowrap ${activeColor} text-white shadow flex items-center gap-1.5 transition`;
                 } else {
-                    btn.className = "px-2.5 py-1.5 md:px-4 md:py-2.5 rounded-lg text-[11px] md:text-sm whitespace-nowrap text-slate-400 hover:text-white flex items-center gap-1.5 transition";
+                    btn.className = "px-2.5 py-1 md:px-3 md:py-1.5 rounded-lg text-[0.68rem] md:text-xs whitespace-nowrap text-slate-400 hover:text-white flex items-center gap-1.5 transition";
                 }
             });
 
@@ -2812,7 +2823,7 @@
         function createDeskCard(id, data, isSingle=false) {
             const d = data[id] || {name:'Libero',status:'assente',time:'--:--'};
             const wrap = document.createElement('div'); 
-            wrap.className = isSingle ? 'w-full max-w-[340px] lg:max-w-[420px] mx-auto' : 'w-full';
+            wrap.className = isSingle ? 'w-full max-w-[22rem] mx-auto' : 'w-full';
             const btn = document.createElement('button'); 
             btn.type = 'button'; 
             btn.className = 'w-full block outline-none h-full';
@@ -2822,21 +2833,21 @@
             const hasWarning = studentNotes.some(n => n.type === 'warning');
             const hasNotes = studentNotes.length > 0;
             const noteFlag = hasWarning 
-                ? `<i class="fa-solid fa-circle-exclamation text-red-500 animate-pulse absolute top-3 right-3 text-sm z-20"></i>`
-                : (hasNotes ? `<i class="fa-solid fa-circle-info text-amber-400 absolute top-3 right-3 text-sm z-20"></i>` : '');
+                ? `<i class="fa-solid fa-circle-exclamation text-red-500 animate-pulse absolute top-2.5 right-2.5 text-xs z-20"></i>`
+                : (hasNotes ? `<i class="fa-solid fa-circle-info text-amber-400 absolute top-2.5 right-2.5 text-xs z-20"></i>` : '');
             
             const statusClass = String(d.status || 'assente').replace(/_/g,'-');
-            btn.innerHTML = `<div class="relative h-28 md:h-32 lg:h-40 xl:h-44 2xl:h-48 w-full rounded-2xl lg:rounded-3xl p-3.5 lg:p-4 flex flex-col justify-between shadow-xl status-${statusClass} ${d.name==='Libero'?'opacity-20':'opacity-100 hover:scale-[1.03]'} transition-all">
+            btn.innerHTML = `<div class="relative h-[7.2rem] lg:h-[7.8rem] w-full rounded-2xl p-2.5 lg:p-3 flex flex-col justify-between shadow-xl status-${statusClass} ${d.name==='Libero'?'opacity-20':'opacity-100 hover:scale-[1.03]'} transition-all overflow-hidden">
                 ${noteFlag}
-                <div class="flex justify-between items-start">
-                    <span class="text-xs lg:text-sm font-bold opacity-75 font-mono">#${id.split('_')[1]}</span>
-                    <span class="text-[10px] lg:text-xs font-mono font-bold uppercase py-1 px-2.5 rounded-lg bg-black/40 border border-white/5">${esc(String(d.status || 'assente').replace(/_/g,' '))}</span>
+                <div class="flex justify-between items-start gap-1">
+                    <span class="text-[0.7rem] lg:text-xs font-bold opacity-75 font-mono leading-none">#${id.split('_')[1]}</span>
+                    <span class="text-[0.6rem] lg:text-[0.68rem] font-mono font-bold uppercase py-0.5 px-2 rounded-md bg-black/40 border border-white/5 leading-tight truncate">${esc(String(d.status || 'assente').replace(/_/g,' '))}</span>
                 </div>
-                <div class="text-center flex-grow flex items-center justify-center px-1 my-1">
-                    <h3 class="font-display font-bold text-sm md:text-base lg:text-lg xl:text-xl 2xl:text-2xl leading-tight uppercase w-full break-words text-white">${esc(d.name)}</h3>
+                <div class="text-center flex-grow flex items-center justify-center px-1 my-0.5 min-h-0">
+                    <h3 class="font-display font-bold text-xs md:text-sm lg:text-base xl:text-lg leading-tight uppercase w-full break-words text-white">${esc(d.name)}</h3>
                 </div>
                 <div class="text-center">
-                    <span class="text-xs lg:text-base font-mono font-semibold opacity-85 bg-black/40 px-3 py-1 rounded-lg border border-white/5 text-slate-300">${deskTimeHtml(d)}</span>
+                    <span class="text-[0.68rem] lg:text-xs font-mono font-semibold opacity-85 bg-black/40 px-2.5 py-0.5 rounded-md border border-white/5 text-slate-300 inline-block leading-tight">${deskTimeHtml(d)}</span>
                 </div>
             </div>`;
             if (d.name !== 'Libero') btn.onclick = () => openStudentDetail(id);
@@ -2853,14 +2864,14 @@
 
             getLayout().forEach(w => {
                 const col = document.createElement('div');
-                col.className = 'flex flex-col-reverse gap-3 lg:gap-6 xl:gap-8 flex-1';
+                col.className = 'flex flex-col-reverse gap-2.5 lg:gap-3.5 flex-1';
                 const labelEl = document.createElement('div');
-                labelEl.className = 'text-center text-xs font-mono font-bold text-slate-400 uppercase tracking-[0.3em] mb-2 opacity-75 order-last';
+                labelEl.className = 'text-center text-[0.7rem] font-mono font-bold text-slate-400 uppercase tracking-[0.25em] mb-1 opacity-75 order-last';
                 labelEl.textContent = w.name;
                 col.appendChild(labelEl);
                 w.rows.forEach(r => {
                     const row = document.createElement('div');
-                    row.className = 'grid grid-cols-2 gap-3 lg:gap-4';
+                    row.className = 'grid grid-cols-2 gap-2.5 lg:gap-3.5';
                     if (r.length === 1 && r[0] !== null) {
                         const cell = createDeskCard(dk(r[0]), data);
                         cell.className = 'col-span-2 w-1/2 justify-self-center';
