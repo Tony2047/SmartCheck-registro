@@ -672,6 +672,12 @@
                 <button type="button" id="btn-save-change-pass" onclick="submitChangePassword()" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-display font-bold text-sm transition shadow-lg">
                     Aggiorna Password
                 </button>
+                <div class="pt-3 mt-2 border-t border-slate-800/90 space-y-2">
+                    <p class="text-[11px] text-slate-400 leading-relaxed">Hai dimenticato la sessione aperta sulla LIM o su un PC condiviso?</p>
+                    <button type="button" onclick="logoutAllDevices()" class="w-full py-2.5 rounded-xl bg-red-950/40 hover:bg-red-900/50 border border-red-700/50 text-red-300 hover:text-white font-mono font-bold text-xs transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-shield-halved text-[11px]"></i> Disconnetti tutti i dispositivi
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -1008,6 +1014,7 @@
                     <div class="flex bg-slate-900/90 p-1 rounded-xl border border-slate-800 text-xs font-mono font-bold">
                         <button onclick="switchAdminTab('fleet')" id="tab-admin-fleet" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white shadow-md">Flotta Nodi</button>
                         <button onclick="switchAdminTab('users')" id="tab-admin-users" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">Utenti & Password</button>
+                        <button onclick="switchAdminTab('audit')" id="tab-admin-audit" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">Audit Sicurezza</button>
                         <button onclick="switchAdminTab('ai')" id="tab-admin-ai" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">Assistente AI</button>
                     </div>
                     <button onclick="closeAdminConsoleModal()" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center transition ml-2">✕</button>
@@ -1102,6 +1109,20 @@
                 </div>
 
                 <div class="flex-grow overflow-y-auto pr-1 space-y-2" id="admin-users-list"></div>
+            </div>
+
+            <!-- SCHEDA 4: AUDIT LOG SICUREZZA -->
+            <div id="content-admin-audit" class="hidden flex-grow flex flex-col overflow-hidden pt-4">
+                <div class="flex items-center justify-between gap-3 mb-3">
+                    <div>
+                        <div class="text-xs font-mono font-bold text-emerald-400 uppercase">Registro Eventi di Sicurezza (ultimi 100)</div>
+                        <div class="text-[11px] text-slate-400">Accessi falliti, blocchi brute-force, reset password e modifiche presenze</div>
+                    </div>
+                    <button type="button" onclick="loadAdminAuditLog()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-mono font-bold text-slate-200 transition flex items-center gap-1.5 shrink-0">
+                        <i class="fa-solid fa-rotate text-[11px]"></i> Aggiorna
+                    </button>
+                </div>
+                <div class="flex-grow overflow-y-auto pr-1 space-y-2" id="admin-audit-list"></div>
             </div>
         </div>
     </div>
@@ -2063,6 +2084,18 @@
             location.reload();
         }
 
+        async function logoutAllDevices() {
+            if (!confirm('Vuoi revocare tutte le sessioni attive del tuo account su tutti i dispositivi? Verrai disconnesso anche da qui.')) return;
+            try {
+                await api('/api/auth/logout-all', 'POST');
+                localStorage.removeItem('SC_ACTIVE_CLASS');
+                sessionStorage.removeItem('SC_ADMIN_SKIP_PASS');
+                location.reload();
+            } catch (e) {
+                toast('Errore', e.message || 'Impossibile revocare le sessioni', 'error');
+            }
+        }
+
         // ================= 2. CARICAMENTO AULA & SINCRONIZZAZIONE LOCALE =================
         function buildLocalClassState(students) {
             const data = {};
@@ -2755,12 +2788,32 @@
         }
 
         async function startBathroomTrip(studentId, deskId) {
+            if (currentUser?.role === 'studente') {
+                try {
+                    await api('/api/bathroom-queue/start', 'POST', { class_name: currentClass });
+                    await syncClassroomData();
+                    toast('Uscita Registrata', 'Buona pausa, ricordati di segnare il rientro.', 'success');
+                } catch (e) {
+                    toast('Operazione non consentita', e.message, 'error');
+                }
+                return;
+            }
             selectedStudentId = deskId;
             pendingStatus = 'bagno';
             await confirmStatusChange();
         }
 
         async function forceBathroomReturn(occupantDeskId) {
+            if (currentUser?.role === 'studente') {
+                try {
+                    await api('/api/bathroom-queue/return', 'POST', { class_name: currentClass });
+                    await syncClassroomData();
+                    toast('Rientro Confermato', 'Il bagno è ora libero.', 'success');
+                } catch (e) {
+                    toast('Errore', e.message, 'error');
+                }
+                return;
+            }
             selectedStudentId = occupantDeskId;
             pendingStatus = 'presente';
             await confirmStatusChange();
@@ -3132,14 +3185,55 @@
             document.getElementById('modal-admin-console')?.classList.add('hidden');
         }
 
+        async function loadAdminAuditLog() {
+            const box = document.getElementById('admin-audit-list');
+            if (!box) return;
+            try {
+                const res = await api('/api/admin/audit-log');
+                const logs = res.logs || [];
+                if (logs.length === 0) {
+                    box.innerHTML = `<div class="p-6 text-center text-xs font-mono text-slate-500 border border-dashed border-slate-800 rounded-2xl">Nessun evento di sicurezza registrato.</div>`;
+                    return;
+                }
+                box.innerHTML = logs.map(l => {
+                    const isDanger = l.action === 'LOGIN_LOCKED' || l.action === 'LOGIN_FAILED' || l.action === 'TAMPER_TOGGLE';
+                    const isWarn = l.action === 'ADMIN_PASSWORD_RESET' || l.action === 'LOGOUT_ALL';
+                    const badge = isDanger
+                        ? 'bg-red-500/20 text-red-300 border-red-500/40'
+                        : (isWarn ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35');
+                    return `
+                        <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2 py-0.5 rounded border text-[10px] font-bold ${badge}">${esc(l.action)}</span>
+                                    <span class="text-white font-bold">${esc(l.actor_username || '--')}</span>
+                                    ${l.target ? `<span class="text-slate-400">→ ${esc(l.target)}</span>` : ''}
+                                </div>
+                                ${l.details ? `<div class="text-[11px] text-slate-400 font-sans mt-1">${esc(l.details)}</div>` : ''}
+                            </div>
+                            <div class="text-right text-[10px] text-slate-500 shrink-0">
+                                <div>${esc(l.created_at)}</div>
+                                <div>IP: ${esc(l.ip || '--')}</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (e) {
+                toast('Errore Audit Log', e.message, 'error');
+            }
+        }
+
         function switchAdminTab(tab) {
             document.getElementById('content-admin-fleet')?.classList.toggle('hidden', tab !== 'fleet');
             document.getElementById('content-admin-users')?.classList.toggle('hidden', tab !== 'users');
+            document.getElementById('content-admin-audit')?.classList.toggle('hidden', tab !== 'audit');
             document.getElementById('content-admin-ai')?.classList.toggle('hidden', tab !== 'ai');
             document.getElementById('tab-admin-fleet').className = tab === 'fleet' ? "px-3 py-1.5 rounded-lg bg-blue-600 text-white shadow-md" : "px-3 py-1.5 rounded-lg text-slate-400 hover:text-white";
             document.getElementById('tab-admin-users').className = tab === 'users' ? "px-3 py-1.5 rounded-lg bg-amber-600 text-white shadow-md" : "px-3 py-1.5 rounded-lg text-slate-400 hover:text-white";
+            document.getElementById('tab-admin-audit').className = tab === 'audit' ? "px-3 py-1.5 rounded-lg bg-emerald-600 text-white shadow-md" : "px-3 py-1.5 rounded-lg text-slate-400 hover:text-white";
             document.getElementById('tab-admin-ai').className = tab === 'ai' ? "px-3 py-1.5 rounded-lg bg-purple-600 text-white shadow-md" : "px-3 py-1.5 rounded-lg text-slate-400 hover:text-white";
             if (tab === 'users') loadAdminUsers();
+            if (tab === 'audit') loadAdminAuditLog();
         }
 
         function renderFleetDashboard() {
