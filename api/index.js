@@ -4,7 +4,9 @@ const crypto = require('crypto');
 const { createClient } = require('@libsql/client');
 
 const app = express();
-app.use(express.json());
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
 
 // Dati iniziali della configurazione (classi, materie, disposizione banchi): vengono copiati nel database
@@ -21,7 +23,22 @@ const DEVICE_KEY = process.env.DEVICE_KEY || '';
 const romeDate = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
 const romeTime = () => new Date().toLocaleTimeString('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' });
 const romeDateTime = () => `${romeDate()} ${romeTime()}`;
-const isDevice = req => Boolean(DEVICE_KEY) && req.get('x-device-key') === DEVICE_KEY;
+const ALLOWED_STATUSES = new Set(['presente', 'assente', 'bagno', 'ritardo', 'seconda_ora', 'uscita_anticipata', 'fuori_aula']);
+
+function getClientIp(req) {
+    const fwd = req.headers['x-forwarded-for'];
+    if (typeof fwd === 'string' && fwd.trim()) return fwd.split(',')[0].trim().slice(0, 64);
+    return String(req.ip || req.socket?.remoteAddress || 'unknown').slice(0, 64);
+}
+
+function isDevice(req) {
+    if (!DEVICE_KEY) return false;
+    const provided = String(req.get('x-device-key') || '');
+    const a = Buffer.from(provided, 'utf8');
+    const b = Buffer.from(DEVICE_KEY, 'utf8');
+    if (a.length !== b.length) return false;
+    return crypto.timingSafeEqual(a, b);
+}
 
 // Connessione a Turso tramite Variabili d'Ambiente protette su Vercel
 const db = createClient({
@@ -31,6 +48,9 @@ const db = createClient({
 
 // Chiave per firma cookie di sessione (e retrocompatibilità hash legacy)
 const SECRET = process.env.SESSION_SECRET || process.env.TURSO_AUTH_TOKEN || 'smartcheck-secret-key-2026';
+if (process.env.NODE_ENV === 'production' && !process.env.SESSION_SECRET) {
+    console.warn('[SmartCheck Security] SESSION_SECRET non impostato nelle variabili d\'ambiente.');
+}
 
 // ================= CRITTOGRAFIA PASSWORD (SCRYPT + SALT UNIVOCO) & SESSIONI =================
 function legacyHashPassword(pwd) {
@@ -250,33 +270,106 @@ async function sendOtpEmail({ toEmail, toName, username, otp }) {
     return 'resend';
 }
 
-function signToken(userId) {
-    const sig = crypto.createHmac('sha256', SECRET).update(String(userId)).digest('hex');
-    return `${userId}.${sig}`;
+const SESSION_TTL_MS = 7 * 24 * 3600 * 1000;
+const RATE_WINDOW_MS = 15 * 60 * 1000;
+const RATE_LOCK_MS = 15 * 60 * 1000;
+
+function signToken(userId, sessionVersion = 1) {
+    const ver = Number(sessionVersion) || 1;
+    const exp = Date.now() + SESSION_TTL_MS;
+    const payload = `${userId}.${ver}.${exp}`;
+    const sig = crypto.createHmac('sha256', SECRET).update(payload).digest('hex');
+    return `${payload}.${sig}`;
 }
 
 function verifyToken(token) {
-    if (!token || typeof token !== 'string' || !token.includes('.')) return null;
-    const [id, sig] = token.split('.');
-    if (!id || !sig || !/^\d+$/.test(id)) return null;
+    if (!token || typeof token !== 'string') return null;
+    const parts = token.split('.');
+    if (parts.length !== 4) return null;
+    const [id, ver, exp, sig] = parts;
+    if (!/^\d+$/.test(id) || !/^\d+$/.test(ver) || !/^\d+$/.test(exp) || !/^[0-9a-f]{64}$/i.test(sig)) return null;
+    if (Date.now() > Number(exp)) return null;
     try {
-        const expectedHex = crypto.createHmac('sha256', SECRET).update(String(id)).digest('hex');
+        const expectedHex = crypto.createHmac('sha256', SECRET).update(`${id}.${ver}.${exp}`).digest('hex');
         const sigBuf = Buffer.from(sig, 'hex');
         const expBuf = Buffer.from(expectedHex, 'hex');
         if (sigBuf.length !== expBuf.length) return null;
-        return crypto.timingSafeEqual(sigBuf, expBuf) ? Number(id) : null;
+        return crypto.timingSafeEqual(sigBuf, expBuf)
+            ? { id: Number(id), ver: Number(ver) }
+            : null;
     } catch (e) {
         return null;
     }
 }
 
-function setSessionCookie(res, userId) {
-    res.cookie('sc_session', signToken(userId), {
+function setSessionCookie(res, userId, sessionVersion = 1) {
+    res.cookie('sc_session', signToken(userId, sessionVersion), {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax',
-        maxAge: 7 * 24 * 3600 * 1000
+        path: '/',
+        maxAge: SESSION_TTL_MS
     });
+}
+
+async function checkRateLimit(key) {
+    const r = await db.execute({ sql: 'SELECT attempts, first_attempt_at, locked_until FROM auth_rate_limits WHERE key = ?', args: [key] });
+    const row = r.rows[0];
+    if (!row) return { blocked: false, retryAfter: 0 };
+    const now = Date.now();
+    if (Number(row.locked_until) > now) {
+        return { blocked: true, retryAfter: Math.ceil((Number(row.locked_until) - now) / 1000) };
+    }
+    return { blocked: false, retryAfter: 0 };
+}
+
+async function recordRateFailure(key, maxAttempts = 8) {
+    const now = Date.now();
+    const r = await db.execute({ sql: 'SELECT attempts, first_attempt_at FROM auth_rate_limits WHERE key = ?', args: [key] });
+    const row = r.rows[0];
+    let attempts = 1;
+    let firstAt = now;
+    if (row && (now - Number(row.first_attempt_at)) < RATE_WINDOW_MS) {
+        attempts = Number(row.attempts) + 1;
+        firstAt = Number(row.first_attempt_at);
+    }
+    const lockedUntil = attempts >= maxAttempts ? now + RATE_LOCK_MS : 0;
+    await db.execute({
+        sql: `INSERT INTO auth_rate_limits (key, attempts, first_attempt_at, locked_until)
+              VALUES (?, ?, ?, ?)
+              ON CONFLICT(key) DO UPDATE SET
+                  attempts = excluded.attempts,
+                  first_attempt_at = excluded.first_attempt_at,
+                  locked_until = excluded.locked_until`,
+        args: [key, attempts, firstAt, lockedUntil]
+    });
+    return { locked: lockedUntil > 0, attempts };
+}
+
+async function clearRateLimit(key) {
+    await db.execute({ sql: 'DELETE FROM auth_rate_limits WHERE key = ?', args: [key] });
+}
+
+async function logAudit(req, action, target = null, details = null, actor = null) {
+    try {
+        const u = actor || req?.user || null;
+        await db.execute({
+            sql: `INSERT INTO audit_log (created_at, actor_id, actor_username, actor_role, action, target, details, ip)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            args: [
+                romeDateTime(),
+                u?.id ?? null,
+                u?.username ?? (isDevice(req) ? 'esp32-device' : 'anonimo'),
+                u?.role ?? (isDevice(req) ? 'device' : 'guest'),
+                action,
+                target ? String(target).slice(0, 120) : null,
+                details ? String(details).slice(0, 300) : null,
+                req ? getClientIp(req) : null
+            ]
+        });
+    } catch (e) {
+        console.error('Errore audit_log:', e);
+    }
 }
 
 // ================= INIZIALIZZAZIONE AUTOMATICA DB TURSO =================
@@ -297,7 +390,8 @@ async function ensureDb() {
             workbench_id TEXT DEFAULT 'lab_banco_01',
             must_change_password INTEGER NOT NULL DEFAULT 1,
             email TEXT,
-            password_updated_at TEXT
+            password_updated_at TEXT,
+            session_version INTEGER NOT NULL DEFAULT 1
         )`,
         `CREATE TABLE IF NOT EXISTS attendance (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -410,6 +504,23 @@ async function ensureDb() {
             attempts INTEGER NOT NULL DEFAULT 0,
             used INTEGER NOT NULL DEFAULT 0,
             created_at INTEGER NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS auth_rate_limits (
+            key TEXT PRIMARY KEY,
+            attempts INTEGER NOT NULL DEFAULT 0,
+            first_attempt_at INTEGER NOT NULL,
+            locked_until INTEGER NOT NULL DEFAULT 0
+        )`,
+        `CREATE TABLE IF NOT EXISTS audit_log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            created_at TEXT NOT NULL,
+            actor_id INTEGER,
+            actor_username TEXT,
+            actor_role TEXT,
+            action TEXT NOT NULL,
+            target TEXT,
+            details TEXT,
+            ip TEXT
         )`
     ], 'write');
 
@@ -422,6 +533,7 @@ async function ensureDb() {
     try { await db.execute("ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 1"); } catch (e) {}
     try { await db.execute("ALTER TABLE users ADD COLUMN email TEXT"); } catch (e) {}
     try { await db.execute("ALTER TABLE users ADD COLUMN password_updated_at TEXT"); } catch (e) {}
+    try { await db.execute("ALTER TABLE users ADD COLUMN session_version INTEGER NOT NULL DEFAULT 1"); } catch (e) {}
 
     await db.execute("CREATE TABLE IF NOT EXISTS app_config (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
     for (const [k, v] of Object.entries(SEED_CONFIG)) {
@@ -536,14 +648,16 @@ app.use(async (req, res, next) => {
 });
 
 async function getSessionUser(req) {
-    const uid = verifyToken(req.cookies?.sc_session);
-    if (!uid) return null;
+    const parsed = verifyToken(req.cookies?.sc_session);
+    if (!parsed) return null;
     const r = await db.execute({
-        sql: 'SELECT id, username, full_name as name, role, class_name, desk_id, workbench_id, must_change_password, email FROM users WHERE id = ?',
-        args: [uid]
+        sql: 'SELECT id, username, full_name as name, role, class_name, desk_id, workbench_id, must_change_password, email, session_version FROM users WHERE id = ?',
+        args: [parsed.id]
     });
     const row = r.rows[0];
     if (!row) return null;
+    const currentVer = Number(row.session_version || 1);
+    if (currentVer !== parsed.ver) return null;
     return {
         id: Number(row.id),
         username: row.username,
@@ -553,6 +667,7 @@ async function getSessionUser(req) {
         desk_id: row.desk_id,
         workbench_id: row.workbench_id,
         email: row.email || null,
+        session_version: currentVer,
         must_change_password: Number(row.must_change_password) === 1
     };
 }
@@ -590,6 +705,16 @@ app.use('/api', async (req, res, next) => {
 // ================= ROTTE AUTENTICAZIONE, PROFILO & GESTIONE PASSWORD =================
 // Riconoscimento utente tramite username OPPURE email associata
 app.post('/api/auth/verify', async (req, res) => {
+    const ip = getClientIp(req);
+    const verifyKey = `verify:${ip}`;
+    const rl = await checkRateLimit(verifyKey);
+    if (rl.blocked) {
+        return res.status(429).json({
+            error: `Troppi tentativi. Riprova tra ${Math.ceil(rl.retryAfter / 60)} minuti.`,
+            retry_after: rl.retryAfter
+        });
+    }
+
     const identifier = String(req.body.username || req.body.identifier || '').trim().toLowerCase();
     if (!identifier) return res.status(400).json({ error: 'Inserisci nome utente o email' });
     const r = await db.execute({
@@ -599,7 +724,10 @@ app.post('/api/auth/verify', async (req, res) => {
               LIMIT 1`,
         args: [identifier, identifier]
     });
-    if (r.rows.length === 0) return res.status(404).json({ error: 'Utente o email non trovati' });
+    if (r.rows.length === 0) {
+        await recordRateFailure(verifyKey, 20);
+        return res.status(404).json({ error: 'Utente o email non trovati' });
+    }
     res.json({
         username: r.rows[0].username,
         full_name: r.rows[0].full_name,
@@ -608,10 +736,24 @@ app.post('/api/auth/verify', async (req, res) => {
 });
 
 app.post('/api/auth/login', async (req, res) => {
+    const ip = getClientIp(req);
     const identifier = String(req.body.username || req.body.identifier || '').trim().toLowerCase();
     const password = String(req.body.password || '');
+
+    const userKey = `login:${ip}:${identifier}`;
+    const ipKey = `login_ip:${ip}`;
+    const [rlUser, rlIp] = await Promise.all([checkRateLimit(userKey), checkRateLimit(ipKey)]);
+    if (rlUser.blocked || rlIp.blocked) {
+        const retry = Math.max(rlUser.retryAfter, rlIp.retryAfter);
+        await logAudit(req, 'LOGIN_LOCKED', identifier, `Bloccato per ${retry}s`);
+        return res.status(429).json({
+            error: `Troppi tentativi falliti. Riprova tra ${Math.ceil(retry / 60)} minuti.`,
+            retry_after: retry
+        });
+    }
+
     const r = await db.execute({
-        sql: `SELECT id, username, password_hash, full_name as name, role, class_name, desk_id, workbench_id, must_change_password, email
+        sql: `SELECT id, username, password_hash, full_name as name, role, class_name, desk_id, workbench_id, must_change_password, email, session_version
               FROM users
               WHERE LOWER(username) = ? OR (email IS NOT NULL AND email != '' AND LOWER(email) = ?)
               LIMIT 1`,
@@ -619,8 +761,17 @@ app.post('/api/auth/login', async (req, res) => {
     });
     const row = r.rows[0];
     if (!row || !verifyPassword(password, row.password_hash)) {
-        return res.status(401).json({ error: 'Password non corretta' });
+        const fail = await recordRateFailure(userKey, 8);
+        await recordRateFailure(ipKey, 25);
+        await logAudit(req, fail.locked ? 'LOGIN_LOCKED' : 'LOGIN_FAILED', identifier, `Tentativo #${fail.attempts}`);
+        return res.status(401).json({
+            error: fail.locked
+                ? 'Troppi tentativi errati. Accesso temporaneamente bloccato per 15 minuti.'
+                : 'Password non corretta'
+        });
     }
+
+    await Promise.all([clearRateLimit(userKey), clearRateLimit(ipKey), clearRateLimit(`verify:${ip}`)]);
 
     const mustChange = Number(row.must_change_password) === 1;
 
@@ -632,6 +783,7 @@ app.post('/api/auth/login', async (req, res) => {
         });
     }
 
+    const sessionVersion = Number(row.session_version || 1);
     const user = {
         id: Number(row.id),
         username: row.username,
@@ -641,10 +793,11 @@ app.post('/api/auth/login', async (req, res) => {
         desk_id: row.desk_id,
         workbench_id: row.workbench_id,
         email: row.email || null,
+        session_version: sessionVersion,
         must_change_password: mustChange
     };
 
-    setSessionCookie(res, user.id);
+    setSessionCookie(res, user.id, sessionVersion);
     res.json({ user });
 });
 
@@ -686,18 +839,24 @@ app.post('/api/auth/first-password', async (req, res) => {
     }
 
     const newHash = hashPassword(newPass);
+    const nextVersion = Number(user.session_version || 1) + 1;
     await db.execute({
         sql: `UPDATE users
               SET password_hash = ?,
                   must_change_password = 0,
                   email = COALESCE(NULLIF(?, ''), email),
-                  password_updated_at = ?
+                  password_updated_at = ?,
+                  session_version = ?
               WHERE id = ?`,
-        args: [newHash, email, romeDateTime(), user.id]
+        args: [newHash, email, romeDateTime(), nextVersion, user.id]
     });
 
-    const updated = await getSessionUser(req);
-    res.json({ ok: true, user: updated });
+    setSessionCookie(res, user.id, nextVersion);
+    await logAudit(req, 'FIRST_PASSWORD_SET', user.username, 'Password iniziale configurata e vecchie sessioni revocate', user);
+    res.json({
+        ok: true,
+        user: { ...user, email: email || user.email, must_change_password: false, session_version: nextVersion }
+    });
 });
 
 // Modifica volontaria di nome utente e/o email associata (per accesso rapido via email)
@@ -788,18 +947,24 @@ app.post('/api/auth/change-password', async (req, res) => {
         }
     }
 
+    const nextVersion = Number(user.session_version || 1) + 1;
     await db.execute({
         sql: `UPDATE users
               SET password_hash = ?,
                   must_change_password = 0,
                   email = COALESCE(NULLIF(?, ''), email),
-                  password_updated_at = ?
+                  password_updated_at = ?,
+                  session_version = ?
               WHERE id = ?`,
-        args: [hashPassword(newPass), email || '', romeDateTime(), user.id]
+        args: [hashPassword(newPass), email || '', romeDateTime(), nextVersion, user.id]
     });
 
-    const updated = await getSessionUser(req);
-    res.json({ ok: true, user: updated });
+    setSessionCookie(res, user.id, nextVersion);
+    await logAudit(req, 'PASSWORD_CHANGED', user.username, 'Password aggiornata e altre sessioni revocate', user);
+    res.json({
+        ok: true,
+        user: { ...user, email: email || user.email, must_change_password: false, session_version: nextVersion }
+    });
 });
 
 // Richiesta codice OTP a scadenza (10 min) sull'email associata all'account
@@ -934,16 +1099,29 @@ app.post('/api/auth/forgot/confirm', async (req, res) => {
     await db.batch([
         { sql: 'UPDATE password_resets SET used = 1 WHERE user_id = ? AND used = 0', args: [user.id] },
         {
-            sql: 'UPDATE users SET password_hash = ?, must_change_password = 0, password_updated_at = ? WHERE id = ?',
+            sql: 'UPDATE users SET password_hash = ?, must_change_password = 0, password_updated_at = ?, session_version = COALESCE(session_version, 1) + 1 WHERE id = ?',
             args: [hashPassword(newPass), romeDateTime(), user.id]
         }
     ], 'write');
 
+    await logAudit(req, 'PASSWORD_RESET_OTP', user.username, 'Ripristino via OTP email completato e sessioni revocate');
     res.json({ ok: true, username: user.username });
 });
 
 app.post('/api/auth/logout', (req, res) => {
-    res.clearCookie('sc_session');
+    res.clearCookie('sc_session', { path: '/' });
+    res.json({ ok: true });
+});
+
+app.post('/api/auth/logout-all', async (req, res) => {
+    const user = await getSessionUser(req);
+    if (!user) return res.status(401).json({ error: 'Sessione non attiva' });
+    await db.execute({
+        sql: 'UPDATE users SET session_version = COALESCE(session_version, 1) + 1 WHERE id = ?',
+        args: [user.id]
+    });
+    res.clearCookie('sc_session', { path: '/' });
+    await logAudit(req, 'LOGOUT_ALL', user.username, 'Tutte le sessioni attive revocate dall\'utente', user);
     res.json({ ok: true });
 });
 
@@ -976,10 +1154,11 @@ app.post('/api/admin/users/:id/reset-password', requireAdmin, async (req, res) =
 
     const tempPassword = generateTempPassword();
     await db.execute({
-        sql: 'UPDATE users SET password_hash = ?, must_change_password = 1, password_updated_at = NULL WHERE id = ?',
+        sql: 'UPDATE users SET password_hash = ?, must_change_password = 1, password_updated_at = NULL, session_version = COALESCE(session_version, 1) + 1 WHERE id = ?',
         args: [hashPassword(tempPassword), targetId]
     });
 
+    await logAudit(req, 'ADMIN_PASSWORD_RESET', target.username, `Reset amministrativo su ${target.full_name} e revoca sessioni`);
     res.json({
         ok: true,
         id: Number(target.id),
@@ -989,22 +1168,34 @@ app.post('/api/admin/users/:id/reset-password', requireAdmin, async (req, res) =
     });
 });
 
+app.get('/api/admin/audit-log', requireAdmin, async (req, res) => {
+    const r = await db.execute('SELECT * FROM audit_log ORDER BY id DESC LIMIT 100');
+    res.json({ logs: r.rows });
+});
+
 // ================= ROTTE AULA E PRESENZE =================
 app.get('/api/class-bundle/:cls', async (req, res) => {
     const cls = req.params.cls;
-    if (req.user && req.user.role === 'studente' && req.user.class_name !== cls) return res.status(403).json({ error: 'Accesso negato' });
+    const isStud = req.user && req.user.role === 'studente';
+    if (isStud && req.user.class_name !== cls) return res.status(403).json({ error: 'Accesso negato' });
     const date = req.query.date || romeDate();
 
     const [students, allUsers, attendance, bathroomHistory, bathroomQueue, signatures, agenda, grades, notes] = await Promise.all([
         db.execute({ sql: "SELECT id, full_name, desk_id FROM users WHERE role = 'studente' AND class_name = ?", args: [cls] }),
-        db.execute("SELECT id, full_name FROM users"),
+        isStud
+            ? db.execute({ sql: "SELECT id, full_name FROM users WHERE role = 'studente' AND class_name = ?", args: [cls] })
+            : db.execute("SELECT id, full_name FROM users"),
         db.execute({ sql: "SELECT student_id, status, time, first_in FROM attendance WHERE class_name = ? AND date = ?", args: [cls, date] }),
         db.execute({ sql: "SELECT student_id, out_time, in_time FROM bathroom_history WHERE class_name = ? AND date = ?", args: [cls, date] }),
         db.execute({ sql: "SELECT * FROM bathroom_queue WHERE class_name = ? ORDER BY id ASC", args: [cls] }),
         db.execute({ sql: "SELECT * FROM signatures WHERE class_name = ? AND date = ? ORDER BY hour ASC", args: [cls, date] }),
         db.execute({ sql: "SELECT * FROM agenda WHERE class_name = ? ORDER BY id DESC", args: [cls] }),
-        db.execute({ sql: "SELECT * FROM grades WHERE class_name = ?", args: [cls] }),
-        db.execute({ sql: "SELECT * FROM notes WHERE class_name = ?", args: [cls] })
+        isStud
+            ? db.execute({ sql: "SELECT * FROM grades WHERE class_name = ? AND student_id = ?", args: [cls, req.user.id] })
+            : db.execute({ sql: "SELECT * FROM grades WHERE class_name = ?", args: [cls] }),
+        isStud
+            ? db.execute({ sql: "SELECT * FROM notes WHERE class_name = ? AND student_id = ?", args: [cls, req.user.id] })
+            : db.execute({ sql: "SELECT * FROM notes WHERE class_name = ?", args: [cls] })
     ]);
 
     res.json({
@@ -1064,7 +1255,12 @@ async function applyStatus({ student_id, class_name, date, status, time }) {
 
 app.post('/api/attendance', requireStaff, async (req, res) => {
     const { student_id, class_id, date, status, time } = req.body;
-    res.json(await applyStatus({ student_id, class_name: class_id, date, status, time }));
+    if (!ALLOWED_STATUSES.has(status)) return res.status(400).json({ error: 'Stato presenza non valido' });
+    const result = await applyStatus({ student_id, class_name: class_id, date, status, time });
+    if (!result.unchanged && req.user) {
+        await logAudit(req, 'ATTENDANCE_CHANGED', `student:${student_id}`, `${class_id} (${date}) -> ${status}`);
+    }
+    res.json(result);
 });
 
 // Evento dal lettore NFC (ESP32). hold=true quando la tessera resta sul lettore il tempo di una richiesta bagno.
@@ -1111,11 +1307,15 @@ app.get('/api/config', async (req, res) => {
 });
 app.put('/api/config/:key', requireAdmin, async (req, res) => {
     await db.execute({ sql: "INSERT INTO app_config (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", args: [req.params.key, JSON.stringify(req.body.value)] });
+    await logAudit(req, 'CONFIG_UPDATED', req.params.key, 'Aggiornamento app_config');
     res.json({ ok: true });
 });
 
 // Cassetta telefoni: 24 slot, il sensore (cella di carico) manda { slot, present }
 app.get('/api/phones/:cls', async (req, res) => {
+    if (req.user && req.user.role === 'studente' && req.user.class_name !== req.params.cls) {
+        return res.status(403).json({ error: 'Accesso negato' });
+    }
     const r = await db.execute({ sql: "SELECT slot, present, time FROM phone_slots WHERE class_name = ? AND date = ?", args: [req.params.cls, req.query.date || romeDate()] });
     res.json({ slots: r.rows });
 });
@@ -1134,8 +1334,10 @@ app.post('/api/phones', requireStaff, async (req, res) => {
 // ================= ROTTE CODA BAGNO =================
 app.post('/api/bathroom-queue/join', async (req, res) => {
     const { student_id, student_name, desk_id, class_name, booked_at } = req.body;
-    if (req.user.role === 'studente' && Number(student_id) !== Number(req.user.id)) {
-        return res.status(403).json({ error: 'Puoi prenotare solo per il tuo account' });
+    if (req.user.role === 'studente') {
+        if (Number(student_id) !== Number(req.user.id) || class_name !== req.user.class_name) {
+            return res.status(403).json({ error: 'Puoi prenotare solo per il tuo account nella tua classe' });
+        }
     }
     const exists = await db.execute({
         sql: "SELECT id FROM bathroom_queue WHERE student_id = ? AND class_name = ?",
@@ -1176,6 +1378,54 @@ app.post('/api/bathroom-queue/clear', requireStaff, async (req, res) => {
     res.json({ ok: true });
 });
 
+// Avvio uscita bagno per lo studente che è 1° in coda con bagno libero
+app.post('/api/bathroom-queue/start', async (req, res) => {
+    const cls = req.user.role === 'studente' ? req.user.class_name : req.body.class_name;
+    const studentId = req.user.role === 'studente' ? req.user.id : Number(req.body.student_id);
+    if (!cls || !studentId) return res.status(400).json({ error: 'Dati mancanti' });
+
+    const date = romeDate();
+    const time = romeTime();
+
+    if (req.user.role === 'studente') {
+        const occ = (await db.execute({
+            sql: "SELECT student_id FROM attendance WHERE class_name = ? AND date = ? AND status = 'bagno'",
+            args: [cls, date]
+        })).rows[0];
+        if (occ) return res.status(409).json({ error: 'Il bagno è attualmente occupato' });
+
+        const first = (await db.execute({
+            sql: "SELECT student_id FROM bathroom_queue WHERE class_name = ? ORDER BY id ASC LIMIT 1",
+            args: [cls]
+        })).rows[0];
+        if (!first || Number(first.student_id) !== Number(studentId)) {
+            return res.status(403).json({ error: 'Non è ancora il tuo turno nella coda del bagno' });
+        }
+    }
+
+    res.json(await applyStatus({ student_id: studentId, class_name: cls, date, status: 'bagno', time }));
+});
+
+// Conferma rientro dal bagno da parte dello studente attualmente uscito
+app.post('/api/bathroom-queue/return', async (req, res) => {
+    const cls = req.user.role === 'studente' ? req.user.class_name : req.body.class_name;
+    const studentId = req.user.role === 'studente' ? req.user.id : Number(req.body.student_id);
+    if (!cls || !studentId) return res.status(400).json({ error: 'Dati mancanti' });
+
+    const date = romeDate();
+    const time = romeTime();
+
+    const cur = (await db.execute({
+        sql: "SELECT status FROM attendance WHERE student_id = ? AND class_name = ? AND date = ?",
+        args: [studentId, cls, date]
+    })).rows[0];
+    if (!cur || cur.status !== 'bagno') {
+        return res.status(400).json({ error: 'Non risulti attualmente al bagno' });
+    }
+
+    res.json(await applyStatus({ student_id: studentId, class_name: cls, date, status: 'presente', time }));
+});
+
 // ================= ROTTE LABORATORIO & ARMADIO =================
 app.get('/api/lab/state/:cls', async (req, res) => {
     const cls = req.params.cls;
@@ -1211,25 +1461,47 @@ app.post('/api/lab/assign-bench', async (req, res) => {
 });
 
 app.post('/api/lab/checkout', async (req, res) => {
-    const { item_id, workbench_id, class_name } = req.body;
-    const r = await db.execute({ sql: "SELECT * FROM lab_inventory WHERE id = ?", args: [item_id] });
-    const item = r.rows[0];
-    if (!item || Number(item.available_qty) <= 0) {
-        return res.status(400).json({ error: 'Componente esaurito nell\'armadio' });
+    const { item_id, workbench_id } = req.body;
+    const cls = req.user?.role === 'studente' ? req.user.class_name : (req.body.class_name || '5AEE');
+    if (req.user?.role === 'studente' && req.body.class_name && req.body.class_name !== req.user.class_name) {
+        return res.status(403).json({ error: 'Puoi operare solo sulla tua classe' });
     }
 
-    const unitNum = Number(item.total_qty) - Number(item.available_qty) + 1;
+    const r = await db.execute({ sql: "SELECT * FROM lab_inventory WHERE id = ?", args: [item_id] });
+    const item = r.rows[0];
+    if (!item) return res.status(404).json({ error: 'Componente non trovato' });
+
+    // Decremento atomico: impedisce scorte negative in caso di richieste concorrenti
+    const dec = await db.execute({
+        sql: "UPDATE lab_inventory SET available_qty = available_qty - 1 WHERE id = ? AND available_qty > 0",
+        args: [item_id]
+    });
+    if (!dec.rowsAffected) {
+        return res.status(409).json({ error: 'Componente esaurito nell\'armadio' });
+    }
+
+    // Trova il primo numero di unità libero (evita etichette duplicate)
+    const active = await db.execute({
+        sql: "SELECT unit_label FROM lab_loans WHERE item_id = ? AND status = 'out'",
+        args: [item_id]
+    });
+    const usedNums = new Set(
+        active.rows.map(row => {
+            const m = String(row.unit_label || '').match(/#(\d+)\)$/);
+            return m ? Number(m[1]) : 0;
+        })
+    );
+    let unitNum = 1;
+    while (usedNums.has(unitNum)) unitNum++;
+
     const unitLabel = `${item.name} (#${unitNum})`;
     const nowTime = romeTime();
     const studentName = req.user ? req.user.name : 'Operatore';
 
-    await db.batch([
-        { sql: "UPDATE lab_inventory SET available_qty = available_qty - 1 WHERE id = ?", args: [item_id] },
-        {
-            sql: "INSERT INTO lab_loans (item_id, unit_label, workbench_id, student_name, class_name, taken_at, status) VALUES (?, ?, ?, ?, ?, ?, 'out')",
-            args: [item_id, unitLabel, workbench_id, studentName, class_name || '5AEE', nowTime]
-        }
-    ], 'write');
+    await db.execute({
+        sql: "INSERT INTO lab_loans (item_id, unit_label, workbench_id, student_name, class_name, taken_at, status) VALUES (?, ?, ?, ?, ?, ?, 'out')",
+        args: [item_id, unitLabel, workbench_id, studentName, cls, nowTime]
+    });
 
     res.json({ ok: true, unitLabel, benchId: workbench_id });
 });
@@ -1239,12 +1511,23 @@ app.post('/api/lab/checkin', async (req, res) => {
     const r = await db.execute({ sql: "SELECT * FROM lab_loans WHERE id = ? AND status = 'out'", args: [loan_id] });
     const loan = r.rows[0];
     if (!loan) return res.status(404).json({ error: 'Prestito già rientrato' });
+    if (req.user?.role === 'studente' && loan.class_name !== req.user.class_name) {
+        return res.status(403).json({ error: 'Puoi restituire solo componenti della tua classe' });
+    }
 
     const nowTime = romeTime();
-    await db.batch([
-        { sql: "UPDATE lab_loans SET status = 'returned', returned_at = ? WHERE id = ?", args: [nowTime, loan_id] },
-        { sql: "UPDATE lab_inventory SET available_qty = MIN(total_qty, available_qty + 1) WHERE id = ?", args: [loan.item_id] }
-    ], 'write');
+    // Chiusura atomica: impedisce doppio incremento di available_qty su click simultanei
+    const upd = await db.execute({
+        sql: "UPDATE lab_loans SET status = 'returned', returned_at = ? WHERE id = ? AND status = 'out'",
+        args: [nowTime, loan_id]
+    });
+    if (!upd.rowsAffected) {
+        return res.status(409).json({ error: 'Prestito già chiuso' });
+    }
+    await db.execute({
+        sql: "UPDATE lab_inventory SET available_qty = MIN(total_qty, available_qty + 1) WHERE id = ?",
+        args: [loan.item_id]
+    });
 
     res.json({ ok: true, unitLabel: loan.unit_label });
 });
@@ -1319,8 +1602,15 @@ app.post('/api/devices/tamper', requireAdmin, async (req, res) => {
             sql: "UPDATE esp_devices SET is_tampered = ?, status = ? WHERE device_code = ?",
             args: [next, next ? 'tamper' : 'online', req.body.device_code]
         });
+        await logAudit(req, 'TAMPER_TOGGLE', req.body.device_code, next ? 'Allarme attivato' : 'Allarme rientrato');
     }
     res.json({ ok: true });
+});
+
+app.use((err, req, res, next) => {
+    console.error('Errore interno API:', err);
+    if (res.headersSent) return next(err);
+    res.status(500).json({ error: 'Errore interno del server' });
 });
 
 module.exports = app;
