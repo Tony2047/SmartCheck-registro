@@ -417,6 +417,34 @@
             animation: limDrillAlarm 1.6s ease-in-out infinite !important;
             background-image: repeating-linear-gradient(-45deg, rgba(245,158,11,0.18), rgba(245,158,11,0.18) 18px, transparent 18px, transparent 36px) !important;
         }
+        /* VISUAL CLASSROOM STUDIO (DRAG & DROP + CLICK-TO-PLACE) */
+        .cm-desk-card {
+            transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+            user-select: none;
+        }
+        .cm-desk-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent) !important;
+        }
+        .cm-desk-selected {
+            border-color: var(--accent) !important;
+            box-shadow: 0 0 0 2px var(--accent), 0 0 24px -6px var(--accent-glow) !important;
+            background: linear-gradient(135deg, rgba(200,255,0,0.16), var(--bg-surface-2)) !important;
+        }
+        .cm-desk-drop-over {
+            border-color: var(--signal-cyan) !important;
+            box-shadow: 0 0 0 2px var(--signal-cyan) !important;
+            transform: scale(1.03);
+        }
+        .cm-student-card {
+            transition: border-color 0.12s ease, background 0.12s ease, transform 0.1s ease;
+            user-select: none;
+        }
+        .cm-student-selected {
+            border-color: var(--accent) !important;
+            background: rgba(200,255,0,0.12) !important;
+            box-shadow: 0 0 0 1px var(--accent);
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -2265,74 +2293,160 @@
     </div>
 
 
-    <!-- ================= MODALE GESTIONE AUTONOMA CLASSE: ALUNNI & BANCHI (ADMIN) ================= -->
-    <div id="modal-admin-class-manager" class="hidden fixed inset-0 z-[136] flex items-center justify-center hw-modal-backdrop p-3 sm:p-5">
-        <div class="hw-panel hw-reticle w-full max-w-5xl max-h-[92vh] p-5 sm:p-7 rounded-2xl flex flex-col overflow-hidden space-y-4">
-            <div class="flex flex-wrap justify-between items-center gap-3 pb-3 border-b" style="border-color: var(--border-hair);">
-                <div>
-                    <div class="font-mono text-[10px] font-bold uppercase tracking-widest t-accent">AUTONOMOUS CLASS BUILDER</div>
-                    <h2 id="cm-modal-title" class="font-display text-xl font-bold t-main">Gestione Classe --</h2>
-                    <p id="cm-modal-subtitle" class="text-[11px] font-mono t-sub">Aggiungi o rimuovi alunni e personalizza banchi e disposizione aula</p>
-                </div>
-                <div class="flex items-center gap-2">
-                    <div class="hw-inset p-1 rounded-xl flex items-center gap-1 font-mono text-[11px] font-bold">
-                        <button type="button" id="tab-cm-students" onclick="switchClassManagerTab('students')" class="px-3 py-1.5 rounded-lg transition">ALUNNI</button>
-                        <button type="button" id="tab-cm-desks" onclick="switchClassManagerTab('desks')" class="px-3 py-1.5 rounded-lg transition">BANCHI & LAYOUT</button>
+    <!-- ================= VISUAL CLASSROOM STUDIO: MAPPA AULA + ALUNNI + BANCHI (ADMIN) ================= -->
+    <div id="modal-admin-class-manager" class="hidden fixed inset-0 z-[136] flex items-center justify-center hw-modal-backdrop p-2 sm:p-4">
+        <div class="hw-panel hw-reticle w-full max-w-[96vw] xl:max-w-[92rem] h-[94vh] p-4 sm:p-5 rounded-2xl flex flex-col overflow-hidden gap-3">
+
+            <!-- TOP STUDIO HEADER + TOOLBAR -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b shrink-0" style="border-color: var(--border-hair);">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center font-mono font-black text-sm shrink-0" style="background:var(--accent); color:var(--accent-fg);">
+                        <i class="fa-solid fa-chalkboard"></i>
                     </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h2 id="cm-modal-title" class="font-display text-lg sm:text-xl font-bold t-main leading-none">Studio Aula --</h2>
+                            <span id="cm-modal-subtitle" class="px-2 py-0.5 rounded hw-inset font-mono text-[10px] font-bold t-sub">--</span>
+                        </div>
+                        <div class="text-[10px] font-mono t-muted mt-1 hidden sm:block">Clicca un banco libero per assegnare o creare un alunno · Trascina o clicca due posti per spostare/scambiare</div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <button type="button" id="btn-cm-autoseat" onclick="cmToggleAutoSeating()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold uppercase flex items-center gap-1.5" title="Permetti agli studenti di scegliersi il posto o timbrare NFC">
+                        <span class="led led-off" id="cm-autoseat-led" style="width:6px;height:6px;"></span>
+                        <span id="cm-autoseat-label">AUTO-SEATING OFF</span>
+                    </button>
+                    <button type="button" onclick="cmAutoFillAlphabetical(true)" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold" title="Siede solo gli alunni senza banco nei posti vuoti (A-Z)">
+                        <i class="fa-solid fa-wand-magic-sparkles mr-1 t-accent"></i>RIEMPI LIBERI
+                    </button>
+                    <button type="button" onclick="cmAutoFillAlphabetical(false)" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold" title="Ridistribuisce tutti gli alunni sui banchi in ordine alfabetico">
+                        <i class="fa-solid fa-arrow-down-a-z mr-1" style="color:var(--signal-cyan);"></i>TUTTI A-Z
+                    </button>
+                    <button type="button" onclick="cmClearAllSeats()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-amber);" title="Alza tutti dai banchi senza eliminare gli alunni">
+                        <i class="fa-solid fa-eraser mr-1"></i>ALZA TUTTI
+                    </button>
+                    <button type="button" id="btn-cm-edit-desks" onclick="cmToggleEditDesksMode()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold flex items-center gap-1.5" title="Aggiungi o rimuovi banchi sulla mappa (salvataggio automatico)">
+                        <i class="fa-solid fa-chair text-[10px]"></i><span>MODIFICA BANCHI</span>
+                    </button>
+                    <button type="button" onclick="cmJumpToLiveClass()" class="hw-key-accent px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase flex items-center gap-1.5" title="Chiudi console e apri il registro live di questa classe">
+                        <span>APRI AULA LIVE</span><i class="fa-solid fa-arrow-right text-[9px]"></i>
+                    </button>
                     <button type="button" onclick="closeClassManagerModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
                 </div>
             </div>
 
-            <!-- TAB A: GESTIONE ALUNNI DELLA CLASSE -->
-            <div id="content-cm-students" class="flex-grow flex flex-col overflow-hidden space-y-3.5">
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-                    <!-- AGGIUNGI SINGOLO ALUNNO -->
-                    <div class="lg:col-span-7 hw-inset p-4 rounded-xl space-y-2.5">
-                        <div class="text-[10px] font-mono font-extrabold uppercase t-accent">+ Aggiungi Singolo Alunno</div>
-                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                            <input type="text" id="cm-add-name" placeholder="Cognome Nome (es. Rossi Mario)" class="hw-input sm:col-span-5 px-3 py-2 rounded-lg font-mono text-xs">
-                            <select id="cm-add-desk" class="hw-input sm:col-span-3 px-2.5 py-2 rounded-lg font-mono text-xs"></select>
-                            <input type="text" id="cm-add-nfc" placeholder="UID NFC (opz.)" class="hw-input sm:col-span-4 px-3 py-2 rounded-lg font-mono text-xs uppercase">
+            <!-- CORPO SPLIT-VIEW: SX ALUNNI (4/12) | DX MAPPA VISUALE AULA (8/12) -->
+            <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5 overflow-y-auto lg:overflow-hidden">
+
+                <!-- COLONNA SINISTRA: INSERIMENTO RAPIDO + LISTA ALUNNI -->
+                <div class="lg:col-span-4 hw-inset rounded-2xl p-3.5 flex flex-col gap-2.5 min-h-[300px] lg:min-h-0 lg:overflow-hidden">
+                    <!-- INSERIMENTO FULMINEO 1 RIGA + INVIO -->
+                    <div class="hw-surface-2 p-3 rounded-xl space-y-2 shrink-0">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-mono font-extrabold uppercase t-accent"><i class="fa-solid fa-user-plus mr-1"></i>Inserimento Rapido</span>
+                            <button type="button" onclick="cmToggleBulkBox()" class="text-[10px] font-mono font-bold hover:underline" style="color:var(--signal-cyan);">
+                                <i class="fa-solid fa-list-ul mr-1"></i>Incolla elenco
+                            </button>
                         </div>
-                        <button type="button" onclick="cmAddSingleStudent()" class="hw-key-accent px-4 py-2 rounded-lg font-mono text-xs uppercase">+ AGGIUNGI ALLA CLASSE</button>
-                    </div>
-                    <!-- IMPORTA ELENCO MULTIPLO -->
-                    <div class="lg:col-span-5 hw-inset p-4 rounded-xl space-y-2">
-                        <div class="flex items-center justify-between">
-                            <span class="text-[10px] font-mono font-extrabold uppercase" style="color:var(--signal-cyan);">Importa Elenco Rapido</span>
-                            <label class="flex items-center gap-1.5 text-[10px] font-mono t-sub cursor-pointer">
-                                <input type="checkbox" id="cm-bulk-auto-desk" class="accent-[var(--accent)]"> Auto-banchi
+
+                        <div class="flex gap-1.5">
+                            <input type="text" id="cm-add-name" onkeydown="if(event.key==='Enter'){event.preventDefault(); cmAddSingleStudent();}" placeholder="Cognome Nome + INVIO..." class="hw-input flex-1 min-w-0 px-3 py-2 rounded-lg font-mono text-xs font-semibold">
+                            <button type="button" onclick="cmAddSingleStudent()" class="hw-key-accent px-3.5 py-2 rounded-lg font-mono text-xs uppercase shrink-0" title="Aggiungi alunno">+</button>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono">
+                            <label class="flex items-center gap-1.5 t-sub cursor-pointer">
+                                <input type="checkbox" id="cm-add-auto-seat" checked class="accent-[var(--accent)]">
+                                <span>Siedi subito su banco libero</span>
                             </label>
+                            <input type="text" id="cm-add-nfc" placeholder="NFC (opz.)" class="hw-input w-28 px-2 py-1 rounded-md font-mono text-[10px] uppercase">
                         </div>
-                        <textarea id="cm-bulk-text" rows="2" placeholder="Un alunno per riga: Cognome Nome [, UID_NFC]" class="hw-input w-full p-2 rounded-lg font-mono text-[11px]"></textarea>
-                        <button type="button" onclick="cmBulkImportStudents()" class="hw-key w-full py-1.5 rounded-lg font-mono text-[11px] font-bold" style="color:var(--signal-cyan);">+ IMPORTA TUTTI</button>
+
+                        <!-- CASSETTO IMPORTAZIONE MASSIVA (COLLASSABILE) -->
+                        <div id="cm-bulk-drawer" class="hidden pt-2 border-t space-y-2" style="border-color:var(--border-hair);">
+                            <textarea id="cm-bulk-text" rows="4" placeholder="Incolla un alunno per riga:&#10;Rossi Mario&#10;Bianchi Luca, 04A1B2C3&#10;Verdi Giulia" class="hw-input w-full p-2 rounded-lg font-mono text-[11px]"></textarea>
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="flex items-center gap-1.5 text-[10px] font-mono t-sub cursor-pointer">
+                                    <input type="checkbox" id="cm-bulk-auto-desk" checked class="accent-[var(--accent)]"> Assegna banchi subito
+                                </label>
+                                <button type="button" onclick="cmBulkImportStudents()" class="hw-key-accent px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase">+ IMPORTA TUTTI</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- FILTRI LISTA + RICERCA -->
+                    <div class="flex items-center justify-between gap-1.5 shrink-0 font-mono text-[10px]">
+                        <div class="flex items-center gap-1" id="cm-roster-filter-bar">
+                            <button type="button" onclick="cmSetRosterFilter('all')" id="cm-flt-all" class="px-2 py-1 rounded-md font-bold transition">TUTTI</button>
+                            <button type="button" onclick="cmSetRosterFilter('unseated')" id="cm-flt-unseated" class="px-2 py-1 rounded-md font-bold transition">DA SEDERSI</button>
+                            <button type="button" onclick="cmSetRosterFilter('seated')" id="cm-flt-seated" class="px-2 py-1 rounded-md font-bold transition">SEDUTI</button>
+                        </div>
+                        <span class="t-muted font-bold" id="cm-students-count-label">0</span>
+                    </div>
+
+                    <div class="relative shrink-0">
+                        <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 t-muted text-[10px]"></i>
+                        <input type="text" id="cm-students-search" oninput="renderClassManagerStudents()" placeholder="Cerca studente..." class="hw-input w-full pl-7 pr-2.5 py-1.5 rounded-lg font-mono text-xs">
+                    </div>
+
+                    <!-- ELENCO ALUNNI (CLICCABILI E TRASCINABILI) -->
+                    <div id="cm-students-list" class="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-0.5"></div>
+                </div>
+
+                <!-- COLONNA DESTRA: MAPPA VISUALE AULA + CATTEDRA -->
+                <div class="lg:col-span-8 hw-inset rounded-2xl p-3.5 flex flex-col gap-3 min-h-[420px] lg:min-h-0 lg:overflow-hidden">
+
+                    <!-- BANNER GUIDA SELEZIONE / MODALITÀ MODIFICA BANCHI -->
+                    <div id="cm-selection-banner" class="hidden px-3.5 py-2 rounded-xl flex flex-wrap items-center justify-between gap-2 font-mono text-xs shrink-0" style="background: rgba(200,255,0,0.14); border: 1px solid var(--accent);">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="led led-lime"></span>
+                            <span id="cm-selection-text" class="t-main font-bold truncate">Selezionato: --</span>
+                        </div>
+                        <button type="button" onclick="cmClearSelection()" class="hw-key px-2.5 py-1 rounded-lg text-[10px] font-bold">ANNULLA (ESC)</button>
+                    </div>
+
+                    <div id="cm-desks-toolbar" class="hidden px-3.5 py-2.5 rounded-xl hw-surface-2 flex flex-wrap items-center justify-between gap-2 font-mono text-xs shrink-0" style="border-left: 3px solid var(--signal-amber);">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-extrabold uppercase text-[10px]" style="color:var(--signal-amber);">STRUTTURA BANCHI (SALVATAGGIO AUTOMATICO):</span>
+                            <input type="number" id="cm-preset-desk-count" value="24" min="6" max="36" class="hw-input w-16 px-2 py-1 rounded-lg font-mono text-xs text-center font-bold">
+                            <button type="button" onclick="cmRegenerateDesksPreset()" class="hw-key px-2.5 py-1 rounded-lg text-[10px] font-bold">RIGENERA N BANCHI</button>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] t-muted" id="cm-desks-total-label">Totale: 0 banchi</span>
+                            <button type="button" onclick="cmToggleEditDesksMode()" class="hw-key-accent px-3 py-1 rounded-lg text-[10px] uppercase">FINE</button>
+                        </div>
+                    </div>
+
+                    <!-- GRIGLIA 3 ALI REALI DELL'AULA -->
+                    <div id="cm-layout-editor-grid" class="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 md:grid-cols-3 gap-3 pr-0.5 content-start"></div>
+
+                    <!-- CATTEDRA DI RIFERIMENTO IN FONDO -->
+                    <div class="shrink-0 py-2 px-4 rounded-xl hw-surface-2 border text-center font-mono text-[10px] font-extrabold tracking-[0.26em] uppercase t-accent flex items-center justify-center gap-2" style="border-color: var(--border-strong);">
+                        <i class="fa-solid fa-chalkboard-user"></i>
+                        <span>CATTEDRA · FRONTE AULA</span>
                     </div>
                 </div>
-
-                <div class="flex items-center justify-between px-1 font-mono text-[11px]">
-                    <span class="t-sub font-bold" id="cm-students-count-label">0 alunni attivi</span>
-                    <input type="text" id="cm-students-search" oninput="renderClassManagerStudents()" placeholder="Filtra alunno..." class="hw-input px-3 py-1.5 rounded-lg font-mono text-xs w-52">
-                </div>
-                <div id="cm-students-list" class="flex-grow overflow-y-auto space-y-1.5 pr-1"></div>
             </div>
+        </div>
+    </div>
 
-            <!-- TAB B: EDITOR VISIVO BANCHI & LAYOUT (AGGIUNGI / TOGLI BANCHI) -->
-            <div id="content-cm-desks" class="hidden flex-grow flex flex-col overflow-hidden space-y-3.5">
-                <div class="hw-inset p-3.5 rounded-xl flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
-                        <span class="t-sub font-bold">PRESET RAPIDO:</span>
-                        <input type="number" id="cm-preset-desk-count" value="24" min="6" max="36" class="hw-input w-20 px-2.5 py-1.5 rounded-lg font-mono text-xs text-center font-bold">
-                        <button type="button" onclick="cmRegenerateDesksPreset()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold">GENERA GRIGLIA</button>
-                        <span class="t-muted text-[10px]" id="cm-desks-total-label">Totale: 0 banchi</span>
-                    </div>
-                    <button type="button" onclick="cmSaveLayoutToDb()" class="hw-key-accent px-4 py-2 rounded-xl font-mono text-xs uppercase flex items-center gap-1.5">
-                        <i class="fa-solid fa-floppy-disk"></i> SALVA LAYOUT BANCHI
-                    </button>
+    <!-- ================= QUICK SEAT PICKER (POPOVER RAPIDO SU CLICK BANCO) ================= -->
+    <div id="modal-cm-quick-seat" class="hidden fixed inset-0 z-[145] flex items-center justify-center hw-modal-backdrop p-3" onclick="if(event.target===this) cmCloseQuickSeat()">
+        <div class="hw-panel hw-reticle w-full max-w-md max-h-[80vh] p-5 rounded-2xl flex flex-col gap-3 overflow-hidden">
+            <div class="flex items-center justify-between pb-2.5 border-b" style="border-color:var(--border-hair);">
+                <div>
+                    <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest t-accent">ASSEGNAZIONE RAPIDA</div>
+                    <h3 id="cm-quick-title" class="font-display text-lg font-bold t-main">Banco #01</h3>
                 </div>
-
-                <div id="cm-layout-editor-grid" class="flex-grow overflow-y-auto grid grid-cols-1 md:grid-cols-3 gap-3.5 pr-1"></div>
-                <div class="text-[11px] font-mono t-muted text-center">Usa <strong>+ BANCO</strong> per aggiungere posti a un'ala, <strong>✕</strong> su un banco per rimuoverlo, poi premi <strong>SALVA LAYOUT BANCHI</strong>.</div>
+                <button type="button" onclick="cmCloseQuickSeat()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
             </div>
+            <div class="relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 t-muted text-xs"></i>
+                <input type="text" id="cm-quick-input" oninput="cmRenderQuickSeatOptions()" onkeydown="if(event.key==='Enter'){event.preventDefault(); cmQuickSeatEnter();}" placeholder="Cerca alunno o scrivi Cognome Nome + INVIO..." class="hw-input w-full pl-9 pr-3 py-2.5 rounded-xl font-mono text-xs font-semibold">
+            </div>
+            <div id="cm-quick-create-wrap" class="hidden"></div>
+            <div id="cm-quick-list" class="flex-1 overflow-y-auto space-y-1.5 pr-0.5 max-h-[48vh]"></div>
         </div>
     </div>
 
@@ -2394,6 +2508,12 @@
         let adminClassesOverview = [];
         let cmActiveClass = null;
         let cmManageData = null;
+        let cmSelectedStudentId = null;
+        let cmEditDesksMode = false;
+        let cmRosterFilter = 'all';
+        let cmQuickDeskId = null;
+        let cmDraggedStudentId = null;
+        let cmBusy = false;
 
         let CFG = { schoolYear: '2026/2027', classes: [], subjects: [], layouts: {}, seatingModes: {} };
         async function loadConfig() {
@@ -3865,6 +3985,10 @@
         // ================= GESTIONE POSTI AULA (MANUALE & AUTO-SEATING) =================
         function openSeatingModal(preselectDeskId = null) {
             if (!currentUser || currentUser.role === 'studente') return;
+            if (currentUser.role === 'admin' && currentClass) {
+                openClassManagerModal(currentClass, 'students', preselectDeskId);
+                return;
+            }
             const deskSel = document.getElementById('seat-select-desk');
             const stuSel = document.getElementById('seat-select-student');
             const toggleBtn = document.getElementById('btn-toggle-seating-auto');
@@ -4192,108 +4316,524 @@
             const rows = [];
             (CFG.classes || []).forEach(d => {
                 (d.classes || []).forEach(c => {
-                    const m = ovMap[c] || { student_count: 0, desk_count: 24 };
-                    rows.push({ dept: d.dept, cls: c, students: m.student_count, desks: m.desk_count });
+                    const m = ovMap[c] || { student_count: 0, seated_count: 0, desk_count: 24 };
+                    rows.push({ dept: d.dept, cls: c, students: m.student_count, seated: m.seated_count || 0, desks: m.desk_count });
                 });
             });
             box.innerHTML = rows.map(r => `
                 <div class="p-3 rounded-xl hw-surface-2 flex items-center justify-between gap-2 font-mono text-xs">
                     <div class="min-w-0">
                         <strong class="t-main text-sm">${esc(r.cls)}</strong>
-                        <span class="text-[10px] t-muted block truncate">${esc(r.dept)} · <span class="${r.students > 0 ? 't-accent' : 't-muted'}">${r.students} al.</span> · ${r.desks} banchi</span>
+                        <span class="text-[10px] t-muted block truncate">${esc(r.dept)} · <span class="${r.students > 0 ? 't-accent' : 't-muted'}">${r.students} al.</span> (${r.seated} sed.) · ${r.desks} banchi</span>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" onclick="openClassManagerModal('${esc(r.cls)}', 'students')" class="hw-key-accent px-2.5 py-1 rounded text-[10px] uppercase flex items-center gap-1" title="Gestisci alunni e banchi di questa classe"><i class="fa-solid fa-sliders text-[9px]"></i> GESTISCI</button>
-                        <button type="button" onclick="openClassManagerModal('${esc(r.cls)}', 'desks')" class="hw-key px-2 py-1 rounded text-[10px] font-bold" title="Modifica banchi e layout"><i class="fa-solid fa-chair text-[10px] t-accent"></i></button>
-                        <button type="button" onclick="adminRemoveClass('${esc(r.cls)}')" class="hw-key px-2 py-1 rounded text-[10px]" style="color:var(--signal-red);" title="Rimuovi classe"><i class="fa-solid fa-trash"></i></button>
+                        <button type="button" onclick="openClassManagerModal('${esc(r.cls)}')" class="hw-key-accent px-2.5 py-1.5 rounded-lg text-[10px] uppercase flex items-center gap-1" title="Apri Studio Aula visuale (mappa banchi + alunni)"><i class="fa-solid fa-chalkboard text-[9px]"></i> STUDIO AULA</button>
+                        <button type="button" onclick="adminOpenLiveClass('${esc(r.cls)}')" class="hw-key px-2 py-1.5 rounded-lg text-[10px] font-bold" title="Apri subito il registro live di questa classe"><i class="fa-solid fa-arrow-up-right-from-square text-[10px]" style="color:var(--signal-cyan);"></i></button>
+                        <button type="button" onclick="adminRemoveClass('${esc(r.cls)}')" class="hw-key px-2 py-1.5 rounded-lg text-[10px]" style="color:var(--signal-red);" title="Rimuovi classe"><i class="fa-solid fa-trash"></i></button>
                     </div>
                 </div>
             `).join('') || `<div class="text-xs font-mono t-muted">Nessuna classe configurata.</div>`;
         }
 
-        // ================= GESTIONE AUTONOMA CLASSE: ALUNNI & BANCHI =================
-        async function openClassManagerModal(cls, defaultTab = 'students') {
+        async function adminOpenLiveClass(cls) {
+            closeClassManagerModal();
+            closeAdminConsoleModal();
+            await loadClassroom(cls);
+        }
+
+        // ================= VISUAL CLASSROOM STUDIO: MAPPA AULA + ALUNNI + BANCHI =================
+        async function openClassManagerModal(cls, mode = 'studio', preselectDeskId = null) {
             cmActiveClass = cls;
-            document.getElementById('cm-modal-title').innerText = `Gestione Classe ${cls}`;
+            cmSelectedStudentId = null;
+            cmDraggedStudentId = null;
+            cmQuickDeskId = null;
+            cmEditDesksMode = (mode === 'desks');
+            cmRosterFilter = 'all';
+            document.getElementById('cm-modal-title').innerText = `Studio Aula // ${cls}`;
+            const searchEl = document.getElementById('cm-students-search');
+            if (searchEl) searchEl.value = '';
+            document.getElementById('cm-bulk-drawer')?.classList.add('hidden');
             document.getElementById('modal-admin-class-manager')?.classList.remove('hidden');
             await refreshClassManagerData();
-            switchClassManagerTab(defaultTab);
+            cmUpdateEditDesksUI();
+            if (preselectDeskId) {
+                cmOpenQuickSeat(preselectDeskId);
+            }
         }
+
         function closeClassManagerModal() {
+            cmCloseQuickSeat();
             document.getElementById('modal-admin-class-manager')?.classList.add('hidden');
+            cmSelectedStudentId = null;
+            cmDraggedStudentId = null;
+            cmEditDesksMode = false;
             cmActiveClass = null;
         }
-        function switchClassManagerTab(tab) {
-            ['students', 'desks'].forEach(t => {
-                document.getElementById(`content-cm-${t}`)?.classList.toggle('hidden', t !== tab);
-                const b = document.getElementById(`tab-cm-${t}`);
-                if (b) {
-                    b.style.background = t === tab ? 'var(--accent)' : 'transparent';
-                    b.style.color = t === tab ? 'var(--accent-fg)' : 'var(--text-secondary)';
-                }
-            });
-            if (tab === 'desks') renderClassManagerDesks();
-            else renderClassManagerStudents();
+
+        async function cmJumpToLiveClass() {
+            const cls = cmActiveClass;
+            if (!cls) return;
+            await adminOpenLiveClass(cls);
         }
+
+        function cmToggleBulkBox() {
+            const d = document.getElementById('cm-bulk-drawer');
+            if (!d) return;
+            d.classList.toggle('hidden');
+            if (!d.classList.contains('hidden')) {
+                setTimeout(() => document.getElementById('cm-bulk-text')?.focus(), 50);
+            }
+        }
+
+        function cmSetRosterFilter(flt) {
+            cmRosterFilter = flt;
+            renderClassManagerStudents();
+        }
+
+        function cmClearSelection() {
+            cmSelectedStudentId = null;
+            cmRenderAll();
+        }
+
+        function cmSelectStudentForPlacement(studentId) {
+            const id = Number(studentId);
+            cmSelectedStudentId = (cmSelectedStudentId === id) ? null : id;
+            cmRenderAll();
+        }
+
+        function cmToggleEditDesksMode() {
+            cmEditDesksMode = !cmEditDesksMode;
+            if (cmEditDesksMode) cmSelectedStudentId = null;
+            cmUpdateEditDesksUI();
+            cmRenderAll();
+        }
+
+        function cmUpdateEditDesksUI() {
+            const btn = document.getElementById('btn-cm-edit-desks');
+            const tb = document.getElementById('cm-desks-toolbar');
+            if (btn) {
+                btn.style.background = cmEditDesksMode ? 'var(--signal-amber)' : '';
+                btn.style.color = cmEditDesksMode ? '#08090C' : '';
+                btn.style.borderColor = cmEditDesksMode ? 'var(--signal-amber)' : '';
+            }
+            if (tb) tb.classList.toggle('hidden', !cmEditDesksMode);
+        }
+
         async function refreshClassManagerData() {
             if (!cmActiveClass) return;
             try {
                 cmManageData = await api(`/api/admin/classes/${encodeURIComponent(cmActiveClass)}/manage`);
-                const deskSel = document.getElementById('cm-add-desk');
-                if (deskSel) {
-                    const taken = new Set((cmManageData.students || []).map(s => s.desk_id).filter(Boolean));
-                    deskSel.innerHTML = `<option value="">Banco libero / auto</option>` + (cmManageData.desk_ids || []).map(dId =>
-                        `<option value="${dId}">#${dId.split('_')[1]}${taken.has(dId) ? ' (occ.)' : ''}</option>`
-                    ).join('');
-                }
                 const pEl = document.getElementById('cm-preset-desk-count');
                 if (pEl) pEl.value = (cmManageData.desk_ids || []).length || 24;
-                document.getElementById('cm-modal-subtitle').innerText = `${(cmManageData.students || []).length} alunni attivi · ${(cmManageData.desk_ids || []).length} banchi configurati`;
-                renderClassManagerStudents();
-                renderClassManagerDesks();
+                if (CFG && CFG.layouts && cmManageData.layout) {
+                    CFG.layouts[cmActiveClass] = cmManageData.layout;
+                }
+                cmRenderAll();
             } catch (e) { toast('Errore Classe', e.message, 'error'); }
         }
+
+        function cmRenderAll() {
+            if (!cmManageData) return;
+            const studs = cmManageData.students || [];
+            const seatedCnt = studs.filter(s => Boolean(s.desk_id)).length;
+            const unseatedCnt = studs.length - seatedCnt;
+            const deskCnt = (cmManageData.desk_ids || []).length;
+
+            const sub = document.getElementById('cm-modal-subtitle');
+            if (sub) sub.innerText = `${studs.length} alunni · ${seatedCnt} seduti · ${unseatedCnt} da sedersi · ${deskCnt} banchi`;
+
+            // Auto-seating pill
+            const asLed = document.getElementById('cm-autoseat-led');
+            const asLbl = document.getElementById('cm-autoseat-label');
+            const asBtn = document.getElementById('btn-cm-autoseat');
+            const asOn = Boolean(cmManageData.seating_auto);
+            if (asLed) asLed.className = asOn ? 'led led-lime' : 'led led-off';
+            if (asLbl) asLbl.textContent = asOn ? 'AUTO-SEATING ON' : 'AUTO-SEATING OFF';
+            if (asBtn) asBtn.style.borderColor = asOn ? 'var(--accent)' : '';
+
+            // Selection banner
+            const selBan = document.getElementById('cm-selection-banner');
+            const selTxt = document.getElementById('cm-selection-text');
+            const selStu = cmSelectedStudentId ? studs.find(s => Number(s.id) === Number(cmSelectedStudentId)) : null;
+            if (!selStu) cmSelectedStudentId = null;
+            if (selBan && selTxt) {
+                selBan.classList.toggle('hidden', !selStu);
+                if (selStu) {
+                    const fromTxt = selStu.desk_id ? ` (ora al #${selStu.desk_id.split('_')[1]})` : ' (senza banco)';
+                    selTxt.textContent = `SELEZIONATO: ${selStu.full_name}${fromTxt} → Clicca un banco sulla mappa per posizionarlo o scambiarlo`;
+                }
+            }
+
+            renderClassManagerStudents();
+            renderClassManagerDesks();
+        }
+
         function renderClassManagerStudents() {
             const box = document.getElementById('cm-students-list');
             if (!box || !cmManageData) return;
+            const all = cmManageData.students || [];
+            const unseatedCount = all.filter(s => !s.desk_id).length;
+            const seatedCount = all.length - unseatedCount;
+
+            ['all', 'unseated', 'seated'].forEach(k => {
+                const b = document.getElementById(`cm-flt-${k}`);
+                if (!b) return;
+                const on = cmRosterFilter === k;
+                b.style.background = on ? 'var(--accent)' : 'var(--bg-surface-2)';
+                b.style.color = on ? 'var(--accent-fg)' : 'var(--text-secondary)';
+                if (k === 'unseated') b.textContent = `DA SEDERSI (${unseatedCount})`;
+                else if (k === 'seated') b.textContent = `SEDUTI (${seatedCount})`;
+                else b.textContent = `TUTTI (${all.length})`;
+            });
+
             const q = (document.getElementById('cm-students-search')?.value || '').trim().toLowerCase();
-            const list = (cmManageData.students || []).filter(s => !q || `${s.full_name} ${s.username} ${s.nfc_uid || ''}`.toLowerCase().includes(q));
+            let list = all.filter(s => {
+                if (cmRosterFilter === 'unseated' && s.desk_id) return false;
+                if (cmRosterFilter === 'seated' && !s.desk_id) return false;
+                if (q && !`${s.full_name} ${s.username} ${s.nfc_uid || ''}`.toLowerCase().includes(q)) return false;
+                return true;
+            });
+            // Metti sempre gli alunni senza banco in cima quando il filtro è TUTTI
+            if (cmRosterFilter === 'all') {
+                list = [...list.filter(s => !s.desk_id), ...list.filter(s => Boolean(s.desk_id))];
+            }
+
             const lbl = document.getElementById('cm-students-count-label');
-            if (lbl) lbl.textContent = `${list.length} / ${(cmManageData.students || []).length} alunni in ${cmActiveClass}`;
-            const deskOpts = cmManageData.desk_ids || [];
+            if (lbl) lbl.textContent = `${list.length}/${all.length}`;
+
             box.innerHTML = list.length === 0
-                ? `<div class="p-6 text-center font-mono text-xs t-muted hw-inset rounded-xl">Nessun alunno in questa classe. Aggiungili qui sopra!</div>`
-                : list.map(s => `
-                    <div class="p-2.5 rounded-xl hw-inset flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
-                        <div class="min-w-0">
-                            <div class="font-display font-bold t-main text-sm truncate">${esc(s.full_name)}</div>
-                            <div class="text-[10px] t-muted">@${esc(s.username)}${s.nfc_uid ? ` · <span style="color:var(--signal-cyan);">NFC:${esc(s.nfc_uid)}</span>` : ''}</div>
+                ? `<div class="p-6 text-center font-mono text-xs t-muted hw-surface-2 rounded-xl">${all.length === 0 ? 'Classe vuota: scrivi Cognome Nome qui sopra e premi INVIO!' : 'Nessuno studente in questo filtro.'}</div>`
+                : list.map(s => {
+                    const isSel = Number(cmSelectedStudentId) === Number(s.id);
+                    const hasDesk = Boolean(s.desk_id);
+                    const badge = hasDesk
+                        ? `<span class="px-1.5 py-0.5 rounded font-mono text-[10px] font-extrabold" style="background:rgba(16,233,136,0.16); color:var(--signal-emerald);">#${s.desk_id.split('_')[1]}</span>`
+                        : `<span class="px-1.5 py-0.5 rounded font-mono text-[9px] font-extrabold" style="background:rgba(255,159,10,0.16); color:var(--signal-amber);">DA SEDERSI</span>`;
+                    return `
+                        <div draggable="true"
+                             ondragstart="cmOnDragStart(event, ${s.id})"
+                             ondragend="cmOnDragEnd()"
+                             onclick="cmSelectStudentForPlacement(${s.id})"
+                             class="cm-student-card p-2.5 rounded-xl hw-surface-2 border flex items-center justify-between gap-2 cursor-pointer ${isSel ? 'cm-student-selected' : ''}"
+                             style="border-color: var(--border-hair);">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <i class="fa-solid fa-grip-vertical text-[10px] t-muted shrink-0"></i>
+                                <div class="min-w-0">
+                                    <div class="font-display font-bold t-main text-xs sm:text-sm truncate">${esc(s.full_name)}</div>
+                                    <div class="text-[9px] font-mono t-muted truncate">@${esc(s.username)}${s.nfc_uid ? ` · <span style="color:var(--signal-cyan);">NFC:${esc(s.nfc_uid)}</span>` : ''}</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                                ${badge}
+                                ${hasDesk ? `<button type="button" onclick="cmUnseatStudent(${s.id})" class="hw-key w-6 h-6 rounded flex items-center justify-center text-[10px]" style="color:var(--signal-amber);" title="Alza dal banco"><i class="fa-solid fa-arrow-up-from-bracket text-[9px]"></i></button>` : ''}
+                                <button type="button" onclick="cmEditStudentQuick(${s.id})" class="hw-key w-6 h-6 rounded flex items-center justify-center text-[10px] t-sub" title="Modifica Nome o UID NFC"><i class="fa-solid fa-pen text-[9px]"></i></button>
+                                <button type="button" onclick="cmRemoveStudent(${s.id})" class="hw-key w-6 h-6 rounded flex items-center justify-center text-[10px]" style="color:var(--signal-red);" title="Rimuovi alunno dalla classe"><i class="fa-solid fa-trash text-[9px]"></i></button>
+                            </div>
                         </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <select onchange="cmAssignDeskInline(${s.id}, this.value)" class="hw-input px-2 py-1 rounded-lg text-[10px] font-bold">
-                                <option value="">Senza banco</option>
-                                ${deskOpts.map(dId => `<option value="${dId}" ${s.desk_id === dId ? 'selected' : ''}>Banco #${dId.split('_')[1]}</option>`).join('')}
-                            </select>
-                            <button type="button" onclick="cmRemoveStudent(${s.id}, '${esc(s.full_name)}')" class="hw-key px-2 py-1 rounded-lg text-[10px]" style="color:var(--signal-red);" title="Rimuovi alunno dalla classe"><i class="fa-solid fa-user-minus"></i></button>
-                        </div>
-                    </div>
-                `).join('');
+                    `;
+                }).join('');
         }
-        async function cmAddSingleStudent() {
-            const full_name = (document.getElementById('cm-add-name')?.value || '').trim();
-            const desk_id = document.getElementById('cm-add-desk')?.value || null;
-            const nfc_uid = (document.getElementById('cm-add-nfc')?.value || '').trim().toUpperCase() || null;
-            if (!full_name) return toast('Nome Mancante', 'Inserisci Cognome e Nome', 'error');
+
+        function renderClassManagerDesks() {
+            const box = document.getElementById('cm-layout-editor-grid');
+            if (!box || !cmManageData?.layout?.wings) return;
+            const seatMap = {};
+            (cmManageData.students || []).forEach(s => { if (s.desk_id) seatMap[s.desk_id] = s; });
+
+            let total = 0;
+            box.innerHTML = cmManageData.layout.wings.map((w, wIdx) => {
+                const totalRows = (w.rows || []).length;
+                const rowsHtml = (w.rows || []).map((r, rIdx) => {
+                    const cells = r.map((num, cIdx) => {
+                        if (typeof num !== 'number') return '<div></div>';
+                        total++;
+                        const dId = dk(num);
+                        const occ = seatMap[dId];
+                        const isSel = occ && Number(cmSelectedStudentId) === Number(occ.id);
+                        const isSingle = r.length === 1;
+                        const spanCls = isSingle ? 'col-span-2 w-1/2 mx-auto' : '';
+
+                        if (cmEditDesksMode) {
+                            return `
+                                <div class="cm-desk-card ${spanCls} p-2.5 rounded-xl hw-surface-2 border flex flex-col justify-between min-h-[72px]" style="border-color:${occ ? 'var(--accent)' : 'var(--border-strong)'}; border-style:${occ ? 'solid' : 'dashed'};">
+                                    <div class="flex items-center justify-between gap-1 font-mono text-[10px]">
+                                        <strong class="t-main">#${String(num).padStart(2, '0')}</strong>
+                                        <button type="button" onclick="cmRemoveDeskFromLayout(${wIdx}, ${rIdx}, ${cIdx})" class="px-1.5 py-0.5 rounded font-bold text-[9px]" style="background:rgba(255,59,48,0.18); color:var(--signal-red);" title="Elimina questo banco">✕ RIMUOVI</button>
+                                    </div>
+                                    <div class="text-[11px] font-display font-bold truncate mt-1.5 ${occ ? 't-accent' : 't-muted'}">${occ ? esc(occ.full_name) : 'Libero'}</div>
+                                </div>
+                            `;
+                        }
+
+                        if (occ) {
+                            return `
+                                <div draggable="true"
+                                     ondragstart="cmOnDragStart(event, ${occ.id})"
+                                     ondragend="cmOnDragEnd()"
+                                     ondragover="cmOnDeskDragOver(event)"
+                                     ondragleave="cmOnDeskDragLeave(event)"
+                                     ondrop="cmOnDeskDrop(event, '${dId}')"
+                                     onclick="cmOnDeskClick('${dId}')"
+                                     class="cm-desk-card ${spanCls} ${isSel ? 'cm-desk-selected' : ''} p-2.5 rounded-xl hw-surface-2 border flex flex-col justify-between min-h-[78px] cursor-pointer"
+                                     style="border-left: 3px solid var(--signal-emerald); border-color: var(--border-strong);">
+                                    <div class="flex items-center justify-between gap-1 font-mono text-[10px]">
+                                        <span class="font-extrabold t-muted">#${String(num).padStart(2, '0')}</span>
+                                        <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+                                            ${occ.nfc_uid ? `<span class="px-1 rounded text-[8px] font-black" style="background:rgba(0,229,255,0.16);color:var(--signal-cyan);">NFC</span>` : ''}
+                                            <button type="button" onclick="cmUnseatStudent(${occ.id})" class="w-5 h-5 rounded hover:bg-red-500/20 flex items-center justify-center t-muted hover:text-red-400 text-[10px]" title="Alza dal banco">✕</button>
+                                        </div>
+                                    </div>
+                                    <div class="font-display font-bold text-xs sm:text-[13px] t-main leading-tight break-words my-1">${esc(occ.full_name)}</div>
+                                    <div class="text-[9px] font-mono t-muted">${isSel ? '<span class="t-accent font-extrabold">CLICCA UN ALTRO BANCO</span>' : 'Trascina o clicca'}</div>
+                                </div>
+                            `;
+                        }
+
+                        const waitingPrompt = cmSelectedStudentId ? 'CLICCA PER SEDERE QUI' : '+ Assegna / Crea';
+                        return `
+                            <div ondragover="cmOnDeskDragOver(event)"
+                                 ondragleave="cmOnDeskDragLeave(event)"
+                                 ondrop="cmOnDeskDrop(event, '${dId}')"
+                                 onclick="cmOnDeskClick('${dId}')"
+                                 class="cm-desk-card ${spanCls} p-2.5 rounded-xl hw-surface-2 border border-dashed flex flex-col justify-between min-h-[78px] cursor-pointer"
+                                 style="border-color:${cmSelectedStudentId ? 'var(--accent)' : 'var(--border-strong)'}; opacity:${cmSelectedStudentId ? '1' : '0.78'};">
+                                <div class="flex items-center justify-between font-mono text-[10px]">
+                                    <span class="font-extrabold t-muted">#${String(num).padStart(2, '0')}</span>
+                                    <span class="text-[8px] uppercase font-bold t-muted">LIBERO</span>
+                                </div>
+                                <div class="font-mono text-[10px] font-bold text-center my-auto ${cmSelectedStudentId ? 't-accent' : 't-sub'}">${waitingPrompt}</div>
+                            </div>
+                        `;
+                    }).join('');
+                    const rowTag = rIdx === 0 ? '1ª FILA (CATTEDRA)' : (rIdx === totalRows - 1 ? 'FONDO' : `FILA ${rIdx + 1}`);
+                    return `<div class="space-y-1"><div class="text-[8px] font-mono t-muted uppercase tracking-wider px-0.5">${rowTag}</div><div class="grid grid-cols-2 gap-2">${cells}</div></div>`;
+                }).reverse().join('') || `<div class="p-6 text-center font-mono text-[10px] t-muted">Nessun banco in questa ala</div>`;
+
+                return `
+                    <div class="p-3 rounded-xl hw-panel flex flex-col gap-2.5">
+                        <div class="flex items-center justify-between pb-2 border-b" style="border-color:var(--border-hair);">
+                            <span class="font-mono text-[10px] font-extrabold t-sub tracking-widest">// ${esc(w.name)}</span>
+                            ${cmEditDesksMode ? `<button type="button" onclick="cmAddDeskToWing(${wIdx})" class="hw-key-accent px-2 py-0.5 rounded font-mono text-[10px] uppercase">+ BANCO</button>` : ''}
+                        </div>
+                        <div class="space-y-2.5">${rowsHtml}</div>
+                    </div>
+                `;
+            }).join('');
+
+            const tl = document.getElementById('cm-desks-total-label');
+            if (tl) tl.textContent = `Totale: ${total} banchi`;
+        }
+
+        // ---- INTERAZIONI CLICK & DRAG-AND-DROP SUI BANCHI ----
+        function cmOnDragStart(ev, studentId) {
+            cmDraggedStudentId = Number(studentId);
+            if (ev.dataTransfer) {
+                ev.dataTransfer.effectAllowed = 'move';
+                ev.dataTransfer.setData('text/plain', String(studentId));
+            }
+        }
+        function cmOnDragEnd() {
+            cmDraggedStudentId = null;
+            document.querySelectorAll('.cm-desk-drop-over').forEach(el => el.classList.remove('cm-desk-drop-over'));
+        }
+        function cmOnDeskDragOver(ev) {
+            if (!cmDraggedStudentId) return;
+            ev.preventDefault();
+            if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
+            ev.currentTarget?.classList.add('cm-desk-drop-over');
+        }
+        function cmOnDeskDragLeave(ev) {
+            ev.currentTarget?.classList.remove('cm-desk-drop-over');
+        }
+        async function cmOnDeskDrop(ev, deskId) {
+            ev.preventDefault();
+            ev.currentTarget?.classList.remove('cm-desk-drop-over');
+            const stuId = cmDraggedStudentId || Number(ev.dataTransfer?.getData('text/plain') || 0);
+            cmDraggedStudentId = null;
+            if (!stuId) return;
+            await cmPlaceStudentOnDesk(stuId, deskId);
+        }
+
+        async function cmOnDeskClick(deskId) {
+            if (cmEditDesksMode || !cmManageData) return;
+            const occ = (cmManageData.students || []).find(s => s.desk_id === deskId);
+
+            if (cmSelectedStudentId) {
+                const chosenId = cmSelectedStudentId;
+                if (occ && Number(occ.id) === Number(chosenId)) {
+                    cmSelectedStudentId = null;
+                    cmRenderAll();
+                    return;
+                }
+                cmSelectedStudentId = null;
+                await cmPlaceStudentOnDesk(chosenId, deskId);
+                return;
+            }
+
+            if (occ) {
+                // Primo click su banco occupato: seleziona lo studente per spostarlo o scambiarlo
+                cmSelectedStudentId = Number(occ.id);
+                cmRenderAll();
+            } else {
+                // Click su banco libero: apri subito il Quick Seat Picker per assegnare o creare al volo!
+                cmOpenQuickSeat(deskId);
+            }
+        }
+
+        async function cmPlaceStudentOnDesk(studentId, deskId) {
+            if (cmBusy || !cmActiveClass) return;
+            cmBusy = true;
             try {
-                await api(`/api/admin/classes/${encodeURIComponent(cmActiveClass)}/student`, 'POST', { full_name, desk_id, nfc_uid });
-                document.getElementById('cm-add-name').value = '';
-                document.getElementById('cm-add-nfc').value = '';
+                const res = await api('/api/seating/assign', 'POST', {
+                    class_name: cmActiveClass,
+                    student_id: Number(studentId),
+                    desk_id: deskId || null
+                });
                 await refreshClassManagerData();
-                await loadAdminSchoolPanel();
-                if (currentClass === cmActiveClass) await syncClassroomData();
-                toast('Alunno Aggiunto', full_name, 'success');
+                await cmSyncExternalViews();
+                const stu = (cmManageData?.students || []).find(s => Number(s.id) === Number(studentId));
+                if (deskId) {
+                    const msg = res.swapped_with
+                        ? `${stu?.full_name || 'Alunno'} ↔ ${res.swapped_with}`
+                        : `${stu?.full_name || 'Alunno'} → Banco #${deskId.split('_')[1]}`;
+                    toast(res.swapped_with ? 'Posti Scambiati' : 'Banco Assegnato', msg, 'success', 2200);
+                } else {
+                    toast('Alzato dal Banco', stu?.full_name || '', 'info', 2000);
+                }
+            } catch (e) { toast('Errore Assegnazione', e.message, 'error'); }
+            finally { cmBusy = false; }
+        }
+
+        async function cmUnseatStudent(studentId) {
+            if (Number(cmSelectedStudentId) === Number(studentId)) cmSelectedStudentId = null;
+            await cmPlaceStudentOnDesk(studentId, null);
+        }
+
+        // ---- QUICK SEAT PICKER SU CLICK BANCO LIBERO ----
+        function cmOpenQuickSeat(deskId) {
+            cmQuickDeskId = deskId;
+            document.getElementById('cm-quick-title').innerText = `Assegna Banco #${deskId.split('_')[1]} (${cmActiveClass})`;
+            const inp = document.getElementById('cm-quick-input');
+            if (inp) inp.value = '';
+            document.getElementById('modal-cm-quick-seat')?.classList.remove('hidden');
+            cmRenderQuickSeatOptions();
+            setTimeout(() => inp?.focus(), 60);
+        }
+
+        function cmCloseQuickSeat() {
+            cmQuickDeskId = null;
+            document.getElementById('modal-cm-quick-seat')?.classList.add('hidden');
+        }
+
+        function cmRenderQuickSeatOptions() {
+            const listEl = document.getElementById('cm-quick-list');
+            const createWrap = document.getElementById('cm-quick-create-wrap');
+            if (!listEl || !cmManageData || !cmQuickDeskId) return;
+
+            const qRaw = (document.getElementById('cm-quick-input')?.value || '').trim();
+            const q = qRaw.toLowerCase();
+            const all = cmManageData.students || [];
+            const matching = all.filter(s => !q || `${s.full_name} ${s.username}`.toLowerCase().includes(q));
+            const unseated = matching.filter(s => !s.desk_id);
+            const seated = matching.filter(s => Boolean(s.desk_id) && s.desk_id !== cmQuickDeskId);
+
+            const exactExists = all.some(s => s.full_name.toLowerCase() === q);
+            if (createWrap) {
+                if (qRaw.length >= 2 && !exactExists) {
+                    createWrap.classList.remove('hidden');
+                    createWrap.innerHTML = `
+                        <button type="button" onclick="cmQuickCreateAndSeat()" class="hw-key-accent w-full py-2.5 px-3 rounded-xl font-mono text-xs uppercase flex items-center justify-between gap-2">
+                            <span class="truncate"><i class="fa-solid fa-user-plus mr-1.5"></i>Crea "${esc(qRaw)}" sul #${cmQuickDeskId.split('_')[1]}</span>
+                            <span class="text-[10px] opacity-80 shrink-0">INVIO ↵</span>
+                        </button>
+                    `;
+                } else {
+                    createWrap.classList.add('hidden');
+                    createWrap.innerHTML = '';
+                }
+            }
+
+            const renderBtn = (s, isSeated) => `
+                <button type="button" onclick="cmQuickAssignExisting(${s.id})" class="w-full p-2.5 rounded-xl hw-inset hover:border-[var(--accent)] border flex items-center justify-between gap-2 text-left transition" style="border-color:var(--border-hair);">
+                    <span class="font-display font-bold text-sm t-main truncate">${esc(s.full_name)}</span>
+                    ${isSeated
+                        ? `<span class="px-2 py-0.5 rounded hw-surface-2 font-mono text-[10px] t-sub shrink-0">Sposta da #${s.desk_id.split('_')[1]}</span>`
+                        : `<span class="px-2 py-0.5 rounded font-mono text-[10px] font-extrabold shrink-0" style="background:rgba(200,255,0,0.16); color:var(--accent);">SIEDI QUI</span>`}
+                </button>
+            `;
+
+            let htmlOut = '';
+            if (unseated.length) {
+                htmlOut += `<div class="text-[9px] font-mono uppercase font-extrabold t-muted px-1 pt-0.5">SENZA BANCO (${unseated.length})</div>`;
+                htmlOut += unseated.map(s => renderBtn(s, false)).join('');
+            }
+            if (seated.length) {
+                htmlOut += `<div class="text-[9px] font-mono uppercase font-extrabold t-muted px-1 pt-2">GIÀ SEDUTI ALTROVE (${seated.length})</div>`;
+                htmlOut += seated.map(s => renderBtn(s, true)).join('');
+            }
+            if (!htmlOut) {
+                htmlOut = `<div class="p-6 text-center font-mono text-xs t-muted hw-inset rounded-xl">${qRaw ? 'Premi INVIO per creare e sedere questo nuovo alunno!' : 'Nessun alunno in classe. Scrivi Cognome Nome qui sopra e premi INVIO!'}</div>`;
+            }
+            listEl.innerHTML = htmlOut;
+        }
+
+        async function cmQuickAssignExisting(studentId) {
+            const targetDesk = cmQuickDeskId;
+            if (!targetDesk) return;
+            cmCloseQuickSeat();
+            await cmPlaceStudentOnDesk(studentId, targetDesk);
+        }
+
+        async function cmQuickCreateAndSeat() {
+            const targetDesk = cmQuickDeskId;
+            const full_name = (document.getElementById('cm-quick-input')?.value || '').trim();
+            if (!targetDesk || full_name.length < 2) return;
+            try {
+                await api(`/api/admin/classes/${encodeURIComponent(cmActiveClass)}/student`, 'POST', {
+                    full_name,
+                    desk_id: targetDesk
+                });
+                cmCloseQuickSeat();
+                await refreshClassManagerData();
+                await cmSyncExternalViews();
+                toast('Alunno Creato & Seduto', `${full_name} → Banco #${targetDesk.split('_')[1]}`, 'success');
             } catch (e) { toast('Errore', e.message, 'error'); }
         }
+
+        async function cmQuickSeatEnter() {
+            const qRaw = (document.getElementById('cm-quick-input')?.value || '').trim();
+            if (!qRaw || !cmManageData) return;
+            const q = qRaw.toLowerCase();
+            const matches = (cmManageData.students || []).filter(s => `${s.full_name} ${s.username}`.toLowerCase().includes(q));
+            const exact = matches.find(s => s.full_name.toLowerCase() === q);
+            if (exact) return cmQuickAssignExisting(exact.id);
+            if (matches.length === 1 && !matches[0].desk_id) return cmQuickAssignExisting(matches[0].id);
+            await cmQuickCreateAndSeat();
+        }
+
+        // ---- AGGIUNTA / IMPORT / MODIFICA / RIMOZIONE ALUNNI ----
+        async function cmAddSingleStudent() {
+            const nameEl = document.getElementById('cm-add-name');
+            const nfcEl = document.getElementById('cm-add-nfc');
+            const full_name = (nameEl?.value || '').trim();
+            const nfc_uid = (nfcEl?.value || '').trim().toUpperCase() || null;
+            const autoSeat = Boolean(document.getElementById('cm-add-auto-seat')?.checked);
+            if (!full_name || full_name.length < 2) return toast('Nome Mancante', 'Inserisci Cognome e Nome', 'error');
+            try {
+                const res = await api(`/api/admin/classes/${encodeURIComponent(cmActiveClass)}/student`, 'POST', {
+                    full_name,
+                    desk_id: autoSeat ? 'AUTO' : null,
+                    nfc_uid
+                });
+                if (nameEl) { nameEl.value = ''; nameEl.focus(); }
+                if (nfcEl) nfcEl.value = '';
+                await refreshClassManagerData();
+                await cmSyncExternalViews();
+                const seatMsg = res.desk_id ? ` → Banco #${res.desk_id.split('_')[1]}` : ' (in lista da sedersi)';
+                toast('Alunno Aggiunto', `${full_name}${seatMsg}`, 'success', 2500);
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
         async function cmBulkImportStudents() {
             const raw = (document.getElementById('cm-bulk-text')?.value || '').trim();
             const auto_assign_desks = Boolean(document.getElementById('cm-bulk-auto-desk')?.checked);
@@ -4301,30 +4841,83 @@
             try {
                 const r = await api(`/api/admin/classes/${encodeURIComponent(cmActiveClass)}/students`, 'POST', { students_raw: raw, auto_assign_desks });
                 document.getElementById('cm-bulk-text').value = '';
+                document.getElementById('cm-bulk-drawer')?.classList.add('hidden');
                 await refreshClassManagerData();
-                await loadAdminSchoolPanel();
-                if (currentClass === cmActiveClass) await syncClassroomData();
+                await cmSyncExternalViews();
                 toast('Importazione Completata', `${r.created} alunni aggiunti in ${cmActiveClass}`, 'success');
             } catch (e) { toast('Errore', e.message, 'error'); }
         }
-        async function cmAssignDeskInline(studentId, deskId) {
+
+        async function cmEditStudentQuick(studentId) {
+            const stu = (cmManageData?.students || []).find(s => Number(s.id) === Number(studentId));
+            if (!stu) return;
+            const nextName = prompt(`Modifica Cognome e Nome per @${stu.username}:`, stu.full_name);
+            if (nextName === null) return;
+            const cleanName = nextName.trim();
+            if (cleanName.length < 2) return toast('Nome non valido', 'Inserisci almeno 2 caratteri', 'error');
+            const nextNfc = prompt(`UID NFC per ${cleanName} (lascia vuoto per nessuno):`, stu.nfc_uid || '');
+            if (nextNfc === null) return;
             try {
-                await api('/api/seating/assign', 'POST', { class_name: cmActiveClass, student_id: studentId, desk_id: deskId || null });
+                await api(`/api/admin/users/${studentId}`, 'PUT', {
+                    full_name: cleanName,
+                    nfc_uid: nextNfc.trim().toUpperCase() || null
+                });
                 await refreshClassManagerData();
-                if (currentClass === cmActiveClass) await syncClassroomData();
-                toast('Banco Aggiornato', deskId ? `Banco #${deskId.split('_')[1]}` : 'Senza banco', 'success');
-            } catch (e) { toast('Errore', e.message, 'error'); }
+                await cmSyncExternalViews();
+                toast('Alunno Aggiornato', cleanName, 'success');
+            } catch (e) { toast('Errore Modifica', e.message, 'error'); }
         }
-        async function cmRemoveStudent(studentId, name) {
-            if (!confirm(`Rimuovere ${name} dalla classe ${cmActiveClass}?`)) return;
+
+        async function cmRemoveStudent(studentId) {
+            const stu = (cmManageData?.students || []).find(s => Number(s.id) === Number(studentId));
+            if (!stu) return;
+            if (!confirm(`Rimuovere ${stu.full_name} dalla classe ${cmActiveClass}?`)) return;
             try {
+                if (Number(cmSelectedStudentId) === Number(studentId)) cmSelectedStudentId = null;
                 await api(`/api/admin/users/${studentId}`, 'DELETE');
                 await refreshClassManagerData();
-                await loadAdminSchoolPanel();
-                if (currentClass === cmActiveClass) await syncClassroomData();
-                toast('Alunno Rimosso', name, 'info');
+                await cmSyncExternalViews();
+                toast('Alunno Rimosso', stu.full_name, 'info');
             } catch (e) { toast('Errore', e.message, 'error'); }
         }
+
+        // ---- COMANDI RAPIDI TOOLBAR STUDIO ----
+        async function cmToggleAutoSeating() {
+            if (!cmActiveClass || !cmManageData) return;
+            const next = !Boolean(cmManageData.seating_auto);
+            try {
+                await api('/api/seating/mode', 'POST', { class_name: cmActiveClass, enabled: next });
+                await refreshClassManagerData();
+                await cmSyncExternalViews();
+                toast(next ? 'Auto-Seating Attivo' : 'Posti Bloccati', next ? 'Gli studenti possono scegliere il posto o timbrare NFC' : 'Presa posto autonoma chiusa', 'success');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        async function cmAutoFillAlphabetical(onlyUnassigned) {
+            if (!cmActiveClass) return;
+            if (!onlyUnassigned && !confirm(`Ridistribuire TUTTI gli alunni di ${cmActiveClass} in ordine alfabetico sui banchi?`)) return;
+            try {
+                const r = await api('/api/seating/auto-alphabetical', 'POST', { class_name: cmActiveClass, only_unassigned: Boolean(onlyUnassigned) });
+                cmSelectedStudentId = null;
+                await refreshClassManagerData();
+                await cmSyncExternalViews();
+                toast('Posti Aggiornati', `${r.assigned} alunni posizionati`, 'success');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        async function cmClearAllSeats() {
+            if (!cmActiveClass) return;
+            if (!confirm(`Alzare tutti gli alunni dai banchi di ${cmActiveClass}? (Resteranno nella classe pronti da riassegnare)`)) return;
+            try {
+                await api('/api/seating/reset', 'POST', { class_name: cmActiveClass });
+                cmSelectedStudentId = null;
+                await refreshClassManagerData();
+                await cmSyncExternalViews();
+                toast('Banchi Liberati', 'Tutti gli alunni sono ora in lista "Da sedersi"', 'info');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        // ---- MODIFICA BANCHI CON SALVATAGGIO IMMEDIATO SU TURSO ----
         function cmGetNextFreeDeskNumber() {
             const used = new Set();
             (cmManageData?.layout?.wings || []).forEach(w => (w.rows || []).forEach(r => r.forEach(c => { if (typeof c === 'number') used.add(c); })));
@@ -4332,7 +4925,8 @@
             while (used.has(n)) n++;
             return n;
         }
-        function cmAddDeskToWing(wingIdx) {
+
+        async function cmAddDeskToWing(wingIdx) {
             if (!cmManageData?.layout?.wings?.[wingIdx]) return;
             const num = cmGetNextFreeDeskNumber();
             if (num > 60) return toast('Limite Raggiunto', 'Massimo 60 banchi per aula', 'error');
@@ -4340,17 +4934,21 @@
             const last = rows[rows.length - 1];
             if (last && last.length === 1) last.push(num);
             else rows.push([num]);
-            renderClassManagerDesks();
+            await cmSaveLayoutToDb(`Aggiunto Banco #${String(num).padStart(2, '0')}`);
         }
-        function cmRemoveDeskFromLayout(wingIdx, rowIdx, cellIdx) {
+
+        async function cmRemoveDeskFromLayout(wingIdx, rowIdx, cellIdx) {
             const rows = cmManageData?.layout?.wings?.[wingIdx]?.rows;
             if (!rows || !rows[rowIdx]) return;
+            const removedNum = rows[rowIdx][cellIdx];
             rows[rowIdx].splice(cellIdx, 1);
             if (rows[rowIdx].length === 0) rows.splice(rowIdx, 1);
-            renderClassManagerDesks();
+            await cmSaveLayoutToDb(`Rimosso Banco #${String(removedNum).padStart(2, '0')}`);
         }
-        function cmRegenerateDesksPreset() {
+
+        async function cmRegenerateDesksPreset() {
             const n = Math.max(6, Math.min(36, Number(document.getElementById('cm-preset-desk-count')?.value || 24)));
+            if (!confirm(`Rigenerare la mappa di ${cmActiveClass} con ${n} banchi?`)) return;
             const pairs = [];
             for (let i = 1; i <= n; i += 2) pairs.push(i + 1 <= n ? [i, i + 1] : [i]);
             const per = Math.max(1, Math.ceil(pairs.length / 3));
@@ -4361,60 +4959,27 @@
                     { name: 'ALA DESTRA', rows: pairs.slice(per * 2) }
                 ]
             };
-            renderClassManagerDesks();
+            await cmSaveLayoutToDb(`Griglia rigenerata: ${n} banchi`);
         }
-        function renderClassManagerDesks() {
-            const box = document.getElementById('cm-layout-editor-grid');
-            if (!box || !cmManageData?.layout?.wings) return;
-            const seatMap = {};
-            (cmManageData.students || []).forEach(s => { if (s.desk_id) seatMap[s.desk_id] = s.full_name; });
-            let total = 0;
-            box.innerHTML = cmManageData.layout.wings.map((w, wIdx) => {
-                const rowsHtml = (w.rows || []).map((r, rIdx) => {
-                    const cells = r.map((num, cIdx) => {
-                        if (typeof num !== 'number') return '<div></div>';
-                        total++;
-                        const dId = dk(num);
-                        const occ = seatMap[dId];
-                        return `
-                            <div class="p-2 rounded-lg hw-surface-2 border flex items-center justify-between gap-1 font-mono text-[11px]" style="border-color:${occ ? 'var(--accent)' : 'var(--border-hair)'};">
-                                <div class="min-w-0">
-                                    <strong class="t-main">#${String(num).padStart(2, '0')}</strong>
-                                    <span class="block text-[9px] truncate ${occ ? 't-accent' : 't-muted'}">${occ ? esc(occ.split(' ')[0]) : 'Libero'}</span>
-                                </div>
-                                <button type="button" onclick="cmRemoveDeskFromLayout(${wIdx}, ${rIdx}, ${cIdx})" class="t-muted hover:text-red-400 text-[10px] px-1" title="Rimuovi banco">✕</button>
-                            </div>
-                        `;
-                    }).join('');
-                    return `<div class="grid grid-cols-2 gap-1.5">${cells}</div>`;
-                }).reverse().join('') || `<div class="p-4 text-center font-mono text-[10px] t-muted">Nessun banco</div>`;
 
-                return `
-                    <div class="hw-inset p-3.5 rounded-xl flex flex-col justify-between gap-2.5">
-                        <div>
-                            <div class="flex items-center justify-between mb-2.5 pb-1.5 border-b" style="border-color:var(--border-hair);">
-                                <span class="font-mono text-[10px] font-extrabold t-sub">${esc(w.name)}</span>
-                                <button type="button" onclick="cmAddDeskToWing(${wIdx})" class="hw-key px-2 py-0.5 rounded font-mono text-[10px] font-bold t-accent">+ BANCO</button>
-                            </div>
-                            <div class="space-y-1.5">${rowsHtml}</div>
-                        </div>
-                        <div class="text-[9px] font-mono t-muted text-center uppercase pt-1 border-t" style="border-color:var(--border-hair);">↑ FONDO · ↓ CATTEDRA</div>
-                    </div>
-                `;
-            }).join('');
-            const tl = document.getElementById('cm-desks-total-label');
-            if (tl) tl.textContent = `Totale: ${total} banchi`;
-        }
-        async function cmSaveLayoutToDb() {
+        async function cmSaveLayoutToDb(customMsg = '') {
             if (!cmActiveClass || !cmManageData?.layout) return;
             try {
                 const res = await api(`/api/admin/classes/${encodeURIComponent(cmActiveClass)}/layout`, 'PUT', { layout: cmManageData.layout });
                 await loadConfig();
                 await refreshClassManagerData();
-                await loadAdminSchoolPanel();
-                if (currentClass === cmActiveClass) await syncClassroomData();
-                toast('Layout Banchi Salvato', `${cmActiveClass}: ${res.desk_count} banchi attivi`, 'success');
+                await cmSyncExternalViews();
+                toast('Layout Salvato', customMsg || `${cmActiveClass}: ${res.desk_count} banchi attivi`, 'success', 2200);
             } catch (e) { toast('Errore Salvataggio Layout', e.message, 'error'); }
+        }
+
+        async function cmSyncExternalViews() {
+            if (!document.getElementById('modal-admin-console')?.classList.contains('hidden')) {
+                await loadAdminSchoolPanel();
+            }
+            if (currentClass === cmActiveClass) {
+                await syncClassroomData();
+            }
         }
         async function submitCreateClass() {
             const class_name = (document.getElementById('new-cls-name')?.value || '').trim().toUpperCase();
@@ -6006,11 +6571,19 @@
             finally { setLoading(false); }
         }
 
-        // ESC chiude i modali aperti e l'overlay LIM
+        // ESC chiude a livelli: prima il Quick Seat Picker o la selezione attiva, poi lo Studio, poi gli altri modali
         document.addEventListener('keydown', e => {
             if (e.key === 'Escape') {
+                const qs = document.getElementById('modal-cm-quick-seat');
+                if (qs && !qs.classList.contains('hidden')) { cmCloseQuickSeat(); return; }
+                const cm = document.getElementById('modal-admin-class-manager');
+                if (cm && !cm.classList.contains('hidden')) {
+                    if (cmSelectedStudentId) { cmClearSelection(); return; }
+                    closeClassManagerModal();
+                    return;
+                }
                 closeLimKiosk();
-                ['modal-admin-class-manager', 'modal-add-notice', 'modal-analytics', 'modal-lab-bookings', 'modal-lab-tickets', 'modal-emergency', 'modal-exam-mode', 'modal-admin-edit-user', 'modal-lab-bench-assign', 'modal-seating', 'modal-forgot-password', 'modal-change-password', 'modal-admin-console', 'modal-bathroom-queue', 'modal-add-agenda', 'modal-agenda', 'modal-notices', 'modal-sign', 'modal-grades', 'modal-student-detail', 'modal-class-list'].forEach(id => {
+                ['modal-add-notice', 'modal-analytics', 'modal-lab-bookings', 'modal-lab-tickets', 'modal-emergency', 'modal-exam-mode', 'modal-admin-edit-user', 'modal-lab-bench-assign', 'modal-seating', 'modal-forgot-password', 'modal-change-password', 'modal-admin-console', 'modal-bathroom-queue', 'modal-add-agenda', 'modal-agenda', 'modal-notices', 'modal-sign', 'modal-grades', 'modal-student-detail', 'modal-class-list'].forEach(id => {
                     document.getElementById(id)?.classList.add('hidden');
                 });
             }
