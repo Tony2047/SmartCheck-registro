@@ -401,6 +401,22 @@
             border: 2px solid var(--signal-red) !important;
             animation: phoneWarnPulse 1.5s infinite;
         }
+        @keyframes limRedAlarm {
+            0%, 100% { background-color: #5C0000; box-shadow: inset 0 0 0 10px #FF1E1E; }
+            50% { background-color: #990000; box-shadow: inset 0 0 0 16px #FF5E57; }
+        }
+        @keyframes limDrillAlarm {
+            0%, 100% { background-color: #4D2200; box-shadow: inset 0 0 0 10px #F59E0B; }
+            50% { background-color: #78350F; box-shadow: inset 0 0 0 16px #FBBF24; }
+        }
+        .lim-emergency-real {
+            animation: limRedAlarm 1.15s ease-in-out infinite !important;
+            background-image: repeating-linear-gradient(-45deg, rgba(255,30,30,0.16), rgba(255,30,30,0.16) 18px, transparent 18px, transparent 36px) !important;
+        }
+        .lim-emergency-drill {
+            animation: limDrillAlarm 1.6s ease-in-out infinite !important;
+            background-image: repeating-linear-gradient(-45deg, rgba(245,158,11,0.18), rgba(245,158,11,0.18) 18px, transparent 18px, transparent 36px) !important;
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -770,6 +786,11 @@
                     <button id="sign-btn" onclick="openSignModal()" title="Giornale del Professore" class="hw-key-accent h-8 md:h-9 px-3 rounded-lg font-mono text-[0.7rem] uppercase tracking-wider flex items-center gap-1.5 shrink-0">
                         <i class="fa-solid fa-pen-nib text-xs"></i> <span class="hidden lg:inline">REGISTRO</span>
                     </button>
+
+                    <button id="btn-header-emergency" type="button" onclick="openEmergencyModal()" title="Evacuazione Reale o Prova di Evacuazione" class="hidden h-8 md:h-9 px-3 rounded-lg font-mono text-[0.7rem] font-black uppercase tracking-wider flex items-center gap-1.5 shrink-0 transition shadow-lg" style="background: #DC2626; color: #FFFFFF; border: 1px solid #FF6B6B;">
+                        <i class="fa-solid fa-triangle-exclamation text-xs"></i>
+                        <span id="btn-header-emergency-label">EMERGENZA</span>
+                    </button>
                 </div>
 
                 <div class="header-divider shrink-0 h-6 w-[1px] mx-1 md:order-3" style="background: var(--border-strong);"></div>
@@ -806,10 +827,7 @@
                         <i class="fa-solid fa-stopwatch" style="color:var(--signal-amber);"></i>
                         <span id="btn-exam-label">VERIFICA</span>
                     </button>
-                    <button id="btn-open-emergency" type="button" onclick="openEmergencyModal()" class="hidden hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" style="color:var(--signal-red); border-color: rgba(255,59,48,0.45);" title="Modalità Emergenza / Evacuazione">
-                        <i class="fa-solid fa-triangle-exclamation"></i>
-                        <span class="hidden sm:inline">EVACUA</span>
-                    </button>
+                    <!-- Emergenza spostata nella barra comandi principale in alto per massima visibilità -->
                     <button id="btn-open-analytics" type="button" onclick="openAnalyticsModal()" class="hidden hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Analytics & Export Report CSV">
                         <i class="fa-solid fa-chart-column" style="color:var(--signal-cyan);"></i>
                         <span class="hidden sm:inline">REPORT</span>
@@ -830,13 +848,17 @@
                 </div>
             </div>
 
-            <!-- BANNER MODALITÀ EMERGENZA ATTIVA (ANCHE DA PULSANTE FISICO ESP32) -->
-            <div id="emergency-live-banner" class="hidden w-full mb-2.5 px-4 py-3 rounded-xl flex flex-wrap items-center justify-between gap-2 font-mono text-xs animate-pulse" style="background: rgba(255,59,48,0.18); border: 2px solid var(--signal-red);">
-                <div class="flex items-center gap-2.5">
-                    <i class="fa-solid fa-bell text-base" style="color:var(--signal-red);"></i>
-                    <span id="emergency-live-text" class="font-extrabold" style="color:var(--signal-red);">ALLARME EVACUAZIONE ATTIVO — AVVIARE CONTRAPPELLO AL PUNTO DI RACCOLTA</span>
+            <!-- BANNER MODALITÀ EMERGENZA / PROVA ATTIVA (ANCHE DA PULSANTE FISICO ESP32) -->
+            <div id="emergency-live-banner" class="hidden w-full mb-2.5 px-4 py-3 rounded-xl flex flex-wrap items-center justify-between gap-2 font-mono text-xs" style="background: rgba(220,38,38,0.22); border: 2px solid var(--signal-red);">
+                <div class="flex items-center gap-2.5 flex-wrap">
+                    <span id="emergency-live-badge" class="px-2 py-0.5 rounded font-black text-[10px]" style="background:#DC2626; color:#fff;">EVACUAZIONE REALE</span>
+                    <span id="emergency-live-text" class="font-extrabold t-main">ALLARME EVACUAZIONE ATTIVO — AVVIARE CONTRAPPELLO AL PUNTO DI RACCOLTA</span>
+                    <span id="emergency-live-timer" class="px-2 py-0.5 rounded hw-inset font-extrabold t-accent">00:00</span>
                 </div>
-                <button type="button" onclick="openEmergencyModal()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-extrabold" style="background:var(--signal-red); color:#fff; border-color:var(--signal-red);">APRI CONTRAPPELLO</button>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="openLimKiosk()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-extrabold"><i class="fa-solid fa-tv mr-1"></i>SCHERMO LIM</button>
+                    <button type="button" onclick="openEmergencyModal()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-extrabold" style="background:#DC2626; color:#fff; border-color:#DC2626;">CONTRAPPELLO</button>
+                </div>
             </div>
 
             <!-- BANNER MODALITÀ VERIFICA LIVE (TIMER + TELEFONI MANCANTI) -->
@@ -1393,12 +1415,15 @@
                         <div class="text-[10px] font-extrabold uppercase tracking-widest t-accent">TELEMETRIA SYNC CLASSEVIVA</div>
                         <div class="p-3 rounded-xl hw-surface-2 space-y-1.5">
                             <div class="flex justify-between"><span class="t-muted">Account salvato:</span><strong id="cv-meta-uid" class="t-main">--</strong></div>
+                            <div class="flex justify-between"><span class="t-muted">Regione server Vercel:</span><strong id="cv-meta-region" class="t-accent">--</strong></div>
                             <div class="flex justify-between"><span class="t-muted">Classe sincronizzata:</span><strong id="cv-meta-cls" class="t-main">--</strong></div>
                             <div class="flex justify-between"><span class="t-muted">Ultimo sync:</span><strong id="cv-meta-sync" class="t-accent">Mai</strong></div>
                             <div class="flex justify-between"><span class="t-muted">Agenda / Circolari:</span><strong id="cv-meta-counts" class="t-main">0 / 0</strong></div>
                         </div>
-                        <div class="p-3 rounded-xl hw-surface-2 text-[11px] t-sub leading-relaxed">
-                            <strong class="t-main">Nota tecnica:</strong> puoi anche configurare le credenziali come variabili d'ambiente su Vercel (<code>CV_UID</code>, <code>CV_PASS</code>, <code>CV_CLASS</code>) invece di salvarle nel DB. Gli eventi importati compaiono in <strong>Agenda</strong>, <strong>Avvisi</strong> e nella vista <strong>LIM</strong> con il badge <span class="px-1 rounded" style="background:rgba(0,229,255,0.16);color:var(--signal-cyan);">CV</span>.
+                        <div class="p-3 rounded-xl hw-surface-2 text-[11px] t-sub leading-relaxed space-y-1.5">
+                            <div><strong class="t-main">Se Spaggiari restituisce HTTP 403:</strong> il loro firewall WAF blocca spesso gli IP cloud/USA di Vercel (<code>iad1</code>).</div>
+                            <div>1) Carica il nuovo <code>vercel.json</code> con regione Europa (<code>fra1</code>).</div>
+                            <div>2) Se il 403 persiste anche da <code>fra1</code>, lancia dal tuo PC o Raspberry Pi in Italia lo script <code>python classeviva_bridge.py</code>: legge ClasseViva dal tuo IP italiano e invia Agenda + Circolari a <code>POST /api/classeviva/push</code>.</div>
                         </div>
                     </div>
                 </div>
@@ -1846,49 +1871,86 @@
         </div>
     </div>
 
-    <!-- ================= MODALE EMERGENZA / EVACUAZIONE (CONTRAPPELLO MOBILE) ================= -->
+    <!-- ================= MODALE EMERGENZA / EVACUAZIONE REALE O PROVA (CONTRAPPELLO) ================= -->
     <div id="modal-emergency" class="hidden fixed inset-0 z-[115] flex items-center justify-center hw-modal-backdrop p-2.5 sm:p-4">
-        <div class="hw-panel w-full max-w-2xl max-h-[94vh] p-4 sm:p-6 rounded-2xl flex flex-col overflow-hidden space-y-3.5" style="border: 2px solid var(--signal-red);">
+        <div id="modal-emergency-box" class="hw-panel w-full max-w-2xl max-h-[94vh] p-4 sm:p-6 rounded-2xl flex flex-col overflow-hidden space-y-3.5" style="border: 2px solid var(--signal-red);">
             <div class="flex justify-between items-center pb-3 border-b" style="border-color: rgba(255,59,48,0.35);">
                 <div>
-                    <div class="font-mono text-[10px] font-black uppercase tracking-widest" style="color:var(--signal-red);">EMERGENCY EVACUATION // CONTRAPPELLO</div>
-                    <h2 class="font-display text-xl sm:text-2xl font-bold t-main">Appello Punto di Raccolta</h2>
-                    <p class="text-[11px] font-mono t-sub">Tocca ogni studente presente per confermarlo al sicuro</p>
+                    <div id="em-modal-kicker" class="font-mono text-[10px] font-black uppercase tracking-widest" style="color:var(--signal-red);">EMERGENCY PROTOCOL // SICUREZZA AULA</div>
+                    <h2 id="em-modal-title" class="font-display text-xl sm:text-2xl font-bold t-main">Gestione Evacuazione</h2>
+                    <p id="em-modal-sub" class="text-[11px] font-mono t-sub">Scegli se avviare un'evacuazione reale o una prova di evacuazione programmata</p>
                 </div>
                 <button onclick="closeEmergencyModal()" class="hw-key w-9 h-9 rounded-lg text-xs">✕</button>
             </div>
 
-            <div class="grid grid-cols-3 gap-2 font-mono text-center">
-                <div class="hw-inset p-2.5 rounded-xl">
-                    <div class="text-[9px] t-muted">PRESENTI OGGI</div>
-                    <div id="em-count-total" class="text-2xl font-extrabold t-main">0</div>
-                </div>
-                <div class="hw-inset p-2.5 rounded-xl">
-                    <div class="text-[9px]" style="color:var(--signal-emerald);">AL SICURO</div>
-                    <div id="em-count-safe" class="text-2xl font-extrabold" style="color:var(--signal-emerald);">0</div>
-                </div>
-                <div class="hw-inset p-2.5 rounded-xl">
-                    <div class="text-[9px]" style="color:var(--signal-red);">MANCANO</div>
-                    <div id="em-count-missing" class="text-2xl font-extrabold" style="color:var(--signal-red);">0</div>
+            <!-- SELETTORE MODALITÀ (QUANDO NON È ANCORA ATTIVA) -->
+            <div id="emergency-mode-launcher" class="space-y-3 py-2">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <button type="button" onclick="triggerEmergencyMode('real')" class="p-5 rounded-2xl text-left transition hover:scale-[1.01] flex flex-col justify-between gap-3" style="background: rgba(220,38,38,0.16); border: 2px solid #EF4444;">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-1 rounded font-mono text-[10px] font-black" style="background:#DC2626; color:#fff;">ALLARME REALE</span>
+                            <i class="fa-solid fa-triangle-exclamation text-2xl" style="color:#EF4444;"></i>
+                        </div>
+                        <div>
+                            <div class="font-display text-xl font-bold t-main">EVACUAZIONE REALE</div>
+                            <p class="text-xs font-mono t-sub mt-1">Trasforma subito tutta la LIM in rosso lampeggiante, attiva LED rosso sugli ESP32 e apre il contrappello.</p>
+                        </div>
+                        <span class="font-mono text-xs font-black uppercase" style="color:#F87171;">AVVIA EMERGENZA REALE →</span>
+                    </button>
+
+                    <button type="button" onclick="triggerEmergencyMode('drill')" class="p-5 rounded-2xl text-left transition hover:scale-[1.01] flex flex-col justify-between gap-3 hazard-bg" style="background-color: rgba(245,158,11,0.14); border: 2px solid #F59E0B;">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-1 rounded font-mono text-[10px] font-black" style="background:#F59E0B; color:#08090C;">ESERCITAZIONE</span>
+                            <i class="fa-solid fa-person-running text-2xl" style="color:#F59E0B;"></i>
+                        </div>
+                        <div>
+                            <div class="font-display text-xl font-bold t-main">PROVA DI EVACUAZIONE</div>
+                            <p class="text-xs font-mono t-sub mt-1">Segnala chiaramente "ESERCITAZIONE" sulla LIM (ambra/arancio), cronometra i tempi di uscita e salva il verbale in Audit Log.</p>
+                        </div>
+                        <span class="font-mono text-xs font-black uppercase" style="color:#FBBF24;">AVVIA PROVA DI EVACUAZIONE →</span>
+                    </button>
                 </div>
             </div>
 
-            <div id="emergency-checklist" class="flex-grow overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 pr-1"></div>
+            <!-- CONTRAPPELLO ATTIVO -->
+            <div id="emergency-rollcall-view" class="hidden flex-grow flex flex-col overflow-hidden space-y-3">
+                <div class="grid grid-cols-4 gap-2 font-mono text-center">
+                    <div class="hw-inset p-2 rounded-xl">
+                        <div class="text-[9px] t-muted">PRESENTI</div>
+                        <div id="em-count-total" class="text-xl sm:text-2xl font-extrabold t-main">0</div>
+                    </div>
+                    <div class="hw-inset p-2 rounded-xl">
+                        <div class="text-[9px]" style="color:var(--signal-emerald);">AL SICURO</div>
+                        <div id="em-count-safe" class="text-xl sm:text-2xl font-extrabold" style="color:var(--signal-emerald);">0</div>
+                    </div>
+                    <div class="hw-inset p-2 rounded-xl">
+                        <div class="text-[9px]" style="color:var(--signal-red);">MANCANO</div>
+                        <div id="em-count-missing" class="text-xl sm:text-2xl font-extrabold" style="color:var(--signal-red);">0</div>
+                    </div>
+                    <div class="hw-inset p-2 rounded-xl">
+                        <div class="text-[9px] t-accent">TEMPO</div>
+                        <div id="em-elapsed-clock" class="text-xl sm:text-2xl font-extrabold t-accent">00:00</div>
+                    </div>
+                </div>
 
-            <div class="pt-2 border-t flex flex-wrap gap-2" style="border-color: var(--border-hair);">
-                <button type="button" onclick="markAllEmergencySafe()" class="hw-key px-3.5 py-2.5 rounded-xl font-mono text-xs font-bold" style="color:var(--signal-emerald);">SPUNTA TUTTI</button>
-                <button type="button" onclick="finishEmergencyRollCall()" class="hw-key-accent flex-1 py-2.5 rounded-xl font-mono text-xs uppercase">CHIUDI EMERGENZA & REGISTRA LOG</button>
+                <div id="emergency-checklist" class="flex-grow overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 pr-1"></div>
+
+                <div class="pt-2 border-t flex flex-wrap gap-2" style="border-color: var(--border-hair);">
+                    <button type="button" onclick="markAllEmergencySafe()" class="hw-key px-3 py-2.5 rounded-xl font-mono text-xs font-bold" style="color:var(--signal-emerald);">SPUNTA TUTTI</button>
+                    <button type="button" onclick="closeEmergencyModal(); openLimKiosk();" class="hw-key px-3 py-2.5 rounded-xl font-mono text-xs font-bold"><i class="fa-solid fa-tv mr-1 t-accent"></i>LIM</button>
+                    <button type="button" onclick="finishEmergencyRollCall()" class="hw-key-accent flex-1 py-2.5 rounded-xl font-mono text-xs uppercase">CHIUDI & REGISTRA VERBALE</button>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- ================= OVERLAY FULLSCREEN MODALITÀ LIM / AMBIENT KIOSK ================= -->
+    <!-- ================= OVERLAY FULLSCREEN MODALITÀ LIM / AMBIENT KIOSK + TAKEOVER EVACUAZIONE ================= -->
     <div id="overlay-lim-kiosk" class="hidden fixed inset-0 z-[140] overflow-y-auto p-5 sm:p-8 flex flex-col justify-between gap-6" style="background: var(--bg-chassis);">
         <div class="flex flex-wrap items-center justify-between gap-4 border-b pb-4" style="border-color: var(--border-hair);">
             <div class="flex items-center gap-3.5">
-                <span class="led led-lime" style="width:12px;height:12px;"></span>
+                <span id="lim-header-led" class="led led-lime" style="width:12px;height:12px;"></span>
                 <div>
-                    <div class="font-mono text-xs font-extrabold tracking-[0.22em] t-accent">SMARTCHECK // LIM AMBIENT DECK</div>
+                    <div id="lim-header-kicker" class="font-mono text-xs font-extrabold tracking-[0.22em] t-accent">SMARTCHECK // LIM AMBIENT DECK</div>
                     <div class="font-display text-2xl sm:text-3xl font-bold t-main">Classe <span id="lim-class-name">--</span> · A.S. <span class="school-year-label">2026/2027</span></div>
                 </div>
             </div>
@@ -1898,7 +1960,43 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-grow items-stretch">
+        <!-- SCHERMATA FULLSCREEN DI EVACUAZIONE REALE (ROSSO) O PROVA (AMBRA) -->
+        <div id="lim-emergency-takeover" class="hidden flex-grow flex flex-col items-center justify-center text-center gap-6 py-4 px-2">
+            <div id="lim-em-pill" class="px-6 py-2 rounded-full font-mono text-sm sm:text-base font-black uppercase tracking-[0.25em] shadow-2xl" style="background:#FFFFFF; color:#990000;">ALLARME DI SICUREZZA ATTIVO</div>
+
+            <div class="space-y-3 max-w-5xl">
+                <div class="text-6xl sm:text-8xl" id="lim-em-icon">🚨</div>
+                <h1 id="lim-em-headline" class="font-display text-4xl sm:text-6xl xl:text-7xl font-black tracking-tight text-white uppercase leading-none drop-shadow-lg">
+                    EVACUAZIONE IN CORSO
+                </h1>
+                <p id="lim-em-instructions" class="font-mono text-base sm:text-xl xl:text-2xl font-bold text-white/95 max-w-4xl mx-auto">
+                    ABBANDONARE L'AULA CON CALMA · NON PRENDERE GLI ZAINI · SEGUIRE LE VIE DI FUGA VERSO IL PUNTO DI RACCOLTA
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-4xl font-mono">
+                <div class="p-5 rounded-2xl bg-black/45 border-2 border-white/30">
+                    <div class="text-xs uppercase font-bold text-white/75">TEMPO DALL'ALLARME</div>
+                    <div id="lim-em-timer" class="text-4xl sm:text-5xl font-black text-white mt-1">00:00</div>
+                </div>
+                <div class="p-5 rounded-2xl bg-black/45 border-2 border-white/30">
+                    <div class="text-xs uppercase font-bold text-white/75">ALUNNI PRESENTI IN CLASSE</div>
+                    <div id="lim-em-present" class="text-4xl sm:text-5xl font-black text-white mt-1">0</div>
+                </div>
+                <div class="p-5 rounded-2xl bg-black/45 border-2 border-white/30">
+                    <div class="text-xs uppercase font-bold text-white/75">ALUNNI FUORI AULA / BAGNO</div>
+                    <div id="lim-em-outside" class="text-lg sm:text-xl font-black text-yellow-300 mt-2">NESSUNO</div>
+                </div>
+            </div>
+
+            <div id="lim-em-staff-actions" class="flex flex-wrap items-center justify-center gap-3 pt-2">
+                <button type="button" onclick="openEmergencyModal()" class="px-6 py-3.5 rounded-2xl font-mono text-sm font-black uppercase shadow-2xl transition hover:scale-105" style="background:#FFFFFF; color:#990000;">
+                    <i class="fa-solid fa-clipboard-check mr-2"></i>APRI CONTRAPPELLO PUNTO DI RACCOLTA
+                </button>
+            </div>
+        </div>
+
+        <div id="lim-normal-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-grow items-stretch">
             <!-- OROLOGIO GIGANTE + PROGRESSO ORA + STATO WC & VERIFICA -->
             <div class="lg:col-span-5 hw-panel hw-reticle rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-6">
                 <div>
@@ -2275,6 +2373,18 @@
                 const lt = document.getElementById('lim-exam-timer');
                 if (bt) bt.innerText = txt;
                 if (lt) lt.innerText = txt;
+            }
+
+            // Emergency / Evacuation Drill live elapsed timer
+            if (emergencyState?.active && emergencyState?.started_ts) {
+                const sec = Math.max(0, Math.floor((Date.now() - Number(emergencyState.started_ts)) / 1000));
+                const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+                const ss = String(sec % 60).padStart(2, '0');
+                const emTxt = `${mm}:${ss}`;
+                ['emergency-live-timer', 'em-elapsed-clock', 'lim-em-timer'].forEach(id => {
+                    const node = document.getElementById(id);
+                    if (node) node.innerText = emTxt;
+                });
             }
 
             // LIM Ambient Kiosk live clock & bell progress
@@ -2796,7 +2906,7 @@
                 const isStaff = currentUser && currentUser.role !== 'studente';
                 document.getElementById('btn-open-seating')?.classList.toggle('hidden', !isStaff);
                 document.getElementById('btn-open-exam')?.classList.toggle('hidden', !isStaff);
-                document.getElementById('btn-open-emergency')?.classList.toggle('hidden', !isStaff);
+                document.getElementById('btn-header-emergency')?.classList.toggle('hidden', !isStaff);
                 document.getElementById('btn-open-analytics')?.classList.toggle('hidden', !isStaff);
                 document.getElementById('badge-seating-auto')?.classList.toggle('hidden', !seatingAutoMode);
                 document.getElementById('btn-clear-lab-benches')?.classList.toggle('hidden', !isStaff);
@@ -2805,14 +2915,7 @@
                 const openTk = Number(bundle.openLabTicketsCount || 0);
                 if (tkBadge) { tkBadge.innerText = openTk; tkBadge.classList.toggle('hidden', openTk === 0); }
 
-                const emBan = document.getElementById('emergency-live-banner');
-                if (emBan) {
-                    emBan.classList.toggle('hidden', !emergencyState.active);
-                    const et = document.getElementById('emergency-live-text');
-                    if (et && emergencyState.active) {
-                        et.textContent = `ALLARME EVACUAZIONE ATTIVO (${emergencyState.source || 'sistema'}) — AVVIARE CONTRAPPELLO`;
-                    }
-                }
+                updateEmergencyBannerAndHeaderUI();
 
                 const autoBanner = document.getElementById('seating-auto-banner');
                 const autoText = document.getElementById('seating-auto-banner-text');
@@ -4740,7 +4843,7 @@
             } catch (e) { toast('Errore', e.message, 'error'); }
         }
 
-        // ================= 9. MODALITÀ EMERGENZA / EVACUAZIONE (CONTRAPPELLO) =================
+        // ================= 9. MODALITÀ EMERGENZA / EVACUAZIONE REALE & PROVA =================
         function getPresentStudentsForEmergency() {
             return Object.entries(localSchoolDB[currentClass] || {})
                 .filter(([, s]) => s && s.name !== 'Libero' && s.status !== 'assente' && s.status !== 'uscita_anticipata')
@@ -4748,17 +4851,80 @@
                 .sort((a, b) => a.name.localeCompare(b.name, 'it'));
         }
 
-        async function openEmergencyModal() {
-            if (!currentUser || currentUser.role === 'studente') return;
-            if (!emergencyState?.active) {
-                emergencySafeIds = new Set();
-                await api('/api/emergency/state', 'POST', { class_name: currentClass, active: true }).catch(() => {});
-                emergencyState = { active: true };
+        function updateEmergencyBannerAndHeaderUI() {
+            const active = Boolean(emergencyState?.active);
+            const isDrill = emergencyState?.mode === 'drill';
+            const hdrBtn = document.getElementById('btn-header-emergency');
+            const hdrLbl = document.getElementById('btn-header-emergency-label');
+            if (hdrBtn) {
+                hdrBtn.classList.toggle('animate-pulse', active);
+                hdrBtn.style.background = active ? (isDrill ? '#D97706' : '#DC2626') : '#B91C1C';
+                hdrBtn.style.borderColor = active ? (isDrill ? '#FBBF24' : '#FF8080') : '#EF4444';
+                if (hdrLbl) hdrLbl.textContent = active ? (isDrill ? 'PROVA ATTIVA' : 'EVACUAZIONE!') : 'EMERGENZA';
             }
-            renderEmergencyChecklist();
+
+            const emBan = document.getElementById('emergency-live-banner');
+            const emBadge = document.getElementById('emergency-live-badge');
+            const emText = document.getElementById('emergency-live-text');
+            if (emBan) {
+                emBan.classList.toggle('hidden', !active);
+                if (active) {
+                    emBan.style.background = isDrill ? 'rgba(245,158,11,0.18)' : 'rgba(220,38,38,0.22)';
+                    emBan.style.borderColor = isDrill ? '#F59E0B' : '#EF4444';
+                    if (emBadge) {
+                        emBadge.textContent = isDrill ? 'PROVA DI EVACUAZIONE' : 'EVACUAZIONE REALE';
+                        emBadge.style.background = isDrill ? '#F59E0B' : '#DC2626';
+                        emBadge.style.color = isDrill ? '#08090C' : '#FFFFFF';
+                    }
+                    if (emText) {
+                        emText.textContent = isDrill
+                            ? `ESERCITAZIONE PROGRAMMATA (${emergencyState.source || 'docente'}) — SEGUIRE LE PROCEDURE`
+                            : `ALLARME EVACUAZIONE REALE (${emergencyState.source || 'docente'}) — AVVIARE CONTRAPPELLO`;
+                    }
+                }
+            }
+        }
+
+        function openEmergencyModal() {
+            if (!currentUser || currentUser.role === 'studente') return;
+            const active = Boolean(emergencyState?.active);
+            const isDrill = emergencyState?.mode === 'drill';
+            document.getElementById('emergency-mode-launcher')?.classList.toggle('hidden', active);
+            document.getElementById('emergency-rollcall-view')?.classList.toggle('hidden', !active);
+
+            const box = document.getElementById('modal-emergency-box');
+            const kicker = document.getElementById('em-modal-kicker');
+            const title = document.getElementById('em-modal-title');
+            const sub = document.getElementById('em-modal-sub');
+            if (active) {
+                if (box) box.style.borderColor = isDrill ? '#F59E0B' : '#EF4444';
+                if (kicker) { kicker.textContent = isDrill ? 'EVACUATION DRILL // PROVA DI EVACUAZIONE' : 'REAL EMERGENCY // EVACUAZIONE REALE'; kicker.style.color = isDrill ? '#F59E0B' : '#EF4444'; }
+                if (title) title.textContent = isDrill ? 'Contrappello — Prova di Evacuazione' : 'Contrappello — Evacuazione Reale';
+                if (sub) sub.textContent = isDrill ? 'Simulazione in corso: spunta gli studenti arrivati al punto di raccolta' : 'Emergenza attiva: tocca ogni studente presente per confermarlo al sicuro';
+                renderEmergencyChecklist();
+            } else {
+                if (box) box.style.borderColor = 'var(--signal-red)';
+                if (kicker) { kicker.textContent = 'EMERGENCY PROTOCOL // SICUREZZA AULA'; kicker.style.color = 'var(--signal-red)'; }
+                if (title) title.textContent = 'Gestione Evacuazione';
+                if (sub) sub.textContent = 'Scegli se avviare un\'evacuazione reale o una prova di evacuazione programmata';
+            }
             document.getElementById('modal-emergency')?.classList.remove('hidden');
         }
         function closeEmergencyModal() { document.getElementById('modal-emergency')?.classList.add('hidden'); }
+
+        async function triggerEmergencyMode(mode) {
+            const isDrill = mode === 'drill';
+            if (!isDrill && !confirm('ATTENZIONE: Confermi l\'avvio di una EVACUAZIONE REALE? La LIM diventerà rossa lampeggiante e l\'evento verrà registrato nell\'Audit Log.')) return;
+            try {
+                emergencySafeIds = new Set();
+                const res = await api('/api/emergency/state', 'POST', { class_name: currentClass, active: true, mode });
+                emergencyState = res.emergencyState || { active: true, mode, started_ts: Date.now() };
+                updateEmergencyBannerAndHeaderUI();
+                openEmergencyModal();
+                if (!document.getElementById('overlay-lim-kiosk').classList.contains('hidden')) renderLimContent();
+                toast(isDrill ? 'Prova di Evacuazione Avviata' : 'EVACUAZIONE REALE ATTIVA', 'LIM e contrappello sincronizzati', isDrill ? 'info' : 'error', 5000);
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
 
         function toggleEmergencySafe(studentId) {
             if (emergencySafeIds.has(studentId)) emergencySafeIds.delete(studentId);
@@ -4802,23 +4968,27 @@
         async function finishEmergencyRollCall() {
             const list = getPresentStudentsForEmergency();
             const safeCnt = list.filter(s => emergencySafeIds.has(s.id)).length;
+            const wasDrill = emergencyState?.mode === 'drill';
             try {
-                await api('/api/emergency/state', 'POST', { class_name: currentClass, active: false, safe_count: safeCnt, total_present: list.length });
+                const res = await api('/api/emergency/state', 'POST', { class_name: currentClass, active: false, mode: emergencyState?.mode || 'real', safe_count: safeCnt, total_present: list.length });
                 emergencySafeIds.clear();
                 closeEmergencyModal();
                 await syncClassroomData();
-                toast('Emergenza Chiusa', `Registrato contrappello: ${safeCnt}/${list.length} al sicuro`, 'success', 5000);
+                const sec = res.emergencyState?.last_elapsed_sec || 0;
+                toast(wasDrill ? 'Prova Evacuazione Conclusa' : 'Emergenza Chiusa', `Verbale salvato: ${safeCnt}/${list.length} al sicuro (${sec}s)`, 'success', 6000);
             } catch (e) { toast('Errore', e.message, 'error'); }
         }
 
-        // ================= 10. MODALITÀ LIM / AMBIENT KIOSK =================
+        // ================= 10. MODALITÀ LIM / AMBIENT KIOSK + FULLSCREEN EVACUATION =================
         function openLimKiosk() {
             document.getElementById('overlay-lim-kiosk')?.classList.remove('hidden');
             renderLimContent();
             updateClockDisplay();
         }
         function closeLimKiosk() {
-            document.getElementById('overlay-lim-kiosk')?.classList.add('hidden');
+            const ov = document.getElementById('overlay-lim-kiosk');
+            ov?.classList.add('hidden');
+            ov?.classList.remove('lim-emergency-real', 'lim-emergency-drill');
             if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
         }
         function toggleBrowserFullscreen() {
@@ -4827,11 +4997,53 @@
             else document.exitFullscreen?.().catch(() => {});
         }
         function renderLimContent() {
+            const ov = document.getElementById('overlay-lim-kiosk');
+            const takeover = document.getElementById('lim-emergency-takeover');
+            const normalGrid = document.getElementById('lim-normal-grid');
             const clsEl = document.getElementById('lim-class-name');
             if (clsEl) clsEl.textContent = currentClass || '--';
+
             const data = localSchoolDB[currentClass] || {};
             const real = Object.values(data).filter(v => v && v.name !== 'Libero');
-            const present = real.filter(v => ['presente', 'bagno', 'ritardo', 'seconda_ora'].includes(v.status)).length;
+            const presentList = real.filter(v => ['presente', 'bagno', 'ritardo', 'seconda_ora', 'fuori_aula'].includes(v.status));
+            const outsideList = real.filter(v => v.status === 'bagno' || v.status === 'fuori_aula');
+
+            // FULLSCREEN EMERGENCY / DRILL TAKEOVER ON LIM
+            const emActive = Boolean(emergencyState?.active);
+            const isDrill = emergencyState?.mode === 'drill';
+            ov?.classList.toggle('lim-emergency-real', emActive && !isDrill);
+            ov?.classList.toggle('lim-emergency-drill', emActive && isDrill);
+            takeover?.classList.toggle('hidden', !emActive);
+            normalGrid?.classList.toggle('hidden', emActive);
+
+            const hdrLed = document.getElementById('lim-header-led');
+            const hdrKick = document.getElementById('lim-header-kicker');
+            if (emActive) {
+                if (hdrLed) hdrLed.className = isDrill ? 'led led-amber' : 'led led-red';
+                if (hdrKick) hdrKick.textContent = isDrill ? 'SMARTCHECK // ESERCITAZIONE DI SICUREZZA' : 'SMARTCHECK // ALLARME EVACUAZIONE REALE';
+                document.getElementById('lim-em-icon').textContent = isDrill ? '🦺' : '🚨';
+                const pill = document.getElementById('lim-em-pill');
+                if (pill) {
+                    pill.textContent = isDrill ? 'PROVA DI EVACUAZIONE — SIMULAZIONE PROGRAMMATA' : 'EMERGENZA REALE — EVACUARE IMMEDIATAMENTE';
+                    pill.style.background = isDrill ? '#FBBF24' : '#FFFFFF';
+                    pill.style.color = isDrill ? '#08090C' : '#990000';
+                }
+                document.getElementById('lim-em-headline').textContent = isDrill ? 'PROVA DI EVACUAZIONE' : 'EVACUAZIONE IN CORSO';
+                document.getElementById('lim-em-instructions').textContent = isDrill
+                    ? 'ESERCITAZIONE DI SICUREZZA (NESSUN PERICOLO REALE) · USCIRE IN FILA ORDINATA · SEGUIRE LE VIE DI FUGA VERSO IL PUNTO DI RACCOLTA'
+                    : 'ABBANDONARE L\'AULA IMMEDIATAMENTE CON CALMA · LASCIARE GLI ZAINI · SEGUIRE LE VIE DI FUGA VERSO IL PUNTO DI RACCOLTA';
+                document.getElementById('lim-em-present').textContent = presentList.length;
+                document.getElementById('lim-em-outside').textContent = outsideList.length
+                    ? outsideList.map(x => `${x.name} (${x.status === 'bagno' ? 'WC' : 'FUORI'})`).join(', ')
+                    : 'NESSUNO';
+                document.getElementById('lim-em-staff-actions')?.classList.toggle('hidden', currentUser?.role === 'studente');
+                return;
+            }
+
+            if (hdrLed) hdrLed.className = 'led led-lime';
+            if (hdrKick) hdrKick.textContent = 'SMARTCHECK // LIM AMBIENT DECK';
+
+            const present = presentList.length;
             const outSeat = real.find(v => v.status === 'bagno');
             const totalPhones = Array.from({length: 24}, (_, i) => i + 1).filter(phoneStudent);
             const gotPhones = totalPhones.filter(n => phoneState[n]).length;
@@ -5058,8 +5270,10 @@
                     badge.style.color = st.configured ? 'var(--signal-emerald)' : 'var(--text-muted)';
                 }
                 document.getElementById('cv-meta-uid').textContent = st.uid_masked || '--';
+                const regEl = document.getElementById('cv-meta-region');
+                if (regEl) regEl.textContent = st.server_region || 'local';
                 document.getElementById('cv-meta-cls').textContent = st.target_class || '--';
-                document.getElementById('cv-meta-sync').textContent = st.last_sync || 'Mai';
+                document.getElementById('cv-meta-sync').textContent = st.last_sync ? `${st.last_sync} (${st.last_sync_source || 'direct'})` : 'Mai';
                 document.getElementById('cv-meta-counts').textContent = `${st.last_agenda_count} / ${st.last_notices_count}`;
                 const tc = document.getElementById('cv-target-class');
                 if (tc && st.target_class) tc.value = st.target_class;
@@ -5090,7 +5304,7 @@
             if (box) { box.classList.remove('hidden'); box.textContent = 'Test connessione a web.spaggiari.eu in corso...'; box.style.color = 'var(--signal-cyan)'; }
             try {
                 const res = await api('/api/admin/classeviva/test', 'POST', { uid, pass });
-                if (box) { box.textContent = `✓ Connessione OK! Account verificato: ${res.full_name} (${res.ident})`; box.style.color = 'var(--signal-emerald)'; }
+                if (box) { box.textContent = `✓ Connessione OK! Account: ${res.full_name} (${res.ident}) · Profilo: ${res.profile} · Regione: ${res.server_region}`; box.style.color = 'var(--signal-emerald)'; }
                 toast('ClasseViva OK', `${res.full_name} (${res.ident})`, 'success');
             } catch (e) {
                 if (box) { box.textContent = `✗ Errore: ${e.message}`; box.style.color = 'var(--signal-red)'; }
