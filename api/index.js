@@ -1,6 +1,9 @@
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const crypto = require('crypto');
+const https = require('https');
+const http = require('http');
+const zlib = require('zlib');
 const { createClient } = require('@libsql/client');
 
 const app = express();
@@ -104,64 +107,118 @@ function decryptSecret(payload) {
     }
 }
 
-// ================= CLIENT CLASSEVIVA (SPAGGIARI REST NON UFFICIALE — MULTI-PROFILE) =================
-const CV_BASE = 'https://web.spaggiari.eu/rest/v1';
+// ================= CLIENT CLASSEVIVA (HTTP/1.1 NATIVO CON HEADER ESATTI + PROXY OPZIONALE) =================
+function getCvBaseUrl() {
+    const custom = String(process.env.CV_PROXY_URL || '').trim().replace(/\/+$/, '');
+    return custom || 'https://web.spaggiari.eu/rest/v1';
+}
+
 const CV_HEADER_PROFILES = [
     {
         name: 'CVVS_4.1.7',
         headers: {
             'User-Agent': 'CVVS/std/4.1.7 Android/10',
-            'Z-Dev-Apikey': 'Tg1NWEwNGIgIC0K',
+            'Z-Dev-ApiKey': 'Tg1NWEwNGIgIC0K',
             'Content-Type': 'application/json',
-            'Accept': 'application/json'
-        }
-    },
-    {
-        name: 'ZORRO_1.0',
-        headers: {
-            'User-Agent': 'zorro/1.0',
-            'Z-Dev-Apikey': '+zorro+',
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
+            'Accept': 'application/json',
+            'Accept-Encoding': 'gzip, deflate',
+            'Connection': 'close'
         }
     },
     {
         name: 'CVVS_4.2.3',
         headers: {
             'User-Agent': 'CVVS/std/4.2.3 Android/12',
+            'Z-Dev-ApiKey': 'Tg1NWEwNGIgIC0K',
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'Accept-Encoding': 'gzip, deflate',
+            'Connection': 'close'
+        }
+    },
+    {
+        name: 'CVVS_4.1.7_LC',
+        headers: {
+            'User-Agent': 'CVVS/std/4.1.7 Android/10',
             'Z-Dev-Apikey': 'Tg1NWEwNGIgIC0K',
             'Content-Type': 'application/json',
-            'Accept': 'application/json'
+            'Accept': 'application/json',
+            'Connection': 'close'
         }
     }
 ];
 
+// Usa node:https (HTTP/1.1) invece di fetch/undici: preserva il casing esatto degli header (Z-Dev-ApiKey)
+// e non aggiunge header sec-fetch-* che spesso fanno scattare il WAF Akamai.
+function cvHttpRequest(urlStr, method = 'GET', headers = {}, bodyObj = null, timeoutMs = 15000) {
+    return new Promise((resolve, reject) => {
+        let parsed;
+        try { parsed = new URL(urlStr); } catch (e) { return reject(e); }
+        const lib = parsed.protocol === 'http:' ? http : https;
+        const payload = bodyObj !== null ? Buffer.from(JSON.stringify(bodyObj), 'utf8') : null;
+        const reqHeaders = { ...headers };
+        if (payload !== null) {
+            reqHeaders['Content-Length'] = String(payload.length);
+        }
+
+        const req = lib.request({
+            protocol: parsed.protocol,
+            hostname: parsed.hostname,
+            port: parsed.port || (parsed.protocol === 'http:' ? 80 : 443),
+            path: parsed.pathname + parsed.search,
+            method,
+            headers: reqHeaders,
+            timeout: timeoutMs
+        }, (res) => {
+            const chunks = [];
+            res.on('data', c => chunks.push(c));
+            res.on('end', () => {
+                const rawBuf = Buffer.concat(chunks);
+                const enc = String(res.headers['content-encoding'] || '').toLowerCase();
+                const finish = (buf) => {
+                    const text = buf.toString('utf8');
+                    let data = {};
+                    try { data = JSON.parse(text); } catch (e) {}
+                    resolve({ status: res.statusCode || 0, ok: res.statusCode >= 200 && res.statusCode < 300, text, data });
+                };
+                if (enc === 'gzip') zlib.gunzip(rawBuf, (err, out) => finish(err ? rawBuf : out));
+                else if (enc === 'deflate') zlib.inflate(rawBuf, (err, out) => finish(err ? rawBuf : out));
+                else finish(rawBuf);
+            });
+        });
+
+        req.on('timeout', () => { req.destroy(new Error('Timeout connessione ClasseViva')); });
+        req.on('error', reject);
+        if (payload !== null) req.write(payload);
+        req.end();
+    });
+}
+
 async function cvLogin(uid, pass) {
     const region = process.env.VERCEL_REGION || 'local';
+    const base = getCvBaseUrl();
     let lastErr = null;
     let sawWafBlock = false;
 
     for (const prof of CV_HEADER_PROFILES) {
         try {
-            const resp = await fetch(`${CV_BASE}/auth/login`, {
-                method: 'POST',
-                headers: prof.headers,
-                body: JSON.stringify({ ident: null, pass: String(pass), uid: String(uid).trim() })
+            const resp = await cvHttpRequest(`${base}/auth/login`, 'POST', prof.headers, {
+                ident: null,
+                pass: String(pass),
+                uid: String(uid).trim()
             });
-            const rawText = await resp.text().catch(() => '');
-            let data = {};
-            try { data = JSON.parse(rawText); } catch (e) {}
+            let data = resp.data || {};
+            const rawText = resp.text || '';
 
             // Gestione account genitore con più figli (choices)
             if (resp.ok && Array.isArray(data.choices) && data.choices.length > 0 && !data.token) {
                 const chosen = data.choices[0];
-                const resp2 = await fetch(`${CV_BASE}/auth/login`, {
-                    method: 'POST',
-                    headers: prof.headers,
-                    body: JSON.stringify({ ident: chosen.ident, pass: String(pass), uid: String(uid).trim() })
+                const resp2 = await cvHttpRequest(`${base}/auth/login`, 'POST', prof.headers, {
+                    ident: chosen.ident,
+                    pass: String(pass),
+                    uid: String(uid).trim()
                 });
-                const raw2 = await resp2.text().catch(() => '');
-                try { data = JSON.parse(raw2); } catch (e) {}
+                data = resp2.data || {};
                 if (resp2.ok && data.token && data.ident) {
                     return {
                         token: data.token,
@@ -193,12 +250,11 @@ async function cvLogin(uid, pass) {
             }
 
             const apiMsg = data.error || data.message || '';
-            // Se Spaggiari risponde esplicitamente con credenziali errate (422), inutile ritentare altri profili
             if (resp.status === 422 || /password|credenzial|wrong|invalid/i.test(apiMsg)) {
                 throw new Error(`Credenziali ClasseViva errate (${apiMsg || 'HTTP 422'}). Verifica Codice Utente (es. S10358139I) e password.`);
             }
 
-            lastErr = `HTTP ${resp.status}${apiMsg ? ' — ' + apiMsg : (isHtml ? ' (Blocco WAF/Cloudflare)' : '')}`;
+            lastErr = `HTTP ${resp.status}${apiMsg ? ' — ' + apiMsg : (isHtml ? ' (WAF Akamai Access Denied)' : '')}`;
         } catch (err) {
             if (String(err.message || '').startsWith('Credenziali ClasseViva')) throw err;
             lastErr = err.message || 'Errore di rete';
@@ -207,8 +263,8 @@ async function cvLogin(uid, pass) {
 
     if (sawWafBlock) {
         const wafErr = new Error(
-            `HTTP 403 — Spaggiari sta bloccando l'IP cloud di Vercel (regione: ${region}). ` +
-            `Verifica che vercel.json abbia "regions": ["fra1"] (Europa) oppure usa il Bridge Locale (classeviva_bridge.py) dal tuo PC/Raspberry in Italia.`
+            `HTTP 403 (Akamai WAF) — Spaggiari blocca l'IP AWS di Vercel (${region}). ` +
+            `Soluzione 100% cloud senza PC: attiva il workflow GitHub Actions (.github/workflows/classeviva-autosync.yml) direttamente nella tua repo GitHub!`
         );
         wafErr.wafBlocked = true;
         throw wafErr;
@@ -218,21 +274,23 @@ async function cvLogin(uid, pass) {
 }
 
 async function cvFetchAgenda(token, studentId, beginYmd, endYmd, hdrs) {
-    const resp = await fetch(`${CV_BASE}/students/${studentId}/agenda/all/${beginYmd}/${endYmd}`, {
-        headers: { ...(hdrs || CV_HEADER_PROFILES[0].headers), 'Z-Auth-Token': token }
+    const base = getCvBaseUrl();
+    const resp = await cvHttpRequest(`${base}/students/${studentId}/agenda/all/${beginYmd}/${endYmd}`, 'GET', {
+        ...(hdrs || CV_HEADER_PROFILES[0].headers),
+        'Z-Auth-Token': token
     });
-    const data = await resp.json().catch(() => ({}));
     if (!resp.ok) throw new Error(`Errore lettura Agenda ClasseViva (HTTP ${resp.status})`);
-    return Array.isArray(data.agenda) ? data.agenda : [];
+    return Array.isArray(resp.data?.agenda) ? resp.data.agenda : [];
 }
 
 async function cvFetchNoticeboard(token, studentId, hdrs) {
-    const resp = await fetch(`${CV_BASE}/students/${studentId}/noticeboard`, {
-        headers: { ...(hdrs || CV_HEADER_PROFILES[0].headers), 'Z-Auth-Token': token }
+    const base = getCvBaseUrl();
+    const resp = await cvHttpRequest(`${base}/students/${studentId}/noticeboard`, 'GET', {
+        ...(hdrs || CV_HEADER_PROFILES[0].headers),
+        'Z-Auth-Token': token
     });
-    const data = await resp.json().catch(() => ({}));
     if (!resp.ok) throw new Error(`Errore lettura Bacheca ClasseViva (HTTP ${resp.status})`);
-    return Array.isArray(data.items) ? data.items : [];
+    return Array.isArray(resp.data?.items) ? resp.data.items : [];
 }
 
 function formatYmdCompact(d) {
@@ -1126,7 +1184,7 @@ async function requireAdmin(req, res, next) {
 // 2) Protezione globale delle API: sessione obbligatoria + blocco primo accesso (admin può saltare in fase di test)
 app.use('/api', async (req, res, next) => {
     try {
-        if (/^\/auth\//.test(req.path) || ['/reader/scan', '/devices/heartbeat', '/lab/bench-scan', '/hardware/event', '/classeviva/push'].includes(req.path) || isDevice(req)) return next();
+        if (/^\/auth\//.test(req.path) || ['/reader/scan', '/devices/heartbeat', '/lab/bench-scan', '/hardware/event', '/classeviva/push', '/cron/classeviva'].includes(req.path) || isDevice(req)) return next();
         const u = await getSessionUser(req);
         if (!u) return res.status(401).json({ error: 'Sessione non attiva' });
         if (u.must_change_password && u.role !== 'admin') {
@@ -2055,12 +2113,22 @@ app.get('/api/class-bundle/:cls', async (req, res) => {
     if (isStud && req.user.class_name !== cls) return res.status(403).json({ error: 'Accesso negato' });
     const date = req.query.date || romeDate();
 
-    const [seatingCfg, examMode, emergencyState, cvMeta] = await Promise.all([
+    const [seatingCfg, examMode, emergencyState, cvMeta, cvAutoMin] = await Promise.all([
         getAppConfigJson(`seating_mode:${cls}`, { enabled: false }),
         getAppConfigJson(`exam_mode:${cls}`, { active: false, block_bathroom: false, ends_at: null, title: '' }),
         getAppConfigJson(`emergency_mode:${cls}`, { active: false, triggered_at: null, source: null }),
-        getAppConfigJson('cv_meta', { last_sync: null, configured: false })
+        getAppConfigJson('cv_meta', { last_sync: null, last_sync_ts: 0, last_attempt_ts: 0, configured: false }),
+        getAppConfigJson('cv_auto_sync_min', 60)
     ]);
+    const autoIntervalMin = Number(cvAutoMin || 0);
+    const nowMs = Date.now();
+    const cvCredsReady = Boolean((process.env.CV_UID && process.env.CV_PASS) || cvMeta?.configured || (await getAppConfigJson('cv_config', null))?.uid);
+    const cvAutoSyncDue = Boolean(
+        cvCredsReady &&
+        autoIntervalMin > 0 &&
+        (nowMs - Number(cvMeta?.last_sync_ts || 0)) >= autoIntervalMin * 60 * 1000 &&
+        (nowMs - Number(cvMeta?.last_attempt_ts || 0)) >= 15 * 60 * 1000
+    );
     const [students, allUsers, attendance, bathroomHistory, bathroomQueue, signatures, agenda, grades, notes, noticesRes, openTicketsRes, todayLabRes] = await Promise.all([
         db.execute({ sql: "SELECT id, full_name, desk_id, workbench_id FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0 ORDER BY full_name ASC", args: [cls] }),
         isStud
@@ -2088,6 +2156,8 @@ app.get('/api/class-bundle/:cls', async (req, res) => {
         examMode,
         emergencyState,
         cvLastSync: cvMeta?.last_sync || null,
+        cvAutoSyncDue,
+        cvAutoSyncMinutes: autoIntervalMin,
         openLabTicketsCount: Number(openTicketsRes.rows[0]?.c || 0),
         todayLabBookings: todayLabRes.rows,
         students: students.rows,
@@ -3171,76 +3241,22 @@ async function getCvCredentials() {
     };
 }
 
-app.get('/api/admin/classeviva/status', requireAdmin, async (req, res) => {
-    const creds = await getCvCredentials();
-    const meta = await getAppConfigJson('cv_meta', { last_sync: null, last_agenda_count: 0, last_notices_count: 0 });
-    res.json({
-        configured: Boolean(creds),
-        from_env: Boolean(creds?.from_env),
-        uid_masked: creds ? `${creds.uid.slice(0, 3)}***${creds.uid.slice(-2)}` : null,
-        target_class: creds?.target_class || '5AEE',
-        server_region: process.env.VERCEL_REGION || 'local',
-        last_sync: meta?.last_sync || null,
-        last_sync_source: meta?.source || 'direct',
-        last_agenda_count: meta?.last_agenda_count || 0,
-        last_notices_count: meta?.last_notices_count || 0
-    });
-});
-
-app.post('/api/admin/classeviva/config', requireAdmin, async (req, res) => {
-    if (req.body.clear) {
-        await db.execute("DELETE FROM app_config WHERE key IN ('cv_config', 'cv_meta')");
-        await logAudit(req, 'CV_CONFIG_CLEARED', 'ClasseViva', 'Credenziali ClasseViva rimosse');
-        return res.json({ ok: true, cleared: true });
-    }
-    const uid = String(req.body.uid || '').trim();
-    const pass = String(req.body.pass || '');
-    const targetClass = String(req.body.target_class || '5AEE').trim().toUpperCase();
-    if (!uid || !pass) return res.status(400).json({ error: 'Inserisci Codice Utente (es. S1234567) e Password ClasseViva' });
-
-    await setAppConfigJson('cv_config', {
-        uid,
-        pass_enc: encryptSecret(pass),
-        target_class: targetClass,
-        updated_at: romeDateTime()
-    });
-    await logAudit(req, 'CV_CONFIG_SAVED', targetClass, `Credenziali cifrate salvate per ${uid.slice(0, 3)}***`);
-    res.json({ ok: true });
-});
-
-app.post('/api/admin/classeviva/test', requireAdmin, async (req, res) => {
-    let uid = String(req.body.uid || '').trim();
-    let pass = String(req.body.pass || '');
-    if (!uid || !pass) {
-        const saved = await getCvCredentials();
-        if (!saved) return res.status(400).json({ error: 'Nessuna credenziale ClasseViva configurata' });
-        uid = saved.uid;
-        pass = saved.pass;
-    }
-    try {
-        const auth = await cvLogin(uid, pass);
-        res.json({
-            ok: true,
-            ident: auth.ident,
-            full_name: `${auth.firstName} ${auth.lastName}`.trim(),
-            profile: auth.profile,
-            server_region: process.env.VERCEL_REGION || 'local'
-        });
-    } catch (e) {
-        res.status(502).json({
-            error: e.message || 'Connessione ClasseViva non riuscita',
-            waf_blocked: Boolean(e.wafBlocked),
-            server_region: process.env.VERCEL_REGION || 'local'
-        });
-    }
-});
-
-app.post('/api/classeviva/sync', requireStaff, async (req, res) => {
+async function performClasseVivaSync(req, requestedClass = null, triggerSource = 'manual') {
     const creds = await getCvCredentials();
     if (!creds) {
-        return res.status(400).json({ error: 'ClasseViva non configurato: inserisci le credenziali nella Console Admin → ClasseViva' });
+        const err = new Error('ClasseViva non configurato: inserisci le credenziali nella Console Admin → ClasseViva');
+        err.statusCode = 400;
+        throw err;
     }
-    const targetCls = String(req.body.class_name || creds.target_class || '5AEE').trim().toUpperCase();
+    const targetCls = String(requestedClass || creds.target_class || '5AEE').trim().toUpperCase();
+    const prevMeta = await getAppConfigJson('cv_meta', {});
+
+    // Segna subito il timestamp del tentativo per evitare sync paralleli o loop ravvicinati
+    await setAppConfigJson('cv_meta', {
+        ...prevMeta,
+        last_attempt_ts: Date.now(),
+        configured: true
+    });
 
     try {
         const auth = await cvLogin(creds.uid, creds.pass);
@@ -3305,25 +3321,162 @@ app.post('/api/classeviva/sync', requireStaff, async (req, res) => {
             }
         }
 
+        const nowTs = Date.now();
         await setAppConfigJson('cv_meta', {
             last_sync: romeDateTime(),
+            last_sync_ts: nowTs,
+            last_attempt_ts: nowTs,
+            last_error: null,
+            source: triggerSource,
             last_agenda_count: agendaItems.length,
             last_notices_count: noticeItems.length,
             configured: true
         });
-        await logAudit(req, 'CV_SYNC_OK', targetCls, `agenda=${agendaItems.length} (+${agendaAdded}), bacheca=${noticeItems.length} (+${noticesAdded})`);
+        await logAudit(req, 'CV_SYNC_OK', targetCls, `[${triggerSource}] agenda=${agendaItems.length} (+${agendaAdded}), bacheca=${noticeItems.length} (+${noticesAdded})`);
 
-        res.json({
+        return {
             ok: true,
             synced_at: romeDateTime(),
+            source: triggerSource,
             agenda_total: agendaItems.length,
             agenda_added: agendaAdded,
             notices_total: noticeItems.length,
             notices_added: noticesAdded
+        };
+    } catch (e) {
+        await setAppConfigJson('cv_meta', {
+            ...prevMeta,
+            last_attempt_ts: Date.now(),
+            last_error: String(e.message || 'Errore sync').slice(0, 240),
+            configured: true
+        });
+        await logAudit(req, 'CV_SYNC_ERROR', targetCls, `[${triggerSource}] ${e.message}`);
+        throw e;
+    }
+}
+
+app.get('/api/admin/classeviva/status', requireAdmin, async (req, res) => {
+    const [creds, meta, autoMin] = await Promise.all([
+        getCvCredentials(),
+        getAppConfigJson('cv_meta', { last_sync: null, last_agenda_count: 0, last_notices_count: 0 }),
+        getAppConfigJson('cv_auto_sync_min', 60)
+    ]);
+    res.json({
+        configured: Boolean(creds),
+        from_env: Boolean(creds?.from_env),
+        uid_masked: creds ? `${creds.uid.slice(0, 3)}***${creds.uid.slice(-2)}` : null,
+        target_class: creds?.target_class || '5AEE',
+        server_region: process.env.VERCEL_REGION || 'local',
+        auto_sync_minutes: Number(autoMin || 0),
+        last_sync: meta?.last_sync || null,
+        last_sync_source: meta?.source || 'direct',
+        last_error: meta?.last_error || null,
+        last_agenda_count: meta?.last_agenda_count || 0,
+        last_notices_count: meta?.last_notices_count || 0
+    });
+});
+
+app.post('/api/admin/classeviva/config', requireAdmin, async (req, res) => {
+    if (req.body.clear) {
+        await db.execute("DELETE FROM app_config WHERE key IN ('cv_config', 'cv_meta')");
+        await logAudit(req, 'CV_CONFIG_CLEARED', 'ClasseViva', 'Credenziali ClasseViva rimosse');
+        return res.json({ ok: true, cleared: true });
+    }
+
+    if (req.body.auto_sync_minutes !== undefined) {
+        const allowed = new Set([0, 30, 60, 120, 360]);
+        const mins = allowed.has(Number(req.body.auto_sync_minutes)) ? Number(req.body.auto_sync_minutes) : 60;
+        await setAppConfigJson('cv_auto_sync_min', mins);
+        if (req.body.only_schedule) {
+            await logAudit(req, 'CV_AUTOSYNC_SET', 'ClasseViva', mins === 0 ? 'Auto-sync disattivato' : `Ogni ${mins} minuti`);
+            return res.json({ ok: true, auto_sync_minutes: mins });
+        }
+    }
+
+    const uid = String(req.body.uid || '').trim();
+    const pass = String(req.body.pass || '');
+    const targetClass = String(req.body.target_class || '5AEE').trim().toUpperCase();
+    if (!uid || !pass) return res.status(400).json({ error: 'Inserisci Codice Utente (es. S1234567) e Password ClasseViva' });
+
+    await setAppConfigJson('cv_config', {
+        uid,
+        pass_enc: encryptSecret(pass),
+        target_class: targetClass,
+        updated_at: romeDateTime()
+    });
+    await logAudit(req, 'CV_CONFIG_SAVED', targetClass, `Credenziali cifrate salvate per ${uid.slice(0, 3)}***`);
+    res.json({ ok: true });
+});
+
+app.post('/api/admin/classeviva/test', requireAdmin, async (req, res) => {
+    let uid = String(req.body.uid || '').trim();
+    let pass = String(req.body.pass || '');
+    if (!uid || !pass) {
+        const saved = await getCvCredentials();
+        if (!saved) return res.status(400).json({ error: 'Nessuna credenziale ClasseViva configurata' });
+        uid = saved.uid;
+        pass = saved.pass;
+    }
+    try {
+        const auth = await cvLogin(uid, pass);
+        res.json({
+            ok: true,
+            ident: auth.ident,
+            full_name: `${auth.firstName} ${auth.lastName}`.trim(),
+            profile: auth.profile,
+            server_region: process.env.VERCEL_REGION || 'local'
         });
     } catch (e) {
-        await logAudit(req, 'CV_SYNC_ERROR', targetCls, e.message);
-        res.status(502).json({ error: e.message || 'Errore sincronizzazione ClasseViva', waf_blocked: Boolean(e.wafBlocked) });
+        res.status(502).json({
+            error: e.message || 'Connessione ClasseViva non riuscita',
+            waf_blocked: Boolean(e.wafBlocked),
+            server_region: process.env.VERCEL_REGION || 'local'
+        });
+    }
+});
+
+app.post('/api/classeviva/sync', requireStaff, async (req, res) => {
+    try {
+        const out = await performClasseVivaSync(req, req.body.class_name, 'manual');
+        res.json(out);
+    } catch (e) {
+        res.status(e.statusCode || 502).json({ error: e.message || 'Errore sincronizzazione ClasseViva', waf_blocked: Boolean(e.wafBlocked) });
+    }
+});
+
+// Auto-sync silenzioso invocato automaticamente quando l'intervallo configurato scade
+app.post('/api/classeviva/auto-sync', async (req, res) => {
+    const [meta, autoMin] = await Promise.all([
+        getAppConfigJson('cv_meta', { last_sync_ts: 0, last_attempt_ts: 0 }),
+        getAppConfigJson('cv_auto_sync_min', 60)
+    ]);
+    const intervalMin = Number(autoMin || 0);
+    const nowMs = Date.now();
+    if (intervalMin <= 0) return res.json({ ok: true, skipped: 'disabled' });
+    if ((nowMs - Number(meta?.last_sync_ts || 0)) < intervalMin * 60 * 1000) return res.json({ ok: true, skipped: 'fresh' });
+    if ((nowMs - Number(meta?.last_attempt_ts || 0)) < 15 * 60 * 1000) return res.json({ ok: true, skipped: 'cooldown' });
+
+    try {
+        const out = await performClasseVivaSync(req, req.body.class_name, 'auto_ttl');
+        res.json(out);
+    } catch (e) {
+        res.json({ ok: false, skipped: 'upstream_error', error: e.message, waf_blocked: Boolean(e.wafBlocked) });
+    }
+});
+
+// Cron giornaliero automatico Vercel (0 6 * * * = ogni mattina prima della scuola, compatibile piano Hobby)
+app.get('/api/cron/classeviva', async (req, res) => {
+    const cronSecret = (process.env.CRON_SECRET || '').trim();
+    const authHdr = String(req.get('authorization') || '');
+    const isVercelCron = Boolean(req.get('x-vercel-cron'));
+    const okAuth = isDevice(req) || (cronSecret && authHdr === `Bearer ${cronSecret}`) || (!cronSecret && isVercelCron);
+    if (!okAuth) return res.status(401).json({ error: 'Non autorizzato' });
+
+    try {
+        const out = await performClasseVivaSync(req, null, 'vercel_cron');
+        res.json(out);
+    } catch (e) {
+        res.status(200).json({ ok: false, error: e.message, waf_blocked: Boolean(e.wafBlocked) });
     }
 });
 
@@ -3395,9 +3548,13 @@ app.post('/api/classeviva/push', async (req, res) => {
         }
     }
 
+    const pushNow = Date.now();
     await setAppConfigJson('cv_meta', {
         last_sync: romeDateTime(),
-        source: 'local_bridge',
+        last_sync_ts: pushNow,
+        last_attempt_ts: pushNow,
+        last_error: null,
+        source: String(req.body.source || 'cloud_bridge'),
         last_agenda_count: agendaItems.length,
         last_notices_count: noticeItems.length,
         configured: true
