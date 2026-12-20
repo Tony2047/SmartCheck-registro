@@ -1,0 +1,11 @@
+{
+  "name": "SmartCheck Lab Kiosk",
+  "short_name": "Lab Kiosk",
+  "description": "Terminale touch Armadio & Banchi Laboratorio SmartCheck",
+  "start_url": "/kiosk",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#08090C",
+  "theme_color": "#08090C"
+}
