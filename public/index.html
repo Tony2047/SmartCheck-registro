@@ -393,6 +393,14 @@
 
         .aisle-pill-active { background: var(--accent) !important; color: var(--accent-fg) !important; border-color: var(--accent) !important; font-weight: 800 !important; }
         .legend-filter-active { background: var(--accent) !important; color: var(--accent-fg) !important; border-color: var(--accent) !important; }
+        @keyframes phoneWarnPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.55); border-color: var(--signal-red); }
+            50% { box-shadow: 0 0 0 8px rgba(255, 59, 48, 0); border-color: var(--signal-amber); }
+        }
+        .desk-phone-missing {
+            border: 2px solid var(--signal-red) !important;
+            animation: phoneWarnPulse 1.5s infinite;
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -793,7 +801,23 @@
             <div class="w-full mb-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
                 <div id="aula-telemetry-stats" class="flex items-center gap-1.5 sm:gap-2 flex-wrap font-mono text-[10px] sm:text-[11px] font-bold"></div>
 
-                <div class="flex items-center gap-2 ml-auto flex-wrap justify-end">
+                <div class="flex items-center gap-1.5 sm:gap-2 ml-auto flex-wrap justify-end">
+                    <button id="btn-open-exam" type="button" onclick="openExamModal()" class="hidden hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Modalità Verifica + Controllo Telefoni">
+                        <i class="fa-solid fa-stopwatch" style="color:var(--signal-amber);"></i>
+                        <span id="btn-exam-label">VERIFICA</span>
+                    </button>
+                    <button id="btn-open-emergency" type="button" onclick="openEmergencyModal()" class="hidden hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" style="color:var(--signal-red); border-color: rgba(255,59,48,0.45);" title="Modalità Emergenza / Evacuazione">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        <span class="hidden sm:inline">EVACUA</span>
+                    </button>
+                    <button id="btn-open-analytics" type="button" onclick="openAnalyticsModal()" class="hidden hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Analytics & Export Report CSV">
+                        <i class="fa-solid fa-chart-column" style="color:var(--signal-cyan);"></i>
+                        <span class="hidden sm:inline">REPORT</span>
+                    </button>
+                    <button id="btn-open-lim" type="button" onclick="openLimKiosk()" class="hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Modalità LIM / Proiettore a tutto schermo">
+                        <i class="fa-solid fa-tv t-accent"></i>
+                        <span class="hidden sm:inline">LIM</span>
+                    </button>
                     <button id="btn-open-seating" type="button" onclick="openSeatingModal()" class="hidden hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Gestione Posti Aula (Manuale e Auto-Seating)">
                         <i class="fa-solid fa-chair t-accent"></i>
                         <span>POSTI</span>
@@ -804,6 +828,27 @@
                     </div>
                     <div id="bathroom-bar" onclick="openBathroomQueueModal()" class="cursor-pointer transition-transform hover:scale-[1.01]" title="Gestione Coda Bagno"></div>
                 </div>
+            </div>
+
+            <!-- BANNER MODALITÀ EMERGENZA ATTIVA (ANCHE DA PULSANTE FISICO ESP32) -->
+            <div id="emergency-live-banner" class="hidden w-full mb-2.5 px-4 py-3 rounded-xl flex flex-wrap items-center justify-between gap-2 font-mono text-xs animate-pulse" style="background: rgba(255,59,48,0.18); border: 2px solid var(--signal-red);">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-bell text-base" style="color:var(--signal-red);"></i>
+                    <span id="emergency-live-text" class="font-extrabold" style="color:var(--signal-red);">ALLARME EVACUAZIONE ATTIVO — AVVIARE CONTRAPPELLO AL PUNTO DI RACCOLTA</span>
+                </div>
+                <button type="button" onclick="openEmergencyModal()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-extrabold" style="background:var(--signal-red); color:#fff; border-color:var(--signal-red);">APRI CONTRAPPELLO</button>
+            </div>
+
+            <!-- BANNER MODALITÀ VERIFICA LIVE (TIMER + TELEFONI MANCANTI) -->
+            <div id="exam-live-banner" class="hidden w-full mb-2.5 px-4 py-2.5 rounded-xl hw-panel hazard-bg flex flex-wrap items-center justify-between gap-2 font-mono text-xs" style="border-left: 4px solid var(--signal-amber);">
+                <div class="flex items-center gap-3 flex-wrap">
+                    <span class="px-2 py-0.5 rounded font-black text-[10px]" style="background:var(--signal-amber); color:#08090C;">VERIFICA IN CORSO</span>
+                    <strong id="exam-banner-title" class="t-main">Verifica</strong>
+                    <span id="exam-banner-timer" class="px-2.5 py-0.5 rounded hw-inset font-extrabold text-sm t-accent">--:--</span>
+                    <span id="exam-banner-phones" class="px-2 py-0.5 rounded font-extrabold text-[10px]"></span>
+                    <span id="exam-banner-wc" class="hidden px-2 py-0.5 rounded font-bold text-[10px]" style="background:rgba(255,59,48,0.16); color:var(--signal-red);">WC BLOCCATO</span>
+                </div>
+                <button id="btn-stop-exam-inline" type="button" onclick="stopExamMode()" class="hidden hw-key px-3 py-1 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-red);">TERMINA</button>
             </div>
 
             <!-- BANNER AUTO-SEATING PER STUDENTI / STAFF -->
@@ -886,6 +931,13 @@
                         <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 t-muted text-xs"></i>
                         <input type="text" id="lab-search-input" oninput="renderLabView()" placeholder="Cerca strumento (Multimetro, Sonda...) o studente..." class="hw-input w-full rounded-xl pl-9 pr-4 py-2.5 font-mono text-xs">
                     </div>
+                    <button onclick="openLabTicketsModal()" class="hw-key relative px-3.5 py-2.5 rounded-xl font-mono text-xs font-bold flex items-center justify-center gap-1.5 shrink-0" title="Segnalazioni guasti banchi e strumenti">
+                        <i class="fa-solid fa-wrench" style="color:var(--signal-amber);"></i> <span>Guasti</span>
+                        <span id="badge-lab-tickets" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:var(--signal-red);color:#fff;">0</span>
+                    </button>
+                    <button onclick="openLabBookingsModal()" class="hw-key px-3.5 py-2.5 rounded-xl font-mono text-xs font-bold flex items-center justify-center gap-1.5 shrink-0" title="Calendario prenotazioni e turni laboratorio">
+                        <i class="fa-solid fa-calendar-days" style="color:var(--signal-cyan);"></i> <span>Turni Lab</span>
+                    </button>
                     <button id="btn-clear-lab-benches" onclick="clearAllLabBenches()" class="hidden hw-key px-3.5 py-2.5 rounded-xl font-mono text-xs font-bold flex items-center justify-center gap-1.5 shrink-0" style="color: var(--signal-red);" title="Svuota tutte le assegnazioni dei banchi Lab">
                         <i class="fa-solid fa-rotate-left"></i> <span>Svuota Banchi</span>
                     </button>
@@ -1109,6 +1161,7 @@
                     <div class="hw-inset p-1 rounded-xl flex items-center gap-1 text-[11px] font-mono font-bold overflow-x-auto scrollbar-none">
                         <button onclick="switchAdminTab('fleet')" id="tab-admin-fleet" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">FLOTTE ESP</button>
                         <button onclick="switchAdminTab('school')" id="tab-admin-school" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">CLASSI & ANNI</button>
+                        <button onclick="switchAdminTab('cv')" id="tab-admin-cv" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">CLASSEVIVA</button>
                         <button onclick="switchAdminTab('users')" id="tab-admin-users" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">UTENTI & NFC</button>
                         <button onclick="switchAdminTab('audit')" id="tab-admin-audit" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">AUDIT</button>
                         <button onclick="switchAdminTab('ai')" id="tab-admin-ai" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">AI LAB</button>
@@ -1168,6 +1221,7 @@
                     <div class="t-sub"><strong>1. Heartbeat (ogni 30-60s):</strong> <code class="t-main">POST /api/devices/heartbeat</code> → <code>{"device_code":"ESP32-5AEE-01","fleet_id":"FLOTTA-AULE","device_type":"door_nfc","class_name":"5AEE","battery_level":92,"battery_voltage":4.08,"rssi":-58,"is_tampered":0,"fw_version":"2.1.0"}</code> (risponde con eventuale <code>command</code> da eseguire).</div>
                     <div class="t-sub"><strong>2. Scansione NFC Aula + Auto-Seating:</strong> <code class="t-main">POST /api/reader/scan</code> → <code>{"nfc_uid":"04A1B2C3","class_name":"5AEE","desk_id":"banco_05","device_code":"ESP32-5AEE-01","hold":false}</code></div>
                     <div class="t-sub"><strong>3. Scansione NFC Banco Laboratorio:</strong> <code class="t-main">POST /api/lab/bench-scan</code> → <code>{"nfc_uid":"04A1B2C3","workbench_id":"lab_banco_01","device_code":"ESP32-LAB-B01","action":"toggle"}</code></div>
+                    <div class="t-sub"><strong>4. Azione Fisica → Effetto Software:</strong> <code class="t-main">POST /api/hardware/event</code> → <code>{"device_code":"ESP32-DESK-CTRL","class_name":"5AEE","event_type":"exam_toggle|emergency_button|cabinet_door","state":true}</code> (Heartbeat risponde anche con <code>feedback.led_mode</code>: <code>GREEN_READY</code>, <code>CYAN_PULSE</code>, <code>AMBER_SOLID</code>, <code>RED_BLINK</code>).</div>
                 </div>
 
                 <div class="flex-grow overflow-y-auto pr-1">
@@ -1235,7 +1289,12 @@
                                     <h3 class="font-display text-lg font-bold t-main">Passaggio Automatico Anno Scolastico</h3>
                                     <p class="text-[11px] font-mono t-sub mt-0.5">Promuove automaticamente 1ª→2ª→3ª→4ª→5ª, archivia i diplomati di 5ª e prepara i posti del nuovo anno.</p>
                                 </div>
-                                <button type="button" onclick="loadAcademicRolloverPreview()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold shrink-0">ANTEPRIMA</button>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <button type="button" onclick="loadAcademicRolloverPreview()" class="hw-key-accent px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase">ANTEPRIMA</button>
+                                    <button type="button" onclick="resetAcademicRolloverUI()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-red);" title="Annulla anteprima e riblocca il pulsante di passaggio">
+                                        <i class="fa-solid fa-rotate-left mr-1"></i>RESET
+                                    </button>
+                                </div>
                             </div>
 
                             <div class="grid grid-cols-2 gap-2.5">
@@ -1250,10 +1309,10 @@
                             </div>
 
                             <div id="rollover-summary-box" class="p-3 rounded-xl hw-surface-2 font-mono text-xs t-sub">
-                                Premi <strong>ANTEPRIMA</strong> per verificare le promozioni e spuntare eventuali alunni ripetenti.
+                                Premi <strong>ANTEPRIMA</strong> per sbloccare il passaggio d'anno e verificare le promozioni.
                             </div>
 
-                            <div id="rollover-students-list" class="max-h-48 overflow-y-auto space-y-1.5 pr-1"></div>
+                            <div id="rollover-students-list" class="max-h-44 overflow-y-auto space-y-1.5 pr-1"></div>
 
                             <div class="flex flex-wrap gap-4 text-[11px] font-mono t-sub">
                                 <label class="flex items-center gap-2 cursor-pointer">
@@ -1267,9 +1326,18 @@
                             </div>
                         </div>
 
-                        <button type="button" onclick="executeAcademicRollover()" class="hw-key w-full py-3 rounded-xl font-mono text-xs font-extrabold uppercase tracking-wider" style="color:var(--signal-amber); border-color:var(--signal-amber);">
-                            <i class="fa-solid fa-graduation-cap mr-1.5"></i> ESEGUI PASSAGGIO ANNO SCOLASTICO
-                        </button>
+                        <div class="space-y-2">
+                            <button type="button" id="btn-exec-rollover" disabled onclick="executeAcademicRollover()" class="hw-key w-full py-3 rounded-xl font-mono text-xs font-extrabold uppercase tracking-wider disabled:opacity-35 disabled:cursor-not-allowed" style="color:var(--signal-amber); border-color:var(--signal-amber);">
+                                <i class="fa-solid fa-lock mr-1.5"></i> PREMI ANTEPRIMA PER SBLOCCARE
+                            </button>
+                            <div id="rollover-rollback-card" class="hidden p-3 rounded-xl hw-surface-2 flex flex-wrap items-center justify-between gap-2" style="border: 1px solid rgba(255,59,48,0.45);">
+                                <div class="text-[10px] font-mono t-sub">
+                                    <strong style="color:var(--signal-red);">SNAPSHOT DI SICUREZZA:</strong>
+                                    <span id="rollover-snapshot-info">--</span>
+                                </div>
+                                <button type="button" onclick="executeAcademicRollback()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[10px] font-extrabold" style="color:var(--signal-red);">RIPRISTINA ANNO PRECEDENTE</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -1280,6 +1348,59 @@
                         <span class="text-[10px] font-mono t-muted">Puoi importare nuovi alunni o rimuovere classi non più attive</span>
                     </div>
                     <div id="admin-classes-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+                </div>
+            </div>
+
+
+            <!-- TAB 1C: INTEGRAZIONE CLASSEVIVA (SPAGGIARI) -->
+            <div id="content-admin-cv" class="hidden flex-grow overflow-y-auto pr-1 pt-4 space-y-4">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <div class="lg:col-span-7 hw-inset p-5 rounded-2xl space-y-4">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <div class="text-[10px] font-mono font-extrabold uppercase tracking-widest" style="color:var(--signal-cyan);">SPAGGIARI REST BRIDGE (NON UFFICIALE)</div>
+                                <h3 class="font-display text-lg font-bold t-main">Collegamento Registro ClasseViva</h3>
+                                <p class="text-[11px] font-mono t-sub mt-0.5">Sincronizza Agenda (compiti/verifiche) e Bacheca Comunicazioni su Turso con credenziali cifrate AES-256-GCM lato server.</p>
+                            </div>
+                            <span id="cv-status-badge" class="px-2.5 py-1 rounded-lg hw-surface-2 font-mono text-[10px] font-extrabold t-muted shrink-0">NON CONFIGURATO</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <div>
+                                <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">Codice Utente CV</label>
+                                <input type="text" id="cv-uid" placeholder="es. S1234567X" class="hw-input w-full px-3 py-2.5 rounded-xl font-mono text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">Password CV</label>
+                                <input type="password" id="cv-pass" placeholder="Password ClasseViva" class="hw-input w-full px-3 py-2.5 rounded-xl font-mono text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">Classe Target</label>
+                                <input type="text" id="cv-target-class" value="5AEE" placeholder="5AEE" class="hw-input w-full px-3 py-2.5 rounded-xl font-mono text-xs uppercase">
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="saveClasseVivaConfig()" class="hw-key-accent px-4 py-2.5 rounded-xl font-mono text-xs uppercase">SALVA CREDENZIALI CIFRATE</button>
+                            <button type="button" onclick="testClasseVivaConnection()" class="hw-key px-4 py-2.5 rounded-xl font-mono text-xs font-bold" style="color:var(--signal-cyan);">TEST CONNESSIONE</button>
+                            <button type="button" onclick="syncClasseVivaNow()" class="hw-key px-4 py-2.5 rounded-xl font-mono text-xs font-bold" style="color:var(--signal-emerald);"><i class="fa-solid fa-rotate mr-1"></i>SINCRONIZZA ORA</button>
+                            <button type="button" onclick="clearClasseVivaConfig()" class="hw-key px-3 py-2.5 rounded-xl font-mono text-xs font-bold" style="color:var(--signal-red);">RIMUOVI</button>
+                        </div>
+                        <div id="cv-test-result" class="hidden p-3 rounded-xl hw-surface-2 font-mono text-xs"></div>
+                    </div>
+
+                    <div class="lg:col-span-5 hw-inset p-5 rounded-2xl space-y-3 font-mono text-xs">
+                        <div class="text-[10px] font-extrabold uppercase tracking-widest t-accent">TELEMETRIA SYNC CLASSEVIVA</div>
+                        <div class="p-3 rounded-xl hw-surface-2 space-y-1.5">
+                            <div class="flex justify-between"><span class="t-muted">Account salvato:</span><strong id="cv-meta-uid" class="t-main">--</strong></div>
+                            <div class="flex justify-between"><span class="t-muted">Classe sincronizzata:</span><strong id="cv-meta-cls" class="t-main">--</strong></div>
+                            <div class="flex justify-between"><span class="t-muted">Ultimo sync:</span><strong id="cv-meta-sync" class="t-accent">Mai</strong></div>
+                            <div class="flex justify-between"><span class="t-muted">Agenda / Circolari:</span><strong id="cv-meta-counts" class="t-main">0 / 0</strong></div>
+                        </div>
+                        <div class="p-3 rounded-xl hw-surface-2 text-[11px] t-sub leading-relaxed">
+                            <strong class="t-main">Nota tecnica:</strong> puoi anche configurare le credenziali come variabili d'ambiente su Vercel (<code>CV_UID</code>, <code>CV_PASS</code>, <code>CV_CLASS</code>) invece di salvarle nel DB. Gli eventi importati compaiono in <strong>Agenda</strong>, <strong>Avvisi</strong> e nella vista <strong>LIM</strong> con il badge <span class="px-1 rounded" style="background:rgba(0,229,255,0.16);color:var(--signal-cyan);">CV</span>.
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -1387,6 +1508,9 @@
                     <p class="text-[11px] font-mono t-sub">Scadenze compiti e verifiche</p>
                 </div>
                 <div class="flex items-center gap-2">
+                    <button id="btn-sync-cv-agenda" onclick="syncClasseVivaNow()" class="hidden hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold flex items-center gap-1.5" style="color:var(--signal-cyan);" title="Sincronizza compiti e verifiche da ClasseViva">
+                        <i class="fa-solid fa-rotate text-[10px]"></i> SYNC CV
+                    </button>
                     <button id="btn-add-agenda" onclick="openAddAgendaModal()" class="hidden hw-key-accent px-3 py-1.5 rounded-lg font-mono text-[11px] uppercase">+ NUOVO</button>
                     <button onclick="document.getElementById('modal-agenda').classList.add('hidden')" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
                 </div>
@@ -1426,17 +1550,17 @@
             <div class="flex justify-between items-center mb-4 pb-3 border-b" style="border-color: var(--border-hair);">
                 <div>
                     <h2 class="font-display text-xl font-bold t-main">Circolari & Bacheca</h2>
-                    <p class="text-[11px] font-mono t-sub">Comunicazioni ufficiali d'istituto</p>
+                    <p class="text-[11px] font-mono t-sub">Comunicazioni d'istituto & sincronizzazione ClasseViva</p>
                 </div>
-                <button onclick="toggleNoticeModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
-            </div>
-            <div class="overflow-y-auto flex-grow space-y-3" id="modal-notices-list">
-                <div class="p-4 rounded-xl hw-inset" style="border-left: 3px solid var(--accent);">
-                    <span class="text-[10px] font-mono uppercase font-extrabold t-accent">CIRCOLARE #42</span>
-                    <h4 class="font-display font-bold t-main text-sm mt-1">Regolamento Utilizzo Strumentazione di Laboratorio</h4>
-                    <p class="text-xs t-sub mt-1">Tutti i componenti e gli strumenti prelevati dall'armadio devono essere registrati sul Pannello Armadio e riposti entro 5 minuti dal termine della lezione.</p>
+                <div class="flex items-center gap-2">
+                    <button id="btn-sync-cv-notices" onclick="syncClasseVivaNow()" class="hidden hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold flex items-center gap-1.5" style="color:var(--signal-cyan);">
+                        <i class="fa-solid fa-rotate text-[10px]"></i> SYNC CV
+                    </button>
+                    <button id="btn-add-notice" onclick="openAddNoticeModal()" class="hidden hw-key-accent px-3 py-1.5 rounded-lg font-mono text-[11px] uppercase">+ AVVISO</button>
+                    <button onclick="toggleNoticeModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
                 </div>
             </div>
+            <div class="overflow-y-auto flex-grow space-y-3" id="modal-notices-list"></div>
         </div>
     </div>
 
@@ -1678,6 +1802,294 @@
         </div>
     </div>
 
+
+    <!-- ================= MODALE MODALITÀ VERIFICA (CROSS-CHECK TELEFONI + TIMER) ================= -->
+    <div id="modal-exam-mode" class="hidden fixed inset-0 z-[96] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4">
+        <div class="hw-panel hw-reticle w-full max-w-xl max-h-[90vh] p-5 sm:p-7 rounded-2xl flex flex-col overflow-hidden space-y-4">
+            <div class="flex justify-between items-center pb-3 border-b" style="border-color: var(--border-hair);">
+                <div>
+                    <div class="font-mono text-[10px] font-bold uppercase tracking-widest" style="color:var(--signal-amber);">EXAM SECURITY & PHONE CROSS-CHECK</div>
+                    <h2 class="font-display text-xl font-bold t-main">Modalità Verifica</h2>
+                    <p class="text-[11px] font-mono t-sub">Incrocia presenze e cassetta telefoni, avvia timer e blocca coda WC</p>
+                </div>
+                <button onclick="closeExamModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
+            </div>
+
+            <div class="space-y-3 hw-inset p-4 rounded-xl">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div class="sm:col-span-2">
+                        <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">Titolo Prova / Materia</label>
+                        <input type="text" id="exam-input-title" value="Verifica in Classe" class="hw-input w-full px-3 py-2 rounded-xl font-mono text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">Durata (min)</label>
+                        <input type="number" id="exam-input-duration" value="60" min="5" max="240" class="hw-input w-full px-3 py-2 rounded-xl font-mono text-xs">
+                    </div>
+                </div>
+                <label class="flex items-center gap-2 text-xs font-mono t-sub cursor-pointer">
+                    <input type="checkbox" id="exam-input-block-wc" checked class="accent-[var(--signal-amber)]">
+                    <span>Sospendi prenotazioni coda bagno lato studente durante la prova</span>
+                </label>
+                <div class="flex gap-2">
+                    <button type="button" onclick="startExamMode()" class="hw-key-accent flex-1 py-2.5 rounded-xl font-mono text-xs uppercase">AVVIA VERIFICA</button>
+                    <button type="button" onclick="stopExamMode()" class="hw-key px-4 py-2.5 rounded-xl font-mono text-xs font-bold" style="color:var(--signal-red);">DISATTIVA</button>
+                </div>
+            </div>
+
+            <div class="flex-grow overflow-y-auto pr-1">
+                <div class="flex items-center justify-between mb-2 font-mono text-[10px] uppercase font-bold">
+                    <span class="t-sub">CONTROLLO INCROCIATO PRESENTI ↔ TELEFONI</span>
+                    <span id="exam-missing-counter" style="color:var(--signal-red);">--</span>
+                </div>
+                <div id="exam-missing-list" class="space-y-1.5"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODALE EMERGENZA / EVACUAZIONE (CONTRAPPELLO MOBILE) ================= -->
+    <div id="modal-emergency" class="hidden fixed inset-0 z-[115] flex items-center justify-center hw-modal-backdrop p-2.5 sm:p-4">
+        <div class="hw-panel w-full max-w-2xl max-h-[94vh] p-4 sm:p-6 rounded-2xl flex flex-col overflow-hidden space-y-3.5" style="border: 2px solid var(--signal-red);">
+            <div class="flex justify-between items-center pb-3 border-b" style="border-color: rgba(255,59,48,0.35);">
+                <div>
+                    <div class="font-mono text-[10px] font-black uppercase tracking-widest" style="color:var(--signal-red);">EMERGENCY EVACUATION // CONTRAPPELLO</div>
+                    <h2 class="font-display text-xl sm:text-2xl font-bold t-main">Appello Punto di Raccolta</h2>
+                    <p class="text-[11px] font-mono t-sub">Tocca ogni studente presente per confermarlo al sicuro</p>
+                </div>
+                <button onclick="closeEmergencyModal()" class="hw-key w-9 h-9 rounded-lg text-xs">✕</button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 font-mono text-center">
+                <div class="hw-inset p-2.5 rounded-xl">
+                    <div class="text-[9px] t-muted">PRESENTI OGGI</div>
+                    <div id="em-count-total" class="text-2xl font-extrabold t-main">0</div>
+                </div>
+                <div class="hw-inset p-2.5 rounded-xl">
+                    <div class="text-[9px]" style="color:var(--signal-emerald);">AL SICURO</div>
+                    <div id="em-count-safe" class="text-2xl font-extrabold" style="color:var(--signal-emerald);">0</div>
+                </div>
+                <div class="hw-inset p-2.5 rounded-xl">
+                    <div class="text-[9px]" style="color:var(--signal-red);">MANCANO</div>
+                    <div id="em-count-missing" class="text-2xl font-extrabold" style="color:var(--signal-red);">0</div>
+                </div>
+            </div>
+
+            <div id="emergency-checklist" class="flex-grow overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 pr-1"></div>
+
+            <div class="pt-2 border-t flex flex-wrap gap-2" style="border-color: var(--border-hair);">
+                <button type="button" onclick="markAllEmergencySafe()" class="hw-key px-3.5 py-2.5 rounded-xl font-mono text-xs font-bold" style="color:var(--signal-emerald);">SPUNTA TUTTI</button>
+                <button type="button" onclick="finishEmergencyRollCall()" class="hw-key-accent flex-1 py-2.5 rounded-xl font-mono text-xs uppercase">CHIUDI EMERGENZA & REGISTRA LOG</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= OVERLAY FULLSCREEN MODALITÀ LIM / AMBIENT KIOSK ================= -->
+    <div id="overlay-lim-kiosk" class="hidden fixed inset-0 z-[140] overflow-y-auto p-5 sm:p-8 flex flex-col justify-between gap-6" style="background: var(--bg-chassis);">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b pb-4" style="border-color: var(--border-hair);">
+            <div class="flex items-center gap-3.5">
+                <span class="led led-lime" style="width:12px;height:12px;"></span>
+                <div>
+                    <div class="font-mono text-xs font-extrabold tracking-[0.22em] t-accent">SMARTCHECK // LIM AMBIENT DECK</div>
+                    <div class="font-display text-2xl sm:text-3xl font-bold t-main">Classe <span id="lim-class-name">--</span> · A.S. <span class="school-year-label">2026/2027</span></div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="toggleBrowserFullscreen()" class="hw-key px-3.5 py-2 rounded-xl font-mono text-xs font-bold flex items-center gap-1.5"><i class="fa-solid fa-expand t-accent"></i> SCHERMO INTERO</button>
+                <button type="button" onclick="closeLimKiosk()" class="hw-key px-3.5 py-2 rounded-xl font-mono text-xs font-bold" style="color:var(--signal-red);">ESCI (ESC)</button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-grow items-stretch">
+            <!-- OROLOGIO GIGANTE + PROGRESSO ORA + STATO WC & VERIFICA -->
+            <div class="lg:col-span-5 hw-panel hw-reticle rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-6">
+                <div>
+                    <div class="font-mono text-xs font-bold uppercase tracking-widest t-muted" id="lim-date-str">--</div>
+                    <div id="lim-clock-big" class="font-mono text-6xl sm:text-7xl xl:text-8xl font-extrabold t-main tracking-tight mt-2">00:00:00</div>
+                    <div class="mt-4 space-y-2">
+                        <div class="flex items-center justify-between font-mono text-xs font-bold">
+                            <span id="lim-hour-label" class="t-accent">--</span>
+                            <span id="lim-bell-countdown" class="t-sub">--</span>
+                        </div>
+                        <div class="w-full h-3 rounded-full hw-inset overflow-hidden">
+                            <div id="lim-hour-progress" class="h-full rounded-full transition-all duration-500" style="width:0%; background:var(--accent);"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="lim-exam-box" class="hidden p-4 rounded-2xl hazard-bg border" style="border-color: var(--signal-amber);">
+                    <div class="font-mono text-xs font-black uppercase" style="color:var(--signal-amber);">VERIFICA IN CORSO</div>
+                    <div class="flex items-center justify-between mt-1">
+                        <span id="lim-exam-title" class="font-display text-lg font-bold t-main">--</span>
+                        <span id="lim-exam-timer" class="font-mono text-3xl font-extrabold t-accent">--:--</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 font-mono">
+                    <div class="hw-inset p-4 rounded-2xl">
+                        <div class="text-[10px] t-muted uppercase">STATO BAGNO</div>
+                        <div id="lim-wc-status" class="font-display text-xl font-bold mt-1" style="color:var(--signal-emerald);">LIBERO</div>
+                        <div id="lim-wc-queue" class="text-xs t-sub mt-1">0 in coda</div>
+                    </div>
+                    <div class="hw-inset p-4 rounded-2xl">
+                        <div class="text-[10px] t-muted uppercase">PRESENTI / VAULT</div>
+                        <div id="lim-present-count" class="font-mono text-2xl font-extrabold t-main mt-1">--/--</div>
+                        <div id="lim-phones-count" class="text-xs t-sub mt-1">Telefoni: --</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AGENDA + BACHECA CIRCOLARI LIVE -->
+            <div class="lg:col-span-7 grid grid-cols-1 gap-5">
+                <div class="hw-panel rounded-3xl p-6 flex flex-col">
+                    <div class="flex items-center justify-between mb-3 pb-2 border-b" style="border-color: var(--border-hair);">
+                        <span class="font-mono text-xs font-extrabold uppercase tracking-widest" style="color:#EC4899;"><i class="fa-solid fa-calendar-check mr-2"></i>PROSSIME SCADENZE AGENDA</span>
+                        <span class="font-mono text-[10px] t-muted">LOCALE + CLASSEVIVA</span>
+                    </div>
+                    <div id="lim-agenda-list" class="space-y-2.5 overflow-y-auto max-h-60 pr-1"></div>
+                </div>
+
+                <div class="hw-panel rounded-3xl p-6 flex flex-col">
+                    <div class="flex items-center justify-between mb-3 pb-2 border-b" style="border-color: var(--border-hair);">
+                        <span class="font-mono text-xs font-extrabold uppercase tracking-widest" style="color:var(--signal-amber);"><i class="fa-solid fa-bullhorn mr-2"></i>ULTIME CIRCOLARI & COMUNICAZIONI</span>
+                        <span id="lim-cv-sync-tag" class="font-mono text-[10px] t-muted">--</span>
+                    </div>
+                    <div id="lim-notices-list" class="space-y-2.5 overflow-y-auto max-h-60 pr-1"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODALE TICKET GUASTI LABORATORIO ================= -->
+    <div id="modal-lab-tickets" class="hidden fixed inset-0 z-[98] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4">
+        <div class="hw-panel hw-reticle w-full max-w-3xl max-h-[90vh] p-5 sm:p-7 rounded-2xl flex flex-col overflow-hidden space-y-4">
+            <div class="flex justify-between items-center pb-3 border-b" style="border-color: var(--border-hair);">
+                <div>
+                    <div class="font-mono text-[10px] font-bold uppercase tracking-widest" style="color:var(--signal-amber);">LAB MAINTENANCE TRACKER</div>
+                    <h2 class="font-display text-xl font-bold t-main">Segnalazioni Guasti & Manutenzione</h2>
+                    <p class="text-[11px] font-mono t-sub">Segnala banchi o strumenti guasti per bloccarli temporaneamente dal checkout</p>
+                </div>
+                <button onclick="document.getElementById('modal-lab-tickets').classList.add('hidden')" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
+            </div>
+
+            <div class="hw-inset p-4 rounded-xl space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <select id="ticket-target-type" onchange="populateTicketTargets()" class="hw-input px-3 py-2 rounded-xl font-mono text-xs">
+                        <option value="bench">Banco Laboratorio</option>
+                        <option value="item">Strumento Armadio</option>
+                    </select>
+                    <select id="ticket-target-id" class="hw-input px-3 py-2 rounded-xl font-mono text-xs"></select>
+                    <select id="ticket-severity" class="hw-input px-3 py-2 rounded-xl font-mono text-xs">
+                        <option value="low">Priorità Bassa</option>
+                        <option value="medium" selected>Priorità Media</option>
+                        <option value="critical">Critico / Fuori Uso</option>
+                    </select>
+                </div>
+                <input type="text" id="ticket-issue" placeholder="Descrivi il guasto (es. Multimetro #2 fusibile bruciato, cavo alimentatore rotto)..." class="hw-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label id="ticket-disable-wrap" class="hidden flex items-center gap-2 text-xs font-mono t-sub cursor-pointer">
+                        <input type="checkbox" id="ticket-disable-unit" checked class="accent-[var(--signal-red)]">
+                        <span>Riduci disponibilità armadio di 1 unità finché non riparato</span>
+                    </label>
+                    <button type="button" onclick="submitLabTicket()" class="hw-key-accent px-4 py-2 rounded-xl font-mono text-xs uppercase ml-auto">+ APRI TICKET GUASTO</button>
+                </div>
+            </div>
+
+            <div id="lab-tickets-list" class="flex-grow overflow-y-auto space-y-2 pr-1"></div>
+        </div>
+    </div>
+
+    <!-- ================= MODALE PRENOTAZIONE LABORATORIO & TURNI ================= -->
+    <div id="modal-lab-bookings" class="hidden fixed inset-0 z-[98] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4">
+        <div class="hw-panel hw-reticle w-full max-w-3xl max-h-[90vh] p-5 sm:p-7 rounded-2xl flex flex-col overflow-hidden space-y-4">
+            <div class="flex justify-between items-center pb-3 border-b" style="border-color: var(--border-hair);">
+                <div>
+                    <div class="font-mono text-[10px] font-bold uppercase tracking-widest" style="color:var(--signal-cyan);">LAB SCHEDULE PLANNER</div>
+                    <h2 class="font-display text-xl font-bold t-main">Prenotazione Laboratori & Turni</h2>
+                    <p class="text-[11px] font-mono t-sub">Calendario prenotazioni per fascia oraria (1ª–5ª ora)</p>
+                </div>
+                <button onclick="document.getElementById('modal-lab-bookings').classList.add('hidden')" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
+            </div>
+
+            <div id="lab-booking-form" class="hidden hw-inset p-4 rounded-xl space-y-3">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <input type="date" id="book-date" class="hw-input px-3 py-2 rounded-xl font-mono text-xs">
+                    <select id="book-hour" class="hw-input px-3 py-2 rounded-xl font-mono text-xs">
+                        <option value="1">1ª Ora</option><option value="2">2ª Ora</option><option value="3">3ª Ora</option><option value="4">4ª Ora</option><option value="5">5ª Ora</option>
+                    </select>
+                    <input type="text" id="book-class" placeholder="Classe (es. 5AEE)" class="hw-input px-3 py-2 rounded-xl font-mono text-xs uppercase">
+                    <input type="text" id="book-lab" value="Lab. Elettronica e Sistemi" class="hw-input px-3 py-2 rounded-xl font-mono text-xs">
+                </div>
+                <div class="flex gap-2">
+                    <input type="text" id="book-activity" placeholder="Esperienza prevista (es. Misure oscilloscopio / ESP32)..." class="hw-input flex-grow px-3 py-2 rounded-xl font-mono text-xs">
+                    <button type="button" onclick="submitLabBooking()" class="hw-key-accent px-4 py-2 rounded-xl font-mono text-xs uppercase shrink-0">PRENOTA</button>
+                </div>
+            </div>
+
+            <div id="lab-bookings-list" class="flex-grow overflow-y-auto space-y-2 pr-1"></div>
+        </div>
+    </div>
+
+    <!-- ================= MODALE ANALYTICS & EXPORT CSV ================= -->
+    <div id="modal-analytics" class="hidden fixed inset-0 z-[98] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4">
+        <div class="hw-panel hw-reticle w-full max-w-5xl max-h-[92vh] p-5 sm:p-7 rounded-2xl flex flex-col overflow-hidden space-y-4">
+            <div class="flex flex-wrap justify-between items-center gap-3 pb-3 border-b" style="border-color: var(--border-hair);">
+                <div>
+                    <div class="font-mono text-[10px] font-bold uppercase tracking-widest" style="color:var(--signal-cyan);">CLASS TELEMETRY ANALYTICS</div>
+                    <h2 class="font-display text-xl font-bold t-main">Statistiche & Report Esportabile</h2>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <select id="analytics-days" onchange="loadAnalyticsData()" class="hw-input px-3 py-1.5 rounded-lg font-mono text-xs">
+                        <option value="7">Ultimi 7 giorni</option>
+                        <option value="30" selected>Ultimi 30 giorni</option>
+                        <option value="90">Ultimi 90 giorni</option>
+                        <option value="365">Intero Anno</option>
+                    </select>
+                    <button type="button" onclick="exportAnalyticsCsv()" class="hw-key-accent px-3 py-1.5 rounded-lg font-mono text-xs uppercase flex items-center gap-1.5"><i class="fa-solid fa-file-csv"></i> ESPORTA CSV</button>
+                    <button type="button" onclick="window.print()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-xs font-bold"><i class="fa-solid fa-print"></i></button>
+                    <button onclick="document.getElementById('modal-analytics').classList.add('hidden')" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
+                <div class="hw-inset p-3 rounded-xl"><div class="text-[9px] t-muted">GIORNI REGISTRATI</div><div id="an-kpi-days" class="text-2xl font-extrabold t-main mt-0.5">0</div></div>
+                <div class="hw-inset p-3 rounded-xl"><div class="text-[9px]" style="color:var(--signal-amber);">RITARDI / 2° ORE</div><div id="an-kpi-lates" class="text-2xl font-extrabold mt-0.5" style="color:var(--signal-amber);">0</div></div>
+                <div class="hw-inset p-3 rounded-xl"><div class="text-[9px]" style="color:var(--signal-cyan);">USCITE BAGNO</div><div id="an-kpi-wc" class="text-2xl font-extrabold mt-0.5" style="color:var(--signal-cyan);">0</div></div>
+                <div class="hw-inset p-3 rounded-xl"><div class="text-[9px]" style="color:var(--signal-emerald);">MEDIA MIN/USCITA</div><div id="an-kpi-wcavg" class="text-2xl font-extrabold mt-0.5" style="color:var(--signal-emerald);">0m</div></div>
+            </div>
+
+            <div class="flex-grow overflow-auto hw-inset rounded-xl">
+                <table class="w-full text-left font-mono text-xs">
+                    <thead class="border-b text-[10px] uppercase t-muted sticky top-0" style="background:var(--bg-surface); border-color: var(--border-hair);">
+                        <tr>
+                            <th class="px-3 py-2.5">Studente</th>
+                            <th class="px-2 py-2.5 text-center">Pres.</th>
+                            <th class="px-2 py-2.5 text-center">Ass.</th>
+                            <th class="px-2 py-2.5 text-center">Rit/2°</th>
+                            <th class="px-2 py-2.5 text-center">Usc.Ant</th>
+                            <th class="px-2 py-2.5 text-center">WC</th>
+                            <th class="px-2 py-2.5 text-center">Min WC</th>
+                            <th class="px-2 py-2.5 text-center">Tel.Vault</th>
+                        </tr>
+                    </thead>
+                    <tbody id="analytics-table-body" class="divide-y" style="border-color: var(--border-hair);"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODALE NUOVA CIRCOLARE / AVVISO ================= -->
+    <div id="modal-add-notice" class="hidden fixed inset-0 z-[112] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4">
+        <div class="hw-panel hw-reticle w-full max-w-md p-6 rounded-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="font-display text-lg font-bold t-main">Nuova Comunicazione</h2>
+                <button onclick="document.getElementById('modal-add-notice').classList.add('hidden')" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
+            </div>
+            <input type="text" id="notice-input-cat" value="Circolare" placeholder="Categoria (es. Circolare #45)" class="hw-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs">
+            <input type="text" id="notice-input-title" placeholder="Titolo comunicazione..." class="hw-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs">
+            <textarea id="notice-input-body" rows="4" placeholder="Testo dell'avviso..." class="hw-input w-full p-3 rounded-xl text-xs"></textarea>
+            <button type="button" onclick="saveNewNotice()" class="hw-key-accent w-full py-3 rounded-xl font-mono text-xs uppercase tracking-wider">PUBBLICA IN BACHECA</button>
+        </div>
+    </div>
+
     <div id="modal-class-list" class="hidden fixed inset-0 z-[70] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4">
         <div class="hw-panel hw-reticle w-full max-w-2xl max-h-[85vh] p-5 sm:p-7 rounded-2xl flex flex-col overflow-hidden">
             <div class="flex justify-between items-center mb-4 pb-3 border-b" style="border-color: var(--border-hair);">
@@ -1719,6 +2131,12 @@
         let activeFleetFilter = '*';
         let fleetList = [];
         let rolloverPreviewData = null;
+        let examModeState = { active: false, block_bathroom: false, ends_at: null, title: '' };
+        let emergencyState = { active: false, triggered_at: null, source: null };
+        let emergencySafeIds = new Set();
+        let onlineNotices = [];
+        let cvLastSync = null;
+        let lastAnalyticsData = null;
 
         let CFG = { schoolYear: '2026/2027', classes: [], subjects: [], layouts: {}, seatingModes: {} };
         async function loadConfig() {
@@ -1846,6 +2264,42 @@
             else if (totalM >= 705 && totalM < 765) s = "4° ORA · 11:45-12:45";
             else if (totalM >= 765 && totalM < 810) s = "5° ORA · 12:45-13:30";
             if (badge) badge.innerText = s;
+
+            // Exam countdown live update
+            if (examModeState?.active && examModeState?.ends_at) {
+                const remSec = Math.max(0, Math.floor((Number(examModeState.ends_at) - Date.now()) / 1000));
+                const mm = String(Math.floor(remSec / 60)).padStart(2, '0');
+                const ss = String(remSec % 60).padStart(2, '0');
+                const txt = remSec > 0 ? `${mm}:${ss}` : 'TEMPO SCADUTO';
+                const bt = document.getElementById('exam-banner-timer');
+                const lt = document.getElementById('lim-exam-timer');
+                if (bt) bt.innerText = txt;
+                if (lt) lt.innerText = txt;
+            }
+
+            // LIM Ambient Kiosk live clock & bell progress
+            const limEl = document.getElementById('overlay-lim-kiosk');
+            if (limEl && !limEl.classList.contains('hidden')) {
+                const lc = document.getElementById('lim-clock-big');
+                const ld = document.getElementById('lim-date-str');
+                const lh = document.getElementById('lim-hour-label');
+                const lb = document.getElementById('lim-bell-countdown');
+                const lp = document.getElementById('lim-hour-progress');
+                if (lc) lc.innerText = timeStr;
+                if (ld) ld.innerText = now.toLocaleDateString('it-IT', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }).toUpperCase();
+                if (lh) lh.innerText = s;
+                const slots = [[505, 585], [585, 645], [645, 705], [705, 765], [765, 810]];
+                const curSlot = slots.find(([a, b]) => totalM >= a && totalM < b);
+                if (curSlot) {
+                    const pct = Math.min(100, Math.max(0, Math.round(((totalM - curSlot[0]) / (curSlot[1] - curSlot[0])) * 100)));
+                    const remMin = curSlot[1] - totalM;
+                    if (lp) lp.style.width = `${pct}%`;
+                    if (lb) lb.innerText = `CAMPANELLA TRA ${remMin} MIN`;
+                } else {
+                    if (lp) lp.style.width = '0%';
+                    if (lb) lb.innerText = 'PAUSA / FUORI ORARIO';
+                }
+            }
         }
 
         function startClock() {
@@ -2334,10 +2788,31 @@
                 classStudents = bundle.students || [];
                 unassignedStudents = bundle.unassignedStudents || classStudents.filter(s => !s.desk_id);
 
+                examModeState = bundle.examMode || { active: false, block_bathroom: false, ends_at: null, title: '' };
+                emergencyState = bundle.emergencyState || { active: false, triggered_at: null, source: null };
+                onlineNotices = bundle.notices || [];
+                cvLastSync = bundle.cvLastSync || null;
+
                 const isStaff = currentUser && currentUser.role !== 'studente';
                 document.getElementById('btn-open-seating')?.classList.toggle('hidden', !isStaff);
+                document.getElementById('btn-open-exam')?.classList.toggle('hidden', !isStaff);
+                document.getElementById('btn-open-emergency')?.classList.toggle('hidden', !isStaff);
+                document.getElementById('btn-open-analytics')?.classList.toggle('hidden', !isStaff);
                 document.getElementById('badge-seating-auto')?.classList.toggle('hidden', !seatingAutoMode);
                 document.getElementById('btn-clear-lab-benches')?.classList.toggle('hidden', !isStaff);
+
+                const tkBadge = document.getElementById('badge-lab-tickets');
+                const openTk = Number(bundle.openLabTicketsCount || 0);
+                if (tkBadge) { tkBadge.innerText = openTk; tkBadge.classList.toggle('hidden', openTk === 0); }
+
+                const emBan = document.getElementById('emergency-live-banner');
+                if (emBan) {
+                    emBan.classList.toggle('hidden', !emergencyState.active);
+                    const et = document.getElementById('emergency-live-text');
+                    if (et && emergencyState.active) {
+                        et.textContent = `ALLARME EVACUAZIONE ATTIVO (${emergencyState.source || 'sistema'}) — AVVIARE CONTRAPPELLO`;
+                    }
+                }
 
                 const autoBanner = document.getElementById('seating-auto-banner');
                 const autoText = document.getElementById('seating-auto-banner-text');
@@ -2391,7 +2866,11 @@
                 renderGrid(localSchoolDB[currentClass]);
                 renderSignaturesList();
                 updateSignatureDisplay();
+                renderNoticesList();
+                updateExamBannerUI();
                 if (!document.getElementById('modal-bathroom-queue').classList.contains('hidden')) renderBathroomQueueUI();
+                if (!document.getElementById('modal-exam-mode').classList.contains('hidden')) renderExamMissingPhonesList();
+                if (!document.getElementById('overlay-lim-kiosk').classList.contains('hidden')) renderLimContent();
             } catch (e) { console.error("Errore sync:", e); }
         }
 
@@ -2540,6 +3019,8 @@
                 );
                 const isMyBench = currentUser && benchStudents.some(s => s.id === currentUser.id);
 
+                const benchTickets = (labState.tickets || []).filter(t => t.status === 'open' && t.target_type === 'bench' && t.target_id === bench.id);
+                const faultPill = benchTickets.length ? `<span class="px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:rgba(255,59,48,0.18);color:var(--signal-red);" title="${esc(benchTickets[0].issue)}">GUASTO (${benchTickets.length})</span>` : '';
                 const card = document.createElement('div');
                 card.className = `hw-panel p-4 rounded-2xl flex flex-col justify-between transition-all ${matchesSearch ? 'bench-highlight' : ''}`;
                 if (isMyBench && !matchesSearch) card.style.borderColor = 'var(--accent)';
@@ -2581,7 +3062,7 @@
                             <div class="flex items-center gap-2.5">
                                 <div class="w-9 h-9 rounded-lg hw-inset flex items-center justify-center font-mono font-extrabold text-xs t-accent">S${bench.id.slice(-2)}</div>
                                 <div>
-                                    <h3 class="font-display font-bold t-main text-base leading-none">${esc(bench.name)}</h3>
+                                    <div class="flex items-center gap-1.5"><h3 class="font-display font-bold t-main text-base leading-none">${esc(bench.name)}</h3>${faultPill}</div>
                                     <span class="text-[10px] font-mono t-muted">${esc(bench.lab_location)}</span>
                                 </div>
                             </div>
@@ -2598,9 +3079,14 @@
                             <div class="space-y-2">${loansHtml}</div>
                         </div>
                     </div>
-                    <button onclick="openQuickCabinetForBench('${bench.id}')" class="hw-key mt-4 w-full py-2 rounded-xl font-mono text-[11px] font-bold flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-plus t-accent text-[10px]"></i> PRELEVA STRUMENTO
-                    </button>
+                    <div class="mt-4 flex gap-1.5">
+                        <button onclick="openQuickCabinetForBench('${bench.id}')" class="hw-key flex-1 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-plus t-accent text-[10px]"></i> PRELEVA
+                        </button>
+                        <button onclick="openLabTicketsModal('bench', '${bench.id}')" class="hw-key px-2.5 py-2 rounded-xl font-mono text-[11px]" style="color:var(--signal-amber);" title="Segnala guasto su questo banco">
+                            <i class="fa-solid fa-wrench text-[10px]"></i>
+                        </button>
+                    </div>
                 `;
                 grid.appendChild(card);
             });
@@ -2656,14 +3142,19 @@
                             </div>
                             <h4 class="font-display font-bold t-main text-sm">${esc(item.name)}</h4>
                             <div class="mt-2.5 flex items-center justify-between text-xs font-mono mb-1.5">
-                                <span class="t-sub">STOCK</span>
+                                <span class="t-sub">STOCK ${Number(item.broken_qty || 0) > 0 ? `<span class="ml-1 px-1 rounded text-[9px] font-black" style="background:rgba(255,59,48,0.18);color:var(--signal-red);">${item.broken_qty} GUASTO</span>` : ''}</span>
                                 <span class="font-extrabold" style="color:${isZero ? 'var(--signal-red)' : 'var(--signal-emerald)'};">${item.available_qty} / ${item.total_qty}</span>
                             </div>
                             <div class="seg-bar">${segHtml}</div>
                         </div>
-                        <button onclick="checkoutLabComponent('${item.id}')" ${isZero ? 'disabled' : ''} class="${isZero ? 'hw-key opacity-40 cursor-not-allowed' : 'hw-key-accent'} w-full py-2 rounded-lg font-mono text-[11px] uppercase tracking-wider">
-                            ${isZero ? 'ESAURITO' : '+ PRELEVA'}
-                        </button>
+                        <div class="flex gap-1.5">
+                            <button onclick="checkoutLabComponent('${item.id}')" ${isZero ? 'disabled' : ''} class="${isZero ? 'hw-key opacity-40 cursor-not-allowed' : 'hw-key-accent'} flex-1 py-2 rounded-lg font-mono text-[11px] uppercase tracking-wider">
+                                ${isZero ? 'ESAURITO' : '+ PRELEVA'}
+                            </button>
+                            <button onclick="openLabTicketsModal('item', '${item.id}')" class="hw-key px-2.5 py-2 rounded-lg font-mono text-[11px]" style="color:var(--signal-amber);" title="Segnala guasto strumento">
+                                <i class="fa-solid fa-wrench text-[10px]"></i>
+                            </button>
+                        </div>
                     </div>
                 `;
             });
@@ -2975,8 +3466,10 @@
             const stKey = String(d.status || 'assente');
             const statusClass = stKey.replace(/_/g, '-');
             const dim = activeStatusFilter && !isLibero && stKey !== activeStatusFilter;
+            const slotNum = parseInt(id.split('_')[1], 10);
+            const missingPhoneExam = !isLibero && examModeState?.active && ['presente', 'ritardo', 'seconda_ora', 'bagno'].includes(stKey) && !phoneState[slotNum];
             const card = document.createElement('div');
-            card.className = `desk-node p-3 rounded-xl ${isLibero ? (canClaim ? 'cursor-pointer' : (canStaffAssign ? 'opacity-55 cursor-pointer hover:opacity-90' : 'opacity-25')) : `status-${statusClass} cursor-pointer`} ${dim ? 'desk-dimmed' : ''} flex flex-col justify-between min-h-[96px]`;
+            card.className = `desk-node p-3 rounded-xl ${isLibero ? (canClaim ? 'cursor-pointer' : (canStaffAssign ? 'opacity-55 cursor-pointer hover:opacity-90' : 'opacity-25')) : `status-${statusClass} cursor-pointer`} ${dim ? 'desk-dimmed' : ''} ${missingPhoneExam ? 'desk-phone-missing' : ''} flex flex-col justify-between min-h-[96px]`;
             if (canClaim) card.style.borderColor = 'var(--accent)';
             card.innerHTML = isLibero
                 ? `
@@ -2993,7 +3486,7 @@
                         <span class="text-[9px] font-mono font-extrabold uppercase px-1.5 py-0.5 rounded border pill-${statusClass} truncate">${esc(stKey.replace(/_/g,' '))}</span>
                     </div>
                     <div class="font-display font-bold text-sm t-main leading-tight my-1.5">${esc(d.name)}</div>
-                    <div class="text-[10px] font-mono t-sub text-right">${deskTimeHtml(d)}</div>
+                    <div class="flex items-center justify-between text-[10px] font-mono t-sub">${missingPhoneExam ? '<span class="px-1.5 py-0.5 rounded font-black text-[9px]" style="background:var(--signal-red);color:#fff;">NO TEL</span>' : '<span></span>'}<span>${deskTimeHtml(d)}</span></div>
                 `;
             if (!isLibero) card.onclick = () => openStudentDetail(id);
             else if (canClaim || canStaffAssign) card.onclick = () => handleFreeDeskClick(id);
@@ -3048,6 +3541,8 @@
             const stKey = String(d.status || 'assente');
             const statusClass = stKey.replace(/_/g, '-');
             const dim = activeStatusFilter && !isLibero && stKey !== activeStatusFilter;
+            const slotNum = parseInt(id.split('_')[1], 10);
+            const missingPhoneExam = !isLibero && examModeState?.active && ['presente', 'ritardo', 'seconda_ora', 'bagno'].includes(stKey) && !phoneState[slotNum];
 
             const wrap = document.createElement('div');
             wrap.className = 'w-full h-full';
@@ -3078,7 +3573,7 @@
                     </div>
                 `
                 : `
-                    <div class="desk-node relative h-full min-h-[7.2rem] max-h-[11.5rem] w-full rounded-xl p-3 lg:p-3.5 flex flex-col justify-between status-${statusClass} ${dim ? 'desk-dimmed' : ''} overflow-hidden">
+                    <div class="desk-node relative h-full min-h-[7.2rem] max-h-[11.5rem] w-full rounded-xl p-3 lg:p-3.5 flex flex-col justify-between status-${statusClass} ${dim ? 'desk-dimmed' : ''} ${missingPhoneExam ? 'desk-phone-missing' : ''} overflow-hidden">
                         <div class="flex justify-between items-center gap-1.5">
                             <span class="font-mono text-xs lg:text-[0.8rem] font-extrabold t-muted leading-none">#${id.split('_')[1]}</span>
                             <div class="flex items-center gap-1.5 min-w-0">
@@ -3090,7 +3585,7 @@
                             <h3 class="font-display font-bold text-sm md:text-[0.95rem] lg:text-base xl:text-[1.1rem] leading-tight uppercase w-full break-words t-main">${esc(d.name)}</h3>
                         </div>
                         <div class="flex items-center justify-between pt-1.5 border-t font-mono text-[0.7rem] lg:text-xs font-semibold t-sub" style="border-color: var(--border-hair);">
-                            <span class="t-muted text-[0.62rem]">${d.history?.length ? `WC:${d.history.length}` : 'NODE'}</span>
+                            <span class="text-[0.62rem]">${missingPhoneExam ? '<span class="px-1.5 py-0.5 rounded font-black" style="background:var(--signal-red);color:#fff;">NO TEL</span>' : `<span class="t-muted">${d.history?.length ? `WC:${d.history.length}` : 'NODE'}</span>`}</span>
                             <span>${deskTimeHtml(d)}</span>
                         </div>
                     </div>
@@ -3414,6 +3909,10 @@
             const curEl = document.getElementById('rollover-cur-year');
             if (curEl) curEl.textContent = CFG.schoolYear || '2026/2027';
             renderAdminClassesList();
+            try {
+                const pv = await api('/api/admin/academic-year/preview');
+                updateRollbackCardUI(pv.last_snapshot);
+            } catch (e) {}
         }
         function renderAdminClassesList() {
             const box = document.getElementById('admin-classes-list');
@@ -3472,12 +3971,41 @@
                 toast('Classe Rimossa', cls, 'info');
             } catch (e) { toast('Errore', e.message, 'error'); }
         }
+        function resetAcademicRolloverUI() {
+            rolloverPreviewData = null;
+            const ny = document.getElementById('rollover-next-year');
+            if (ny) ny.value = '';
+            const sb = document.getElementById('rollover-summary-box');
+            if (sb) sb.innerHTML = 'Premi <strong>ANTEPRIMA</strong> per sbloccare il passaggio d\'anno e verificare le promozioni.';
+            const lst = document.getElementById('rollover-students-list');
+            if (lst) lst.innerHTML = '';
+            const btn = document.getElementById('btn-exec-rollover');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-lock mr-1.5"></i> PREMI ANTEPRIMA PER SBLOCCARE';
+            }
+            toast('Anteprima Resettata', 'Pulsante passaggio anno nuovamente bloccato', 'info');
+        }
+
+        function updateRollbackCardUI(snap) {
+            const card = document.getElementById('rollover-rollback-card');
+            const info = document.getElementById('rollover-snapshot-info');
+            if (!card) return;
+            if (snap) {
+                card.classList.remove('hidden');
+                if (info) info.textContent = `${snap.from_year} → ${snap.to_year} (${snap.created_at})`;
+            } else {
+                card.classList.add('hidden');
+            }
+        }
+
         async function loadAcademicRolloverPreview() {
             try {
                 const data = await api('/api/admin/academic-year/preview');
                 rolloverPreviewData = data;
                 document.getElementById('rollover-cur-year').textContent = data.current_year;
                 document.getElementById('rollover-next-year').value = data.suggested_next_year;
+                updateRollbackCardUI(data.last_snapshot);
                 document.getElementById('rollover-summary-box').innerHTML = `
                     <div class="flex flex-wrap gap-3 font-mono text-xs">
                         <span>Attivi: <strong class="t-main">${data.total_active}</strong></span>
@@ -3498,29 +4026,50 @@
                         </span>
                     </label>
                 `).join('') || `<div class="text-xs font-mono t-muted">Nessuno studente attivo da promuovere.</div>`;
+
+                const btn = document.getElementById('btn-exec-rollover');
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = `<i class="fa-solid fa-graduation-cap mr-1.5"></i> ESEGUI PASSAGGIO A ${esc(data.suggested_next_year)}`;
+                }
             } catch (e) { toast('Errore Anteprima', e.message, 'error'); }
         }
+
         async function executeAcademicRollover() {
+            if (!rolloverPreviewData) return toast('Bloccato', 'Genera prima l\'ANTEPRIMA per sicurezza', 'error');
             const next_year = (document.getElementById('rollover-next-year')?.value || '').trim();
             if (!/^\d{4}\/\d{4}$/.test(next_year)) return toast('Anno non valido', 'Usa il formato YYYY/YYYY (es. 2027/2028)', 'error');
             const repeat_ids = Array.from(document.querySelectorAll('.rollover-repeat-cb:checked')).map(cb => Number(cb.value));
             const clear_desks = Boolean(document.getElementById('rollover-clear-desks')?.checked);
             const enable_auto_seating = Boolean(document.getElementById('rollover-enable-auto')?.checked);
-            if (!confirm(`CONFERMA PASSAGGIO D'ANNO → ${next_year}
 
-• Tutti gli studenti attivi verranno promossi alla classe successiva (${repeat_ids.length} ripetenti mantenuti).
-• Le classi 5ª verranno archiviate come Diplomati.
-• Azzera posti: ${clear_desks ? 'SÌ' : 'NO'}.
-
-Procedere?`)) return;
+            const typed = prompt(`CONFERMA DI SICUREZZA PASSAGGIO D'ANNO\n\n• Promozione attiva (${repeat_ids.length} ripetenti esclusi)\n• Classi 5ª archiviate come Diplomati\n• Verrà salvato uno snapshot automatico di ripristino\n\nDigita esattamente "${next_year}" per confermare:`);
+            if (typed !== next_year) {
+                return toast('Operazione Annullata', 'Anno non confermato', 'info');
+            }
             try {
                 const res = await api('/api/admin/academic-year/rollover', 'POST', { next_year, repeat_ids, clear_desks, enable_auto_seating });
                 toast('Anno Scolastico Aggiornato!', `A.S. ${res.next_year}: ${res.promoted} promossi, ${res.graduated} diplomati`, 'success', 6000);
+                resetAcademicRolloverUI();
                 await loadAdminSchoolPanel();
                 await loadAdminUsers();
                 renderClassSelector();
-                document.getElementById('rollover-students-list').innerHTML = '';
+                const pv = await api('/api/admin/academic-year/preview').catch(() => null);
+                if (pv) updateRollbackCardUI(pv.last_snapshot);
             } catch (e) { toast('Errore Rollover', e.message, 'error'); }
+        }
+
+        async function executeAcademicRollback() {
+            if (!confirm('Vuoi ANNULLARE l\'ultimo passaggio d\'anno e ripristinare classi, alunni, diplomati e posti esattamente come prima?')) return;
+            try {
+                const res = await api('/api/admin/academic-year/rollback', 'POST');
+                toast('Ripristino Completato!', `Tornati all'A.S. ${res.restored_year} (${res.students_restored} alunni)`, 'success', 5500);
+                resetAcademicRolloverUI();
+                await loadAdminSchoolPanel();
+                await loadAdminUsers();
+                renderClassSelector();
+                updateRollbackCardUI(null);
+            } catch (e) { toast('Errore Rollback', e.message, 'error'); }
         }
 
         async function adminResetUserPassword(userId) {
@@ -3583,7 +4132,7 @@ Procedere?`)) return;
         }
 
         function switchAdminTab(tab) {
-            ['fleet', 'school', 'users', 'audit', 'ai'].forEach(t => {
+            ['fleet', 'school', 'cv', 'users', 'audit', 'ai'].forEach(t => {
                 document.getElementById(`content-admin-${t}`)?.classList.toggle('hidden', t !== tab);
                 const btn = document.getElementById(`tab-admin-${t}`);
                 if (btn) {
@@ -3593,6 +4142,7 @@ Procedere?`)) return;
             });
             if (tab === 'fleet') loadDevicesData();
             if (tab === 'school') loadAdminSchoolPanel();
+            if (tab === 'cv') loadClasseVivaStatus();
             if (tab === 'users') loadAdminUsers();
             if (tab === 'audit') loadAdminAuditLog();
         }
@@ -3831,7 +4381,9 @@ Procedere?`)) return;
 
         function openAgendaModal() {
             document.getElementById('modal-agenda').classList.remove('hidden');
-            document.getElementById('btn-add-agenda')?.classList.toggle('hidden', currentUser?.role === 'studente');
+            const isStaff = currentUser && currentUser.role !== 'studente';
+            document.getElementById('btn-add-agenda')?.classList.toggle('hidden', !isStaff);
+            document.getElementById('btn-sync-cv-agenda')?.classList.toggle('hidden', !isStaff);
             renderAgendaList();
         }
         function openAddAgendaModal() {
@@ -3852,7 +4404,8 @@ Procedere?`)) return;
             const canDel = currentUser?.role !== 'studente';
             list.innerHTML = onlineAgenda.map(item => {
                 const col = item.type === 'compito' ? 'var(--signal-emerald)' : 'var(--signal-red)';
-                return `<div class="p-4 rounded-xl hw-inset flex justify-between items-start gap-3" style="border-left: 3px solid ${col};"><div><span class="text-[10px] font-mono font-extrabold uppercase" style="color:${col};">${esc(item.type)} · ${esc(item.date)} · ${esc(item.subject)}</span><p class="text-xs t-main mt-1">${esc(item.description)}</p></div>${canDel ? `<button onclick="deleteAgendaItem('${item.id}')" class="text-xs p-1" style="color:var(--signal-red);"><i class="fa-solid fa-trash"></i></button>` : ''}</div>`;
+                const cvTag = item.source === 'classeviva' ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[9px] font-black" style="background:rgba(0,229,255,0.16);color:var(--signal-cyan);">CV</span>` : '';
+                return `<div class="p-4 rounded-xl hw-inset flex justify-between items-start gap-3" style="border-left: 3px solid ${col};"><div><span class="text-[10px] font-mono font-extrabold uppercase" style="color:${col};">${esc(item.type)} · ${esc(item.date)} · ${esc(item.subject)}${cvTag}</span><p class="text-xs t-main mt-1">${esc(item.description)}</p></div>${canDel ? `<button onclick="deleteAgendaItem('${item.id}')" class="text-xs p-1" style="color:var(--signal-red);"><i class="fa-solid fa-trash"></i></button>` : ''}</div>`;
             }).join('');
         }
         async function saveAgendaEntry() {
@@ -3866,7 +4419,61 @@ Procedere?`)) return;
             await syncClassroomData(); renderAgendaList();
         }
         async function deleteAgendaItem(id) { await api(`/api/agenda/${id}`, 'DELETE'); await syncClassroomData(); renderAgendaList(); }
-        function toggleNoticeModal() { document.getElementById('modal-notices')?.classList.toggle('hidden'); }
+        function toggleNoticeModal() {
+            const m = document.getElementById('modal-notices');
+            if (!m) return;
+            m.classList.toggle('hidden');
+            if (!m.classList.contains('hidden')) {
+                const isStaff = currentUser && currentUser.role !== 'studente';
+                document.getElementById('btn-add-notice')?.classList.toggle('hidden', !isStaff);
+                document.getElementById('btn-sync-cv-notices')?.classList.toggle('hidden', !isStaff);
+                renderNoticesList();
+            }
+        }
+        function renderNoticesList() {
+            const box = document.getElementById('modal-notices-list');
+            if (!box) return;
+            const canDel = currentUser && currentUser.role !== 'studente';
+            box.innerHTML = (onlineNotices || []).length === 0
+                ? `<div class="p-8 text-center t-muted font-mono text-xs hw-inset rounded-xl">Nessuna comunicazione in bacheca.</div>`
+                : onlineNotices.map(n => {
+                    const isCv = n.source === 'classeviva';
+                    const col = isCv ? 'var(--signal-cyan)' : 'var(--accent)';
+                    return `
+                        <div class="p-4 rounded-xl hw-inset flex justify-between items-start gap-3" style="border-left: 3px solid ${col};">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2 text-[10px] font-mono uppercase font-extrabold">
+                                    <span style="color:${col};">${esc(n.category || 'Circolare')}</span>
+                                    ${isCv ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-black" style="background:rgba(0,229,255,0.16);color:var(--signal-cyan);">CLASSEVIVA</span>` : ''}
+                                    <span class="t-muted">${esc(n.date || '')} · ${esc(n.author || '')}</span>
+                                </div>
+                                <h4 class="font-display font-bold t-main text-sm mt-1">${esc(n.title)}</h4>
+                                <p class="text-xs t-sub mt-1 leading-relaxed">${esc(n.body)}</p>
+                            </div>
+                            ${canDel ? `<button onclick="deleteNoticeItem('${n.id}')" class="text-xs p-1 shrink-0" style="color:var(--signal-red);"><i class="fa-solid fa-trash"></i></button>` : ''}
+                        </div>
+                    `;
+                }).join('');
+        }
+        function openAddNoticeModal() { document.getElementById('modal-add-notice')?.classList.remove('hidden'); }
+        async function saveNewNotice() {
+            const title = (document.getElementById('notice-input-title')?.value || '').trim();
+            const body = (document.getElementById('notice-input-body')?.value || '').trim();
+            const category = (document.getElementById('notice-input-cat')?.value || 'Circolare').trim();
+            if (!title || !body) return toast('Campi Mancanti', 'Inserisci titolo e testo', 'error');
+            try {
+                await api('/api/notices', 'POST', { title, body, category, class_name: 'ALL' });
+                document.getElementById('notice-input-title').value = '';
+                document.getElementById('notice-input-body').value = '';
+                document.getElementById('modal-add-notice')?.classList.add('hidden');
+                await syncClassroomData();
+                toast('Avviso Pubblicato', title, 'success');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+        async function deleteNoticeItem(id) {
+            await api(`/api/notices/${id}`, 'DELETE');
+            await syncClassroomData();
+        }
         function backToGradePicker() { selectedStudentId = null; renderClassGradePicker(); }
 
         function openGradesModal() {
@@ -4035,10 +4642,481 @@ Procedere?`)) return;
             syncClassroomData();
         }, 4000);
 
-        // ESC chiude i modali aperti
+
+        // ================= 8. MODALITÀ VERIFICA (CROSS-CHECK PRESENZE ↔ TELEFONI) =================
+        function getMissingPhonesDuringClass() {
+            const map = localSchoolDB[currentClass] || {};
+            const missing = [];
+            Object.entries(map).forEach(([deskId, s]) => {
+                if (!s || s.name === 'Libero') return;
+                if (!['presente', 'ritardo', 'seconda_ora', 'bagno'].includes(s.status)) return;
+                const slot = parseInt(deskId.split('_')[1], 10);
+                if (!phoneState[slot]) missing.push({ deskId, slot, name: s.name, status: s.status });
+            });
+            return missing.sort((a, b) => a.slot - b.slot);
+        }
+
+        function updateExamBannerUI() {
+            const ban = document.getElementById('exam-live-banner');
+            const btn = document.getElementById('btn-open-exam');
+            const isStaff = currentUser && currentUser.role !== 'studente';
+            if (btn) {
+                btn.style.borderColor = examModeState?.active ? 'var(--signal-amber)' : '';
+                const lbl = document.getElementById('btn-exam-label');
+                if (lbl) lbl.textContent = examModeState?.active ? 'VERIFICA ON' : 'VERIFICA';
+            }
+            if (!ban) return;
+            ban.classList.toggle('hidden', !examModeState?.active);
+            if (!examModeState?.active) return;
+
+            document.getElementById('exam-banner-title').textContent = examModeState.title || 'Verifica in Classe';
+            document.getElementById('exam-banner-wc')?.classList.toggle('hidden', !examModeState.block_bathroom);
+            document.getElementById('btn-stop-exam-inline')?.classList.toggle('hidden', !isStaff);
+
+            const missing = getMissingPhonesDuringClass();
+            const phEl = document.getElementById('exam-banner-phones');
+            if (phEl) {
+                if (missing.length === 0) {
+                    phEl.style.background = 'rgba(16,233,136,0.16)';
+                    phEl.style.color = 'var(--signal-emerald)';
+                    phEl.textContent = 'TUTTI I TELEFONI CONSEGNATI';
+                } else {
+                    phEl.style.background = 'rgba(255,59,48,0.18)';
+                    phEl.style.color = 'var(--signal-red)';
+                    phEl.textContent = `${missing.length} TELEFONI NON CONSEGNATI`;
+                }
+            }
+        }
+
+        function openExamModal() {
+            if (!currentUser || currentUser.role === 'studente') return;
+            document.getElementById('exam-input-title').value = examModeState?.title || 'Verifica in Classe';
+            document.getElementById('exam-input-duration').value = examModeState?.duration_min || 60;
+            document.getElementById('exam-input-block-wc').checked = examModeState?.active ? Boolean(examModeState.block_bathroom) : true;
+            renderExamMissingPhonesList();
+            document.getElementById('modal-exam-mode')?.classList.remove('hidden');
+        }
+        function closeExamModal() { document.getElementById('modal-exam-mode')?.classList.add('hidden'); }
+
+        function renderExamMissingPhonesList() {
+            const box = document.getElementById('exam-missing-list');
+            const cnt = document.getElementById('exam-missing-counter');
+            if (!box) return;
+            const missing = getMissingPhonesDuringClass();
+            if (cnt) {
+                cnt.textContent = missing.length ? `${missing.length} MANCANTI` : 'TUTTO OK';
+                cnt.style.color = missing.length ? 'var(--signal-red)' : 'var(--signal-emerald)';
+            }
+            box.innerHTML = missing.length === 0
+                ? `<div class="p-5 text-center font-mono text-xs hw-inset rounded-xl" style="color:var(--signal-emerald);">Tutti gli studenti presenti hanno consegnato il telefono nel Phone Vault.</div>`
+                : missing.map(m => `
+                    <div class="p-3 rounded-xl hw-inset flex items-center justify-between gap-2" style="border-left: 3px solid var(--signal-red);">
+                        <div class="font-mono text-xs">
+                            <strong class="font-display text-sm t-main">${esc(m.name)}</strong>
+                            <span class="t-muted ml-1.5">Slot #${String(m.slot).padStart(2, '0')}</span>
+                        </div>
+                        <button type="button" onclick="setPhoneSlot(${m.slot}, true)" class="hw-key px-3 py-1 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-emerald);">SEGNA CONSEGNATO</button>
+                    </div>
+                `).join('');
+        }
+
+        async function startExamMode() {
+            try {
+                const title = document.getElementById('exam-input-title')?.value.trim() || 'Verifica in Classe';
+                const duration_min = Number(document.getElementById('exam-input-duration')?.value || 60);
+                const block_bathroom = Boolean(document.getElementById('exam-input-block-wc')?.checked);
+                await api('/api/exam-mode', 'POST', { class_name: currentClass, active: true, title, duration_min, block_bathroom });
+                await syncClassroomData();
+                closeExamModal();
+                toast('Modalità Verifica Attiva', `${duration_min} min · Controllo telefoni attivo`, 'success');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+        async function stopExamMode() {
+            try {
+                await api('/api/exam-mode', 'POST', { class_name: currentClass, active: false });
+                await syncClassroomData();
+                closeExamModal();
+                toast('Modalità Verifica Terminata', '', 'info');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        // ================= 9. MODALITÀ EMERGENZA / EVACUAZIONE (CONTRAPPELLO) =================
+        function getPresentStudentsForEmergency() {
+            return Object.entries(localSchoolDB[currentClass] || {})
+                .filter(([, s]) => s && s.name !== 'Libero' && s.status !== 'assente' && s.status !== 'uscita_anticipata')
+                .map(([deskId, s]) => ({ deskId, id: s.db_id, name: s.name, status: s.status }))
+                .sort((a, b) => a.name.localeCompare(b.name, 'it'));
+        }
+
+        async function openEmergencyModal() {
+            if (!currentUser || currentUser.role === 'studente') return;
+            if (!emergencyState?.active) {
+                emergencySafeIds = new Set();
+                await api('/api/emergency/state', 'POST', { class_name: currentClass, active: true }).catch(() => {});
+                emergencyState = { active: true };
+            }
+            renderEmergencyChecklist();
+            document.getElementById('modal-emergency')?.classList.remove('hidden');
+        }
+        function closeEmergencyModal() { document.getElementById('modal-emergency')?.classList.add('hidden'); }
+
+        function toggleEmergencySafe(studentId) {
+            if (emergencySafeIds.has(studentId)) emergencySafeIds.delete(studentId);
+            else emergencySafeIds.add(studentId);
+            renderEmergencyChecklist();
+        }
+        function markAllEmergencySafe() {
+            getPresentStudentsForEmergency().forEach(s => emergencySafeIds.add(s.id));
+            renderEmergencyChecklist();
+        }
+
+        function renderEmergencyChecklist() {
+            const list = getPresentStudentsForEmergency();
+            const safeCnt = list.filter(s => emergencySafeIds.has(s.id)).length;
+            const missCnt = list.length - safeCnt;
+            document.getElementById('em-count-total').textContent = list.length;
+            document.getElementById('em-count-safe').textContent = safeCnt;
+            document.getElementById('em-count-missing').textContent = missCnt;
+
+            const box = document.getElementById('emergency-checklist');
+            if (!box) return;
+            box.innerHTML = list.length === 0
+                ? `<div class="col-span-full p-8 text-center font-mono text-xs t-muted hw-inset rounded-xl">Nessun alunno segnato presente oggi.</div>`
+                : list.map(s => {
+                    const isSafe = emergencySafeIds.has(s.id);
+                    const outAlert = (s.status === 'bagno' || s.status === 'fuori_aula')
+                        ? `<span class="px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:var(--signal-amber);color:#08090C;">${s.status === 'bagno' ? 'ERA IN BAGNO' : 'FUORI AULA'}</span>`
+                        : '';
+                    return `
+                        <button type="button" onclick="toggleEmergencySafe(${s.id})" class="p-3.5 rounded-xl text-left flex items-center justify-between gap-2 transition" style="background:${isSafe ? 'rgba(16,233,136,0.16)' : 'var(--bg-inset)'}; border: 2px solid ${isSafe ? 'var(--signal-emerald)' : 'rgba(255,59,48,0.45)'};">
+                            <div class="min-w-0">
+                                <div class="font-display font-bold text-base t-main truncate">${esc(s.name)}</div>
+                                <div class="flex items-center gap-1.5 mt-0.5">${outAlert}<span class="font-mono text-[10px] t-muted">#${s.deskId.split('_')[1]}</span></div>
+                            </div>
+                            <span class="w-8 h-8 rounded-lg flex items-center justify-center font-mono text-sm font-black shrink-0" style="background:${isSafe ? 'var(--signal-emerald)' : 'var(--bg-surface-2)'}; color:${isSafe ? '#08090C' : 'var(--signal-red)'};">${isSafe ? '✓' : '!'}</span>
+                        </button>
+                    `;
+                }).join('');
+        }
+
+        async function finishEmergencyRollCall() {
+            const list = getPresentStudentsForEmergency();
+            const safeCnt = list.filter(s => emergencySafeIds.has(s.id)).length;
+            try {
+                await api('/api/emergency/state', 'POST', { class_name: currentClass, active: false, safe_count: safeCnt, total_present: list.length });
+                emergencySafeIds.clear();
+                closeEmergencyModal();
+                await syncClassroomData();
+                toast('Emergenza Chiusa', `Registrato contrappello: ${safeCnt}/${list.length} al sicuro`, 'success', 5000);
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        // ================= 10. MODALITÀ LIM / AMBIENT KIOSK =================
+        function openLimKiosk() {
+            document.getElementById('overlay-lim-kiosk')?.classList.remove('hidden');
+            renderLimContent();
+            updateClockDisplay();
+        }
+        function closeLimKiosk() {
+            document.getElementById('overlay-lim-kiosk')?.classList.add('hidden');
+            if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+        }
+        function toggleBrowserFullscreen() {
+            const el = document.getElementById('overlay-lim-kiosk');
+            if (!document.fullscreenElement) el?.requestFullscreen?.().catch(() => {});
+            else document.exitFullscreen?.().catch(() => {});
+        }
+        function renderLimContent() {
+            const clsEl = document.getElementById('lim-class-name');
+            if (clsEl) clsEl.textContent = currentClass || '--';
+            const data = localSchoolDB[currentClass] || {};
+            const real = Object.values(data).filter(v => v && v.name !== 'Libero');
+            const present = real.filter(v => ['presente', 'bagno', 'ritardo', 'seconda_ora'].includes(v.status)).length;
+            const outSeat = real.find(v => v.status === 'bagno');
+            const totalPhones = Array.from({length: 24}, (_, i) => i + 1).filter(phoneStudent);
+            const gotPhones = totalPhones.filter(n => phoneState[n]).length;
+
+            const wcEl = document.getElementById('lim-wc-status');
+            if (wcEl) {
+                wcEl.textContent = outSeat ? outSeat.name : 'LIBERO';
+                wcEl.style.color = outSeat ? 'var(--signal-cyan)' : 'var(--signal-emerald)';
+            }
+            const wcq = document.getElementById('lim-wc-queue');
+            if (wcq) wcq.textContent = `${bathroomQueue.length} in coda`;
+            const pc = document.getElementById('lim-present-count');
+            if (pc) pc.textContent = `${present}/${real.length}`;
+            const phc = document.getElementById('lim-phones-count');
+            if (phc) phc.textContent = `Telefoni Vault: ${gotPhones}/${totalPhones.length}`;
+
+            const exBox = document.getElementById('lim-exam-box');
+            if (exBox) {
+                exBox.classList.toggle('hidden', !examModeState?.active);
+                if (examModeState?.active) document.getElementById('lim-exam-title').textContent = examModeState.title || 'Verifica';
+            }
+
+            const agBox = document.getElementById('lim-agenda-list');
+            if (agBox) {
+                agBox.innerHTML = (onlineAgenda || []).slice(0, 6).map(a => {
+                    const col = a.type === 'verifica' ? 'var(--signal-red)' : 'var(--signal-emerald)';
+                    const cv = a.source === 'classeviva' ? `<span class="ml-1 px-1 rounded text-[9px] font-black" style="background:rgba(0,229,255,0.18);color:var(--signal-cyan);">CV</span>` : '';
+                    return `<div class="p-3 rounded-xl hw-inset" style="border-left: 3px solid ${col};"><div class="font-mono text-[11px] font-extrabold uppercase" style="color:${col};">${esc(a.date)} · ${esc(a.subject)} (${esc(a.type)})${cv}</div><div class="text-sm t-main mt-0.5">${esc(a.description)}</div></div>`;
+                }).join('') || `<div class="p-4 text-center font-mono text-xs t-muted">Nessun impegno in agenda</div>`;
+            }
+
+            const ntBox = document.getElementById('lim-notices-list');
+            const cvTag = document.getElementById('lim-cv-sync-tag');
+            if (cvTag) cvTag.textContent = cvLastSync ? `SYNC CV: ${cvLastSync}` : 'BACHECA LOCALE';
+            if (ntBox) {
+                ntBox.innerHTML = (onlineNotices || []).slice(0, 5).map(n => {
+                    const isCv = n.source === 'classeviva';
+                    return `<div class="p-3 rounded-xl hw-inset" style="border-left: 3px solid ${isCv ? 'var(--signal-cyan)' : 'var(--accent)'};"><div class="font-mono text-[10px] font-bold t-muted">${esc(n.category)} · ${esc(n.date)} ${isCv ? '· CLASSEVIVA' : ''}</div><div class="font-display font-bold text-sm t-main mt-0.5">${esc(n.title)}</div></div>`;
+                }).join('') || `<div class="p-4 text-center font-mono text-xs t-muted">Nessuna circolare recente</div>`;
+            }
+        }
+
+        // ================= 11. TICKET GUASTI & PRENOTAZIONI LABORATORIO =================
+        function populateTicketTargets(preselectId = null) {
+            const type = document.getElementById('ticket-target-type')?.value || 'bench';
+            const sel = document.getElementById('ticket-target-id');
+            const isStaff = currentUser && currentUser.role !== 'studente';
+            document.getElementById('ticket-disable-wrap')?.classList.toggle('hidden', !(type === 'item' && isStaff));
+            if (!sel) return;
+            if (type === 'bench') {
+                sel.innerHTML = (labState.workbenches || []).map(b => `<option value="${b.id}" ${preselectId === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('');
+            } else {
+                sel.innerHTML = (labState.inventory || []).map(i => `<option value="${i.id}" ${String(preselectId) === String(i.id) ? 'selected' : ''}>${esc(i.name)} (${i.available_qty}/${i.total_qty})</option>`).join('');
+            }
+        }
+        function openLabTicketsModal(preType = 'bench', preId = null) {
+            const typeSel = document.getElementById('ticket-target-type');
+            if (typeSel) typeSel.value = preType;
+            populateTicketTargets(preId);
+            renderLabTicketsList();
+            document.getElementById('modal-lab-tickets')?.classList.remove('hidden');
+        }
+        function renderLabTicketsList() {
+            const box = document.getElementById('lab-tickets-list');
+            if (!box) return;
+            const isStaff = currentUser && currentUser.role !== 'studente';
+            const list = labState.tickets || [];
+            box.innerHTML = list.length === 0
+                ? `<div class="p-6 text-center font-mono text-xs t-muted hw-inset rounded-xl">Nessuna segnalazione guasti aperta.</div>`
+                : list.map(t => {
+                    const isOpen = t.status === 'open';
+                    const col = !isOpen ? 'var(--signal-emerald)' : (t.severity === 'critical' ? 'var(--signal-red)' : 'var(--signal-amber)');
+                    return `
+                        <div class="p-3.5 rounded-xl hw-inset flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${!isOpen ? 'opacity-60' : ''}" style="border-left: 3px solid ${col};">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2 font-mono text-[10px] font-extrabold">
+                                    <span style="color:${col};">${isOpen ? 'APERTO' : 'RIPARATO'}</span>
+                                    <span class="px-1.5 py-0.5 rounded hw-surface-2 t-main">${esc(t.target_name)}</span>
+                                    <span class="t-muted">${esc(t.created_at)} · ${esc(t.reported_by)}</span>
+                                </div>
+                                <div class="text-xs t-main mt-1">${esc(t.issue)}</div>
+                                ${!isOpen ? `<div class="text-[10px] font-mono t-muted mt-0.5">Chiuso da ${esc(t.resolved_by)} il ${esc(t.resolved_at)}</div>` : ''}
+                            </div>
+                            ${isOpen && isStaff ? `<button type="button" onclick="resolveLabTicket(${t.id})" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold shrink-0" style="color:var(--signal-emerald);">SEGNA RIPARATO</button>` : ''}
+                        </div>
+                    `;
+                }).join('');
+        }
+        async function submitLabTicket() {
+            const target_type = document.getElementById('ticket-target-type')?.value || 'bench';
+            const sel = document.getElementById('ticket-target-id');
+            const target_id = sel?.value || '';
+            const target_name = sel?.options?.[sel.selectedIndex]?.text || target_id;
+            const severity = document.getElementById('ticket-severity')?.value || 'medium';
+            const issue = (document.getElementById('ticket-issue')?.value || '').trim();
+            const disable_unit = Boolean(document.getElementById('ticket-disable-unit')?.checked);
+            if (!issue) return toast('Descrizione Mancante', 'Scrivi il problema riscontrato', 'error');
+            try {
+                await api('/api/lab/tickets', 'POST', { target_type, target_id, target_name, severity, issue, disable_unit, class_name: currentClass });
+                document.getElementById('ticket-issue').value = '';
+                await syncLabData();
+                await syncClassroomData();
+                populateTicketTargets();
+                renderLabTicketsList();
+                toast('Guasto Segnalato', target_name, 'success');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+        async function resolveLabTicket(id) {
+            try {
+                await api(`/api/lab/tickets/${id}/resolve`, 'POST');
+                await syncLabData();
+                await syncClassroomData();
+                renderLabTicketsList();
+                toast('Ticket Risolto', 'Disponibilità ripristinata', 'success');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        async function openLabBookingsModal() {
+            const isStaff = currentUser && currentUser.role !== 'studente';
+            document.getElementById('lab-booking-form')?.classList.toggle('hidden', !isStaff);
+            const bd = document.getElementById('book-date');
+            if (bd && !bd.value) bd.value = getTodayStr();
+            const bc = document.getElementById('book-class');
+            if (bc && !bc.value) bc.value = currentClass || '5AEE';
+            document.getElementById('modal-lab-bookings')?.classList.remove('hidden');
+            await loadLabBookings();
+        }
+        async function loadLabBookings() {
+            try {
+                const r = await api(`/api/lab/bookings?from=${getTodayStr()}`);
+                const box = document.getElementById('lab-bookings-list');
+                const isStaff = currentUser && currentUser.role !== 'studente';
+                const rows = r.bookings || [];
+                box.innerHTML = rows.length === 0
+                    ? `<div class="p-6 text-center font-mono text-xs t-muted hw-inset rounded-xl">Nessuna prenotazione futura per il laboratorio.</div>`
+                    : rows.map(b => `
+                        <div class="p-3.5 rounded-xl hw-inset flex items-center justify-between gap-3 font-mono text-xs" style="border-left: 3px solid var(--signal-cyan);">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <strong class="t-accent">${esc(b.date)} · ${b.hour}ª ORA</strong>
+                                    <span class="px-2 py-0.5 rounded hw-surface-2 font-extrabold t-main">${esc(b.class_name)}</span>
+                                    <span class="t-muted">${esc(b.lab_name)}</span>
+                                </div>
+                                <div class="font-sans text-xs t-sub mt-1">${esc(b.activity || 'Attività di laboratorio')} <span class="font-mono text-[10px] t-muted">· ${esc(b.teacher)}</span></div>
+                            </div>
+                            ${isStaff ? `<button type="button" onclick="deleteLabBooking(${b.id})" class="hw-key px-2.5 py-1.5 rounded-lg text-[10px]" style="color:var(--signal-red);"><i class="fa-solid fa-trash"></i></button>` : ''}
+                        </div>
+                    `).join('');
+            } catch (e) { toast('Errore Turni Lab', e.message, 'error'); }
+        }
+        async function submitLabBooking() {
+            const date = document.getElementById('book-date')?.value;
+            const hour = Number(document.getElementById('book-hour')?.value || 1);
+            const class_name = (document.getElementById('book-class')?.value || '').trim().toUpperCase();
+            const lab_name = (document.getElementById('book-lab')?.value || 'Lab. Elettronica e Sistemi').trim();
+            const activity = (document.getElementById('book-activity')?.value || '').trim();
+            if (!date || !class_name) return toast('Dati Mancanti', 'Inserisci data e classe', 'error');
+            try {
+                await api('/api/lab/bookings', 'POST', { date, hour, class_name, lab_name, activity });
+                document.getElementById('book-activity').value = '';
+                await loadLabBookings();
+                toast('Laboratorio Prenotato', `${class_name} · ${date} (${hour}ª ora)`, 'success');
+            } catch (e) { toast('Slot Occupato', e.message, 'error'); }
+        }
+        async function deleteLabBooking(id) {
+            await api(`/api/lab/bookings/${id}`, 'DELETE');
+            await loadLabBookings();
+        }
+
+        // ================= 12. ANALYTICS & EXPORT CSV =================
+        async function openAnalyticsModal() {
+            if (!currentUser || currentUser.role === 'studente') return;
+            document.getElementById('modal-analytics')?.classList.remove('hidden');
+            await loadAnalyticsData();
+        }
+        async function loadAnalyticsData() {
+            const days = Number(document.getElementById('analytics-days')?.value || 30);
+            try {
+                const data = await api(`/api/analytics/${encodeURIComponent(currentClass)}?days=${days}`);
+                lastAnalyticsData = data;
+                document.getElementById('an-kpi-days').textContent = data.school_days_recorded;
+                document.getElementById('an-kpi-lates').textContent = data.summary.total_lates;
+                document.getElementById('an-kpi-wc').textContent = data.summary.total_wc_trips;
+                document.getElementById('an-kpi-wcavg').textContent = `${data.summary.avg_wc_minutes}m`;
+                const tb = document.getElementById('analytics-table-body');
+                tb.innerHTML = (data.students || []).map(s => `
+                    <tr>
+                        <td class="px-3 py-2 font-sans font-bold t-main">${esc(s.full_name)}</td>
+                        <td class="px-2 py-2 text-center" style="color:var(--signal-emerald);">${s.presenti}</td>
+                        <td class="px-2 py-2 text-center" style="color:${s.assenti > 0 ? 'var(--signal-red)' : 'var(--text-muted)'};">${s.assenti}</td>
+                        <td class="px-2 py-2 text-center" style="color:${(s.ritardi + s.seconde_ore) > 0 ? 'var(--signal-amber)' : 'var(--text-muted)'};">${s.ritardi + s.seconde_ore}</td>
+                        <td class="px-2 py-2 text-center t-sub">${s.uscite_anticipate}</td>
+                        <td class="px-2 py-2 text-center" style="color:var(--signal-cyan);">${s.wc_count}</td>
+                        <td class="px-2 py-2 text-center t-sub">${s.wc_minutes}m</td>
+                        <td class="px-2 py-2 text-center t-accent">${s.phones_delivered}</td>
+                    </tr>
+                `).join('');
+            } catch (e) { toast('Errore Report', e.message, 'error'); }
+        }
+        function exportAnalyticsCsv() {
+            if (!lastAnalyticsData) return;
+            const header = ['Studente', 'Presenti', 'Assenti', 'Ritardi', 'Seconde_Ore', 'Uscite_Anticipate', 'Uscite_WC', 'Minuti_WC', 'Telefoni_Vault'];
+            const lines = [header.join(';')];
+            (lastAnalyticsData.students || []).forEach(s => {
+                lines.push([`"${String(s.full_name).replace(/"/g, '""')}"`, s.presenti, s.assenti, s.ritardi, s.seconde_ore, s.uscite_anticipate, s.wc_count, s.wc_minutes, s.phones_delivered].join(';'));
+            });
+            const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `SmartCheck_Report_${lastAnalyticsData.class_name}_${lastAnalyticsData.days}gg.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            toast('CSV Esportato', a.download, 'success');
+        }
+
+        // ================= 13. CONNETTORE CLASSEVIVA (ADMIN & SYNC) =================
+        async function loadClasseVivaStatus() {
+            try {
+                const st = await api('/api/admin/classeviva/status');
+                const badge = document.getElementById('cv-status-badge');
+                if (badge) {
+                    badge.textContent = st.configured ? (st.from_env ? 'ATTIVO (ENV VERCEL)' : 'CONFIGURATO') : 'NON CONFIGURATO';
+                    badge.style.color = st.configured ? 'var(--signal-emerald)' : 'var(--text-muted)';
+                }
+                document.getElementById('cv-meta-uid').textContent = st.uid_masked || '--';
+                document.getElementById('cv-meta-cls').textContent = st.target_class || '--';
+                document.getElementById('cv-meta-sync').textContent = st.last_sync || 'Mai';
+                document.getElementById('cv-meta-counts').textContent = `${st.last_agenda_count} / ${st.last_notices_count}`;
+                const tc = document.getElementById('cv-target-class');
+                if (tc && st.target_class) tc.value = st.target_class;
+            } catch (e) {}
+        }
+        async function saveClasseVivaConfig() {
+            const uid = (document.getElementById('cv-uid')?.value || '').trim();
+            const pass = document.getElementById('cv-pass')?.value || '';
+            const target_class = (document.getElementById('cv-target-class')?.value || '5AEE').trim().toUpperCase();
+            if (!uid || !pass) return toast('Campi Mancanti', 'Inserisci codice utente e password ClasseViva', 'error');
+            try {
+                await api('/api/admin/classeviva/config', 'POST', { uid, pass, target_class });
+                document.getElementById('cv-pass').value = '';
+                await loadClasseVivaStatus();
+                toast('ClasseViva Configurato', 'Credenziali salvate cifrate su Turso', 'success');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+        async function clearClasseVivaConfig() {
+            if (!confirm('Rimuovere le credenziali ClasseViva salvate nel database?')) return;
+            await api('/api/admin/classeviva/config', 'POST', { clear: true });
+            await loadClasseVivaStatus();
+            toast('Credenziali Rimosse', '', 'info');
+        }
+        async function testClasseVivaConnection() {
+            const uid = (document.getElementById('cv-uid')?.value || '').trim();
+            const pass = document.getElementById('cv-pass')?.value || '';
+            const box = document.getElementById('cv-test-result');
+            if (box) { box.classList.remove('hidden'); box.textContent = 'Test connessione a web.spaggiari.eu in corso...'; box.style.color = 'var(--signal-cyan)'; }
+            try {
+                const res = await api('/api/admin/classeviva/test', 'POST', { uid, pass });
+                if (box) { box.textContent = `✓ Connessione OK! Account verificato: ${res.full_name} (${res.ident})`; box.style.color = 'var(--signal-emerald)'; }
+                toast('ClasseViva OK', `${res.full_name} (${res.ident})`, 'success');
+            } catch (e) {
+                if (box) { box.textContent = `✗ Errore: ${e.message}`; box.style.color = 'var(--signal-red)'; }
+                toast('Test Fallito', e.message, 'error');
+            }
+        }
+        async function syncClasseVivaNow() {
+            setLoading(true, 'SYNC CLASSEVIVA...');
+            try {
+                const res = await api('/api/classeviva/sync', 'POST', { class_name: currentClass || document.getElementById('cv-target-class')?.value || '5AEE' });
+                if (currentClass) {
+                    await syncClassroomData();
+                    renderAgendaList();
+                    renderNoticesList();
+                }
+                if (currentUser?.role === 'admin') await loadClasseVivaStatus();
+                toast('Sync ClasseViva Completato', `Agenda: ${res.agenda_total} (+${res.agenda_added}) · Circolari: ${res.notices_total} (+${res.notices_added})`, 'success', 5000);
+            } catch (e) { toast('Errore Sync ClasseViva', e.message, 'error', 5000); }
+            finally { setLoading(false); }
+        }
+
+        // ESC chiude i modali aperti e l'overlay LIM
         document.addEventListener('keydown', e => {
             if (e.key === 'Escape') {
-                ['modal-admin-edit-user', 'modal-lab-bench-assign', 'modal-seating', 'modal-forgot-password', 'modal-change-password', 'modal-admin-console', 'modal-bathroom-queue', 'modal-add-agenda', 'modal-agenda', 'modal-notices', 'modal-sign', 'modal-grades', 'modal-student-detail', 'modal-class-list'].forEach(id => {
+                closeLimKiosk();
+                ['modal-add-notice', 'modal-analytics', 'modal-lab-bookings', 'modal-lab-tickets', 'modal-emergency', 'modal-exam-mode', 'modal-admin-edit-user', 'modal-lab-bench-assign', 'modal-seating', 'modal-forgot-password', 'modal-change-password', 'modal-admin-console', 'modal-bathroom-queue', 'modal-add-agenda', 'modal-agenda', 'modal-notices', 'modal-sign', 'modal-grades', 'modal-student-detail', 'modal-class-list'].forEach(id => {
                     document.getElementById(id)?.classList.add('hidden');
                 });
             }
