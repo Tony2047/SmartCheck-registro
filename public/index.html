@@ -201,14 +201,36 @@
         .header-divider { display: none; }
 
         @media (min-width: 768px) {
-            html { font-size: clamp(11.5px, min(0.86vw, 1.64vh), 17.5px); }
+            html { font-size: clamp(13px, min(0.98vw, 1.82vh), 19px); }
             #classroom-grid { display: grid !important; }
             #mobile-classroom-grid { display: none !important; }
             .desk-switcher-mobile { display: none !important; }
             .header-divider { display: block !important; }
         }
-        @media (min-width: 768px) and (max-height: 680px) {
-            html { font-size: clamp(10.5px, min(0.82vw, 1.56vh), 15px); }
+        @media (min-width: 768px) and (max-height: 700px) {
+            html { font-size: clamp(11.8px, min(0.90vw, 1.68vh), 16px); }
+        }
+
+        /* Wing column subtle separator for unmistakable aisle corridors */
+        .wing-col {
+            position: relative;
+        }
+        .wing-col:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            top: 2rem;
+            bottom: 0.25rem;
+            right: -1.15rem;
+            width: 1px;
+            background: repeating-linear-gradient(to bottom, var(--border-strong) 0, var(--border-strong) 5px, transparent 5px, transparent 11px);
+            opacity: 0.45;
+            pointer-events: none;
+        }
+        @media (min-width: 1024px) {
+            .wing-col:not(:last-child)::after { right: -1.65rem; }
+        }
+        @media (min-width: 1280px) {
+            .wing-col:not(:last-child)::after { right: -2.1rem; }
         }
 
         /* DESK HARDWARE MODULE STATUS STYLING */
@@ -382,7 +404,7 @@
 
     <!-- ================= 1. LOGIN SCREEN — FIELD TERMINAL ACCESS DECK ================= -->
     <div id="view-login" class="fixed inset-0 z-[100] overflow-y-auto flex items-center justify-center p-3 sm:p-6 md:p-10" style="background: var(--bg-chassis);">
-        <div class="w-full max-w-6xl hw-panel hw-reticle rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 fade-in my-auto">
+        <div class="w-full max-w-[82rem] hw-panel hw-reticle rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 fade-in my-auto">
 
             <!-- TOP INSTRUMENT BAR -->
             <div class="lg:col-span-12 px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 border-b" style="border-color: var(--border-hair); background: var(--bg-inset);">
@@ -630,9 +652,9 @@
     </div>
 
     <!-- ================= 2. CLASS HUB — SECTOR CONTROL MATRIX ================= -->
-    <div id="view-hub" class="hidden min-h-screen p-4 sm:p-6 md:p-8 fade-in w-full max-w-[116rem] mx-auto flex flex-col justify-between">
+    <div id="view-hub" class="hidden min-h-screen px-4 sm:px-6 lg:px-10 xl:px-12 py-4 sm:py-6 fade-in w-full mx-auto flex flex-col justify-between">
         <div>
-            <header class="hw-panel rounded-2xl px-4 sm:px-6 py-4 mb-6 flex flex-wrap justify-between items-center gap-4">
+            <header class="hw-panel rounded-2xl px-5 sm:px-7 py-4 mb-6 flex flex-wrap justify-between items-center gap-4">
                 <div class="flex items-center gap-3.5">
                     <div class="w-11 h-11 rounded-xl flex items-center justify-center font-mono font-extrabold text-sm shrink-0" style="background: var(--accent); color: var(--accent-fg);">
                         SC//
@@ -668,9 +690,9 @@
                     <div class="font-mono text-[10px] font-bold uppercase tracking-[0.26em] t-accent mb-1">SELEZIONE SETTORE DIDATTICO</div>
                     <h3 class="font-display text-3xl sm:text-4xl font-bold t-main tracking-tight">Scegli una classe</h3>
                 </div>
-                <div class="relative w-full lg:w-96">
-                    <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 t-muted text-xs"></i>
-                    <input id="class-search" type="text" autocomplete="off" oninput="renderClassSelector()" placeholder="Filtra classe (es. 5AEE, 4AMM)..." class="hw-input w-full rounded-xl pl-10 pr-4 py-3 font-mono text-xs font-semibold">
+                <div class="relative w-full lg:w-[28rem]">
+                    <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 t-muted text-sm"></i>
+                    <input id="class-search" type="text" autocomplete="off" oninput="renderClassSelector()" placeholder="Filtra classe (es. 5AEE, 4AMM)..." class="hw-input w-full rounded-xl pl-11 pr-4 py-3.5 font-mono text-sm font-semibold">
                 </div>
             </section>
 
@@ -689,8 +711,8 @@
     <div id="view-classroom" class="hidden min-h-screen flex flex-col relative fade-in">
 
         <!-- TOP COMMAND RIBBON -->
-        <header class="sticky top-0 z-40 border-b px-3 sm:px-5 lg:px-6 py-2" style="background: var(--bg-surface); border-color: var(--border-hair);">
-            <div class="w-full max-w-[120rem] mx-auto grid grid-cols-2 gap-y-2 items-center md:flex md:flex-nowrap md:justify-between md:items-center md:gap-2.5">
+        <header class="sticky top-0 z-40 border-b px-3 sm:px-5 lg:px-8 xl:px-10 py-2" style="background: var(--bg-surface); border-color: var(--border-hair);">
+            <div class="w-full mx-auto grid grid-cols-2 gap-y-2 items-center md:flex md:flex-nowrap md:justify-between md:items-center md:gap-2.5">
 
                 <!-- LEFT: BACK + CLASS ID + ROLE -->
                 <div class="col-start-1 row-start-1 flex items-center gap-2 shrink-0">
@@ -765,10 +787,10 @@
         </header>
 
         <!-- ================= 3A. VISTA AULA — LIVE CLASSROOM TELEMETRY DECK ================= -->
-        <main id="section-mode-aula" class="flex-grow flex flex-col items-center justify-between w-full px-3 lg:px-6 xl:px-8 pt-2 pb-[5.2rem] max-w-[120rem] mx-auto min-h-[calc(100dvh-3.8rem)]">
+        <main id="section-mode-aula" class="flex-grow flex flex-col items-center justify-between w-full px-3 sm:px-5 lg:px-8 xl:px-10 pt-2.5 pb-[4.9rem] mx-auto min-h-[calc(100dvh-3.6rem)]">
 
             <!-- LIVE TELEMETRY RIBBON: COUNTERS + BATHROOM MONITOR -->
-            <div class="w-full mb-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="w-full mb-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
                 <div id="aula-telemetry-stats" class="flex items-center gap-1.5 sm:gap-2 flex-wrap font-mono text-[10px] sm:text-[11px] font-bold"></div>
 
                 <div class="flex items-center gap-2 ml-auto">
@@ -789,12 +811,12 @@
                 </div>
             </div>
 
-            <div id="mobile-classroom-grid" class="w-full space-y-3"></div>
-            <div class="grid-cols-3 gap-3 lg:gap-5 xl:gap-6 w-full my-auto flex-grow items-center" id="classroom-grid"></div>
+            <div id="mobile-classroom-grid" class="w-full space-y-3.5"></div>
+            <div class="grid-cols-3 gap-9 lg:gap-[3.3rem] xl:gap-[4.2rem] w-full flex-1 items-stretch py-1" id="classroom-grid"></div>
 
             <!-- CATTEDRA + MINI PHONE VAULT MATRIX -->
-            <div class="mt-3.5 mb-1 flex items-stretch justify-center gap-2.5 sm:gap-3.5 w-full max-w-4xl">
-                <div id="teacher-desk" onclick="openSignModal()" class="hw-panel hw-reticle flex-1 min-w-0 min-h-[3.9rem] px-3.5 sm:px-5 py-2.5 rounded-xl flex items-center justify-between cursor-pointer hover:border-[var(--accent)] transition group">
+            <div class="mt-4 mb-0.5 flex items-stretch justify-center gap-3 sm:gap-4 w-full max-w-5xl xl:max-w-6xl shrink-0">
+                <div id="teacher-desk" onclick="openSignModal()" class="hw-panel hw-reticle flex-1 min-w-0 min-h-[4.1rem] px-4 sm:px-6 py-2.5 rounded-xl flex items-center justify-between cursor-pointer hover:border-[var(--accent)] transition group">
                     <div class="flex items-center gap-3 min-w-0">
                         <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center shrink-0 font-mono font-bold" style="background: var(--bg-inset); border: 1px solid var(--border-strong); color: var(--accent);">
                             <i class="fa-solid fa-chalkboard-user text-sm"></i>
@@ -814,7 +836,7 @@
         </main>
 
         <!-- ================= 3B. VISTA TELEFONI — 24-SLOT HARDWARE VAULT ================= -->
-        <main id="section-mode-phones" class="hidden flex-grow w-full max-w-6xl mx-auto px-3 sm:px-6 pt-5 pb-24">
+        <main id="section-mode-phones" class="hidden flex-grow w-full mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 pt-5 pb-24">
             <div class="hw-panel hw-reticle rounded-2xl p-4 sm:p-6 mb-5 flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <div class="font-mono text-[10px] font-bold uppercase tracking-[0.22em] t-accent">RACK UNIT // PV-24</div>
@@ -828,7 +850,7 @@
         </main>
 
         <!-- ================= 3C. VISTA BANCHI LABORATORIO ================= -->
-        <section id="section-mode-lab" class="hidden flex-grow flex flex-col w-full px-4 lg:px-8 xl:px-10 pt-5 pb-24 max-w-[118rem] mx-auto">
+        <section id="section-mode-lab" class="hidden flex-grow flex flex-col w-full px-4 sm:px-6 lg:px-10 xl:px-12 pt-5 pb-24 mx-auto">
             <div class="hw-panel hw-reticle p-4 sm:p-5 rounded-2xl mb-6 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
                 <div>
                     <div class="flex items-center gap-2 flex-wrap">
@@ -854,7 +876,7 @@
         </section>
 
         <!-- ================= 3D. VISTA ARMADIO COMPONENTI ================= -->
-        <section id="section-mode-cabinet" class="hidden flex-grow flex flex-col w-full px-4 lg:px-8 xl:px-10 pt-5 pb-24 max-w-[118rem] mx-auto">
+        <section id="section-mode-cabinet" class="hidden flex-grow flex flex-col w-full px-4 sm:px-6 lg:px-10 xl:px-12 pt-5 pb-24 mx-auto">
             <div id="cabinet-status-banner" class="mb-5 p-4 sm:p-5 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"></div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -2076,7 +2098,7 @@
             const w = document.createElement('button');
             w.type = 'button';
             w.onclick = () => switchMainMode('phones');
-            w.className = 'hw-panel w-[9rem] sm:w-[11.5rem] min-h-[3.9rem] rounded-xl px-3 py-2 flex flex-col justify-between gap-1.5 hover:border-[var(--accent)] transition';
+            w.className = 'hw-panel w-[10.5rem] sm:w-[13.5rem] min-h-[4.1rem] rounded-xl px-3.5 py-2 flex flex-col justify-between gap-1.5 hover:border-[var(--accent)] transition';
             w.innerHTML = `
                 <div class="w-full flex items-center justify-between font-mono text-[10px] font-extrabold leading-none">
                     <span class="t-sub flex items-center gap-1"><i class="fa-solid fa-mobile-screen-button t-accent"></i> VAULT</span>
@@ -2573,7 +2595,7 @@
             const renderSec = (title, ids) => {
                 const sec = document.createElement('div');
                 sec.className = "hw-panel p-3 rounded-2xl space-y-2.5";
-                sec.innerHTML = `<div class="text-[10px] font-mono font-extrabold t-muted uppercase tracking-[0.2em]">${title}</div><div class="grid grid-cols-2 gap-2"></div>`;
+                sec.innerHTML = `<div class="text-[10px] font-mono font-extrabold t-muted uppercase tracking-[0.2em]">${title}</div><div class="grid grid-cols-2 gap-3"></div>`;
                 const g = sec.querySelector('div:last-child');
                 ids.forEach(id => g.appendChild(createMobileDeskCard(id, data)));
                 container.appendChild(sec);
@@ -2591,7 +2613,7 @@
             const dim = activeStatusFilter && !isLibero && stKey !== activeStatusFilter;
 
             const wrap = document.createElement('div');
-            wrap.className = 'w-full';
+            wrap.className = 'w-full h-full';
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'w-full block outline-none h-full text-left';
@@ -2604,19 +2626,19 @@
                 : (studentNotes.length ? `<span class="led led-amber" title="Annotazione presente"></span>` : '');
 
             btn.innerHTML = `
-                <div class="desk-node relative h-[7.1rem] lg:h-[7.6rem] w-full rounded-xl p-2.5 lg:p-3 flex flex-col justify-between status-${statusClass} ${isLibero ? 'opacity-20' : ''} ${dim ? 'desk-dimmed' : ''} overflow-hidden">
+                <div class="desk-node relative h-full min-h-[7.2rem] max-h-[11.5rem] w-full rounded-xl p-3 lg:p-3.5 flex flex-col justify-between status-${statusClass} ${isLibero ? 'opacity-20' : ''} ${dim ? 'desk-dimmed' : ''} overflow-hidden">
                     <div class="flex justify-between items-center gap-1.5">
-                        <span class="font-mono text-[0.7rem] lg:text-xs font-extrabold t-muted leading-none">#${id.split('_')[1]}</span>
+                        <span class="font-mono text-xs lg:text-[0.8rem] font-extrabold t-muted leading-none">#${id.split('_')[1]}</span>
                         <div class="flex items-center gap-1.5 min-w-0">
                             ${noteDot}
-                            <span class="font-mono text-[0.58rem] lg:text-[0.64rem] font-extrabold uppercase px-1.5 py-0.5 rounded border pill-${statusClass} truncate leading-none">${esc(stKey.replace(/_/g,' '))}</span>
+                            <span class="font-mono text-[0.62rem] lg:text-[0.68rem] font-extrabold uppercase px-2 py-0.5 rounded border pill-${statusClass} truncate leading-none">${esc(stKey.replace(/_/g,' '))}</span>
                         </div>
                     </div>
-                    <div class="flex-grow flex items-center justify-center text-center px-1 min-h-0">
-                        <h3 class="font-display font-bold text-xs md:text-sm lg:text-[0.95rem] xl:text-base leading-tight uppercase w-full break-words t-main">${esc(d.name)}</h3>
+                    <div class="flex-grow flex items-center justify-center text-center px-1.5 my-1 min-h-0">
+                        <h3 class="font-display font-bold text-sm md:text-[0.95rem] lg:text-base xl:text-[1.1rem] leading-tight uppercase w-full break-words t-main">${esc(d.name)}</h3>
                     </div>
-                    <div class="flex items-center justify-between pt-1 border-t font-mono text-[0.66rem] lg:text-[0.72rem] font-semibold t-sub" style="border-color: var(--border-hair);">
-                        <span class="t-muted text-[0.58rem]">${d.history?.length ? `WC:${d.history.length}` : 'NODE'}</span>
+                    <div class="flex items-center justify-between pt-1.5 border-t font-mono text-[0.7rem] lg:text-xs font-semibold t-sub" style="border-color: var(--border-hair);">
+                        <span class="t-muted text-[0.62rem]">${d.history?.length ? `WC:${d.history.length}` : 'NODE'}</span>
                         <span>${deskTimeHtml(d)}</span>
                     </div>
                 </div>
@@ -2635,18 +2657,18 @@
 
             getLayout().forEach(w => {
                 const col = document.createElement('div');
-                col.className = 'flex flex-col-reverse gap-2.5 lg:gap-3 flex-1';
+                col.className = 'wing-col flex flex-col-reverse gap-3.5 lg:gap-5 flex-1 h-full';
                 const labelEl = document.createElement('div');
-                labelEl.className = 'text-center text-[0.65rem] font-mono font-extrabold t-muted uppercase tracking-[0.26em] mb-1 order-last';
+                labelEl.className = 'text-center text-[0.7rem] font-mono font-extrabold t-muted uppercase tracking-[0.26em] pb-0.5 order-last shrink-0';
                 labelEl.textContent = `// ${w.name}`;
                 col.appendChild(labelEl);
 
                 w.rows.forEach(r => {
                     const row = document.createElement('div');
-                    row.className = 'grid grid-cols-2 gap-2.5 lg:gap-3';
+                    row.className = 'grid grid-cols-2 gap-3 lg:gap-4 flex-1';
                     if (r.length === 1 && r[0] !== null) {
                         const cell = createDeskCard(dk(r[0]), data);
-                        cell.className = 'col-span-2 w-1/2 justify-self-center';
+                        cell.className = 'col-span-2 w-1/2 justify-self-center h-full';
                         row.appendChild(cell);
                     } else {
                         r.forEach(c => row.appendChild(c === null ? document.createElement('div') : createDeskCard(dk(c), data)));
@@ -3203,19 +3225,20 @@
                         </div>
                         <span class="font-mono text-[10px] t-muted">SEC-0${dIdx + 1}</span>
                     </div>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3"></div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5 sm:gap-4 lg:gap-5"></div>
                 `;
                 const grid = sec.lastElementChild;
                 list.forEach((c, idx) => {
                     const btn = document.createElement('button'); btn.type = 'button'; btn.onclick = () => loadClassroom(c);
-                    btn.className = 'group hw-panel p-4 rounded-xl text-left hover:-translate-y-0.5 hover:border-[var(--accent)] transition flex flex-col justify-between min-h-[104px]';
+                    btn.className = 'group hw-panel p-5 rounded-xl text-left hover:-translate-y-0.5 hover:border-[var(--accent)] transition flex flex-col justify-between min-h-[126px] sm:min-h-[136px]';
                     btn.style.borderTop = `3px solid ${col}`;
                     btn.innerHTML = `
-                        <div class="flex items-center justify-between font-mono text-[10px] t-muted">
-                            <span>${String(idx + 1).padStart(2, '0')}</span>
+                        <div class="flex items-center justify-between font-mono text-[11px] t-muted">
+                            <span>NODE ${String(idx + 1).padStart(2, '0')}</span>
                             <i class="fa-solid fa-arrow-up-right-from-square opacity-40 group-hover:opacity-100 group-hover:t-accent transition"></i>
                         </div>
-                        <div class="font-mono text-2xl font-extrabold t-main tracking-tight mt-2">${esc(c)}</div>
+                        <div class="font-mono text-2xl sm:text-3xl font-extrabold t-main tracking-tight my-2">${esc(c)}</div>
+                        <div class="font-mono text-[10px] uppercase tracking-wider t-muted group-hover:t-accent transition">APRI REGISTRO →</div>
                     `;
                     grid.appendChild(btn);
                 });
