@@ -45,6 +45,18 @@
       "destination": "/api/index.js"
     },
     {
+      "source": "/kiosk",
+      "destination": "/kiosk.html"
+    },
+    {
+      "source": "/kiosk/(.*)",
+      "destination": "/kiosk.html"
+    },
+    {
+      "source": "/kiosk-manifest.json",
+      "destination": "/kiosk-manifest.json"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
