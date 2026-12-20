@@ -1015,6 +1015,8 @@ async function ensureDb() {
     try { await db.execute("ALTER TABLE lab_inventory ADD COLUMN model TEXT"); } catch (e) {}
     try {
         await db.execute("INSERT OR IGNORE INTO lab_inventory (item_code, name, model, shelf_position, total_qty, available_qty) VALUES ('OSC-01', 'Oscilloscopio Digitale', 'SIGLENT SDS1202X-E', 'Ripiano A0', 6, 6)");
+        await db.execute("INSERT OR IGNORE INTO lab_inventory (item_code, name, model, shelf_position, total_qty, available_qty) VALUES ('CLAMP-01', 'Pinza Amperometrica', 'UNI-T UT202', 'Ripiano A1', 6, 6)");
+        await db.execute("UPDATE lab_inventory SET model = 'UNI-T UT202' WHERE item_code = 'CLAMP-01' AND (model IS NULL OR model = '')");
         await db.execute("UPDATE lab_inventory SET model = 'UNI-T UT890C' WHERE item_code = 'DMM-01' AND (model IS NULL OR model = '')");
         await db.execute("UPDATE lab_inventory SET model = 'SIGLENT SDS1202X-E' WHERE item_code = 'OSC-01' AND (model IS NULL OR model = '')");
         await db.execute("UPDATE lab_inventory SET model = 'PP510 · 1X/10X 100MHz' WHERE item_code = 'OSC-PROBE' AND (model IS NULL OR model = '')");
@@ -1194,7 +1196,7 @@ async function requireAdmin(req, res, next) {
 // 2) Protezione globale delle API: sessione obbligatoria + blocco primo accesso (admin può saltare in fase di test)
 app.use('/api', async (req, res, next) => {
     try {
-        if (/^\/auth\//.test(req.path) || ['/reader/scan', '/devices/heartbeat', '/lab/bench-scan', '/hardware/event', '/classeviva/push', '/cron/classeviva'].includes(req.path) || isDevice(req)) return next();
+        if (/^\/auth\//.test(req.path) || /^\/lab\/orbitvu\//.test(req.path) || ['/reader/scan', '/devices/heartbeat', '/lab/bench-scan', '/hardware/event', '/classeviva/push', '/cron/classeviva'].includes(req.path) || isDevice(req)) return next();
         const u = await getSessionUser(req);
         if (!u) return res.status(401).json({ error: 'Sessione non attiva' });
         if (u.must_change_password && u.role !== 'admin') {
@@ -2793,6 +2795,91 @@ app.post('/api/lab/inventory', requireStaff, async (req, res) => {
     } catch (e) {
         return res.status(409).json({ error: `Codice ${code} già presente in inventario` });
     }
+});
+
+// Proxy same-origin strettamente limitato al visualizzatore Orbitvu 360 del multimetro UNI-T UT-890C
+const ORBITVU_UPSTREAM = 'https://shopdelta.eu';
+const ORBITVU_REFERER = 'https://shopdelta.eu/multimetro-ut-890c-uni-t_l5_p16657.html';
+
+function sanitizeOrbitvuPath(raw) {
+    const clean = String(raw || '').replace(/^\/+/, '');
+    if (!clean || clean.length > 180 || clean.includes('..') || clean.includes('\\') || !/^[a-zA-Z0-9._\/-]+$/.test(clean)) {
+        return null;
+    }
+    return clean;
+}
+
+function guessOrbitvuMime(pathStr) {
+    const low = pathStr.toLowerCase();
+    if (low.endsWith('.js')) return 'application/javascript; charset=utf-8';
+    if (low.endsWith('.css')) return 'text/css; charset=utf-8';
+    if (low.endsWith('.xml')) return 'application/xml; charset=utf-8';
+    if (low.endsWith('.json')) return 'application/json; charset=utf-8';
+    if (low.endsWith('.jpg') || low.endsWith('.jpeg')) return 'image/jpeg';
+    if (low.endsWith('.png')) return 'image/png';
+    if (low.endsWith('.gif')) return 'image/gif';
+    if (low.endsWith('.svg')) return 'image/svg+xml';
+    if (low.endsWith('.webp')) return 'image/webp';
+    return 'application/octet-stream';
+}
+
+async function proxyOrbitvuResource(upstreamPath, res) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 9000);
+    try {
+        const up = await fetch(`${ORBITVU_UPSTREAM}/${upstreamPath}`, {
+            method: 'GET',
+            headers: {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+                'Referer': ORBITVU_REFERER,
+                'Accept': '*/*'
+            },
+            signal: ctrl.signal
+        });
+        if (!up.ok) return res.status(up.status).end();
+        const buf = Buffer.from(await up.arrayBuffer());
+        res.setHeader('Content-Type', up.headers.get('content-type') || guessOrbitvuMime(upstreamPath));
+        res.setHeader('Cache-Control', 'public, max-age=86400');
+        res.send(buf);
+    } catch (e) {
+        res.status(502).end();
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+app.get('/api/lab/orbitvu/probe/ut-890c', async (req, res) => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6000);
+    try {
+        const up = await fetch(`${ORBITVU_UPSTREAM}/360viewer_html5/orbitvu.js`, {
+            method: 'GET',
+            headers: {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+                'Referer': ORBITVU_REFERER
+            },
+            signal: ctrl.signal
+        });
+        const ct = String(up.headers.get('content-type') || '').toLowerCase();
+        const ok = Boolean(up.ok && !ct.includes('text/html'));
+        res.json({ ok });
+    } catch (e) {
+        res.json({ ok: false });
+    } finally {
+        clearTimeout(timer);
+    }
+});
+
+app.get(/^\/api\/lab\/orbitvu\/asset\/(.+)$/, async (req, res) => {
+    const sub = sanitizeOrbitvuPath(req.params[0]);
+    if (!sub) return res.status(400).end();
+    await proxyOrbitvuResource(`360viewer_html5/${sub}`, res);
+});
+
+app.get(/^\/api\/lab\/orbitvu\/ut-890c\/(.+)$/, async (req, res) => {
+    const sub = sanitizeOrbitvuPath(req.params[0]);
+    if (!sub) return res.status(400).end();
+    await proxyOrbitvuResource(`shop_image/360view/ut-890c/${sub}`, res);
 });
 
 // ================= ROTTE FIRME, AGENDA, VOTI, NOTE & ESP32 =================
