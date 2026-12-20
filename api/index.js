@@ -22,7 +22,7 @@ const SEED_CONFIG = {
 };
 
 function buildDefaultLayout(deskCount = 24) {
-    const n = Math.max(6, Math.min(30, Number(deskCount) || 24));
+    const n = Math.max(6, Math.min(36, Number(deskCount) || 24));
     const pairs = [];
     for (let i = 1; i <= n; i += 2) {
         pairs.push(i + 1 <= n ? [i, i + 1] : [i]);
@@ -1874,16 +1874,34 @@ app.put('/api/admin/classes/:cls/layout', requireAdmin, async (req, res) => {
     if (clearQueries.length > 0) await db.batch(clearQueries, 'write');
 
     await logAudit(req, 'CLASS_LAYOUT_UPDATED', cls, `banchi=${validDesks.size}, liberati=${clearQueries.length}`);
-    res.json({ ok: true, desk_count: validDesks.size, layout: finalLayout });
+    res.json({ ok: true, desk_count: validDesks.size, desk_ids: [...validDesks], layout: finalLayout });
 });
 
-// Aggiunta singolo studente rapido in una classe
+// Aggiunta singolo studente rapido in una classe (supporta desk_id specifico, 'AUTO' primo banco libero, o null)
 app.post('/api/admin/classes/:cls/student', requireAdmin, async (req, res) => {
     const cls = decodeURIComponent(req.params.cls);
     const fullName = String(req.body.full_name || '').trim();
     const nfcUid = req.body.nfc_uid ? String(req.body.nfc_uid).trim().toUpperCase() : null;
-    const deskId = req.body.desk_id ? String(req.body.desk_id).trim() : null;
+    let deskId = req.body.desk_id ? String(req.body.desk_id).trim() : null;
     if (!fullName || fullName.length < 2) return res.status(400).json({ error: 'Inserisci Cognome e Nome dello studente' });
+
+    if (nfcUid) {
+        const dupNfc = await db.execute({ sql: 'SELECT id, full_name FROM users WHERE UPPER(nfc_uid) = ?', args: [nfcUid] });
+        if (dupNfc.rows.length > 0) {
+            return res.status(409).json({ error: `UID NFC già assegnato a ${dupNfc.rows[0].full_name}` });
+        }
+    }
+
+    if (deskId === 'AUTO') {
+        const layoutObj = await getAppConfigJson(`layout:${cls}`, buildDefaultLayout(24));
+        const orderedDesks = getOrderedDeskIdsFromLayout(layoutObj, 24);
+        const occRes = await db.execute({
+            sql: "SELECT desk_id FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0 AND desk_id IS NOT NULL",
+            args: [cls]
+        });
+        const usedDesks = new Set(occRes.rows.map(r => r.desk_id));
+        deskId = orderedDesks.find(d => !usedDesks.has(d)) || null;
+    }
 
     const existingUsers = await db.execute('SELECT LOWER(username) as u FROM users');
     const used = new Set(existingUsers.rows.map(r => r.u));
@@ -1892,15 +1910,31 @@ app.post('/api/admin/classes/:cls/student', requireAdmin, async (req, res) => {
     while (used.has(uname)) uname = `${base}${suffix++}`;
 
     if (deskId) {
-        await db.execute({ sql: "UPDATE users SET desk_id = NULL WHERE role = 'studente' AND class_name = ? AND desk_id = ?", args: [cls, deskId] });
+        await db.execute({
+            sql: "UPDATE users SET desk_id = NULL WHERE role = 'studente' AND class_name = ? AND desk_id = ? AND COALESCE(archived, 0) = 0",
+            args: [cls, deskId]
+        });
     }
-    await db.execute({
+    const ins = await db.execute({
         sql: `INSERT INTO users (username, password_hash, full_name, role, class_name, desk_id, workbench_id, must_change_password, nfc_uid, archived)
               VALUES (?, ?, ?, 'studente', ?, ?, NULL, 1, ?, 0)`,
         args: [uname, hashPassword('1234'), fullName, cls, deskId, nfcUid]
     });
-    await logAudit(req, 'STUDENT_ADDED', cls, `${fullName} (@${uname})`);
-    res.json({ ok: true, username: uname });
+    const newId = Number(ins.lastInsertRowid || 0);
+    await logAudit(req, 'STUDENT_ADDED', cls, `${fullName} (@${uname})${deskId ? ' -> ' + deskId : ''}`);
+    res.json({
+        ok: true,
+        username: uname,
+        desk_id: deskId,
+        student: {
+            id: newId,
+            username: uname,
+            full_name: fullName,
+            desk_id: deskId,
+            nfc_uid: nfcUid,
+            must_change_password: true
+        }
+    });
 });
 
 app.delete('/api/admin/users/:id', requireAdmin, async (req, res) => {
@@ -2192,25 +2226,27 @@ app.post('/api/seating/assign', requireStaff, async (req, res) => {
 
     if (!studentId && deskId) {
         // Libera il banco
-        await db.execute({ sql: "UPDATE users SET desk_id = NULL WHERE role = 'studente' AND class_name = ? AND desk_id = ?", args: [cls, deskId] });
+        await db.execute({ sql: "UPDATE users SET desk_id = NULL WHERE role = 'studente' AND class_name = ? AND desk_id = ? AND COALESCE(archived, 0) = 0", args: [cls, deskId] });
         await logAudit(req, 'SEAT_CLEARED', `${cls}:${deskId}`, 'Banco liberato manualmente');
         return res.json({ ok: true });
     }
     if (!studentId) return res.status(400).json({ error: 'Studente mancante' });
 
-    const stu = (await db.execute({ sql: "SELECT id, full_name, desk_id FROM users WHERE id = ? AND role = 'studente' AND class_name = ?", args: [studentId, cls] })).rows[0];
+    const stu = (await db.execute({ sql: "SELECT id, full_name, desk_id FROM users WHERE id = ? AND role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0", args: [studentId, cls] })).rows[0];
     if (!stu) return res.status(404).json({ error: 'Studente non trovato in questa classe' });
 
+    let swappedWith = null;
     if (deskId) {
         // Se il banco era occupato da un altro alunno, scambia i posti (o lo libera se stu non aveva banco)
-        const prevOcc = (await db.execute({ sql: "SELECT id FROM users WHERE role = 'studente' AND class_name = ? AND desk_id = ? AND id != ?", args: [cls, deskId, studentId] })).rows[0];
+        const prevOcc = (await db.execute({ sql: "SELECT id, full_name FROM users WHERE role = 'studente' AND class_name = ? AND desk_id = ? AND id != ? AND COALESCE(archived, 0) = 0", args: [cls, deskId, studentId] })).rows[0];
         if (prevOcc) {
+            swappedWith = prevOcc.full_name;
             await db.execute({ sql: 'UPDATE users SET desk_id = ? WHERE id = ?', args: [stu.desk_id || null, prevOcc.id] });
         }
     }
     await db.execute({ sql: 'UPDATE users SET desk_id = ? WHERE id = ?', args: [deskId, studentId] });
-    await logAudit(req, 'SEAT_ASSIGNED', `${cls}:${deskId || 'libero'}`, `${stu.full_name}`);
-    res.json({ ok: true });
+    await logAudit(req, 'SEAT_ASSIGNED', `${cls}:${deskId || 'libero'}`, `${stu.full_name}${swappedWith ? ' (scambio con ' + swappedWith + ')' : ''}`);
+    res.json({ ok: true, swapped_with: swappedWith });
 });
 
 app.post('/api/seating/reset', requireStaff, async (req, res) => {
@@ -2223,23 +2259,39 @@ app.post('/api/seating/reset', requireStaff, async (req, res) => {
 
 app.post('/api/seating/auto-alphabetical', requireStaff, async (req, res) => {
     const cls = String(req.body.class_name || '').trim();
+    const onlyUnassigned = Boolean(req.body.only_unassigned);
     if (!cls) return res.status(400).json({ error: 'Classe mancante' });
     const layoutObj = await getAppConfigJson(`layout:${cls}`, buildDefaultLayout(24));
     const orderedDesks = getOrderedDeskIdsFromLayout(layoutObj, 24);
     const studs = (await db.execute({
-        sql: "SELECT id FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0 ORDER BY full_name ASC",
+        sql: "SELECT id, desk_id FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0 ORDER BY full_name ASC",
         args: [cls]
     })).rows;
 
-    const queries = [{ sql: "UPDATE users SET desk_id = NULL WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0", args: [cls] }];
-    studs.forEach((s, idx) => {
-        if (orderedDesks[idx]) {
-            queries.push({ sql: 'UPDATE users SET desk_id = ? WHERE id = ?', args: [orderedDesks[idx], s.id] });
-        }
-    });
-    await db.batch(queries, 'write');
-    await logAudit(req, 'SEATS_AUTO_ALPHA', cls, `Assegnati ${Math.min(studs.length, orderedDesks.length)} posti in ordine alfabetico`);
-    res.json({ ok: true, assigned: Math.min(studs.length, orderedDesks.length) });
+    const queries = [];
+    let assigned = 0;
+    if (onlyUnassigned) {
+        const used = new Set(studs.map(s => s.desk_id).filter(Boolean));
+        const freeDesks = orderedDesks.filter(d => !used.has(d));
+        const waiting = studs.filter(s => !s.desk_id);
+        waiting.forEach((s, idx) => {
+            if (freeDesks[idx]) {
+                queries.push({ sql: 'UPDATE users SET desk_id = ? WHERE id = ?', args: [freeDesks[idx], s.id] });
+                assigned++;
+            }
+        });
+    } else {
+        queries.push({ sql: "UPDATE users SET desk_id = NULL WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0", args: [cls] });
+        studs.forEach((s, idx) => {
+            if (orderedDesks[idx]) {
+                queries.push({ sql: 'UPDATE users SET desk_id = ? WHERE id = ?', args: [orderedDesks[idx], s.id] });
+                assigned++;
+            }
+        });
+    }
+    if (queries.length > 0) await db.batch(queries, 'write');
+    await logAudit(req, 'SEATS_AUTO_ALPHA', cls, `Assegnati ${assigned} posti (${onlyUnassigned ? 'solo senza banco' : 'tutti A-Z'})`);
+    res.json({ ok: true, assigned });
 });
 
 app.post('/api/seating/claim', async (req, res) => {
