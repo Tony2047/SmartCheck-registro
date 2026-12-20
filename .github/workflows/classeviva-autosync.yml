@@ -1,0 +1,139 @@
+name: SmartCheck ClasseViva Auto-Sync (Cloud)
+
+on:
+  schedule:
+    # Ogni ora, 24 ore su 24, tutti i giorni (copre anche prima delle 7:00 e dopo le 19:00)
+    - cron: '15 * * * *'
+  workflow_dispatch:
+
+jobs:
+  sync-classeviva:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sync Agenda & Bacheca ClasseViva -> SmartCheck
+        env:
+          CV_UID: ${{ secrets.CV_UID }}
+          CV_PASS: ${{ secrets.CV_PASS }}
+          SC_URL: ${{ secrets.SC_URL }}
+          SC_DEVICE_KEY: ${{ secrets.SC_DEVICE_KEY }}
+          SC_CLASS: ${{ vars.SC_CLASS || '5AEE' }}
+        run: |
+          python3 - << 'PYEOF'
+          import datetime, http.client, json, os, re, ssl, sys, urllib.parse
+
+          cv_uid = (os.environ.get("CV_UID") or "").strip()
+          cv_pass = os.environ.get("CV_PASS") or ""
+          sc_url = (os.environ.get("SC_URL") or "").strip().rstrip("/")
+          dev_key = (os.environ.get("SC_DEVICE_KEY") or "").strip()
+          cls_name = (os.environ.get("SC_CLASS") or "5AEE").strip().upper()
+
+          if not all([cv_uid, cv_pass, sc_url, dev_key]):
+              print("[INFO] Secrets mancanti (CV_UID, CV_PASS, SC_URL, SC_DEVICE_KEY). Configurali in GitHub -> Settings -> Secrets -> Actions.")
+              sys.exit(0)
+
+          if not sc_url.startswith(("http://", "https://")):
+              sc_url = "https://" + sc_url
+
+          CV_HOST = "web.spaggiari.eu"
+          PROFILES = [
+              ("CVVS_4.1.7", {"User-Agent": "CVVS/std/4.1.7 Android/10", "Z-Dev-ApiKey": "Tg1NWEwNGIgIC0K", "Content-Type": "application/json", "Accept": "application/json"}),
+              ("CVVS_4.2.3", {"User-Agent": "CVVS/std/4.2.3 Android/12", "Z-Dev-ApiKey": "Tg1NWEwNGIgIC0K", "Content-Type": "application/json", "Accept": "application/json"}),
+          ]
+
+          def https_json(url, method="GET", headers=None, body=None, timeout=20):
+              p = urllib.parse.urlparse(url)
+              payload = json.dumps(body).encode("utf-8") if body is not None else None
+              hdrs = dict(headers or {})
+              if payload is not None:
+                  hdrs.setdefault("Content-Type", "application/json")
+                  hdrs["Content-Length"] = str(len(payload))
+              conn = http.client.HTTPSConnection(p.hostname, p.port or 443, timeout=timeout, context=ssl.create_default_context())
+              try:
+                  conn.request(method, p.path + (f"?{p.query}" if p.query else ""), body=payload, headers=hdrs)
+                  resp = conn.getresponse()
+                  raw = resp.read().decode("utf-8", errors="replace")
+                  try:
+                      data = json.loads(raw) if raw.strip() else {}
+                  except Exception:
+                      data = {"raw": raw[:250]}
+                  return resp.status, data
+              finally:
+                  conn.close()
+
+          def classify(desc, evt_code=""):
+              low = str(desc or "").lower()
+              code = str(evt_code or "").upper()
+              if re.search(r"(verifica\s+oral|prova\s+oral|interrogaz|colloquio\s+oral|esposizion[ei]\s+oral|recupero\s+oral|interrogat[oi])", low):
+                  return "orale"
+              if re.search(r"(verifica\s+scritt|compito\s+in\s+classe|prova\s+scritt|prova\s+pratic|prova\s+strutturat|test\s+di|test\s+su|verifica\s+di|verifica\s+su|verifica\s+sul|verifica\s+di\s+recupero|esame\s|esercitazione\s+valutat|simulazione\s+d['’]esame|\bverifica\b)", low):
+                  if not re.search(r"(verifica\s+dell[ae]\s+firm|verifica\s+presenz|verifica\s+requisit)", low):
+                      return "verifica"
+              if re.search(r"(calendario|assemblea|sciopero|uscita\s+didattic|viaggio\s+d['’]istruz|orientamento|pcto|riunione|circolare|colloqui\s+genitor|consiglio\s+di\s+classe|progetto|incontro\s+con|conferenza|sportello|chiusura|vacanz|sospensione\s+delle\s+lezion|ingresso\s+posticipat|uscita\s+anticipat)", low):
+                  return "nota"
+              if code == "AGHW" or re.search(r"(pag\.|pagg\.|pagina|pagine|eserciz|studiare|studio\s|leggere|svolgere|risolvere|ripass|consegn|relazion|compit[oi]\b|scheda|capitol|appunt[oi]|tradurr|tema\s|problemi\s+n|n\.\s*\d|da\s+pag|convertitor|amplificator)", low):
+                  return "compito"
+              return "nota" if code == "AGNT" else "compito"
+
+          token, student_id, win_hdrs = None, None, None
+          last_err = ""
+          for name, hdrs in PROFILES:
+              st, data = https_json(f"https://{CV_HOST}/rest/v1/auth/login", "POST", hdrs, {"ident": None, "pass": cv_pass, "uid": cv_uid})
+              if st == 200 and isinstance(data.get("choices"), list) and data["choices"] and not data.get("token"):
+                  st, data = https_json(f"https://{CV_HOST}/rest/v1/auth/login", "POST", hdrs, {"ident": data["choices"][0]["ident"], "pass": cv_pass, "uid": cv_uid})
+              if st == 200 and data.get("token") and data.get("ident"):
+                  token, student_id, win_hdrs = data["token"], re.sub(r"[^0-9]", "", str(data["ident"])), hdrs
+                  print(f"[OK] Login ClasseViva ({name}) riuscito.")
+                  break
+              last_err = f"{name}: HTTP {st} {data}"
+          if not token:
+              raise SystemExit(f"[ERRORE] Login ClasseViva fallito: {last_err}")
+
+          auth_hdrs = {**win_hdrs, "Z-Auth-Token": token}
+          today = datetime.date.today()
+          d_start = (today - datetime.timedelta(days=7)).strftime("%Y%m%d")
+          d_end = (today + datetime.timedelta(days=45)).strftime("%Y%m%d")
+
+          st_a, ag = https_json(f"https://{CV_HOST}/rest/v1/students/{student_id}/agenda/all/{d_start}/{d_end}", "GET", auth_hdrs)
+          st_n, nb = https_json(f"https://{CV_HOST}/rest/v1/students/{student_id}/noticeboard", "GET", auth_hdrs)
+          if st_a != 200 or st_n != 200:
+              raise SystemExit(f"[ERRORE] Lettura dati fallita: agenda={st_a}, bacheca={st_n}")
+
+          agenda_out = []
+          for ev in ag.get("agenda", []):
+              notes = str(ev.get("notes") or "").strip()
+              if not notes:
+                  continue
+              raw_d = str(ev.get("evtDatetimeBegin") or "")[:10]
+              parts = raw_d.split("-")
+              disp_d = f"{parts[2]}/{parts[1]}" if len(parts) == 3 else raw_d
+              agenda_out.append({
+                  "external_id": f"cv_ag_{ev.get('evtId')}",
+                  "evtCode": str(ev.get("evtCode") or ""),
+                  "date": disp_d,
+                  "subject": str(ev.get("subjectDesc") or ev.get("authorName") or "ClasseViva").strip(),
+                  "type": classify(notes, str(ev.get("evtCode") or "")),
+                  "description": notes,
+              })
+
+          notices_out = []
+          for item in nb.get("items", [])[:25]:
+              pub_d = str(item.get("pubDT") or "")[:10] or today.isoformat()
+              attach_txt = " Contiene allegato PDF sul registro." if item.get("cntHasAttach") else ""
+              notices_out.append({
+                  "external_id": f"cv_nb_{item.get('pubId')}",
+                  "title": str(item.get("cntTitle") or "Comunicazione ClasseViva").strip(),
+                  "category": str(item.get("cntCategory") or "Circolare CV").strip(),
+                  "date": pub_d,
+                  "body": f"Comunicazione ufficiale ClasseViva (Cod. {item.get('evtCode') or 'CF'} · #{item.get('pubId')}).{attach_txt}",
+              })
+
+          st_p, res = https_json(
+              f"{sc_url}/api/classeviva/push",
+              "POST",
+              {"Content-Type": "application/json", "x-device-key": dev_key},
+              {"class_name": cls_name, "source": "github_actions", "agenda": agenda_out, "notices": notices_out},
+          )
+          if st_p != 200:
+              raise SystemExit(f"[ERRORE] Push a {sc_url}/api/classeviva/push fallito (HTTP {st_p}): {res}")
+          print(f"[SUCCESS] Sync completato: +{res.get('agenda_added')} agenda, +{res.get('notices_added')} circolari ({res.get('synced_at')})")
+          PYEOF
