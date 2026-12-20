@@ -141,7 +141,7 @@
         /* LOGIN VIEW */
         #view-login {
             position: fixed;
-            inset: 0;
+            top: 0; right: 0; bottom: 0; left: 0;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -488,12 +488,13 @@
             flex: 1;
             min-height: 210px;
             display: flex;
-            align-items: center;
+            align-items: stretch;
             justify-content: space-between;
             gap: 10px;
             position: relative;
         }
         .nav-circle {
+            align-self: center;
             width: 54px;
             height: 54px;
             border-radius: 50%;
@@ -670,7 +671,9 @@
         }
         .css3d-wrap {
             position: absolute;
-            inset: 0;
+            top: 0; right: 0; bottom: 0; left: 0;
+            width: 100%;
+            height: 100%;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -719,7 +722,7 @@
         }
         model-viewer.mv-real {
             position: absolute;
-            inset: 0;
+            top: 0; right: 0; bottom: 0; left: 0;
             width: 100%;
             height: 100%;
             display: block;
@@ -743,7 +746,7 @@
         }
         .embed-3d-frame {
             position: absolute;
-            inset: 0;
+            top: 0; right: 0; bottom: 0; left: 0;
             width: 100%;
             height: 100%;
             border: 0;
@@ -767,7 +770,7 @@
         .embed-3d-credit:hover { color: var(--accent); border-color: var(--accent); }
         .orbitvu-stage-wrap {
             position: absolute;
-            inset: 6px;
+            top: 6px; right: 6px; bottom: 6px; left: 6px;
             z-index: 4;
             border-radius: 12px;
             background: #FFFFFF;
@@ -781,17 +784,16 @@
         }
         [data-theme="paper"] .stage-floor { background: rgba(17, 19, 24, 0.12); }
 
-        /* HARDWARE-COMPOSITED CSS 3D SOLID ENGINE */
+        /* HARDWARE-COMPOSITED CSS 3D SOLID ENGINE (EXACT PX — ZERO CALC/VAR QUIRKS) */
         .obj3d-pivot {
             position: relative;
             transform-style: preserve-3d;
             -webkit-transform-style: preserve-3d;
             will-change: transform;
+            flex-shrink: 0;
         }
         .box3d {
             position: relative;
-            width: var(--w);
-            height: var(--h);
             transform-style: preserve-3d;
             -webkit-transform-style: preserve-3d;
         }
@@ -811,57 +813,10 @@
             object-fit: cover;
             pointer-events: none;
         }
-        .f-front {
-            width: var(--w);
-            height: var(--h);
-            margin-left: calc(var(--w) / -2);
-            margin-top: calc(var(--h) / -2);
-            transform: translateZ(calc(var(--d) / 2));
-        }
-        .f-back {
-            width: var(--w);
-            height: var(--h);
-            margin-left: calc(var(--w) / -2);
-            margin-top: calc(var(--h) / -2);
-            transform: rotateY(180deg) translateZ(calc(var(--d) / 2));
-        }
-        .f-right {
-            width: var(--d);
-            height: var(--h);
-            margin-left: calc(var(--d) / -2);
-            margin-top: calc(var(--h) / -2);
-            transform: rotateY(90deg) translateZ(calc(var(--w) / 2));
-        }
-        .f-left {
-            width: var(--d);
-            height: var(--h);
-            margin-left: calc(var(--d) / -2);
-            margin-top: calc(var(--h) / -2);
-            transform: rotateY(-90deg) translateZ(calc(var(--w) / 2));
-        }
-        .f-top {
-            width: var(--w);
-            height: var(--d);
-            margin-left: calc(var(--w) / -2);
-            margin-top: calc(var(--d) / -2);
-            transform: rotateX(90deg) translateZ(calc(var(--h) / 2));
-        }
-        .f-bottom {
-            width: var(--w);
-            height: var(--d);
-            margin-left: calc(var(--w) / -2);
-            margin-top: calc(var(--d) / -2);
-            transform: rotateX(-90deg) translateZ(calc(var(--h) / 2));
-        }
-        /* Extruded 3D sub-block (e.g. ESP32 metal RF can or Multimeter rotary puck) */
         .sub3d {
             position: absolute;
             left: 50%;
             top: 50%;
-            width: var(--w);
-            height: var(--h);
-            margin-left: calc(var(--w) / -2);
-            margin-top: calc(var(--h) / -2);
             transform-style: preserve-3d;
             -webkit-transform-style: preserve-3d;
             pointer-events: none;
@@ -1044,7 +999,7 @@
         /* MODALS */
         .modal-bg {
             position: fixed;
-            inset: 0;
+            top: 0; right: 0; bottom: 0; left: 0;
             background: rgba(4, 6, 10, 0.84);
             z-index: 60;
             display: flex;
@@ -1607,7 +1562,8 @@
         }
 
         function ensureModelViewerLoaded(cb) {
-            if (window.customElements && window.customElements.get('model-viewer')) {
+            if (!window.customElements) { mvScriptState = 'failed'; cb(false); return; }
+            if (window.customElements.get('model-viewer')) {
                 mvScriptState = 'ready';
                 cb(true);
                 return;
@@ -1616,18 +1572,38 @@
             mvWaiters.push(cb);
             if (mvScriptState === 'loading') return;
             mvScriptState = 'loading';
+
+            var finished = false;
+            function finish(ok) {
+                if (finished) return;
+                finished = true;
+                mvScriptState = ok ? 'ready' : 'failed';
+                var list = mvWaiters.slice(); mvWaiters = [];
+                list.forEach(function(fn) { fn(ok); });
+            }
+
+            /* Se Chrome vecchio non supporta la sintassi moderna di model-viewer, fallisce in 3.5s invece di bloccare lo schermo */
+            var loadGuard = setTimeout(function() {
+                finish(Boolean(window.customElements && window.customElements.get('model-viewer')));
+            }, 3500);
+
             var s = document.createElement('script');
             s.type = 'module';
             s.src = 'https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js';
             s.onload = function() {
-                mvScriptState = 'ready';
-                var list = mvWaiters.slice(); mvWaiters = [];
-                list.forEach(function(fn) { fn(true); });
+                if (window.customElements && window.customElements.get('model-viewer')) {
+                    clearTimeout(loadGuard);
+                    finish(true);
+                } else if (window.customElements && typeof window.customElements.whenDefined === 'function') {
+                    window.customElements.whenDefined('model-viewer').then(function() {
+                        clearTimeout(loadGuard);
+                        finish(true);
+                    });
+                }
             };
             s.onerror = function() {
-                mvScriptState = 'failed';
-                var list = mvWaiters.slice(); mvWaiters = [];
-                list.forEach(function(fn) { fn(false); });
+                clearTimeout(loadGuard);
+                finish(false);
             };
             document.head.appendChild(s);
         }
@@ -1655,6 +1631,9 @@
                 var mv = document.createElement('model-viewer');
                 mv.id = 'mv-active';
                 mv.className = 'mv-real';
+                /* Finché non ha finito di caricare, NON intercetta i tocchi così il modello sotto resta subito ruotabile! */
+                mv.style.opacity = '0';
+                mv.style.pointerEvents = 'none';
                 mv.setAttribute('src', url);
                 mv.setAttribute('alt', itemName || 'Modello 3D');
                 mv.setAttribute('camera-controls', '');
@@ -1671,8 +1650,23 @@
                 mv.setAttribute('minimum-render-scale', '0.75');
                 if (autoSpin3d) mv.setAttribute('auto-rotate', '');
 
+                var mvLoaded = false;
+                var mvWatchdog = setTimeout(function() {
+                    if (!mvLoaded) {
+                        if (mv.parentNode) mv.parentNode.removeChild(mv);
+                        if (cssWrap) cssWrap.classList.remove('hidden');
+                        if (flr) flr.classList.remove('hidden');
+                    }
+                }, 5000);
+
                 mv.addEventListener('load', function() {
+                    mvLoaded = true;
+                    clearTimeout(mvWatchdog);
+                    mv.setAttribute('data-loaded', '1');
+                    mv.style.opacity = '1';
+                    mv.style.pointerEvents = 'auto';
                     stop3dLoop();
+                    on3dDragEnd();
                     if (cssWrap) cssWrap.classList.add('hidden');
                     if (flr) flr.classList.add('hidden');
                     var hint = document.getElementById('stage-hint');
@@ -1681,6 +1675,7 @@
                     if (badge) { badge.textContent = 'GLB 3D'; badge.classList.remove('hidden'); }
                 });
                 mv.addEventListener('error', function() {
+                    clearTimeout(mvWatchdog);
                     glbAvailCache[url] = false;
                     if (mv.parentNode) mv.parentNode.removeChild(mv);
                     if (cssWrap) cssWrap.classList.remove('hidden');
@@ -1754,7 +1749,7 @@
             rotY = -24;
             apply3dTransform();
             var mv = document.getElementById('mv-active');
-            if (mv) {
+            if (mv && mv.getAttribute('data-loaded') === '1') {
                 mv.removeAttribute('auto-rotate');
                 mv.setAttribute('camera-orbit', '-22deg 76deg auto');
                 if (typeof mv.jumpCameraToGoal === 'function') mv.jumpCameraToGoal();
@@ -1766,7 +1761,7 @@
             autoSpin3d = !autoSpin3d;
             updateSpinBtnUI();
             var mv = document.getElementById('mv-active');
-            if (mv) {
+            if (mv && mv.getAttribute('data-loaded') === '1') {
                 if (autoSpin3d) mv.setAttribute('auto-rotate', '');
                 else mv.removeAttribute('auto-rotate');
             }
@@ -1834,7 +1829,8 @@
             wrap.setAttribute('data-bound', '1');
 
             wrap.addEventListener('touchstart', function(e) {
-                if (document.getElementById('mv-active') || document.getElementById('orbitvu-wrap')) return;
+                var mvEl = document.getElementById('mv-active');
+                if ((mvEl && mvEl.getAttribute('data-loaded') === '1') || document.getElementById('orbitvu-wrap')) return;
                 if (e.touches && e.touches.length) {
                     activeTouchId = e.touches[0].identifier;
                     on3dDragStart(e.touches[0].clientX, e.touches[0].clientY);
@@ -1855,7 +1851,8 @@
             wrap.addEventListener('touchcancel', on3dDragEnd, { passive: true });
 
             wrap.addEventListener('mousedown', function(e) {
-                if (document.getElementById('mv-active') || document.getElementById('orbitvu-wrap')) return;
+                var mvEl = document.getElementById('mv-active');
+                if ((mvEl && mvEl.getAttribute('data-loaded') === '1') || document.getElementById('orbitvu-wrap')) return;
                 e.preventDefault();
                 on3dDragStart(e.clientX, e.clientY);
             });
@@ -1890,15 +1887,20 @@
             return 'generic';
         }
 
+        function faceStyle(fw, fh, tr) {
+            return 'width:' + fw + 'px;height:' + fh + 'px;margin-left:' + (-fw / 2) + 'px;margin-top:' + (-fh / 2) + 'px;transform:' + tr + ';-webkit-transform:' + tr + ';';
+        }
+
         function buildPrism(w, h, d, faces, extraHtml) {
+            var hw = w / 2, hh = h / 2, hd = d / 2;
             return '' +
-                '<div class="box3d" style="--w:' + w + 'px; --h:' + h + 'px; --d:' + d + 'px;">' +
-                    '<div class="face f-front">' + faces.front + '</div>' +
-                    '<div class="face f-back">' + faces.back + '</div>' +
-                    '<div class="face f-right">' + faces.right + '</div>' +
-                    '<div class="face f-left">' + faces.left + '</div>' +
-                    '<div class="face f-top">' + faces.top + '</div>' +
-                    '<div class="face f-bottom">' + faces.bottom + '</div>' +
+                '<div class="box3d" style="width:' + w + 'px;height:' + h + 'px;">' +
+                    '<div class="face" style="' + faceStyle(w, h, 'translateZ(' + hd + 'px)') + '">' + faces.front + '</div>' +
+                    '<div class="face" style="' + faceStyle(w, h, 'rotateY(180deg) translateZ(' + hd + 'px)') + '">' + faces.back + '</div>' +
+                    '<div class="face" style="' + faceStyle(d, h, 'rotateY(90deg) translateZ(' + hw + 'px)') + '">' + faces.right + '</div>' +
+                    '<div class="face" style="' + faceStyle(d, h, 'rotateY(-90deg) translateZ(' + hw + 'px)') + '">' + faces.left + '</div>' +
+                    '<div class="face" style="' + faceStyle(w, d, 'rotateX(90deg) translateZ(' + hh + 'px)') + '">' + faces.top + '</div>' +
+                    '<div class="face" style="' + faceStyle(w, d, 'rotateX(-90deg) translateZ(' + hh + 'px)') + '">' + faces.bottom + '</div>' +
                     (extraHtml || '') +
                 '</div>';
         }
@@ -2107,12 +2109,12 @@
                 var edgeEsp = '<svg viewBox="0 0 14 102" xmlns="http://www.w3.org/2000/svg"><rect width="14" height="102" fill="#1E293B"/><rect x="4" y="0" width="6" height="102" fill="#334155"/></svg>';
                 var rfFront = '<svg viewBox="0 0 72 60" xmlns="http://www.w3.org/2000/svg"><rect width="72" height="60" rx="3" fill="#CBD5E1" stroke="#64748B" stroke-width="2"/><text x="36" y="25" text-anchor="middle" fill="#1E293B" font-family="monospace" font-size="8.5" font-weight="900">ESP-WROOM</text><text x="36" y="38" text-anchor="middle" fill="#334155" font-family="monospace" font-size="9" font-weight="900">-32</text><text x="36" y="50" text-anchor="middle" fill="#475569" font-family="monospace" font-size="6">Wi-Fi · BT</text></svg>';
                 var rfSide = '<svg viewBox="0 0 16 60" xmlns="http://www.w3.org/2000/svg"><rect width="16" height="60" fill="#94A3B8"/></svg>';
-                var rfCan = '<div class="sub3d" style="--w:72px; --h:60px; --d:14px; transform: translateX(-28px) translateZ(14px);">' +
-                    '<div class="face f-front">' + rfFront + '</div>' +
-                    '<div class="face f-right">' + rfSide + '</div>' +
-                    '<div class="face f-left">' + rfSide + '</div>' +
-                    '<div class="face f-top">' + rfSide + '</div>' +
-                    '<div class="face f-bottom">' + rfSide + '</div>' +
+                var rfCan = '<div class="sub3d" style="width:72px;height:60px;margin-left:-36px;margin-top:-30px;transform:translateX(-28px) translateZ(14px);-webkit-transform:translateX(-28px) translateZ(14px);">' +
+                    '<div class="face" style="' + faceStyle(72, 60, 'translateZ(7px)') + '">' + rfFront + '</div>' +
+                    '<div class="face" style="' + faceStyle(14, 60, 'rotateY(90deg) translateZ(36px)') + '">' + rfSide + '</div>' +
+                    '<div class="face" style="' + faceStyle(14, 60, 'rotateY(-90deg) translateZ(36px)') + '">' + rfSide + '</div>' +
+                    '<div class="face" style="' + faceStyle(72, 14, 'rotateX(90deg) translateZ(30px)') + '">' + rfSide + '</div>' +
+                    '<div class="face" style="' + faceStyle(72, 14, 'rotateX(-90deg) translateZ(30px)') + '">' + rfSide + '</div>' +
                     '</div>';
                 return buildPrism(196, 102, 14, { front: frontEsp, back: backEsp, left: edgeEsp, right: edgeEsp, top: edgeEsp, bottom: edgeEsp }, rfCan);
             }
