@@ -12,10 +12,69 @@ app.use(cookieParser());
 // Dati iniziali della configurazione (classi, materie, disposizione banchi): vengono copiati nel database
 // al primo avvio e da quel momento si leggono/modificano solo da Turso (tabella app_config), mai dall'HTML.
 const SEED_CONFIG = {
+    'school_year': '2026/2027',
     'classes': [{"dept": "ELETTRONICA", "icon": "fa-microchip", "badge": "Tecnologico", "accent": "blue", "classes": ["1AEE", "2AEE", "3AEE", "4AEE", "5AEE"]}, {"dept": "MECCANICA", "icon": "fa-gears", "badge": "Meccatronica", "accent": "amber", "classes": ["1AMM", "2AMM", "3AMM", "4AMM", "5AMM", "4 MAUT", "4 MROB", "5 MA/R", "1 MA/R", "2 MA/R", "3 MA/R"]}, {"dept": "CHIMICA", "icon": "fa-flask-vial", "badge": "Biotecnologie", "accent": "emerald", "classes": ["1ACM", "2ACM", "3ACM", "4ACM", "5ACM"]}],
     'subjects': ["Chimica analitica","Chimica organica","Complementi di matematica","Diritto","DPOI","Elettrotecnica","Fisica","Geografia","Inglese","Italiano","Matematica","Religione","Scienze","Scienze motorie","Sistemi Automatici","Sistemi e automazione","STA","Storia","Supplenza","Tecnologie chimiche","Tecnologie informatiche","Tecnologie meccaniche","TPSEE","TTRG"],
     'layout:5AEE': {"wings": [{"name": "ALA SINISTRA", "rows": [[7], [15, 23], [10, 1], [12, 21]]}, {"name": "FILA CENTRALE", "rows": [[9, 8], [2, 14], [22, 4], [3, 18]]}, {"name": "ALA DESTRA", "rows": [[5, 6], [20, 11], [17, 13], [19, 16]]}]}
 };
+
+function buildDefaultLayout(deskCount = 24) {
+    const n = Math.max(6, Math.min(30, Number(deskCount) || 24));
+    const pairs = [];
+    for (let i = 1; i <= n; i += 2) {
+        pairs.push(i + 1 <= n ? [i, i + 1] : [i]);
+    }
+    const per = Math.max(1, Math.ceil(pairs.length / 3));
+    return {
+        wings: [
+            { name: 'ALA SINISTRA', rows: pairs.slice(0, per) },
+            { name: 'FILA CENTRALE', rows: pairs.slice(per, per * 2) },
+            { name: 'ALA DESTRA', rows: pairs.slice(per * 2) }
+        ]
+    };
+}
+
+function getOrderedDeskIdsFromLayout(layoutObj, fallbackCount = 24) {
+    const wings = layoutObj?.wings || buildDefaultLayout(fallbackCount).wings;
+    const nums = [];
+    for (const w of wings) {
+        for (const r of (w.rows || [])) {
+            for (const c of r) {
+                if (typeof c === 'number') nums.push(c);
+            }
+        }
+    }
+    const unique = [...new Set(nums)].sort((a, b) => a - b);
+    return unique.map(n => 'banco_' + String(n).padStart(2, '0'));
+}
+
+function computeNextClassName(cls) {
+    const m = String(cls || '').trim().match(/^([1-5])(.*)$/);
+    if (!m) return { next: cls, graduated: false };
+    const yr = Number(m[1]);
+    if (yr >= 5) return { next: null, graduated: true };
+    return { next: `${yr + 1}${m[2]}`, graduated: false };
+}
+
+function slugUsername(fullName) {
+    const cleaned = String(fullName || '')
+        .normalize('NFD').replace(/[̀-ͯ]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]+/g, ' ')
+        .trim();
+    const parts = cleaned.split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return 'studente';
+    if (parts.length === 1) return parts[0].slice(0, 30);
+    return `${parts[0]}.${parts.slice(1).join('')}`.slice(0, 36);
+}
+
+function getAutoEntryStatus(hhmm) {
+    const [h = 8, m = 0] = String(hhmm || '08:00').split(':').map(Number);
+    const total = h * 60 + m;
+    if (total >= 585) return 'seconda_ora'; // >= 09:45
+    if (total >= 515) return 'ritardo';     // 08:35 - 09:44
+    return 'presente';
+}
 
 // Chiave condivisa con gli ESP32 (header x-device-key). Impostala nelle variabili d'ambiente di Vercel.
 const DEVICE_KEY = process.env.DEVICE_KEY || '';
@@ -391,7 +450,9 @@ async function ensureDb() {
             must_change_password INTEGER NOT NULL DEFAULT 1,
             email TEXT,
             password_updated_at TEXT,
-            session_version INTEGER NOT NULL DEFAULT 1
+            session_version INTEGER NOT NULL DEFAULT 1,
+            nfc_uid TEXT,
+            archived INTEGER NOT NULL DEFAULT 0
         )`,
         `CREATE TABLE IF NOT EXISTS attendance (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -485,7 +546,17 @@ async function ensureDb() {
             battery_level INTEGER DEFAULT 95,
             battery_voltage REAL DEFAULT 4.12,
             rssi INTEGER DEFAULT -58,
-            is_tampered INTEGER DEFAULT 0
+            is_tampered INTEGER DEFAULT 0,
+            fleet_id TEXT NOT NULL DEFAULT 'FLOTTA-AULE',
+            device_type TEXT NOT NULL DEFAULT 'door_nfc',
+            class_name TEXT DEFAULT '5AEE',
+            ip_address TEXT,
+            fw_version TEXT DEFAULT '1.0.0',
+            last_seen INTEGER,
+            uptime_sec INTEGER DEFAULT 0,
+            free_heap INTEGER DEFAULT 0,
+            pending_command TEXT,
+            is_dummy INTEGER NOT NULL DEFAULT 0
         )`
     ], 'write');
 
@@ -521,6 +592,16 @@ async function ensureDb() {
             target TEXT,
             details TEXT,
             ip TEXT
+        )`,
+        `CREATE TABLE IF NOT EXISTS lab_bench_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            student_id INTEGER NOT NULL,
+            student_name TEXT NOT NULL,
+            workbench_id TEXT,
+            class_name TEXT NOT NULL,
+            date TEXT NOT NULL,
+            scanned_at TEXT NOT NULL,
+            source TEXT NOT NULL DEFAULT 'manual'
         )`
     ], 'write');
 
@@ -534,6 +615,23 @@ async function ensureDb() {
     try { await db.execute("ALTER TABLE users ADD COLUMN email TEXT"); } catch (e) {}
     try { await db.execute("ALTER TABLE users ADD COLUMN password_updated_at TEXT"); } catch (e) {}
     try { await db.execute("ALTER TABLE users ADD COLUMN session_version INTEGER NOT NULL DEFAULT 1"); } catch (e) {}
+    try { await db.execute("ALTER TABLE users ADD COLUMN nfc_uid TEXT"); } catch (e) {}
+    try { await db.execute("ALTER TABLE users ADD COLUMN archived INTEGER NOT NULL DEFAULT 0"); } catch (e) {}
+    try { await db.execute("ALTER TABLE esp_devices ADD COLUMN fleet_id TEXT NOT NULL DEFAULT 'FLOTTA-AULE'"); } catch (e) {}
+    try { await db.execute("ALTER TABLE esp_devices ADD COLUMN device_type TEXT NOT NULL DEFAULT 'door_nfc'"); } catch (e) {}
+    try { await db.execute("ALTER TABLE esp_devices ADD COLUMN class_name TEXT DEFAULT '5AEE'"); } catch (e) {}
+    try { await db.execute("ALTER TABLE esp_devices ADD COLUMN ip_address TEXT"); } catch (e) {}
+    try { await db.execute("ALTER TABLE esp_devices ADD COLUMN fw_version TEXT DEFAULT '1.0.0'"); } catch (e) {}
+    try { await db.execute("ALTER TABLE esp_devices ADD COLUMN last_seen INTEGER"); } catch (e) {}
+    try { await db.execute("ALTER TABLE esp_devices ADD COLUMN uptime_sec INTEGER DEFAULT 0"); } catch (e) {}
+    try { await db.execute("ALTER TABLE esp_devices ADD COLUMN free_heap INTEGER DEFAULT 0"); } catch (e) {}
+    try { await db.execute("ALTER TABLE esp_devices ADD COLUMN pending_command TEXT"); } catch (e) {}
+    try { await db.execute("ALTER TABLE esp_devices ADD COLUMN is_dummy INTEGER NOT NULL DEFAULT 0"); } catch (e) {}
+    try {
+        await db.execute("UPDATE esp_devices SET fleet_id='FLOTTA-LAB', device_type='lab_cabinet', is_dummy=1 WHERE device_code='ESP32-LAB-CAB' AND last_seen IS NULL");
+        await db.execute("UPDATE esp_devices SET fleet_id='FLOTTA-BAGNI', device_type='wc_sensor', is_dummy=1 WHERE device_code='ESP32-WC-P1' AND last_seen IS NULL");
+        await db.execute("UPDATE esp_devices SET fleet_id='FLOTTA-AULE', device_type='door_nfc', is_dummy=1 WHERE device_code='ESP32-5AEE-DOOR' AND last_seen IS NULL");
+    } catch (e) {}
 
     await db.execute("CREATE TABLE IF NOT EXISTS app_config (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
     for (const [k, v] of Object.entries(SEED_CONFIG)) {
@@ -619,13 +717,13 @@ async function ensureDb() {
         });
 
         const devices = [
-            ['ESP32-5AEE-DOOR', 'Terminale NFC Aula 5AEE', 'Ingresso 5AEE', 'online', 96, 4.14, -52, 0],
-            ['ESP32-LAB-CAB', 'Gateway Armadio Componenti', 'Lab. Elettronica', 'online', 100, 4.20, -47, 0],
-            ['ESP32-WC-P1', 'Sensore Presenza Bagno', 'Corridoio Piano 1', 'online', 84, 3.99, -65, 0]
+            ['ESP32-5AEE-DOOR', 'Terminale NFC Aula 5AEE', 'Ingresso 5AEE', 'online', 96, 4.14, -52, 0, 'FLOTTA-AULE', 'door_nfc', '5AEE', '1.0.0', 1],
+            ['ESP32-LAB-CAB', 'Gateway Armadio Componenti', 'Lab. Elettronica', 'online', 100, 4.20, -47, 0, 'FLOTTA-LAB', 'lab_cabinet', '5AEE', '1.0.0', 1],
+            ['ESP32-WC-P1', 'Sensore Presenza Bagno', 'Corridoio Piano 1', 'online', 84, 3.99, -65, 0, 'FLOTTA-BAGNI', 'wc_sensor', '5AEE', '1.0.0', 1]
         ];
         devices.forEach(d => {
             seedQueries.push({
-                sql: 'INSERT INTO esp_devices (device_code, device_name, location, status, battery_level, battery_voltage, rssi, is_tampered) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                sql: 'INSERT INTO esp_devices (device_code, device_name, location, status, battery_level, battery_voltage, rssi, is_tampered, fleet_id, device_type, class_name, fw_version, is_dummy) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                 args: d
             });
         });
@@ -688,7 +786,7 @@ async function requireAdmin(req, res, next) {
 // 2) Protezione globale delle API: sessione obbligatoria + blocco primo accesso (admin può saltare in fase di test)
 app.use('/api', async (req, res, next) => {
     try {
-        if (/^\/auth\//.test(req.path) || req.path === '/reader/scan' || isDevice(req)) return next();
+        if (/^\/auth\//.test(req.path) || ['/reader/scan', '/devices/heartbeat', '/lab/bench-scan'].includes(req.path) || isDevice(req)) return next();
         const u = await getSessionUser(req);
         if (!u) return res.status(401).json({ error: 'Sessione non attiva' });
         if (u.must_change_password && u.role !== 'admin') {
@@ -720,7 +818,8 @@ app.post('/api/auth/verify', async (req, res) => {
     const r = await db.execute({
         sql: `SELECT username, full_name, role
               FROM users
-              WHERE LOWER(username) = ? OR (email IS NOT NULL AND email != '' AND LOWER(email) = ?)
+              WHERE COALESCE(archived, 0) = 0
+                AND (LOWER(username) = ? OR (email IS NOT NULL AND email != '' AND LOWER(email) = ?))
               LIMIT 1`,
         args: [identifier, identifier]
     });
@@ -755,7 +854,8 @@ app.post('/api/auth/login', async (req, res) => {
     const r = await db.execute({
         sql: `SELECT id, username, password_hash, full_name as name, role, class_name, desk_id, workbench_id, must_change_password, email, session_version
               FROM users
-              WHERE LOWER(username) = ? OR (email IS NOT NULL AND email != '' AND LOWER(email) = ?)
+              WHERE COALESCE(archived, 0) = 0
+                AND (LOWER(username) = ? OR (email IS NOT NULL AND email != '' AND LOWER(email) = ?))
               LIMIT 1`,
         args: [identifier, identifier]
     });
@@ -1128,17 +1228,267 @@ app.post('/api/auth/logout-all', async (req, res) => {
 // ================= GESTIONE UTENTI & RESET PASSWORD (SOLO ADMIN) =================
 app.get('/api/admin/users', requireAdmin, async (req, res) => {
     const r = await db.execute(`
-        SELECT id, username, full_name, role, class_name, desk_id, must_change_password, email, password_updated_at
+        SELECT id, username, full_name, role, class_name, desk_id, workbench_id, nfc_uid, COALESCE(archived, 0) as archived, must_change_password, email, password_updated_at
         FROM users
-        ORDER BY CASE role WHEN 'admin' THEN 1 WHEN 'docente' THEN 2 ELSE 3 END, full_name ASC
+        ORDER BY COALESCE(archived, 0) ASC, CASE role WHEN 'admin' THEN 1 WHEN 'docente' THEN 2 ELSE 3 END, class_name ASC, full_name ASC
     `);
     res.json({
         users: r.rows.map(u => ({
             ...u,
             id: Number(u.id),
+            archived: Number(u.archived) === 1,
             must_change_password: Number(u.must_change_password) === 1
         }))
     });
+});
+
+app.put('/api/admin/users/:id', requireAdmin, async (req, res) => {
+    const targetId = Number(req.params.id);
+    if (!targetId) return res.status(400).json({ error: 'ID utente non valido' });
+    const cur = (await db.execute({ sql: 'SELECT * FROM users WHERE id = ?', args: [targetId] })).rows[0];
+    if (!cur) return res.status(404).json({ error: 'Utente non trovato' });
+
+    const fullName = req.body.full_name !== undefined ? String(req.body.full_name).trim() : cur.full_name;
+    const className = req.body.class_name !== undefined ? String(req.body.class_name).trim() : cur.class_name;
+    const deskId = req.body.desk_id !== undefined ? (String(req.body.desk_id || '').trim() || null) : cur.desk_id;
+    const nfcUid = req.body.nfc_uid !== undefined ? (String(req.body.nfc_uid || '').trim().toUpperCase() || null) : (cur.nfc_uid || null);
+    const archived = req.body.archived !== undefined ? (req.body.archived ? 1 : 0) : Number(cur.archived || 0);
+
+    if (nfcUid) {
+        const dup = await db.execute({ sql: 'SELECT id, full_name FROM users WHERE UPPER(nfc_uid) = ? AND id != ?', args: [nfcUid, targetId] });
+        if (dup.rows.length > 0) {
+            return res.status(409).json({ error: `UID NFC già assegnato a ${dup.rows[0].full_name}` });
+        }
+    }
+
+    await db.execute({
+        sql: 'UPDATE users SET full_name = ?, class_name = ?, desk_id = ?, nfc_uid = ?, archived = ? WHERE id = ?',
+        args: [fullName, className, deskId, nfcUid, archived, targetId]
+    });
+    await logAudit(req, 'ADMIN_USER_UPDATED', cur.username, `classe=${className}, banco=${deskId || 'libero'}, nfc=${nfcUid || '-'}`);
+    res.json({ ok: true });
+});
+
+// ================= GESTIONE CLASSI, IMPORT STUDENTI & PASSAGGIO ANNO SCOLASTICO =================
+async function getAppConfigJson(key, fallback) {
+    const r = await db.execute({ sql: 'SELECT value FROM app_config WHERE key = ?', args: [key] });
+    if (!r.rows[0]) return fallback;
+    try { return JSON.parse(r.rows[0].value); } catch (e) { return fallback; }
+}
+
+async function setAppConfigJson(key, value) {
+    await db.execute({
+        sql: 'INSERT INTO app_config (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+        args: [key, JSON.stringify(value)]
+    });
+}
+
+async function bulkInsertStudents(className, studentsRaw, autoAssignDesks = false) {
+    const lines = String(studentsRaw || '').split(/
+?
+/).map(l => l.trim()).filter(Boolean);
+    if (lines.length === 0) return { created: 0, skipped: 0 };
+
+    const layoutObj = await getAppConfigJson(`layout:${className}`, buildDefaultLayout(24));
+    const orderedDesks = getOrderedDeskIdsFromLayout(layoutObj, 24);
+    const occRes = await db.execute({
+        sql: "SELECT desk_id FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0 AND desk_id IS NOT NULL",
+        args: [className]
+    });
+    const usedDesks = new Set(occRes.rows.map(r => r.desk_id));
+    const freeDesks = orderedDesks.filter(d => !usedDesks.has(d));
+
+    const existingUsers = await db.execute('SELECT LOWER(username) as u FROM users');
+    const usedUsernames = new Set(existingUsers.rows.map(r => r.u));
+
+    let created = 0, skipped = 0;
+    const queries = [];
+    for (const line of lines) {
+        const parts = line.split(/[;,]/).map(p => p.trim());
+        const fullName = parts[0];
+        const nfcUid = parts[1] ? parts[1].toUpperCase() : null;
+        if (!fullName || fullName.length < 2) { skipped++; continue; }
+
+        let base = slugUsername(fullName);
+        let uname = base;
+        let suffix = 2;
+        while (usedUsernames.has(uname)) { uname = `${base}${suffix++}`; }
+        usedUsernames.add(uname);
+
+        const deskId = (autoAssignDesks && freeDesks.length > 0) ? freeDesks.shift() : null;
+        queries.push({
+            sql: `INSERT INTO users (username, password_hash, full_name, role, class_name, desk_id, workbench_id, must_change_password, nfc_uid, archived)
+                  VALUES (?, ?, ?, 'studente', ?, ?, NULL, 1, ?, 0)`,
+            args: [uname, hashPassword('1234'), fullName, className, deskId, nfcUid]
+        });
+        created++;
+    }
+    if (queries.length > 0) await db.batch(queries, 'write');
+    return { created, skipped };
+}
+
+app.post('/api/admin/classes', requireAdmin, async (req, res) => {
+    const className = String(req.body.class_name || '').trim().toUpperCase();
+    const deptName = String(req.body.dept || 'ELETTRONICA').trim().toUpperCase();
+    const deskCount = Math.max(6, Math.min(30, Number(req.body.desk_count) || 24));
+    const studentsRaw = String(req.body.students_raw || '');
+    const autoAssignDesks = Boolean(req.body.auto_assign_desks);
+    const enableAutoSeating = req.body.enable_auto_seating !== undefined ? Boolean(req.body.enable_auto_seating) : !autoAssignDesks;
+
+    if (!className || className.length > 16) return res.status(400).json({ error: 'Nome classe non valido' });
+
+    const depts = await getAppConfigJson('classes', SEED_CONFIG.classes);
+    let deptObj = depts.find(d => d.dept.toUpperCase() === deptName);
+    if (!deptObj) {
+        deptObj = {
+            dept: deptName,
+            icon: String(req.body.icon || 'fa-graduation-cap'),
+            badge: String(req.body.badge || 'Indirizzo'),
+            accent: ['blue', 'amber', 'emerald'].includes(req.body.accent) ? req.body.accent : 'blue',
+            classes: []
+        };
+        depts.push(deptObj);
+    }
+    const alreadyExists = depts.some(d => d.classes.includes(className));
+    if (!alreadyExists) {
+        deptObj.classes.push(className);
+        deptObj.classes.sort((a, b) => a.localeCompare(b, 'it', { numeric: true }));
+        await setAppConfigJson('classes', depts);
+    }
+
+    const existingLayout = await getAppConfigJson(`layout:${className}`, null);
+    if (!existingLayout) {
+        await setAppConfigJson(`layout:${className}`, buildDefaultLayout(deskCount));
+    }
+    await setAppConfigJson(`seating_mode:${className}`, { enabled: enableAutoSeating });
+
+    const imported = await bulkInsertStudents(className, studentsRaw, autoAssignDesks);
+    await logAudit(req, 'CLASS_CREATED', className, `reparto=${deptName}, banchi=${deskCount}, studenti=${imported.created}, auto_seating=${enableAutoSeating}`);
+    res.json({ ok: true, class_name: className, created_students: imported.created, already_existed: alreadyExists });
+});
+
+app.post('/api/admin/classes/:cls/students', requireAdmin, async (req, res) => {
+    const cls = decodeURIComponent(req.params.cls);
+    const imported = await bulkInsertStudents(cls, req.body.students_raw || '', Boolean(req.body.auto_assign_desks));
+    await logAudit(req, 'STUDENTS_IMPORTED', cls, `aggiunti=${imported.created}`);
+    res.json({ ok: true, ...imported });
+});
+
+app.delete('/api/admin/classes/:cls', requireAdmin, async (req, res) => {
+    const cls = decodeURIComponent(req.params.cls);
+    const depts = await getAppConfigJson('classes', SEED_CONFIG.classes);
+    for (const d of depts) {
+        d.classes = d.classes.filter(c => c !== cls);
+    }
+    await setAppConfigJson('classes', depts);
+    await logAudit(req, 'CLASS_REMOVED', cls, 'Classe rimossa dall\'elenco attivo');
+    res.json({ ok: true });
+});
+
+app.get('/api/admin/academic-year/preview', requireAdmin, async (req, res) => {
+    const currentYear = await getAppConfigJson('school_year', '2026/2027');
+    const ym = String(currentYear).match(/^(\d{4})\/(\d{4})$/);
+    const suggestedNext = ym ? `${Number(ym[1]) + 1}/${Number(ym[2]) + 1}` : '2027/2028';
+
+    const r = await db.execute(`
+        SELECT id, username, full_name, class_name, desk_id
+        FROM users
+        WHERE role = 'studente' AND COALESCE(archived, 0) = 0
+        ORDER BY class_name ASC, full_name ASC
+    `);
+    const plan = r.rows.map(u => {
+        const calc = computeNextClassName(u.class_name);
+        return {
+            id: Number(u.id),
+            username: u.username,
+            full_name: u.full_name,
+            from_class: u.class_name,
+            to_class: calc.graduated ? null : calc.next,
+            graduated: calc.graduated
+        };
+    });
+    res.json({
+        current_year: currentYear,
+        suggested_next_year: suggestedNext,
+        total_active: plan.length,
+        to_promote: plan.filter(p => !p.graduated).length,
+        to_graduate: plan.filter(p => p.graduated).length,
+        students: plan
+    });
+});
+
+app.post('/api/admin/academic-year/rollover', requireAdmin, async (req, res) => {
+    const currentYear = await getAppConfigJson('school_year', '2026/2027');
+    const nextYear = String(req.body.next_year || '').trim();
+    if (!/^\d{4}\/\d{4}$/.test(nextYear)) {
+        return res.status(400).json({ error: 'Formato anno scolastico non valido (es. 2027/2028)' });
+    }
+    const repeatSet = new Set((req.body.repeat_ids || []).map(Number));
+    const clearDesks = req.body.clear_desks !== false;
+    const enableAutoSeating = req.body.enable_auto_seating !== false;
+
+    const r = await db.execute(`
+        SELECT id, class_name FROM users
+        WHERE role = 'studente' AND COALESCE(archived, 0) = 0
+    `);
+
+    const depts = await getAppConfigJson('classes', SEED_CONFIG.classes);
+    const findDeptForClass = cls => depts.find(d => d.classes.includes(cls)) || depts[0];
+
+    const queries = [];
+    const touchedClasses = new Set();
+    let promoted = 0, graduated = 0, repeated = 0;
+
+    for (const row of r.rows) {
+        const id = Number(row.id);
+        const fromCls = row.class_name;
+        if (repeatSet.has(id)) {
+            repeated++;
+            touchedClasses.add(fromCls);
+            if (clearDesks) {
+                queries.push({ sql: 'UPDATE users SET desk_id = NULL, workbench_id = NULL WHERE id = ?', args: [id] });
+            }
+            continue;
+        }
+        const calc = computeNextClassName(fromCls);
+        if (calc.graduated) {
+            graduated++;
+            queries.push({
+                sql: 'UPDATE users SET archived = 1, class_name = ?, desk_id = NULL, workbench_id = NULL WHERE id = ?',
+                args: [`DIPLOMATI ${currentYear}`, id]
+            });
+        } else {
+            promoted++;
+            const targetCls = calc.next;
+            touchedClasses.add(targetCls);
+            const existsInConfig = depts.some(d => d.classes.includes(targetCls));
+            if (!existsInConfig) {
+                const parentDept = findDeptForClass(fromCls);
+                if (parentDept) {
+                    parentDept.classes.push(targetCls);
+                    parentDept.classes.sort((a, b) => a.localeCompare(b, 'it', { numeric: true }));
+                }
+            }
+            if (clearDesks) {
+                queries.push({ sql: 'UPDATE users SET class_name = ?, desk_id = NULL, workbench_id = NULL WHERE id = ?', args: [targetCls, id] });
+            } else {
+                queries.push({ sql: 'UPDATE users SET class_name = ? WHERE id = ?', args: [targetCls, id] });
+            }
+        }
+    }
+
+    if (queries.length > 0) await db.batch(queries, 'write');
+    await setAppConfigJson('classes', depts);
+    await setAppConfigJson('school_year', nextYear);
+
+    for (const cls of touchedClasses) {
+        const lay = await getAppConfigJson(`layout:${cls}`, null);
+        if (!lay) await setAppConfigJson(`layout:${cls}`, buildDefaultLayout(24));
+        if (enableAutoSeating) await setAppConfigJson(`seating_mode:${cls}`, { enabled: true });
+    }
+
+    await logAudit(req, 'ACADEMIC_YEAR_ROLLOVER', `${currentYear} -> ${nextYear}`, `promossi=${promoted}, diplomati=${graduated}, ripetenti=${repeated}, reset_banchi=${clearDesks}`);
+    res.json({ ok: true, from_year: currentYear, next_year: nextYear, promoted, graduated, repeated });
 });
 
 app.post('/api/admin/users/:id/reset-password', requireAdmin, async (req, res) => {
@@ -1180,11 +1530,12 @@ app.get('/api/class-bundle/:cls', async (req, res) => {
     if (isStud && req.user.class_name !== cls) return res.status(403).json({ error: 'Accesso negato' });
     const date = req.query.date || romeDate();
 
+    const seatingCfg = await getAppConfigJson(`seating_mode:${cls}`, { enabled: false });
     const [students, allUsers, attendance, bathroomHistory, bathroomQueue, signatures, agenda, grades, notes] = await Promise.all([
-        db.execute({ sql: "SELECT id, full_name, desk_id FROM users WHERE role = 'studente' AND class_name = ?", args: [cls] }),
+        db.execute({ sql: "SELECT id, full_name, desk_id, workbench_id FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0 ORDER BY full_name ASC", args: [cls] }),
         isStud
-            ? db.execute({ sql: "SELECT id, full_name FROM users WHERE role = 'studente' AND class_name = ?", args: [cls] })
-            : db.execute("SELECT id, full_name FROM users"),
+            ? db.execute({ sql: "SELECT id, full_name FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0", args: [cls] })
+            : db.execute("SELECT id, full_name FROM users WHERE COALESCE(archived, 0) = 0"),
         db.execute({ sql: "SELECT student_id, status, time, first_in FROM attendance WHERE class_name = ? AND date = ?", args: [cls, date] }),
         db.execute({ sql: "SELECT student_id, out_time, in_time FROM bathroom_history WHERE class_name = ? AND date = ?", args: [cls, date] }),
         db.execute({ sql: "SELECT * FROM bathroom_queue WHERE class_name = ? ORDER BY id ASC", args: [cls] }),
@@ -1200,7 +1551,9 @@ app.get('/api/class-bundle/:cls', async (req, res) => {
 
     res.json({
         classId: cls,
+        seatingAutoMode: Boolean(seatingCfg?.enabled),
         students: students.rows,
+        unassignedStudents: students.rows.filter(s => !s.desk_id),
         allUsers: allUsers.rows,
         attendance: attendance.rows,
         bathroomHistory: bathroomHistory.rows,
@@ -1210,6 +1563,125 @@ app.get('/api/class-bundle/:cls', async (req, res) => {
         grades: grades.rows,
         notes: notes.rows
     });
+});
+
+// ================= ASSEGNAZIONE POSTI AULA (MANUALE + AUTOMATICA WEB & NFC) =================
+app.post('/api/seating/mode', requireStaff, async (req, res) => {
+    const cls = String(req.body.class_name || '').trim();
+    const enabled = Boolean(req.body.enabled);
+    if (!cls) return res.status(400).json({ error: 'Classe mancante' });
+    await setAppConfigJson(`seating_mode:${cls}`, { enabled });
+    await logAudit(req, 'SEATING_MODE_TOGGLE', cls, enabled ? 'Auto-assegnazione posti ATTIVA' : 'Posti BLOCCATI');
+    res.json({ ok: true, enabled });
+});
+
+app.post('/api/seating/assign', requireStaff, async (req, res) => {
+    const cls = String(req.body.class_name || '').trim();
+    const studentId = req.body.student_id ? Number(req.body.student_id) : null;
+    const deskId = req.body.desk_id ? String(req.body.desk_id).trim() : null;
+    if (!cls) return res.status(400).json({ error: 'Classe mancante' });
+
+    if (!studentId && deskId) {
+        // Libera il banco
+        await db.execute({ sql: "UPDATE users SET desk_id = NULL WHERE role = 'studente' AND class_name = ? AND desk_id = ?", args: [cls, deskId] });
+        await logAudit(req, 'SEAT_CLEARED', `${cls}:${deskId}`, 'Banco liberato manualmente');
+        return res.json({ ok: true });
+    }
+    if (!studentId) return res.status(400).json({ error: 'Studente mancante' });
+
+    const stu = (await db.execute({ sql: "SELECT id, full_name, desk_id FROM users WHERE id = ? AND role = 'studente' AND class_name = ?", args: [studentId, cls] })).rows[0];
+    if (!stu) return res.status(404).json({ error: 'Studente non trovato in questa classe' });
+
+    if (deskId) {
+        // Se il banco era occupato da un altro alunno, scambia i posti (o lo libera se stu non aveva banco)
+        const prevOcc = (await db.execute({ sql: "SELECT id FROM users WHERE role = 'studente' AND class_name = ? AND desk_id = ? AND id != ?", args: [cls, deskId, studentId] })).rows[0];
+        if (prevOcc) {
+            await db.execute({ sql: 'UPDATE users SET desk_id = ? WHERE id = ?', args: [stu.desk_id || null, prevOcc.id] });
+        }
+    }
+    await db.execute({ sql: 'UPDATE users SET desk_id = ? WHERE id = ?', args: [deskId, studentId] });
+    await logAudit(req, 'SEAT_ASSIGNED', `${cls}:${deskId || 'libero'}`, `${stu.full_name}`);
+    res.json({ ok: true });
+});
+
+app.post('/api/seating/reset', requireStaff, async (req, res) => {
+    const cls = String(req.body.class_name || '').trim();
+    if (!cls) return res.status(400).json({ error: 'Classe mancante' });
+    await db.execute({ sql: "UPDATE users SET desk_id = NULL WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0", args: [cls] });
+    await logAudit(req, 'SEATS_RESET', cls, 'Tutti i posti aula azzerati');
+    res.json({ ok: true });
+});
+
+app.post('/api/seating/auto-alphabetical', requireStaff, async (req, res) => {
+    const cls = String(req.body.class_name || '').trim();
+    if (!cls) return res.status(400).json({ error: 'Classe mancante' });
+    const layoutObj = await getAppConfigJson(`layout:${cls}`, buildDefaultLayout(24));
+    const orderedDesks = getOrderedDeskIdsFromLayout(layoutObj, 24);
+    const studs = (await db.execute({
+        sql: "SELECT id FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0 ORDER BY full_name ASC",
+        args: [cls]
+    })).rows;
+
+    const queries = [{ sql: "UPDATE users SET desk_id = NULL WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0", args: [cls] }];
+    studs.forEach((s, idx) => {
+        if (orderedDesks[idx]) {
+            queries.push({ sql: 'UPDATE users SET desk_id = ? WHERE id = ?', args: [orderedDesks[idx], s.id] });
+        }
+    });
+    await db.batch(queries, 'write');
+    await logAudit(req, 'SEATS_AUTO_ALPHA', cls, `Assegnati ${Math.min(studs.length, orderedDesks.length)} posti in ordine alfabetico`);
+    res.json({ ok: true, assigned: Math.min(studs.length, orderedDesks.length) });
+});
+
+app.post('/api/seating/claim', async (req, res) => {
+    const isDev = isDevice(req);
+    let studentId, cls, requestedDesk;
+
+    if (isDev) {
+        const { nfc_uid, student_id, desk_id, class_name } = req.body;
+        const q = nfc_uid
+            ? { sql: "SELECT id, full_name, class_name, desk_id FROM users WHERE UPPER(nfc_uid) = UPPER(?) AND role = 'studente' AND COALESCE(archived, 0) = 0", args: [String(nfc_uid).trim()] }
+            : { sql: "SELECT id, full_name, class_name, desk_id FROM users WHERE id = ? AND role = 'studente' AND COALESCE(archived, 0) = 0", args: [Number(student_id)] };
+        const stu = (await db.execute(q)).rows[0];
+        if (!stu) return res.status(404).json({ error: 'Alunno / UID NFC non trovato' });
+        studentId = Number(stu.id);
+        cls = class_name || stu.class_name;
+        requestedDesk = desk_id || null;
+    } else {
+        if (!req.user || req.user.role !== 'studente') return res.status(403).json({ error: 'Solo studenti o lettori hardware' });
+        studentId = Number(req.user.id);
+        cls = req.user.class_name;
+        requestedDesk = String(req.body.desk_id || '').trim();
+        const cfg = await getAppConfigJson(`seating_mode:${cls}`, { enabled: false });
+        if (!cfg?.enabled) return res.status(403).json({ error: 'Assegnazione automatica posti chiusa dal docente' });
+        if (!requestedDesk) return res.status(400).json({ error: 'Seleziona un banco valido' });
+    }
+
+    let finalDesk = requestedDesk;
+    if (finalDesk) {
+        const occ = (await db.execute({
+            sql: "SELECT id, full_name FROM users WHERE role = 'studente' AND class_name = ? AND desk_id = ? AND id != ? AND COALESCE(archived, 0) = 0",
+            args: [cls, finalDesk, studentId]
+        })).rows[0];
+        if (occ) return res.status(409).json({ error: `Banco già occupato da ${occ.full_name}` });
+    } else {
+        const layoutObj = await getAppConfigJson(`layout:${cls}`, buildDefaultLayout(24));
+        const orderedDesks = getOrderedDeskIdsFromLayout(layoutObj, 24);
+        const occRows = (await db.execute({
+            sql: "SELECT desk_id FROM users WHERE role = 'studente' AND class_name = ? AND desk_id IS NOT NULL AND COALESCE(archived, 0) = 0",
+            args: [cls]
+        })).rows;
+        const used = new Set(occRows.map(r => r.desk_id));
+        finalDesk = orderedDesks.find(d => !used.has(d)) || null;
+        if (!finalDesk) return res.status(409).json({ error: 'Nessun banco libero disponibile' });
+    }
+
+    await db.execute({ sql: 'UPDATE users SET desk_id = ? WHERE id = ?', args: [finalDesk, studentId] });
+    if (isDev) {
+        const date = romeDate(), time = romeTime();
+        await applyStatus({ student_id: studentId, class_name: cls, date, status: getAutoEntryStatus(time), time });
+    }
+    res.json({ ok: true, desk_id: finalDesk, class_name: cls });
 });
 
 // Regole: un solo alunno in bagno; una sola uscita aperta per alunno; se il bagno e' occupato si va in coda;
@@ -1263,45 +1735,88 @@ app.post('/api/attendance', requireStaff, async (req, res) => {
     res.json(result);
 });
 
-// Evento dal lettore NFC (ESP32). hold=true quando la tessera resta sul lettore il tempo di una richiesta bagno.
+// Evento dal lettore NFC (ESP32): supporta nfc_uid, student_id o desk_id, auto-seating e ritardo automatico
 app.post('/api/reader/scan', async (req, res) => {
     if (!isDevice(req)) return res.status(401).json({ error: 'Chiave dispositivo non valida' });
-    const { student_id, desk_id, class_name = '5AEE', hold = false } = req.body;
-    const stu = (await db.execute(student_id
-        ? { sql: "SELECT id, full_name FROM users WHERE id = ? AND role = 'studente'", args: [student_id] }
-        : { sql: "SELECT id, full_name FROM users WHERE desk_id = ? AND class_name = ? AND role = 'studente'", args: [desk_id, class_name] })).rows[0];
-    if (!stu) return res.status(404).json({ error: 'Alunno non trovato' });
+    const { nfc_uid, student_id, desk_id, class_name, hold = false, device_code } = req.body;
 
+    let stuQuery;
+    if (nfc_uid) {
+        stuQuery = { sql: "SELECT id, full_name, class_name, desk_id FROM users WHERE UPPER(nfc_uid) = UPPER(?) AND role = 'studente' AND COALESCE(archived, 0) = 0", args: [String(nfc_uid).trim()] };
+    } else if (student_id) {
+        stuQuery = { sql: "SELECT id, full_name, class_name, desk_id FROM users WHERE id = ? AND role = 'studente' AND COALESCE(archived, 0) = 0", args: [student_id] };
+    } else {
+        stuQuery = { sql: "SELECT id, full_name, class_name, desk_id FROM users WHERE desk_id = ? AND class_name = ? AND role = 'studente' AND COALESCE(archived, 0) = 0", args: [desk_id, class_name || '5AEE'] };
+    }
+
+    const stu = (await db.execute(stuQuery)).rows[0];
+    if (!stu) return res.status(404).json({ error: 'Alunno / tessera NFC non registrata' });
+
+    const cls = class_name || stu.class_name || '5AEE';
     const now = Date.now();
+    if (device_code) {
+        await db.execute({ sql: "UPDATE esp_devices SET last_seen = ?, status = CASE WHEN is_tampered = 1 THEN 'tamper' ELSE 'online' END, is_dummy = 0 WHERE device_code = ?", args: [now, String(device_code)] }).catch(() => {});
+    }
+
     const last = (await db.execute({ sql: "SELECT ts FROM scan_log WHERE student_id = ?", args: [stu.id] })).rows[0];
-    if (last && now - Number(last.ts) < 4000) return res.json({ ok: true, ignored: 'duplicate' }); // anti doppia lettura
+    if (last && now - Number(last.ts) < 4000) return res.json({ ok: true, ignored: 'duplicate' });
     await db.execute({ sql: "INSERT INTO scan_log (student_id, ts) VALUES (?, ?) ON CONFLICT(student_id) DO UPDATE SET ts = excluded.ts", args: [stu.id, now] });
+
+    // Auto-assegnazione posto se attiva sulla classe o se lettore di banco dedicato invia desk_id
+    let assignedDesk = stu.desk_id || null;
+    const seatingCfg = await getAppConfigJson(`seating_mode:${cls}`, { enabled: false });
+    if (seatingCfg?.enabled && (!assignedDesk || (nfc_uid && desk_id))) {
+        const targetDesk = desk_id || null;
+        if (targetDesk) {
+            const occ = (await db.execute({ sql: "SELECT id FROM users WHERE role = 'studente' AND class_name = ? AND desk_id = ? AND id != ? AND COALESCE(archived, 0) = 0", args: [cls, targetDesk, stu.id] })).rows[0];
+            if (!occ) {
+                await db.execute({ sql: 'UPDATE users SET desk_id = ? WHERE id = ?', args: [targetDesk, stu.id] });
+                assignedDesk = targetDesk;
+            }
+        } else if (!assignedDesk) {
+            const layoutObj = await getAppConfigJson(`layout:${cls}`, buildDefaultLayout(24));
+            const orderedDesks = getOrderedDeskIdsFromLayout(layoutObj, 24);
+            const occRows = (await db.execute({ sql: "SELECT desk_id FROM users WHERE role = 'studente' AND class_name = ? AND desk_id IS NOT NULL AND COALESCE(archived, 0) = 0", args: [cls] })).rows;
+            const used = new Set(occRows.map(x => x.desk_id));
+            const free = orderedDesks.find(d => !used.has(d));
+            if (free) {
+                await db.execute({ sql: 'UPDATE users SET desk_id = ? WHERE id = ?', args: [free, stu.id] });
+                assignedDesk = free;
+            }
+        }
+    }
 
     const date = romeDate(), time = romeTime();
     const cur = (await db.execute({ sql: "SELECT status FROM attendance WHERE student_id = ? AND date = ?", args: [stu.id, date] })).rows[0]?.status || 'assente';
     let target;
     if (cur === 'bagno') target = 'presente';
     else if (hold) target = 'bagno';
-    else if (['assente', 'ritardo', 'seconda_ora', 'fuori_aula', 'uscita_anticipata'].includes(cur)) target = 'presente';
-    else return res.json({ ok: true, ignored: 'already_present' });
+    else if (cur === 'assente') target = getAutoEntryStatus(time);
+    else if (['ritardo', 'seconda_ora', 'fuori_aula', 'uscita_anticipata'].includes(cur)) target = 'presente';
+    else return res.json({ ok: true, ignored: 'already_present', student: stu.full_name, desk_id: assignedDesk });
 
-    const r = await applyStatus({ student_id: stu.id, class_name, date, status: target, time });
-    res.json({ ...r, student: stu.full_name, status: r.queued ? 'in_coda' : target });
+    const r = await applyStatus({ student_id: stu.id, class_name: cls, date, status: target, time });
+    res.json({ ...r, student: stu.full_name, class_name: cls, desk_id: assignedDesk, status: r.queued ? 'in_coda' : target });
 });
 
 // Configurazione (classi, materie, disposizione banchi) letta dal database, solo dopo il login
 app.get('/api/config', async (req, res) => {
     const r = await db.execute("SELECT key, value FROM app_config");
-    const out = { classes: [], subjects: [], layouts: {} };
+    const out = { schoolYear: '2026/2027', classes: [], subjects: [], layouts: {}, seatingModes: {} };
     for (const row of r.rows) {
         const v = JSON.parse(row.value);
-        if (row.key === 'classes') out.classes = v;
+        if (row.key === 'school_year') out.schoolYear = v;
+        else if (row.key === 'classes') out.classes = v;
         else if (row.key === 'subjects') out.subjects = v;
         else if (row.key.startsWith('layout:')) out.layouts[row.key.slice(7)] = v;
+        else if (row.key.startsWith('seating_mode:')) out.seatingModes[row.key.slice(13)] = Boolean(v?.enabled);
     }
     if (req.user && req.user.role === 'studente') {
         const mine = out.layouts[req.user.class_name];
-        out.classes = []; out.layouts = mine ? { [req.user.class_name]: mine } : {};
+        const myMode = Boolean(out.seatingModes[req.user.class_name]);
+        out.classes = [];
+        out.layouts = mine ? { [req.user.class_name]: mine } : {};
+        out.seatingModes = { [req.user.class_name]: myMode };
     }
     res.json(out);
 });
@@ -1430,9 +1945,10 @@ app.post('/api/bathroom-queue/return', async (req, res) => {
 app.get('/api/lab/state/:cls', async (req, res) => {
     const cls = req.params.cls;
     if (req.user && req.user.role === 'studente' && req.user.class_name !== cls) return res.status(403).json({ error: 'Accesso negato' });
-    const [workbenches, students, inventory, activeLoans, historyLoans] = await Promise.all([
+    const today = romeDate();
+    const [workbenches, students, inventory, activeLoans, historyLoans, benchLogs, labNodes] = await Promise.all([
         db.execute("SELECT * FROM lab_workbenches ORDER BY id ASC"),
-        db.execute({ sql: "SELECT id, full_name, workbench_id FROM users WHERE role = 'studente' AND class_name = ?", args: [cls] }),
+        db.execute({ sql: "SELECT id, full_name, workbench_id, desk_id FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0 ORDER BY full_name ASC", args: [cls] }),
         db.execute("SELECT * FROM lab_inventory ORDER BY id ASC"),
         db.execute({
             sql: `SELECT l.*, i.name as item_name 
@@ -1440,7 +1956,9 @@ app.get('/api/lab/state/:cls', async (req, res) => {
                   WHERE l.status = 'out' AND l.class_name = ? ORDER BY l.id DESC`,
             args: [cls]
         }),
-        db.execute({ sql: "SELECT * FROM lab_loans WHERE class_name = ? ORDER BY id DESC LIMIT 30", args: [cls] })
+        db.execute({ sql: "SELECT * FROM lab_loans WHERE class_name = ? ORDER BY id DESC LIMIT 30", args: [cls] }),
+        db.execute({ sql: "SELECT * FROM lab_bench_logs WHERE class_name = ? AND date = ? ORDER BY id DESC LIMIT 40", args: [cls, today] }),
+        db.execute("SELECT device_code, device_name, location, status, last_seen, is_dummy, device_type FROM esp_devices WHERE device_type IN ('lab_bench', 'lab_cabinet')")
     ]);
 
     res.json({
@@ -1448,16 +1966,59 @@ app.get('/api/lab/state/:cls', async (req, res) => {
         students: students.rows,
         inventory: inventory.rows,
         activeLoans: activeLoans.rows,
-        historyLoans: historyLoans.rows
+        historyLoans: historyLoans.rows,
+        benchLogs: benchLogs.rows,
+        labNodes: labNodes.rows
     });
 });
 
-app.post('/api/lab/assign-bench', async (req, res) => {
+// Assegnazione manuale gruppi ai banchi di laboratorio: SOLO DOCENTI & ADMIN
+app.post('/api/lab/assign-bench', requireStaff, async (req, res) => {
+    const studentId = Number(req.body.student_id);
+    const workbenchId = req.body.workbench_id ? String(req.body.workbench_id).trim() : null;
+    if (!studentId) return res.status(400).json({ error: 'Studente non specificato' });
+
+    const stu = (await db.execute({ sql: "SELECT id, full_name, class_name FROM users WHERE id = ? AND role = 'studente'", args: [studentId] })).rows[0];
+    if (!stu) return res.status(404).json({ error: 'Studente non trovato' });
+
+    await db.execute({ sql: 'UPDATE users SET workbench_id = ? WHERE id = ?', args: [workbenchId, studentId] });
     await db.execute({
-        sql: "UPDATE users SET workbench_id = ? WHERE id = ?",
-        args: [req.body.workbench_id, req.user.id]
+        sql: 'INSERT INTO lab_bench_logs (student_id, student_name, workbench_id, class_name, date, scanned_at, source) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        args: [stu.id, stu.full_name, workbenchId, stu.class_name, romeDate(), romeTime(), `manual:${req.user?.username || 'staff'}`]
     });
     res.json({ ok: true });
+});
+
+app.post('/api/lab/clear-benches', requireStaff, async (req, res) => {
+    const cls = String(req.body.class_name || '').trim();
+    if (!cls) return res.status(400).json({ error: 'Classe mancante' });
+    await db.execute({ sql: "UPDATE users SET workbench_id = NULL WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0", args: [cls] });
+    await logAudit(req, 'LAB_BENCHES_CLEARED', cls, 'Tutti i banchi di laboratorio svuotati');
+    res.json({ ok: true });
+});
+
+// Rilevamento automatico hardware (ESP32 + NFC sul singolo banco di laboratorio)
+app.post('/api/lab/bench-scan', async (req, res) => {
+    if (!isDevice(req)) return res.status(401).json({ error: 'Chiave dispositivo non valida' });
+    const { nfc_uid, student_id, workbench_id, device_code, action = 'toggle' } = req.body;
+    if (!workbench_id) return res.status(400).json({ error: 'workbench_id richiesto (es. lab_banco_01)' });
+
+    const q = nfc_uid
+        ? { sql: "SELECT id, full_name, class_name, workbench_id FROM users WHERE UPPER(nfc_uid) = UPPER(?) AND role = 'studente' AND COALESCE(archived, 0) = 0", args: [String(nfc_uid).trim()] }
+        : { sql: "SELECT id, full_name, class_name, workbench_id FROM users WHERE id = ? AND role = 'studente' AND COALESCE(archived, 0) = 0", args: [Number(student_id)] };
+    const stu = (await db.execute(q)).rows[0];
+    if (!stu) return res.status(404).json({ error: 'Studente / UID NFC non trovato' });
+
+    const nextBench = (action === 'checkout' || (action === 'toggle' && stu.workbench_id === workbench_id)) ? null : workbench_id;
+    await db.execute({ sql: 'UPDATE users SET workbench_id = ? WHERE id = ?', args: [nextBench, stu.id] });
+    await db.execute({
+        sql: 'INSERT INTO lab_bench_logs (student_id, student_name, workbench_id, class_name, date, scanned_at, source) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        args: [stu.id, stu.full_name, nextBench, stu.class_name, romeDate(), romeTime(), `nfc:${device_code || 'esp32'}`]
+    });
+    if (device_code) {
+        await db.execute({ sql: "UPDATE esp_devices SET last_seen = ?, is_dummy = 0 WHERE device_code = ?", args: [Date.now(), String(device_code)] }).catch(() => {});
+    }
+    res.json({ ok: true, student: stu.full_name, class_name: stu.class_name, workbench_id: nextBench });
 });
 
 app.post('/api/lab/checkout', async (req, res) => {
@@ -1589,9 +2150,137 @@ app.delete('/api/notes/:id', requireStaff, async (req, res) => {
     res.json({ ok: true });
 });
 
+// ================= MULTI-FLOTTA ESP32 REALE (HEARTBEAT, PROVISIONING, COMANDI) =================
+const OFFLINE_THRESHOLD_MS = 3 * 60 * 1000; // 3 minuti senza heartbeat -> offline
+
+app.post('/api/devices/heartbeat', async (req, res) => {
+    if (!isDevice(req)) return res.status(401).json({ error: 'Chiave dispositivo non valida' });
+    const code = String(req.body.device_code || '').trim().toUpperCase();
+    if (!code) return res.status(400).json({ error: 'device_code obbligatorio' });
+
+    const now = Date.now();
+    const cur = (await db.execute({ sql: 'SELECT * FROM esp_devices WHERE device_code = ?', args: [code] })).rows[0];
+    const tampered = req.body.is_tampered ? 1 : 0;
+    const status = tampered ? 'tamper' : 'online';
+
+    const name = String(req.body.device_name || cur?.device_name || code).trim();
+    const location = String(req.body.location || cur?.location || 'Da assegnare').trim();
+    const fleetId = String(req.body.fleet_id || cur?.fleet_id || 'FLOTTA-AULE').trim().toUpperCase();
+    const devType = String(req.body.device_type || cur?.device_type || 'door_nfc').trim();
+    const clsName = req.body.class_name !== undefined ? String(req.body.class_name || '').trim() : (cur?.class_name || '5AEE');
+    const battLvl = req.body.battery_level !== undefined ? Number(req.body.battery_level) : Number(cur?.battery_level ?? 100);
+    const battV = req.body.battery_voltage !== undefined ? Number(req.body.battery_voltage) : Number(cur?.battery_voltage ?? 4.15);
+    const rssi = req.body.rssi !== undefined ? Number(req.body.rssi) : Number(cur?.rssi ?? -60);
+    const fw = String(req.body.fw_version || cur?.fw_version || '1.0.0').trim();
+    const ip = String(req.body.ip_address || getClientIp(req)).trim().slice(0, 64);
+    const uptime = req.body.uptime_sec !== undefined ? Number(req.body.uptime_sec) : Number(cur?.uptime_sec ?? 0);
+    const heap = req.body.free_heap !== undefined ? Number(req.body.free_heap) : Number(cur?.free_heap ?? 0);
+
+    const pendingCmd = cur?.pending_command || null;
+
+    await db.execute({
+        sql: `INSERT INTO esp_devices
+              (device_code, device_name, location, status, battery_level, battery_voltage, rssi, is_tampered, fleet_id, device_type, class_name, ip_address, fw_version, last_seen, uptime_sec, free_heap, pending_command, is_dummy)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 0)
+              ON CONFLICT(device_code) DO UPDATE SET
+                device_name = excluded.device_name,
+                location = excluded.location,
+                status = excluded.status,
+                battery_level = excluded.battery_level,
+                battery_voltage = excluded.battery_voltage,
+                rssi = excluded.rssi,
+                is_tampered = excluded.is_tampered,
+                fleet_id = excluded.fleet_id,
+                device_type = excluded.device_type,
+                class_name = excluded.class_name,
+                ip_address = excluded.ip_address,
+                fw_version = excluded.fw_version,
+                last_seen = excluded.last_seen,
+                uptime_sec = excluded.uptime_sec,
+                free_heap = excluded.free_heap,
+                pending_command = NULL,
+                is_dummy = 0`,
+        args: [code, name, location, status, battLvl, battV, rssi, tampered, fleetId, devType, clsName, ip, fw, now, uptime, heap]
+    });
+
+    if (tampered && (!cur || Number(cur.is_tampered) === 0)) {
+        await logAudit(req, 'DEVICE_TAMPER_REAL', code, `Allarme fisico su ${name} (${fleetId} · ${location})`);
+    }
+
+    res.json({ ok: true, command: pendingCmd, server_time: romeDateTime() });
+});
+
 app.get('/api/devices', requireAdmin, async (req, res) => {
-    const r = await db.execute("SELECT * FROM esp_devices");
-    res.json({ devices: r.rows });
+    const r = await db.execute("SELECT * FROM esp_devices ORDER BY fleet_id ASC, device_code ASC");
+    const now = Date.now();
+    const devices = r.rows.map(d => {
+        const isDummy = Number(d.is_dummy) === 1;
+        const lastSeen = d.last_seen ? Number(d.last_seen) : null;
+        const tampered = Number(d.is_tampered) === 1;
+        let status = d.status || 'offline';
+        if (!isDummy) {
+            if (tampered) status = 'tamper';
+            else if (!lastSeen || (now - lastSeen) > OFFLINE_THRESHOLD_MS) status = 'offline';
+            else status = 'online';
+        }
+        return {
+            ...d,
+            is_dummy: isDummy,
+            is_tampered: tampered ? 1 : 0,
+            last_seen: lastSeen,
+            seconds_ago: lastSeen ? Math.max(0, Math.floor((now - lastSeen) / 1000)) : null,
+            status
+        };
+    });
+    const fleets = [...new Set(devices.map(d => d.fleet_id || 'FLOTTA-AULE'))].sort();
+    res.json({ devices, fleets });
+});
+
+app.post('/api/devices/register', requireAdmin, async (req, res) => {
+    const code = String(req.body.device_code || '').trim().toUpperCase();
+    const name = String(req.body.device_name || '').trim();
+    const fleetId = String(req.body.fleet_id || 'FLOTTA-AULE').trim().toUpperCase();
+    const devType = String(req.body.device_type || 'door_nfc').trim();
+    const className = String(req.body.class_name || '').trim();
+    const location = String(req.body.location || 'Da posizionare').trim();
+    if (!code || !name) return res.status(400).json({ error: 'Codice dispositivo e nome sono obbligatori' });
+
+    await db.execute({
+        sql: `INSERT INTO esp_devices (device_code, device_name, location, status, battery_level, battery_voltage, rssi, is_tampered, fleet_id, device_type, class_name, fw_version, last_seen, is_dummy)
+              VALUES (?, ?, ?, 'offline', 100, 4.15, 0, 0, ?, ?, ?, '1.0.0', NULL, 0)
+              ON CONFLICT(device_code) DO UPDATE SET
+                device_name = excluded.device_name,
+                location = excluded.location,
+                fleet_id = excluded.fleet_id,
+                device_type = excluded.device_type,
+                class_name = excluded.class_name,
+                is_dummy = 0`,
+        args: [code, name, location, fleetId, devType, className]
+    });
+    await logAudit(req, 'DEVICE_REGISTERED', code, `${name} (${fleetId} · ${devType})`);
+    res.json({ ok: true });
+});
+
+app.post('/api/devices/command', requireAdmin, async (req, res) => {
+    const code = String(req.body.device_code || '').trim().toUpperCase();
+    const command = String(req.body.command || '').trim().toUpperCase();
+    if (!code || !['PING', 'REBOOT', 'BUZZER_TEST', 'CLEAR_TAMPER'].includes(command)) {
+        return res.status(400).json({ error: 'Comando non valido' });
+    }
+    if (command === 'CLEAR_TAMPER') {
+        await db.execute({ sql: "UPDATE esp_devices SET is_tampered = 0, status = 'online', pending_command = ? WHERE device_code = ?", args: [command, code] });
+    } else {
+        await db.execute({ sql: 'UPDATE esp_devices SET pending_command = ? WHERE device_code = ?', args: [command, code] });
+    }
+    await logAudit(req, 'DEVICE_COMMAND', code, `Comando accodato: ${command}`);
+    res.json({ ok: true, command });
+});
+
+app.delete('/api/devices/:code', requireAdmin, async (req, res) => {
+    const code = decodeURIComponent(req.params.code).toUpperCase();
+    await db.execute({ sql: 'DELETE FROM esp_devices WHERE device_code = ?', args: [code] });
+    await logAudit(req, 'DEVICE_DELETED', code, 'Nodo rimosso dalla flotta');
+    res.json({ ok: true });
 });
 
 app.post('/api/devices/tamper', requireAdmin, async (req, res) => {
