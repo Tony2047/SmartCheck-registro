@@ -8,7 +8,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="/kiosk-manifest.json">
-    <title>SMARTCHECK // LAB KIOSK</title>
+    <title>SMARTCHECK // LAB KIOSK 3D</title>
     <style>
         :root {
             --bg: #08090C;
@@ -64,7 +64,7 @@
         .hidden { display: none !important; }
         .mono { font-family: var(--font-mono); }
 
-        /* GPU-ONLY MICRO-ANIMATIONS (transform + opacity = 60fps anche su hardware datato) */
+        /* GPU-ONLY MICRO-ANIMATIONS (transform + opacity = 60fps su ZenPad 10) */
         @keyframes fadeUp {
             from { opacity: 0; transform: translateY(6px); }
             to { opacity: 1; transform: translateY(0); }
@@ -99,7 +99,7 @@
             cursor: pointer;
             transition: transform 0.08s ease, border-color 0.12s ease, background-color 0.12s ease;
         }
-        .btn:active { transform: scale(0.96); }
+        .btn:active { transform: scale(0.95); }
         .btn:disabled { opacity: 0.35; pointer-events: none; }
         .btn-accent {
             background: var(--accent);
@@ -183,13 +183,13 @@
         }
         .input {
             width: 100%;
-            padding: 12px 14px;
+            padding: 11px 13px;
             border-radius: 10px;
             border: 1.5px solid var(--border-hi);
             background: var(--inset);
             color: var(--text);
             font-family: var(--font-mono);
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 600;
             outline: none;
         }
@@ -215,9 +215,9 @@
             height: 100%;
         }
 
-        /* TOP BAR (54px) */
+        /* TOP BAR (52px) */
         .topbar {
-            height: 54px;
+            height: 52px;
             flex-shrink: 0;
             background: var(--surface);
             border-bottom: 1.5px solid var(--border);
@@ -241,11 +241,7 @@
             font-weight: 800;
             letter-spacing: 0.04em;
         }
-        .class-pill {
-            padding: 7px 12px;
-            font-size: 13px;
-            letter-spacing: 0.04em;
-        }
+        .class-pill { padding: 6px 12px; font-size: 13px; letter-spacing: 0.04em; }
         .status-chip {
             padding: 6px 11px;
             border-radius: 9px;
@@ -266,7 +262,7 @@
             padding: 0 6px;
             letter-spacing: 0.05em;
         }
-        .icon-btn { width: 38px; height: 38px; padding: 0; }
+        .icon-btn { width: 36px; height: 36px; padding: 0; }
 
         /* SPLIT WORKSPACE */
         .workspace {
@@ -274,7 +270,7 @@
             min-height: 0;
             display: flex;
             gap: 12px;
-            padding: 12px;
+            padding: 10px 12px;
         }
         .pane {
             background: var(--surface);
@@ -285,11 +281,11 @@
             min-height: 0;
             overflow: hidden;
         }
-        .pane-left { flex: 0 0 39%; }
+        .pane-left { flex: 0 0 36%; }
         .pane-right { flex: 1; min-width: 0; }
 
         .pane-head {
-            padding: 10px 14px;
+            padding: 9px 13px;
             border-bottom: 1.5px solid var(--border);
             display: flex;
             align-items: center;
@@ -311,11 +307,11 @@
         .bench-grid {
             flex: 1;
             min-height: 0;
-            padding: 10px;
+            padding: 9px;
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            grid-auto-rows: minmax(92px, 1fr);
-            gap: 9px;
+            grid-auto-rows: minmax(86px, 1fr);
+            gap: 8px;
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
         }
@@ -324,7 +320,7 @@
             border: 1.5px solid var(--border);
             border-left: 4px solid var(--border-hi);
             border-radius: 12px;
-            padding: 9px 10px;
+            padding: 8px 10px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
@@ -341,20 +337,9 @@
         [data-theme="paper"] .bench-tile.selected {
             background: rgba(255, 77, 0, 0.08);
         }
-        .bench-tile.has-loans:not(.selected) {
-            border-left-color: var(--amber);
-        }
-        .bench-top {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 6px;
-        }
-        .bench-code {
-            font-family: var(--font-mono);
-            font-size: 13px;
-            font-weight: 800;
-        }
+        .bench-tile.has-loans:not(.selected) { border-left-color: var(--amber); }
+        .bench-top { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+        .bench-code { font-family: var(--font-mono); font-size: 12.5px; font-weight: 800; }
         .bench-badge {
             font-family: var(--font-mono);
             font-size: 10px;
@@ -364,13 +349,10 @@
             background: rgba(255, 159, 10, 0.18);
             color: var(--amber);
         }
-        .bench-badge-ok {
-            background: var(--inset);
-            color: var(--muted);
-        }
+        .bench-badge-ok { background: var(--inset); color: var(--muted); }
         .bench-names {
-            margin-top: 6px;
-            font-size: 12px;
+            margin-top: 5px;
+            font-size: 11.5px;
             font-weight: 700;
             line-height: 1.25;
             color: var(--text);
@@ -379,30 +361,30 @@
             -webkit-line-clamp: 2;
             -webkit-box-orient: vertical;
         }
-        .bench-empty { color: var(--muted); font-family: var(--font-mono); font-size: 11px; font-weight: 600; }
+        .bench-empty { color: var(--muted); font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; }
 
         .pane-foot {
-            padding: 10px;
+            padding: 9px;
             border-top: 1.5px solid var(--border);
             display: flex;
             gap: 8px;
             flex-shrink: 0;
             background: var(--inset);
         }
-        .pane-foot .btn { padding: 11px 12px; font-size: 12px; }
+        .pane-foot .btn { padding: 10px 11px; font-size: 11.5px; }
 
-        /* RIGHT: BIG TABS + INVENTORY / RETURNS / HISTORY */
+        /* RIGHT: BIG TABS */
         .tabs-bar {
             display: flex;
             gap: 6px;
-            padding: 8px 10px;
+            padding: 7px 10px;
             border-bottom: 1.5px solid var(--border);
             background: var(--inset);
             flex-shrink: 0;
         }
         .tab-btn {
             flex: 1;
-            padding: 11px 10px;
+            padding: 10px 10px;
             border-radius: 10px;
             border: 1.5px solid var(--border);
             background: var(--surface-2);
@@ -431,34 +413,330 @@
             font-weight: 900;
             background: rgba(0, 0, 0, 0.25);
         }
-        .tab-btn:not(.active) .tab-pill-amber {
-            background: var(--amber);
-            color: #08090C;
-        }
+        .tab-btn:not(.active) .tab-pill-amber { background: var(--amber); color: #08090C; }
 
         .right-body {
             flex: 1;
             min-height: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            padding: 10px 12px;
+        }
+        .right-scroll {
+            flex: 1;
+            min-height: 0;
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
-            padding: 10px;
         }
 
-        /* INVENTORY CARDS */
+        /* ================= 3D CAROUSEL SHOWCASE (SKETCH LAYOUT) ================= */
+        .showcase-wrap {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .sc-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .sc-badges {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .shelf-tag {
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: var(--inset);
+            border: 1px solid var(--border);
+            color: var(--cyan);
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 800;
+        }
+        .code-tag {
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: var(--inset);
+            border: 1px solid var(--border);
+            color: var(--sub);
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .sc-tools {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .mini-btn {
+            padding: 5px 9px;
+            font-size: 10.5px;
+            border-radius: 8px;
+        }
+
+        /* MAIN STAGE ROW: <  [ 3D MODEL VIEWPORT ]  > */
+        .stage-row {
+            flex: 1;
+            min-height: 210px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            position: relative;
+        }
+        .nav-circle {
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            font-size: 26px;
+            line-height: 1;
+            border: 2px solid var(--border-hi);
+            background: var(--surface-2);
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.08s ease, border-color 0.12s ease, background-color 0.12s ease;
+        }
+        .nav-circle:active { transform: scale(0.92); border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
+
+        .stage-3d {
+            flex: 1;
+            height: 100%;
+            min-height: 210px;
+            border-radius: 16px;
+            background: var(--inset);
+            border: 1.5px solid var(--border);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            perspective: 920px;
+            -webkit-perspective: 920px;
+            touch-action: none;
+            cursor: grab;
+        }
+        .stage-3d:active { cursor: grabbing; }
+        .stage-hint {
+            position: absolute;
+            top: 8px;
+            left: 10px;
+            font-family: var(--font-mono);
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            color: var(--muted);
+            padding: 3px 7px;
+            border-radius: 6px;
+            background: rgba(18, 21, 28, 0.78);
+            border: 1px solid var(--border);
+            pointer-events: none;
+        }
+        .stage-controls {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            display: flex;
+            gap: 5px;
+            z-index: 5;
+        }
+        .stage-floor {
+            position: absolute;
+            width: 220px;
+            height: 44px;
+            bottom: 12px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.42);
+            pointer-events: none;
+        }
+        [data-theme="paper"] .stage-floor { background: rgba(17, 19, 24, 0.12); }
+
+        /* HARDWARE-COMPOSITED CSS 3D SOLID ENGINE */
+        .obj3d-pivot {
+            position: relative;
+            transform-style: preserve-3d;
+            -webkit-transform-style: preserve-3d;
+            will-change: transform;
+        }
+        .box3d {
+            position: relative;
+            width: var(--w);
+            height: var(--h);
+            transform-style: preserve-3d;
+            -webkit-transform-style: preserve-3d;
+        }
+        .face {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .face svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .f-front {
+            width: var(--w);
+            height: var(--h);
+            margin-left: calc(var(--w) / -2);
+            margin-top: calc(var(--h) / -2);
+            transform: translateZ(calc(var(--d) / 2));
+        }
+        .f-back {
+            width: var(--w);
+            height: var(--h);
+            margin-left: calc(var(--w) / -2);
+            margin-top: calc(var(--h) / -2);
+            transform: rotateY(180deg) translateZ(calc(var(--d) / 2));
+        }
+        .f-right {
+            width: var(--d);
+            height: var(--h);
+            margin-left: calc(var(--d) / -2);
+            margin-top: calc(var(--h) / -2);
+            transform: rotateY(90deg) translateZ(calc(var(--w) / 2));
+        }
+        .f-left {
+            width: var(--d);
+            height: var(--h);
+            margin-left: calc(var(--d) / -2);
+            margin-top: calc(var(--h) / -2);
+            transform: rotateY(-90deg) translateZ(calc(var(--w) / 2));
+        }
+        .f-top {
+            width: var(--w);
+            height: var(--d);
+            margin-left: calc(var(--w) / -2);
+            margin-top: calc(var(--d) / -2);
+            transform: rotateX(90deg) translateZ(calc(var(--h) / 2));
+        }
+        .f-bottom {
+            width: var(--w);
+            height: var(--d);
+            margin-left: calc(var(--w) / -2);
+            margin-top: calc(var(--d) / -2);
+            transform: rotateX(-90deg) translateZ(calc(var(--h) / 2));
+        }
+        /* Extruded 3D sub-block (e.g. ESP32 metal RF can or Multimeter rotary puck) */
+        .sub3d {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: var(--w);
+            height: var(--h);
+            margin-left: calc(var(--w) / -2);
+            margin-top: calc(var(--h) / -2);
+            transform-style: preserve-3d;
+            -webkit-transform-style: preserve-3d;
+            pointer-events: none;
+        }
+
+        /* INFO & ACTION BLOCK BELOW 3D MODEL */
+        .sc-info {
+            text-align: center;
+            flex-shrink: 0;
+            padding: 2px 6px 0 6px;
+        }
+        .sc-name {
+            font-size: 21px;
+            font-weight: 900;
+            letter-spacing: 0.02em;
+            line-height: 1.1;
+            text-transform: uppercase;
+        }
+        .sc-model {
+            font-family: var(--font-mono);
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--accent);
+            letter-spacing: 0.08em;
+            margin-top: 3px;
+            text-transform: uppercase;
+        }
+        .sc-stock-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 7px;
+        }
+        .seg-bar { display: flex; gap: 3px; height: 8px; }
+        .seg { flex: 1; border-radius: 2px; background: var(--inset); border: 1px solid var(--border); }
+        .seg.ok { background: var(--emerald); border-color: transparent; }
+        .seg.warn { background: var(--amber); border-color: transparent; }
+        .seg.low { background: var(--red); border-color: transparent; }
+
+        .sc-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+            flex-shrink: 0;
+        }
+        .sc-actions .btn-checkout {
+            flex: 1;
+            padding: 13px 14px;
+            font-size: 14px;
+            letter-spacing: 0.05em;
+        }
+        .sc-actions .btn-fault {
+            width: 52px;
+            padding: 0;
+            font-size: 15px;
+        }
+        .sc-dots {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding-top: 2px;
+            flex-shrink: 0;
+        }
+        .sc-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 99px;
+            border: none;
+            background: var(--border-hi);
+            cursor: pointer;
+            padding: 0;
+            transition: transform 0.1s ease, background-color 0.12s ease;
+        }
+        .sc-dot.active {
+            width: 26px;
+            background: var(--accent);
+        }
+
+        /* COMPACT GRID VIEW (ALTERNATIVE TO 3D CAROUSEL) */
         .inv-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 10px;
+            gap: 9px;
         }
         .inv-card {
             background: var(--surface-2);
             border: 1.5px solid var(--border);
             border-radius: 13px;
-            padding: 12px;
+            padding: 11px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            gap: 10px;
+            gap: 8px;
         }
         .inv-card.zero { border-color: var(--red); opacity: 0.72; }
         .inv-meta {
@@ -470,40 +748,22 @@
             font-weight: 700;
             color: var(--sub);
         }
-        .shelf-tag {
-            padding: 2px 7px;
-            border-radius: 6px;
-            background: var(--inset);
-            border: 1px solid var(--border);
-            color: var(--cyan);
-            font-weight: 800;
-        }
-        .inv-name {
-            font-size: 15px;
-            font-weight: 800;
-            line-height: 1.25;
-            margin-top: 4px;
-        }
+        .inv-name { font-size: 14px; font-weight: 800; line-height: 1.2; margin-top: 4px; }
+        .inv-model-sm { font-family: var(--font-mono); font-size: 11px; font-weight: 800; color: var(--accent); margin-top: 2px; }
         .stock-row {
             display: flex;
             align-items: center;
             justify-content: space-between;
             font-family: var(--font-mono);
-            font-size: 12px;
+            font-size: 11.5px;
             font-weight: 800;
-            margin-bottom: 5px;
+            margin-bottom: 4px;
         }
-        .seg-bar { display: flex; gap: 3px; height: 8px; }
-        .seg { flex: 1; border-radius: 2px; background: var(--inset); border: 1px solid var(--border); }
-        .seg.ok { background: var(--emerald); border-color: transparent; }
-        .seg.warn { background: var(--amber); border-color: transparent; }
-        .seg.low { background: var(--red); border-color: transparent; }
-
         .inv-actions { display: flex; gap: 6px; }
-        .inv-actions .btn-main { flex: 1; padding: 12px 10px; font-size: 12px; }
-        .inv-actions .btn-fault { width: 42px; padding: 0; font-size: 13px; }
+        .inv-actions .btn-main { flex: 1; padding: 10px 8px; font-size: 11.5px; }
+        .inv-actions .btn-fault { width: 38px; padding: 0; font-size: 13px; }
 
-        /* RETURNS LIST */
+        /* RETURNS & HISTORY LISTS */
         .filter-row {
             display: flex;
             align-items: center;
@@ -517,13 +777,13 @@
             border: 1.5px solid var(--border);
             border-left: 4px solid var(--amber);
             border-radius: 12px;
-            padding: 12px;
+            padding: 11px 12px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 10px;
         }
-        .loan-title { font-size: 15px; font-weight: 800; }
+        .loan-title { font-size: 14.5px; font-weight: 800; }
         .loan-sub { font-family: var(--font-mono); font-size: 11px; color: var(--sub); margin-top: 3px; }
         .loan-bench-tag {
             display: inline-block;
@@ -536,9 +796,7 @@
             font-weight: 800;
             margin-right: 6px;
         }
-        .btn-checkin { padding: 12px 18px; font-size: 13px; flex-shrink: 0; }
-
-        /* HISTORY LIST */
+        .btn-checkin { padding: 11px 16px; font-size: 12.5px; flex-shrink: 0; }
         .hist-row {
             background: var(--inset);
             border: 1px solid var(--border);
@@ -563,7 +821,7 @@
             font-weight: 700;
         }
 
-        /* MODALS (NO BACKDROP-FILTER FOR 60FPS ON ZENPAD) */
+        /* MODALS */
         .modal-bg {
             position: fixed;
             inset: 0;
@@ -586,7 +844,7 @@
             overflow: hidden;
         }
         .modal-head {
-            padding: 14px 18px;
+            padding: 13px 16px;
             border-bottom: 1.5px solid var(--border);
             background: var(--inset);
             display: flex;
@@ -602,8 +860,6 @@
             flex: 1;
             min-height: 0;
         }
-
-        /* ZERO-KEYBOARD STUDENT PICKER GRID */
         .stu-grid {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -623,21 +879,9 @@
             transition: transform 0.08s ease, border-color 0.12s ease, background-color 0.12s ease;
         }
         .stu-tile:active { transform: scale(0.97); }
-        .stu-tile.on-this {
-            border-color: var(--accent);
-            background: rgba(200, 255, 0, 0.13);
-        }
-        [data-theme="paper"] .stu-tile.on-this {
-            background: rgba(255, 77, 0, 0.10);
-        }
-        .stu-tile-name {
-            font-size: 13px;
-            font-weight: 700;
-            line-height: 1.2;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
+        .stu-tile.on-this { border-color: var(--accent); background: rgba(200, 255, 0, 0.13); }
+        [data-theme="paper"] .stu-tile.on-this { background: rgba(255, 77, 0, 0.10); }
+        .stu-tile-name { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .stu-tile-tag {
             font-family: var(--font-mono);
             font-size: 10px;
@@ -646,16 +890,8 @@
             border-radius: 5px;
             flex-shrink: 0;
         }
-        .cls-grid {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 9px;
-        }
-        .cls-btn {
-            padding: 16px 10px;
-            font-size: 15px;
-            border-radius: 12px;
-        }
+        .cls-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+        .cls-btn { padding: 15px 10px; font-size: 15px; border-radius: 12px; }
 
         /* TOASTS */
         #toasts {
@@ -683,13 +919,13 @@
         .toast.ok { border-left-color: var(--emerald); }
         .toast.err { border-left-color: var(--red); }
 
-        /* PORTRAIT / SMALL SCREEN FALLBACK */
         @media (max-width: 820px) {
             .workspace { flex-direction: column; overflow-y: auto; }
-            .pane-left { flex: 0 0 auto; max-height: 44%; }
+            .pane-left { flex: 0 0 auto; max-height: 40%; }
             .inv-grid { grid-template-columns: 1fr; }
             .stu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .cls-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .nav-circle { width: 44px; height: 44px; font-size: 22px; }
         }
     </style>
 </head>
@@ -697,10 +933,10 @@
 
     <div id="toasts"></div>
 
-    <!-- ================= LOGIN KIOSK (SOLO SE SESSIONE SCADUTA) ================= -->
+    <!-- ================= LOGIN KIOSK ================= -->
     <div id="view-login" class="hidden">
         <div class="login-card anim-pop">
-            <div class="login-kicker"><span class="led led-lime"></span> SMARTCHECK // ARMADIO LAB</div>
+            <div class="login-kicker"><span class="led led-lime"></span> SMARTCHECK // ARMADIO LAB 3D</div>
             <h1 class="login-title">Terminale Laboratorio</h1>
             <p class="login-sub">Accesso rapido dedicato al tablet (sessione valida 7 giorni)</p>
             <form id="login-form" onsubmit="submitLogin(event)">
@@ -739,7 +975,7 @@
             </div>
 
             <div class="tb-right">
-                <span class="mono" id="hdr-user" style="font-size:11px; color:var(--sub); font-weight:700; max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">--</span>
+                <span class="mono" id="hdr-user" style="font-size:11px; color:var(--sub); font-weight:700; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">--</span>
                 <div class="clock-box" id="hdr-clock">00:00</div>
                 <button type="button" class="btn icon-btn" onclick="manualRefresh()" title="Aggiorna ora">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
@@ -760,7 +996,7 @@
             <!-- COLONNA SINISTRA: BANCHI & GRUPPI -->
             <section class="pane pane-left">
                 <div class="pane-head">
-                    <span class="pane-title">1. SCEGLI BANCO DESTINAZIONE</span>
+                    <span class="pane-title">1. BANCO DESTINAZIONE</span>
                     <span class="mono" id="selected-bench-pill" style="font-size:11px; font-weight:800; color:var(--accent);">BANCO #01</span>
                 </div>
                 <div id="bench-grid" class="bench-grid"></div>
@@ -773,12 +1009,12 @@
                 </div>
             </section>
 
-            <!-- COLONNA DESTRA: ARMADIO / RIENTRI / STORICO -->
+            <!-- COLONNA DESTRA: VETRINA 3D COMPONENTI / RIENTRI / STORICO -->
             <section class="pane pane-right">
                 <div class="tabs-bar">
                     <button type="button" id="tab-checkout" class="tab-btn active" onclick="switchTab('checkout')">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
-                        <span>PRELEVA</span>
+                        <span>PRELEVA 3D</span>
                     </button>
                     <button type="button" id="tab-returns" class="tab-btn" onclick="switchTab('returns')">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
@@ -792,9 +1028,9 @@
                 </div>
 
                 <div class="right-body">
-                    <div id="panel-checkout" class="anim-fade"></div>
-                    <div id="panel-returns" class="hidden anim-fade"></div>
-                    <div id="panel-history" class="hidden anim-fade"></div>
+                    <div id="panel-checkout" class="showcase-wrap anim-fade"></div>
+                    <div id="panel-returns" class="right-scroll hidden anim-fade"></div>
+                    <div id="panel-history" class="right-scroll hidden anim-fade"></div>
                 </div>
             </section>
         </main>
@@ -836,6 +1072,42 @@
         </div>
     </div>
 
+    <!-- ================= MODALE AGGIUNGI STRUMENTO / TESTER ================= -->
+    <div id="modal-add-item" class="modal-bg hidden" onclick="if(event.target===this) closeModal('modal-add-item')">
+        <div class="modal-box anim-pop" style="max-width:480px;">
+            <div class="modal-head">
+                <div>
+                    <div class="mono" style="font-size:10px; font-weight:800; color:var(--accent); letter-spacing:0.12em;">NUOVO STRUMENTO IN ARMADIO</div>
+                    <div style="font-size:17px; font-weight:800;">Aggiungi Componente / Tester</div>
+                </div>
+                <button type="button" class="btn" style="padding:8px 14px; font-size:12px;" onclick="closeModal('modal-add-item')">✕</button>
+            </div>
+            <div class="modal-body">
+                <form onsubmit="submitNewItem(event)" style="display:flex; flex-direction:column; gap:10px;">
+                    <div>
+                        <label class="mono" style="font-size:10px; color:var(--sub); font-weight:700; display:block; margin-bottom:4px;">NOME COMPONENTE</label>
+                        <input id="ai-name" class="input" type="text" placeholder="es. Multimetro Digitale" required>
+                    </div>
+                    <div>
+                        <label class="mono" style="font-size:10px; color:var(--sub); font-weight:700; display:block; margin-bottom:4px;">MARCA & MODELLO</label>
+                        <input id="ai-model" class="input" type="text" placeholder="es. FLUKE 115 / LAFAYETTE DMB-10">
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                        <div>
+                            <label class="mono" style="font-size:10px; color:var(--sub); font-weight:700; display:block; margin-bottom:4px;">POSIZIONE RIPIANO</label>
+                            <input id="ai-shelf" class="input" type="text" value="Ripiano A1">
+                        </div>
+                        <div>
+                            <label class="mono" style="font-size:10px; color:var(--sub); font-weight:700; display:block; margin-bottom:4px;">QUANTITÀ TOTALE</label>
+                            <input id="ai-qty" class="input" type="number" min="1" max="100" value="6">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-accent" style="padding:13px; font-size:13px; margin-top:4px;">+ AGGIUNGI ALL'ARMADIO</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <!-- ================= MODALE SEGNALAZIONE GUASTO RAPIDA ================= -->
     <div id="modal-fault" class="modal-bg hidden" onclick="if(event.target===this) closeModal('modal-fault')">
         <div class="modal-box anim-pop" style="max-width:460px;">
@@ -865,24 +1137,465 @@
         var currentClass = localStorage.getItem('SC_KIOSK_CLASS') || '5AEE';
         var selectedBenchId = 'lab_banco_01';
         var activeTab = 'checkout';
+        var checkoutViewMode = '3d'; /* '3d' | 'grid' */
+        var carouselIndex = 0;
         var returnsScope = 'all';
         var groupFilter = 'all';
         var availableClasses = ['5AEE'];
         var labState = { workbenches: [], students: [], inventory: [], activeLoans: [], historyLoans: [], tickets: [] };
         var lastStateHash = '';
+        var lastStageKey = '';
         var pollTimer = null;
         var faultTarget = null;
         var busyAction = false;
 
+        /* ================= 3D INTERACTIVE ROTATION ENGINE (ZERO LAG) ================= */
+        var rotX = -12;
+        var rotY = -24;
+        var velX = 0;
+        var velY = 0;
+        var isDragging3d = false;
+        var dragLastX = 0;
+        var dragLastY = 0;
+        var autoSpin3d = false;
+        var raf3d = null;
+        var userTouched3d = false;
+
+        function apply3dTransform() {
+            var pivot = document.getElementById('obj3d-pivot');
+            if (!pivot) return;
+            var t = 'rotateX(' + rotX.toFixed(1) + 'deg) rotateY(' + rotY.toFixed(1) + 'deg)';
+            pivot.style.transform = t;
+            pivot.style.webkitTransform = t;
+        }
+
+        function start3dLoop() {
+            if (raf3d) return;
+            function step() {
+                if (isDragging3d) {
+                    apply3dTransform();
+                    raf3d = requestAnimationFrame(step);
+                    return;
+                }
+                if (autoSpin3d) {
+                    rotY += 0.55;
+                    apply3dTransform();
+                    raf3d = requestAnimationFrame(step);
+                    return;
+                }
+                if (Math.abs(velX) > 0.08 || Math.abs(velY) > 0.08) {
+                    rotY += velY;
+                    rotX = Math.max(-72, Math.min(72, rotX + velX));
+                    velX *= 0.90;
+                    velY *= 0.90;
+                    apply3dTransform();
+                    raf3d = requestAnimationFrame(step);
+                    return;
+                }
+                velX = 0;
+                velY = 0;
+                raf3d = null;
+            }
+            raf3d = requestAnimationFrame(step);
+        }
+
+        function stop3dLoop() {
+            if (raf3d) { cancelAnimationFrame(raf3d); raf3d = null; }
+        }
+
+        function reset3dAngle() {
+            autoSpin3d = false;
+            velX = 0;
+            velY = 0;
+            rotX = -12;
+            rotY = -24;
+            apply3dTransform();
+            updateSpinBtnUI();
+        }
+
+        function toggleAutoSpin3d() {
+            autoSpin3d = !autoSpin3d;
+            updateSpinBtnUI();
+            if (autoSpin3d) start3dLoop();
+        }
+
+        function updateSpinBtnUI() {
+            var b = document.getElementById('btn-3d-spin');
+            if (!b) return;
+            b.className = 'btn mini-btn ' + (autoSpin3d ? 'btn-accent' : '');
+        }
+
+        function bindStage3dEvents() {
+            var stage = document.getElementById('stage-3d');
+            if (!stage || stage.getAttribute('data-bound') === '1') return;
+            stage.setAttribute('data-bound', '1');
+
+            function onStart(cx, cy) {
+                isDragging3d = true;
+                autoSpin3d = false;
+                updateSpinBtnUI();
+                dragLastX = cx;
+                dragLastY = cy;
+                velX = 0;
+                velY = 0;
+                if (!userTouched3d) {
+                    userTouched3d = true;
+                    var h = document.getElementById('stage-hint');
+                    if (h) h.style.opacity = '0.35';
+                }
+                start3dLoop();
+            }
+            function onMove(cx, cy) {
+                if (!isDragging3d) return;
+                var dx = cx - dragLastX;
+                var dy = cy - dragLastY;
+                dragLastX = cx;
+                dragLastY = cy;
+                velY = dx * 0.58;
+                velX = -dy * 0.45;
+                rotY += velY;
+                rotX = Math.max(-72, Math.min(72, rotX + velX));
+            }
+            function onEnd() {
+                isDragging3d = false;
+            }
+
+            stage.addEventListener('touchstart', function(e) {
+                if (e.target && e.target.closest && e.target.closest('button')) return;
+                if (e.touches && e.touches.length) {
+                    onStart(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: true });
+            stage.addEventListener('touchmove', function(e) {
+                if (!isDragging3d) return;
+                if (e.touches && e.touches.length) {
+                    e.preventDefault();
+                    onMove(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: false });
+            stage.addEventListener('touchend', onEnd, { passive: true });
+            stage.addEventListener('touchcancel', onEnd, { passive: true });
+
+            stage.addEventListener('mousedown', function(e) {
+                if (e.target && e.target.closest && e.target.closest('button')) return;
+                e.preventDefault();
+                onStart(e.clientX, e.clientY);
+            });
+            window.addEventListener('mousemove', function(e) {
+                if (!isDragging3d) return;
+                onMove(e.clientX, e.clientY);
+            });
+            window.addEventListener('mouseup', onEnd);
+        }
+
+        /* ================= METADATA & 3D PROCEDURAL MODEL LIBRARY ================= */
+        function getItemModelText(item) {
+            if (item && item.model && String(item.model).trim()) return String(item.model).trim();
+            var code = String((item && item.item_code) || '').toUpperCase();
+            var low = String((item && item.name) || '').toLowerCase();
+            if (code === 'OSC-01' || (low.indexOf('oscilloscop') !== -1 && low.indexOf('sonda') === -1)) return 'SIGLENT SDS1202X-E';
+            if (code === 'DMM-01' || low.indexOf('multimetr') !== -1 || low.indexOf('tester') !== -1) return 'UNI-T UT890C';
+            if (code === 'OSC-PROBE' || low.indexOf('sonda') !== -1) return 'PP510 · 1X/10X 100MHz';
+            if (code === 'ESP32-KIT' || low.indexOf('esp32') !== -1) return 'ESP32-WROOM-32D DevKit';
+            if (code === 'BREAD-830' || low.indexOf('breadboard') !== -1) return 'MB-102 · 830 Punti';
+            if (code === 'PSU-CAV' || low.indexOf('cavi') !== -1) return 'Banana 4mm / Coccodrillo';
+            return code || 'LAB HARDWARE';
+        }
+
+        function detectModelKind(item) {
+            var code = String((item && item.item_code) || '').toUpperCase();
+            var txt = (String((item && item.name) || '') + ' ' + String((item && item.model) || '')).toLowerCase();
+            if (code === 'OSC-01' || txt.indexOf('siglent') !== -1 || (txt.indexOf('oscilloscop') !== -1 && txt.indexOf('sonda') === -1)) return 'siglent';
+            if (code === 'DMM-01' || txt.indexOf('ut890') !== -1 || txt.indexOf('uni-t') !== -1 || txt.indexOf('unit 890') !== -1) return 'unit890c';
+            if (txt.indexOf('multimetr') !== -1 || txt.indexOf('tester') !== -1) return 'dmm_alt';
+            if (code === 'OSC-PROBE' || txt.indexOf('sonda') !== -1) return 'probe';
+            if (code === 'ESP32-KIT' || txt.indexOf('esp32') !== -1 || txt.indexOf('arduino') !== -1) return 'esp32';
+            if (code === 'BREAD-830' || txt.indexOf('breadboard') !== -1) return 'breadboard';
+            if (code === 'PSU-CAV' || txt.indexOf('cavi') !== -1 || txt.indexOf('cavo') !== -1) return 'cables';
+            return 'generic';
+        }
+
+        function buildPrism(w, h, d, faces, extraHtml) {
+            return '' +
+                '<div class="box3d" style="--w:' + w + 'px; --h:' + h + 'px; --d:' + d + 'px;">' +
+                    '<div class="face f-front">' + faces.front + '</div>' +
+                    '<div class="face f-back">' + faces.back + '</div>' +
+                    '<div class="face f-right">' + faces.right + '</div>' +
+                    '<div class="face f-left">' + faces.left + '</div>' +
+                    '<div class="face f-top">' + faces.top + '</div>' +
+                    '<div class="face f-bottom">' + faces.bottom + '</div>' +
+                    (extraHtml || '') +
+                '</div>';
+        }
+
+        function build3dModelHtml(item) {
+            var kind = detectModelKind(item);
+            var modelStr = esc(getItemModelText(item));
+            var nameStr = esc((item && item.name) || 'Strumento');
+            var codeStr = esc((item && item.item_code) || 'LAB');
+
+            /* 1. OSCILLOSCOPIO SIGLENT SDS1202X-E */
+            if (kind === 'siglent') {
+                var frontSig = '' +
+                    '<svg viewBox="0 0 250 136" xmlns="http://www.w3.org/2000/svg">' +
+                        '<rect width="250" height="136" rx="7" fill="#232833"/>' +
+                        '<rect x="3" y="3" width="244" height="130" rx="5" fill="#1B2029" stroke="#3D4657" stroke-width="1.5"/>' +
+                        /* Branding top-left */
+                        '<text x="12" y="15" fill="#E63946" font-family="monospace" font-size="9.5" font-weight="900">SIGLENT</text>' +
+                        '<text x="60" y="15" fill="#9AA3B2" font-family="monospace" font-size="7.5" font-weight="700">SDS1202X-E · 200MHz</text>' +
+                        /* Recessed Oscilloscope Screen */
+                        '<rect x="10" y="20" width="132" height="86" rx="4" fill="#060B14" stroke="#475569" stroke-width="2"/>' +
+                        '<g stroke="#1E293B" stroke-width="0.7">' +
+                            '<line x1="10" y1="41" x2="142" y2="41"/><line x1="10" y1="63" x2="142" y2="63"/><line x1="10" y1="84" x2="142" y2="84"/>' +
+                            '<line x1="36" y1="20" x2="36" y2="106"/><line x1="63" y1="20" x2="63" y2="106"/><line x1="89" y1="20" x2="89" y2="106"/><line x1="116" y1="20" x2="116" y2="106"/>' +
+                        '</g>' +
+                        /* Live dual-channel waveforms */
+                        '<path d="M12 63 Q25 32 38 63 T64 63 T90 63 T116 63 T140 63" fill="none" stroke="#FACC15" stroke-width="2.1"/>' +
+                        '<path d="M12 76 L26 76 L26 48 L52 48 L52 76 L78 76 L78 48 L104 48 L104 76 L130 76 L130 48 L140 48" fill="none" stroke="#00E5FF" stroke-width="1.8"/>' +
+                        '<rect x="13" y="23" width="24" height="9" rx="2" fill="#FACC15"/><text x="16" y="30" fill="#08090C" font-family="monospace" font-size="6.5" font-weight="900">CH1 2V</text>' +
+                        '<rect x="40" y="23" width="24" height="9" rx="2" fill="#00E5FF"/><text x="43" y="30" fill="#08090C" font-family="monospace" font-size="6.5" font-weight="900">CH2 1V</text>' +
+                        '<text x="106" y="30" fill="#10E988" font-family="monospace" font-size="6.5" font-weight="800">TRIG&#39;D</text>' +
+                        /* Softkeys under screen */
+                        '<g fill="#333C4D" stroke="#4D586E" stroke-width="0.8">' +
+                            '<rect x="15" y="111" width="16" height="7" rx="2"/><rect x="36" y="111" width="16" height="7" rx="2"/><rect x="57" y="111" width="16" height="7" rx="2"/><rect x="78" y="111" width="16" height="7" rx="2"/><rect x="99" y="111" width="16" height="7" rx="2"/><rect x="120" y="111" width="16" height="7" rx="2"/>' +
+                        '</g>' +
+                        /* Right Control Panel: Knobs & Buttons */
+                        '<rect x="150" y="18" width="90" height="74" rx="4" fill="#141820" stroke="#2D3545" stroke-width="1"/>' +
+                        /* Horizontal / Trigger / Vertical Knobs */
+                        '<circle cx="168" cy="36" r="10" fill="#2B3240" stroke="#64748B" stroke-width="2"/><circle cx="168" cy="36" r="5" fill="#11151C"/>' +
+                        '<circle cx="198" cy="34" r="8" fill="#2B3240" stroke="#FACC15" stroke-width="2"/><circle cx="198" cy="34" r="3.5" fill="#FACC15"/>' +
+                        '<circle cx="224" cy="34" r="8" fill="#2B3240" stroke="#00E5FF" stroke-width="2"/><circle cx="224" cy="34" r="3.5" fill="#00E5FF"/>' +
+                        /* Function keys */
+                        '<rect x="157" y="54" width="16" height="8" rx="2" fill="#10E988"/><text x="159" y="60" fill="#08090C" font-family="monospace" font-size="5" font-weight="900">RUN</text>' +
+                        '<rect x="177" y="54" width="16" height="8" rx="2" fill="#3B82F6"/><text x="179" y="60" fill="#FFF" font-family="monospace" font-size="5" font-weight="900">AUTO</text>' +
+                        '<rect x="197" y="54" width="16" height="8" rx="2" fill="#334155"/><rect x="217" y="54" width="16" height="8" rx="2" fill="#334155"/>' +
+                        '<circle cx="170" cy="76" r="8" fill="#2B3240" stroke="#94A3B8" stroke-width="1.8"/>' +
+                        '<circle cx="198" cy="76" r="8" fill="#2B3240" stroke="#FACC15" stroke-width="1.8"/>' +
+                        '<circle cx="224" cy="76" r="8" fill="#2B3240" stroke="#00E5FF" stroke-width="1.8"/>' +
+                        /* BNC Connectors CH1 / CH2 / EXT + USB */
+                        '<rect x="151" y="102" width="12" height="16" rx="2" fill="#0B0F17" stroke="#64748B" stroke-width="1.2"/>' +
+                        '<circle cx="182" cy="110" r="9.5" fill="#94A3B8" stroke="#FACC15" stroke-width="2"/><circle cx="182" cy="110" r="4.5" fill="#0F172A"/><circle cx="182" cy="110" r="1.8" fill="#E2E8F0"/>' +
+                        '<circle cx="208" cy="110" r="9.5" fill="#94A3B8" stroke="#00E5FF" stroke-width="2"/><circle cx="208" cy="110" r="4.5" fill="#0F172A"/><circle cx="208" cy="110" r="1.8" fill="#E2E8F0"/>' +
+                        '<circle cx="232" cy="110" r="8" fill="#94A3B8" stroke="#CBD5E1" stroke-width="1.6"/><circle cx="232" cy="110" r="3.5" fill="#0F172A"/>' +
+                    '</svg>';
+                var backSig = '' +
+                    '<svg viewBox="0 0 250 136" xmlns="http://www.w3.org/2000/svg">' +
+                        '<rect width="250" height="136" rx="6" fill="#1C212B"/>' +
+                        '<rect x="14" y="18" width="66" height="66" rx="33" fill="#0B0E14" stroke="#334155" stroke-width="2"/>' +
+                        '<circle cx="47" cy="51" r="24" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="5 3"/>' +
+                        '<circle cx="47" cy="51" r="10" fill="#1E293B"/>' +
+                        '<rect x="96" y="22" width="76" height="44" rx="4" fill="#0F141D" stroke="#3B4457" stroke-width="1.2"/>' +
+                        '<text x="104" y="37" fill="#C8FF00" font-family="monospace" font-size="8" font-weight="800">SIGLENT</text>' +
+                        '<text x="104" y="49" fill="#9AA3B2" font-family="monospace" font-size="7">SDS1202X-E</text>' +
+                        '<text x="104" y="60" fill="#64748B" font-family="monospace" font-size="6">100-240V~ 50/60Hz</text>' +
+                        /* IEC C14 Socket */
+                        '<rect x="190" y="72" width="44" height="36" rx="4" fill="#090C12" stroke="#475569" stroke-width="1.5"/>' +
+                        '<rect x="200" y="88" width="4" height="10" fill="#CBD5E1"/><rect x="210" y="82" width="4" height="10" fill="#CBD5E1"/><rect x="220" y="88" width="4" height="10" fill="#CBD5E1"/>' +
+                        /* LAN + USB */
+                        '<rect x="104" y="82" width="22" height="18" rx="2" fill="#090C12" stroke="#64748B"/><text x="107" y="110" fill="#64748B" font-family="monospace" font-size="6.5">LAN</text>' +
+                        '<rect x="136" y="84" width="16" height="14" rx="2" fill="#090C12" stroke="#64748B"/><text x="136" y="110" fill="#64748B" font-family="monospace" font-size="6.5">USB</text>' +
+                    '</svg>';
+                var sideSig = '' +
+                    '<svg viewBox="0 0 84 136" xmlns="http://www.w3.org/2000/svg">' +
+                        '<rect width="84" height="136" fill="#262C38"/>' +
+                        '<rect x="12" y="20" width="60" height="96" rx="5" fill="#1A1F29" stroke="#364052"/>' +
+                        '<g fill="#0A0D13">' +
+                            '<rect x="20" y="30" width="44" height="5" rx="2"/><rect x="20" y="42" width="44" height="5" rx="2"/><rect x="20" y="54" width="44" height="5" rx="2"/><rect x="20" y="66" width="44" height="5" rx="2"/><rect x="20" y="78" width="44" height="5" rx="2"/><rect x="20" y="90" width="44" height="5" rx="2"/>' +
+                        '</g>' +
+                    '</svg>';
+                var topSig = '' +
+                    '<svg viewBox="0 0 250 84" xmlns="http://www.w3.org/2000/svg">' +
+                        '<rect width="250" height="84" fill="#2B3240"/>' +
+                        '<rect x="65" y="28" width="120" height="24" rx="8" fill="#181D26" stroke="#475569" stroke-width="2"/>' +
+                        '<rect x="82" y="35" width="86" height="10" rx="4" fill="#0D1017"/>' +
+                        '<g fill="#161B24"><rect x="16" y="14" width="32" height="4" rx="2"/><rect x="16" y="24" width="32" height="4" rx="2"/><rect x="202" y="14" width="32" height="4" rx="2"/><rect x="202" y="24" width="32" height="4" rx="2"/></g>' +
+                    '</svg>';
+                var botSig = '<svg viewBox="0 0 250 84" xmlns="http://www.w3.org/2000/svg"><rect width="250" height="84" fill="#141820"/><rect x="18" y="14" width="26" height="14" rx="3" fill="#080A0F"/><rect x="206" y="14" width="26" height="14" rx="3" fill="#080A0F"/><rect x="18" y="56" width="26" height="14" rx="3" fill="#080A0F"/><rect x="206" y="56" width="26" height="14" rx="3" fill="#080A0F"/></svg>';
+                return buildPrism(246, 134, 84, { front: frontSig, back: backSig, left: sideSig, right: sideSig, top: topSig, bottom: botSig });
+            }
+
+            /* 2. MULTIMETRO UNI-T UT890C (RED HOLSTER + CHARCOAL BODY) OR ALT TESTER (YELLOW/BLACK) */
+            if (kind === 'unit890c' || kind === 'dmm_alt') {
+                var isUnit = (kind === 'unit890c');
+                var holster = isUnit ? '#D92626' : '#EAB308';
+                var holsterDark = isUnit ? '#9E1B1B' : '#B45309';
+                var brandLabel = isUnit ? 'UNI-T' : codeStr;
+                var modelSmall = isUnit ? 'UT890C' : modelStr.slice(0, 14);
+                var frontDmm = '' +
+                    '<svg viewBox="0 0 120 198" xmlns="http://www.w3.org/2000/svg">' +
+                        /* Protective rubber holster */
+                        '<rect width="120" height="198" rx="14" fill="' + holster + '"/>' +
+                        '<rect x="7" y="8" width="106" height="182" rx="9" fill="#1D2129" stroke="#11141A" stroke-width="2"/>' +
+                        /* Top Logo */
+                        '<text x="15" y="22" fill="' + holster + '" font-family="monospace" font-size="10" font-weight="900">' + brandLabel + '</text>' +
+                        '<text x="105" y="22" text-anchor="end" fill="#E2E8F0" font-family="monospace" font-size="8.5" font-weight="800">' + modelSmall + '</text>' +
+                        /* Backlit LCD */
+                        '<rect x="15" y="28" width="90" height="44" rx="4" fill="#9BB59D" stroke="#0F131A" stroke-width="2"/>' +
+                        '<text x="20" y="38" fill="#1B2A1E" font-family="monospace" font-size="6.5" font-weight="800">DC  AUTO  TRUE RMS</text>' +
+                        '<text x="98" y="63" text-anchor="end" fill="#0F1912" font-family="monospace" font-size="22" font-weight="900">5.002</text>' +
+                        '<text x="99" y="50" text-anchor="end" fill="#1B2A1E" font-family="monospace" font-size="7" font-weight="900">V</text>' +
+                        /* Function Buttons */
+                        '<rect x="16" y="79" width="20" height="10" rx="3" fill="#FACC15"/><text x="26" y="86.5" text-anchor="middle" fill="#111" font-family="monospace" font-size="5" font-weight="900">SEL</text>' +
+                        '<rect x="40" y="79" width="18" height="10" rx="3" fill="#3B82F6"/><text x="49" y="86.5" text-anchor="middle" fill="#FFF" font-family="monospace" font-size="5" font-weight="900">HOLD</text>' +
+                        '<rect x="62" y="79" width="18" height="10" rx="3" fill="#475569"/><text x="71" y="86.5" text-anchor="middle" fill="#FFF" font-family="monospace" font-size="5" font-weight="900">REL</text>' +
+                        '<rect x="84" y="79" width="20" height="10" rx="3" fill="#475569"/><text x="94" y="86.5" text-anchor="middle" fill="#FFF" font-family="monospace" font-size="5" font-weight="900">MAX</text>' +
+                        /* Rotary Selector Dial Ring */
+                        '<circle cx="60" cy="126" r="28" fill="#141820" stroke="#334155" stroke-width="1.5"/>' +
+                        '<g fill="#CBD5E1" font-family="monospace" font-size="5.5" font-weight="800">' +
+                            '<text x="53" y="103">OFF</text><text x="76" y="110">V~</text><text x="81" y="127">V⎓</text><text x="75" y="146">mV</text>' +
+                            '<text x="55" y="152">Ω</text><text x="34" y="145">Hz</text><text x="31" y="127">mA</text><text x="35" y="110">10A</text>' +
+                        '</g>' +
+                        '<circle cx="60" cy="126" r="16" fill="#2A3140" stroke="#64748B" stroke-width="1.5"/>' +
+                        '<rect x="57" y="109" width="6" height="34" rx="3" fill="#11151C" stroke="#94A3B8" stroke-width="1" transform="rotate(-35 60 126)"/>' +
+                        '<circle cx="54" cy="117" r="2" fill="' + holster + '"/>' +
+                        /* 4 Shrouded Banana Input Jacks */
+                        '<circle cx="24" cy="172" r="8.5" fill="#0B0E14" stroke="#EF4444" stroke-width="2.2"/><circle cx="24" cy="172" r="3.8" fill="#1E293B"/>' +
+                        '<circle cx="48" cy="172" r="8.5" fill="#0B0E14" stroke="#EF4444" stroke-width="2.2"/><circle cx="48" cy="172" r="3.8" fill="#1E293B"/>' +
+                        '<circle cx="72" cy="172" r="8.5" fill="#0B0E14" stroke="#94A3B8" stroke-width="2.2"/><circle cx="72" cy="172" r="3.8" fill="#1E293B"/>' +
+                        '<circle cx="96" cy="172" r="8.5" fill="#0B0E14" stroke="#EF4444" stroke-width="2.2"/><circle cx="96" cy="172" r="3.8" fill="#1E293B"/>' +
+                        '<g fill="#9AA3B2" font-family="monospace" font-size="5.5" font-weight="800" text-anchor="middle">' +
+                            '<text x="24" y="187">10A</text><text x="48" y="187">mA</text><text x="72" y="187">COM</text><text x="96" y="187">VΩHz</text>' +
+                        '</g>' +
+                    '</svg>';
+                var backDmm = '' +
+                    '<svg viewBox="0 0 120 198" xmlns="http://www.w3.org/2000/svg">' +
+                        '<rect width="120" height="198" rx="14" fill="' + holsterDark + '"/>' +
+                        '<rect x="12" y="14" width="96" height="170" rx="8" fill="#1A1E26" stroke="#111" stroke-width="1.5"/>' +
+                        '<rect x="26" y="26" width="68" height="34" rx="4" fill="#11151C" stroke="#334155"/>' +
+                        '<text x="60" y="40" text-anchor="middle" fill="#E2E8F0" font-family="monospace" font-size="7.5" font-weight="800">' + brandLabel + ' ' + modelSmall + '</text>' +
+                        '<text x="60" y="52" text-anchor="middle" fill="#9AA3B2" font-family="monospace" font-size="6">CAT III 600V · CE</text>' +
+                        /* Kickstand */
+                        '<rect x="30" y="74" width="60" height="86" rx="8" fill="#141820" stroke="' + holster + '" stroke-width="2"/>' +
+                        '<circle cx="60" cy="172" r="4" fill="#64748B"/>' +
+                    '</svg>';
+                var sideDmm = '' +
+                    '<svg viewBox="0 0 48 198" xmlns="http://www.w3.org/2000/svg">' +
+                        '<rect width="48" height="198" fill="' + holster + '"/>' +
+                        '<g fill="' + holsterDark + '">' +
+                            '<rect x="6" y="26" width="36" height="6" rx="3"/><rect x="6" y="40" width="36" height="6" rx="3"/><rect x="6" y="54" width="36" height="6" rx="3"/>' +
+                            '<rect x="6" y="138" width="36" height="6" rx="3"/><rect x="6" y="152" width="36" height="6" rx="3"/><rect x="6" y="166" width="36" height="6" rx="3"/>' +
+                        '</g>' +
+                    '</svg>';
+                var capDmm = '<svg viewBox="0 0 120 48" xmlns="http://www.w3.org/2000/svg"><rect width="120" height="48" fill="' + holster + '"/><rect x="44" y="16" width="32" height="14" rx="4" fill="#181C24"/></svg>';
+                return buildPrism(118, 196, 46, { front: frontDmm, back: backDmm, left: sideDmm, right: sideDmm, top: capDmm, bottom: capDmm });
+            }
+
+            /* 3. KIT SVILUPPO ESP32-WROOM (PCB 3D + EXTRUDED METALLIC RF SHIELD CAN!) */
+            if (kind === 'esp32') {
+                var frontEsp = '' +
+                    '<svg viewBox="0 0 196 102" xmlns="http://www.w3.org/2000/svg">' +
+                        '<rect width="196" height="102" rx="6" fill="#12161E" stroke="#334155" stroke-width="2"/>' +
+                        /* PCB Trace Antenna */
+                        '<path d="M12 24 L26 24 L26 36 L16 36 L16 48 L26 48 L26 60 L16 60 L16 74 L28 74" fill="none" stroke="#EAB308" stroke-width="2.6"/>' +
+                        /* Gold GPIO Header Pins Top & Bottom */
+                        '<g fill="#FACC15" stroke="#854D0E" stroke-width="0.6">' +
+                            '<circle cx="20" cy="10" r="3.2"/><circle cx="31" cy="10" r="3.2"/><circle cx="42" cy="10" r="3.2"/><circle cx="53" cy="10" r="3.2"/><circle cx="64" cy="10" r="3.2"/><circle cx="75" cy="10" r="3.2"/><circle cx="86" cy="10" r="3.2"/><circle cx="97" cy="10" r="3.2"/><circle cx="108" cy="10" r="3.2"/><circle cx="119" cy="10" r="3.2"/><circle cx="130" cy="10" r="3.2"/><circle cx="141" cy="10" r="3.2"/><circle cx="152" cy="10" r="3.2"/><circle cx="163" cy="10" r="3.2"/><circle cx="174" cy="10" r="3.2"/>' +
+                            '<circle cx="20" cy="92" r="3.2"/><circle cx="31" cy="92" r="3.2"/><circle cx="42" cy="92" r="3.2"/><circle cx="53" cy="92" r="3.2"/><circle cx="64" cy="92" r="3.2"/><circle cx="75" cy="92" r="3.2"/><circle cx="86" cy="92" r="3.2"/><circle cx="97" cy="92" r="3.2"/><circle cx="108" cy="92" r="3.2"/><circle cx="119" cy="92" r="3.2"/><circle cx="130" cy="92" r="3.2"/><circle cx="141" cy="92" r="3.2"/><circle cx="152" cy="92" r="3.2"/><circle cx="163" cy="92" r="3.2"/><circle cx="174" cy="92" r="3.2"/>' +
+                        '</g>' +
+                        /* USB-UART chip + AMS1117 + Buttons + Micro-USB */
+                        '<rect x="122" y="38" width="22" height="22" rx="2" fill="#272E3B" stroke="#64748B"/>' +
+                        '<rect x="164" y="23" width="14" height="10" rx="2" fill="#CBD5E1" stroke="#475569"/><text x="150" y="31" fill="#9AA3B2" font-family="monospace" font-size="6.5" font-weight="800">EN</text>' +
+                        '<rect x="164" y="69" width="14" height="10" rx="2" fill="#CBD5E1" stroke="#475569"/><text x="143" y="77" fill="#9AA3B2" font-family="monospace" font-size="6.5" font-weight="800">BOOT</text>' +
+                        '<rect x="176" y="37" width="20" height="28" rx="3" fill="#94A3B8" stroke="#E2E8F0" stroke-width="1.5"/>' +
+                        '<circle cx="158" cy="51" r="3.5" fill="#FF3B30"/>' +
+                    '</svg>';
+                var backEsp = '<svg viewBox="0 0 196 102" xmlns="http://www.w3.org/2000/svg"><rect width="196" height="102" rx="6" fill="#0F131A" stroke="#2D3545" stroke-width="2"/><text x="98" y="48" text-anchor="middle" fill="#C8FF00" font-family="monospace" font-size="11" font-weight="900">ESP32-DEVKIT V1</text><text x="98" y="64" text-anchor="middle" fill="#64748B" font-family="monospace" font-size="8">Wi-Fi + BLE · 3.3V</text></svg>';
+                var edgeEsp = '<svg viewBox="0 0 14 102" xmlns="http://www.w3.org/2000/svg"><rect width="14" height="102" fill="#1E293B"/><rect x="4" y="0" width="6" height="102" fill="#334155"/></svg>';
+                var rfFront = '<svg viewBox="0 0 72 60" xmlns="http://www.w3.org/2000/svg"><rect width="72" height="60" rx="3" fill="#CBD5E1" stroke="#64748B" stroke-width="2"/><text x="36" y="25" text-anchor="middle" fill="#1E293B" font-family="monospace" font-size="8.5" font-weight="900">ESP-WROOM</text><text x="36" y="38" text-anchor="middle" fill="#334155" font-family="monospace" font-size="9" font-weight="900">-32</text><text x="36" y="50" text-anchor="middle" fill="#475569" font-family="monospace" font-size="6">Wi-Fi · BT</text></svg>';
+                var rfSide = '<svg viewBox="0 0 16 60" xmlns="http://www.w3.org/2000/svg"><rect width="16" height="60" fill="#94A3B8"/></svg>';
+                var rfCan = '<div class="sub3d" style="--w:72px; --h:60px; --d:14px; transform: translateX(-28px) translateZ(14px);">' +
+                    '<div class="face f-front">' + rfFront + '</div>' +
+                    '<div class="face f-right">' + rfSide + '</div>' +
+                    '<div class="face f-left">' + rfSide + '</div>' +
+                    '<div class="face f-top">' + rfSide + '</div>' +
+                    '<div class="face f-bottom">' + rfSide + '</div>' +
+                    '</div>';
+                return buildPrism(196, 102, 14, { front: frontEsp, back: backEsp, left: edgeEsp, right: edgeEsp, top: edgeEsp, bottom: edgeEsp }, rfCan);
+            }
+
+            /* 4. BREADBOARD 830 PUNTI */
+            if (kind === 'breadboard') {
+                var dots = '';
+                for (var c = 0; c < 18; c++) {
+                    var x = 16 + c * 11;
+                    dots += '<rect x="' + x + '" y="16" width="4" height="4" fill="#334155"/><rect x="' + x + '" y="24" width="4" height="4" fill="#334155"/>';
+                    dots += '<rect x="' + x + '" y="36" width="4" height="14" fill="#334155"/><rect x="' + x + '" y="62" width="4" height="14" fill="#334155"/>';
+                    dots += '<rect x="' + x + '" y="84" width="4" height="4" fill="#334155"/><rect x="' + x + '" y="92" width="4" height="4" fill="#334155"/>';
+                }
+                var frontBb = '<svg viewBox="0 0 226 112" xmlns="http://www.w3.org/2000/svg">' +
+                    '<rect width="226" height="112" rx="6" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="2"/>' +
+                    '<line x1="12" y1="11" x2="214" y2="11" stroke="#EF4444" stroke-width="2.2"/>' +
+                    '<line x1="12" y1="31" x2="214" y2="31" stroke="#3B82F6" stroke-width="2.2"/>' +
+                    '<rect x="10" y="53" width="206" height="6" rx="2" fill="#CBD5E1"/>' +
+                    '<line x1="12" y1="81" x2="214" y2="81" stroke="#EF4444" stroke-width="2.2"/>' +
+                    '<line x1="12" y1="101" x2="214" y2="101" stroke="#3B82F6" stroke-width="2.2"/>' +
+                    dots + '</svg>';
+                var backBb = '<svg viewBox="0 0 226 112" xmlns="http://www.w3.org/2000/svg"><rect width="226" height="112" rx="6" fill="#E2E8F0"/><rect x="18" y="18" width="190" height="76" rx="4" fill="#FEF3C7" stroke="#F59E0B" stroke-dasharray="6 4"/><text x="113" y="60" text-anchor="middle" fill="#92400E" font-family="monospace" font-size="11" font-weight="800">MB-102 · 830 TIE POINTS</text></svg>';
+                var sideBb = '<svg viewBox="0 0 18 112" xmlns="http://www.w3.org/2000/svg"><rect width="18" height="112" fill="#CBD5E1"/></svg>';
+                return buildPrism(226, 112, 18, { front: frontBb, back: backBb, left: sideBb, right: sideBb, top: sideBb, bottom: sideBb });
+            }
+
+            /* 5. SONDA OSCILLOSCOPIO 100MHz */
+            if (kind === 'probe') {
+                var frontPr = '<svg viewBox="0 0 224 116" xmlns="http://www.w3.org/2000/svg">' +
+                    '<rect width="224" height="116" rx="10" fill="#181D26" stroke="#3B4457" stroke-width="2"/>' +
+                    '<text x="14" y="20" fill="#00E5FF" font-family="monospace" font-size="9" font-weight="900">OSCILLOSCOPE PROBE · 100MHz</text>' +
+                    /* Probe body */
+                    '<rect x="52" y="42" width="106" height="24" rx="6" fill="#2A3241" stroke="#64748B" stroke-width="1.5"/>' +
+                    '<rect x="92" y="47" width="26" height="14" rx="3" fill="#FACC15"/><text x="95" y="57" fill="#08090C" font-family="monospace" font-size="7.5" font-weight="900">10X</text>' +
+                    /* Hook tip */
+                    '<polygon points="158,47 196,51 196,57 158,61" fill="#CBD5E1"/>' +
+                    '<circle cx="200" cy="54" r="5" fill="#FACC15"/>' +
+                    /* BNC connector */
+                    '<rect x="18" y="46" width="28" height="16" rx="3" fill="#94A3B8" stroke="#E2E8F0"/>' +
+                    '<path d="M46 54 L52 54" stroke="#0F172A" stroke-width="6"/>' +
+                    /* Ground lead */
+                    '<path d="M134 66 Q142 92 174 88" fill="none" stroke="#64748B" stroke-width="3"/>' +
+                    '<polygon points="174,83 196,86 196,92 174,94" fill="#1E293B" stroke="#94A3B8"/>' +
+                    '<text x="14" y="102" fill="#9AA3B2" font-family="monospace" font-size="8.5" font-weight="700">' + modelStr + '</text>' +
+                    '</svg>';
+                var sidePr = '<svg viewBox="0 0 42 116" xmlns="http://www.w3.org/2000/svg"><rect width="42" height="116" fill="#1E2430"/><rect x="10" y="16" width="22" height="84" rx="4" fill="#12161E"/></svg>';
+                return buildPrism(224, 116, 42, { front: frontPr, back: frontPr, left: sidePr, right: sidePr, top: sidePr, bottom: sidePr });
+            }
+
+            /* 6. CAVI ALIMENTATORE DC */
+            if (kind === 'cables') {
+                var frontCv = '<svg viewBox="0 0 210 120" xmlns="http://www.w3.org/2000/svg">' +
+                    '<rect width="210" height="120" rx="10" fill="#171B24" stroke="#3B4457" stroke-width="2"/>' +
+                    '<text x="14" y="20" fill="#FF9F0A" font-family="monospace" font-size="9" font-weight="900">DC POWER TEST LEADS</text>' +
+                    /* Red Lead */
+                    '<path d="M36 48 C80 28 120 72 172 46" fill="none" stroke="#EF4444" stroke-width="7" stroke-linecap="round"/>' +
+                    '<rect x="16" y="42" width="24" height="12" rx="3" fill="#DC2626" stroke="#FCA5A5"/>' +
+                    '<rect x="168" y="40" width="26" height="12" rx="3" fill="#DC2626" stroke="#FCA5A5"/>' +
+                    /* Black Lead */
+                    '<path d="M36 82 C84 102 122 60 172 84" fill="none" stroke="#475569" stroke-width="7" stroke-linecap="round"/>' +
+                    '<rect x="16" y="76" width="24" height="12" rx="3" fill="#0F172A" stroke="#94A3B8"/>' +
+                    '<rect x="168" y="78" width="26" height="12" rx="3" fill="#0F172A" stroke="#94A3B8"/>' +
+                    '<text x="14" y="109" fill="#9AA3B2" font-family="monospace" font-size="8">4mm SHROUDED BANANA · 10A MAX</text>' +
+                    '</svg>';
+                var sideCv = '<svg viewBox="0 0 46 120" xmlns="http://www.w3.org/2000/svg"><rect width="46" height="120" fill="#1E2430"/></svg>';
+                return buildPrism(210, 120, 46, { front: frontCv, back: frontCv, left: sideCv, right: sideCv, top: sideCv, bottom: sideCv });
+            }
+
+            /* 7. GENERIC 3D SMARTCHECK MODULE (FOR ANY NEW ITEM) */
+            var frontGen = '<svg viewBox="0 0 216 126" xmlns="http://www.w3.org/2000/svg">' +
+                '<rect width="216" height="126" rx="10" fill="#181D27" stroke="#3B4457" stroke-width="2"/>' +
+                '<rect x="12" y="14" width="192" height="98" rx="6" fill="#0E121A" stroke="#2D3648"/>' +
+                '<text x="22" y="34" fill="#C8FF00" font-family="monospace" font-size="10" font-weight="900">' + codeStr + '</text>' +
+                '<text x="108" y="64" text-anchor="middle" fill="#F4F6FA" font-family="sans-serif" font-size="14" font-weight="800">' + nameStr.slice(0, 22) + '</text>' +
+                '<text x="108" y="84" text-anchor="middle" fill="#00E5FF" font-family="monospace" font-size="10" font-weight="700">' + modelStr.slice(0, 24) + '</text>' +
+                '</svg>';
+            var sideGen = '<svg viewBox="0 0 56 126" xmlns="http://www.w3.org/2000/svg"><rect width="56" height="126" fill="#212734"/></svg>';
+            return buildPrism(216, 126, 56, { front: frontGen, back: frontGen, left: sideGen, right: sideGen, top: sideGen, bottom: sideGen });
+        }
+
+        /* ================= UTILS ================= */
         function esc(v) {
             return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) {
                 return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#039;' }[c];
             });
         }
-
-        function benchShort(id) {
-            return String(id || '').replace('lab_banco_', '#');
-        }
+        function benchShort(id) { return String(id || '').replace('lab_banco_', '#'); }
 
         function toast(msg, kind) {
             var wrap = document.getElementById('toasts');
@@ -944,6 +1657,7 @@
         /* ================= AUTH ================= */
         function showLogin() {
             stopPolling();
+            stop3dLoop();
             document.getElementById('view-kiosk').classList.add('hidden');
             document.getElementById('view-login').classList.remove('hidden');
             setTimeout(function() { var u = document.getElementById('in-user'); if (u) u.focus(); }, 60);
@@ -991,7 +1705,7 @@
             });
         }
 
-        /* ================= DATA SYNC (DIFF-BASED, ZERO LAG) ================= */
+        /* ================= DATA SYNC ================= */
         function loadClasses() {
             return api('/api/config').then(function(cfg) {
                 var list = [];
@@ -1012,7 +1726,7 @@
             return api('/api/lab/state/' + encodeURIComponent(currentClass)).then(function(data) {
                 var hash = JSON.stringify({
                     s: (data.students || []).map(function(x) { return [x.id, x.workbench_id]; }),
-                    i: (data.inventory || []).map(function(x) { return [x.id, x.available_qty, x.broken_qty]; }),
+                    i: (data.inventory || []).map(function(x) { return [x.id, x.name, x.model, x.available_qty, x.broken_qty]; }),
                     a: (data.activeLoans || []).map(function(x) { return [x.id, x.workbench_id]; }),
                     h: (data.historyLoans || []).slice(0, 12).map(function(x) { return [x.id, x.status, x.returned_at]; })
                 });
@@ -1032,6 +1746,7 @@
 
         function manualRefresh() {
             lastStateHash = '';
+            lastStageKey = '';
             syncLab(true).then(function() { toast('Aggiornato', 'ok'); });
         }
 
@@ -1122,6 +1837,34 @@
             renderRightPanels();
         }
 
+        function setCheckoutViewMode(mode) {
+            checkoutViewMode = mode;
+            lastStageKey = '';
+            renderCheckoutPanel();
+        }
+
+        function stepCarousel(delta) {
+            var items = labState.inventory || [];
+            if (!items.length) return;
+            carouselIndex = (carouselIndex + delta + items.length) % items.length;
+            rotX = -12;
+            rotY = -24;
+            velX = 0;
+            velY = 0;
+            lastStageKey = '';
+            renderCheckoutPanel();
+        }
+
+        function jumpCarousel(idx) {
+            carouselIndex = idx;
+            rotX = -12;
+            rotY = -24;
+            velX = 0;
+            velY = 0;
+            lastStageKey = '';
+            renderCheckoutPanel();
+        }
+
         function renderRightPanels() {
             renderCheckoutPanel();
             renderReturnsPanel();
@@ -1132,48 +1875,134 @@
             var el = document.getElementById('panel-checkout');
             if (!el) return;
             var items = labState.inventory || [];
+            var isStaff = currentUser && currentUser.role !== 'studente';
             var targetShort = benchShort(selectedBenchId);
+
             if (!items.length) {
                 el.innerHTML = '<div class="empty-state">Nessun componente presente in inventario.</div>';
                 return;
             }
-            el.innerHTML = '<div class="inv-grid">' + items.map(function(it) {
-                var avail = Number(it.available_qty || 0);
-                var tot = Math.max(1, Number(it.total_qty || 1));
-                var broken = Number(it.broken_qty || 0);
-                var isZero = avail <= 0;
-                var segs = Math.min(10, tot);
-                var filled = Math.round((avail / tot) * segs);
-                var segCls = isZero ? 'low' : ((avail / tot) < 0.4 ? 'warn' : 'ok');
-                var bar = '';
-                for (var s = 0; s < segs; s++) {
-                    bar += '<span class="seg ' + (s < filled ? segCls : '') + '"></span>';
-                }
-                var stockCol = isZero ? 'var(--red)' : 'var(--emerald)';
-                return '' +
-                    '<div class="inv-card' + (isZero ? ' zero' : '') + '">' +
-                        '<div>' +
-                            '<div class="inv-meta">' +
-                                '<span class="shelf-tag">' + esc(it.shelf_position) + '</span>' +
-                                '<span>' + esc(it.item_code) + (broken > 0 ? ' · <b style="color:var(--red);">' + broken + ' GUASTI</b>' : '') + '</span>' +
-                            '</div>' +
-                            '<div class="inv-name">' + esc(it.name) + '</div>' +
+            if (carouselIndex >= items.length) carouselIndex = 0;
+
+            var addBtnHtml = isStaff
+                ? '<button type="button" class="btn mini-btn" onclick="openAddItemModal()">+ NUOVO</button>'
+                : '';
+
+            /* MODALITÀ GRIGLIA COMPATTA */
+            if (checkoutViewMode === 'grid') {
+                el.className = 'right-scroll anim-fade';
+                el.innerHTML = '' +
+                    '<div class="sc-topbar" style="margin-bottom:10px;">' +
+                        '<span class="mono" style="font-size:11px; color:var(--sub); font-weight:800;">TUTTI GLI STRUMENTI (' + items.length + ')</span>' +
+                        '<div class="sc-tools">' +
+                            addBtnHtml +
+                            '<button type="button" class="btn btn-accent mini-btn" onclick="setCheckoutViewMode(\'3d\')">VISTA 3D</button>' +
                         '</div>' +
-                        '<div>' +
-                            '<div class="stock-row">' +
-                                '<span style="color:var(--sub); font-size:10px;">DISPONIBILI</span>' +
-                                '<span style="color:' + stockCol + ';">' + avail + ' / ' + tot + '</span>' +
-                            '</div>' +
-                            '<div class="seg-bar">' + bar + '</div>' +
+                    '</div>' +
+                    '<div class="inv-grid">' + items.map(function(it, idx) {
+                        var avail = Number(it.available_qty || 0);
+                        var tot = Math.max(1, Number(it.total_qty || 1));
+                        var isZero = avail <= 0;
+                        var segs = Math.min(10, tot);
+                        var filled = Math.round((avail / tot) * segs);
+                        var segCls = isZero ? 'low' : ((avail / tot) < 0.4 ? 'warn' : 'ok');
+                        var bar = '';
+                        for (var s = 0; s < segs; s++) bar += '<span class="seg ' + (s < filled ? segCls : '') + '"></span>';
+                        return '' +
+                            '<div class="inv-card' + (isZero ? ' zero' : '') + '">' +
+                                '<div onclick="carouselIndex=' + idx + '; setCheckoutViewMode(\'3d\')" style="cursor:pointer;">' +
+                                    '<div class="inv-meta"><span class="shelf-tag">' + esc(it.shelf_position) + '</span><span>' + esc(it.item_code) + '</span></div>' +
+                                    '<div class="inv-name">' + esc(it.name) + '</div>' +
+                                    '<div class="inv-model-sm">' + esc(getItemModelText(it)) + '</div>' +
+                                '</div>' +
+                                '<div>' +
+                                    '<div class="stock-row"><span style="color:var(--sub); font-size:10px;">DISP.</span><span style="color:' + (isZero ? 'var(--red)' : 'var(--emerald)') + ';">' + avail + ' / ' + tot + '</span></div>' +
+                                    '<div class="seg-bar">' + bar + '</div>' +
+                                '</div>' +
+                                '<div class="inv-actions">' +
+                                    '<button type="button" class="btn ' + (isZero ? '' : 'btn-accent') + ' btn-main" ' + (isZero ? 'disabled' : '') + ' onclick="doCheckout(' + Number(it.id) + ')">' +
+                                        (isZero ? 'ESAURITO' : '+ PRELEVA → ' + esc(targetShort)) +
+                                    '</button>' +
+                                    '<button type="button" class="btn btn-amber btn-fault" onclick="openFaultModal(' + Number(it.id) + ', \'' + esc(it.name).replace(/'/g, '') + '\')">!</button>' +
+                                '</div>' +
+                            '</div>';
+                    }).join('') + '</div>';
+                return;
+            }
+
+            /* MODALITÀ VETRINA 3D INTERATTIVA (COME DA SCHIZZO) */
+            el.className = 'showcase-wrap';
+            var item = items[carouselIndex];
+            var avail = Number(item.available_qty || 0);
+            var tot = Math.max(1, Number(item.total_qty || 1));
+            var broken = Number(item.broken_qty || 0);
+            var isZero = avail <= 0;
+            var stageKey = item.id + '|' + avail + '|' + tot + '|' + broken + '|' + targetShort + '|' + items.length + '|' + (isStaff ? 1 : 0);
+
+            /* Evita di ricostruire la scena 3D durante il polling se l'oggetto non è cambiato! */
+            if (stageKey === lastStageKey && document.getElementById('obj3d-pivot')) {
+                return;
+            }
+            lastStageKey = stageKey;
+
+            var segs = Math.min(10, tot);
+            var filled = Math.round((avail / tot) * segs);
+            var segCls = isZero ? 'low' : ((avail / tot) < 0.4 ? 'warn' : 'ok');
+            var bar = '';
+            for (var s = 0; s < segs; s++) bar += '<span class="seg ' + (s < filled ? segCls : '') + '"></span>';
+            var dots = items.map(function(x, idx) {
+                return '<button type="button" class="sc-dot' + (idx === carouselIndex ? ' active' : '') + '" onclick="jumpCarousel(' + idx + ')" title="' + esc(x.name) + '"></button>';
+            }).join('');
+
+            el.innerHTML = '' +
+                '<div class="sc-topbar">' +
+                    '<div class="sc-badges">' +
+                        '<span class="code-tag">' + (carouselIndex + 1) + ' / ' + items.length + '</span>' +
+                        '<span class="shelf-tag">' + esc(item.shelf_position) + '</span>' +
+                        '<span class="code-tag">' + esc(item.item_code) + '</span>' +
+                        (broken > 0 ? '<span class="code-tag" style="color:var(--red); border-color:var(--red);">' + broken + ' GUASTI</span>' : '') +
+                    '</div>' +
+                    '<div class="sc-tools">' +
+                        addBtnHtml +
+                        '<button type="button" class="btn mini-btn" onclick="setCheckoutViewMode(\'grid\')">GRIGLIA</button>' +
+                    '</div>' +
+                '</div>' +
+
+                '<div class="stage-row">' +
+                    '<button type="button" class="nav-circle" onclick="stepCarousel(-1)" aria-label="Precedente">&#8249;</button>' +
+                    '<div id="stage-3d" class="stage-3d">' +
+                        '<div id="stage-hint" class="stage-hint">↻ TRASCINA COL DITO PER RUOTARE 3D</div>' +
+                        '<div class="stage-controls">' +
+                            '<button type="button" id="btn-3d-spin" class="btn mini-btn ' + (autoSpin3d ? 'btn-accent' : '') + '" onclick="toggleAutoSpin3d()" title="Rotazione automatica 360°">360°</button>' +
+                            '<button type="button" class="btn mini-btn" onclick="reset3dAngle()" title="Reimposta vista">RESET</button>' +
                         '</div>' +
-                        '<div class="inv-actions">' +
-                            '<button type="button" class="btn ' + (isZero ? '' : 'btn-accent') + ' btn-main" ' + (isZero ? 'disabled' : '') + ' onclick="doCheckout(' + Number(it.id) + ')">' +
-                                (isZero ? 'ESAURITO' : '+ PRELEVA → ' + esc(targetShort)) +
-                            '</button>' +
-                            '<button type="button" class="btn btn-amber btn-fault" title="Segnala guasto" onclick="openFaultModal(' + Number(it.id) + ', \'' + esc(it.name).replace(/'/g, '') + '\')">!</button>' +
-                        '</div>' +
-                    '</div>';
-            }).join('') + '</div>';
+                        '<div class="stage-floor"></div>' +
+                        '<div id="obj3d-pivot" class="obj3d-pivot">' + build3dModelHtml(item) + '</div>' +
+                    '</div>' +
+                    '<button type="button" class="nav-circle" onclick="stepCarousel(1)" aria-label="Successivo">&#8250;</button>' +
+                '</div>' +
+
+                '<div class="sc-info">' +
+                    '<div class="sc-name">' + esc(item.name) + '</div>' +
+                    '<div class="sc-model">' + esc(getItemModelText(item)) + '</div>' +
+                    '<div class="sc-stock-wrap">' +
+                        '<span class="mono" style="font-size:12px; font-weight:800; color:' + (isZero ? 'var(--red)' : 'var(--emerald)') + ';">' + avail + ' / ' + tot + ' DISP.</span>' +
+                        '<div class="seg-bar" style="width:140px;">' + bar + '</div>' +
+                    '</div>' +
+                '</div>' +
+
+                '<div class="sc-actions">' +
+                    '<button type="button" class="btn ' + (isZero ? '' : 'btn-accent') + ' btn-checkout" ' + (isZero ? 'disabled' : '') + ' onclick="doCheckout(' + Number(item.id) + ')">' +
+                        (isZero ? 'STRUMENTO ESAURITO' : '+ PRELEVA → BANCO ' + esc(targetShort)) +
+                    '</button>' +
+                    '<button type="button" class="btn btn-amber btn-fault" title="Segnala guasto" onclick="openFaultModal(' + Number(item.id) + ', \'' + esc(item.name).replace(/'/g, '') + '\')">!</button>' +
+                '</div>' +
+
+                '<div class="sc-dots">' + dots + '</div>';
+
+            apply3dTransform();
+            bindStage3dEvents();
+            if (autoSpin3d) start3dLoop();
         }
 
         function setReturnsScope(sc) {
@@ -1273,6 +2102,31 @@
             }).catch(function(e) { toast(e.message, 'err'); });
         }
 
+        /* ================= ADD NEW INVENTORY ITEM ================= */
+        function openAddItemModal() {
+            document.getElementById('ai-name').value = '';
+            document.getElementById('ai-model').value = '';
+            document.getElementById('ai-shelf').value = 'Ripiano A1';
+            document.getElementById('ai-qty').value = '6';
+            document.getElementById('modal-add-item').classList.remove('hidden');
+        }
+        function submitNewItem(ev) {
+            ev.preventDefault();
+            var name = document.getElementById('ai-name').value.trim();
+            var model = document.getElementById('ai-model').value.trim();
+            var shelf = document.getElementById('ai-shelf').value.trim() || 'Ripiano A1';
+            var qty = Number(document.getElementById('ai-qty').value) || 1;
+            api('/api/lab/inventory', 'POST', { name: name, model: model, shelf_position: shelf, total_qty: qty }).then(function() {
+                closeModal('modal-add-item');
+                toast('Aggiunto: ' + name, 'ok');
+                lastStageKey = '';
+                return syncLab(true).then(function() {
+                    carouselIndex = Math.max(0, (labState.inventory || []).length - 1);
+                    renderCheckoutPanel();
+                });
+            }).catch(function(e) { toast(e.message, 'err'); });
+        }
+
         /* ================= ZERO-KEYBOARD GROUP PICKER ================= */
         function openGroupModal() {
             if (!currentUser || currentUser.role === 'studente') return;
@@ -1335,6 +2189,7 @@
             localStorage.setItem('SC_KIOSK_CLASS', cls);
             closeModal('modal-class');
             lastStateHash = '';
+            lastStageKey = '';
             syncLab(true).then(function() { toast('Classe attiva: ' + cls, 'ok'); });
         }
 
@@ -1344,9 +2199,7 @@
             document.getElementById('mf-issue').value = '';
             document.getElementById('modal-fault').classList.remove('hidden');
         }
-        function pickFaultPreset(txt) {
-            document.getElementById('mf-issue').value = txt;
-        }
+        function pickFaultPreset(txt) { document.getElementById('mf-issue').value = txt; }
         function submitFault() {
             if (!faultTarget) return;
             var issue = document.getElementById('mf-issue').value.trim();
