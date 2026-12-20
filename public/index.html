@@ -3454,12 +3454,9 @@
             } catch (e) { toast('Errore Creazione', e.message, 'error'); }
         }
         async function promptImportStudentsToClass(cls) {
-            const raw = prompt(`Inserisci gli alunni da aggiungere alla classe ${cls}
-(separati da virgola o nuova riga, es: Rossi Mario, Bianchi Luca):`);
+            const raw = prompt(`Inserisci gli alunni da aggiungere alla classe ${cls}\n(separati da virgola o nuova riga, es: Rossi Mario, Bianchi Luca):`);
             if (!raw || !raw.trim()) return;
-            const normalized = raw.includes('
-') ? raw : raw.split(',').map(x => x.trim()).join('
-');
+            const normalized = raw.includes('\n') ? raw : raw.split(',').map(x => x.trim()).join('\n');
             try {
                 const r = await api(`/api/admin/classes/${encodeURIComponent(cls)}/students`, 'POST', { students_raw: normalized, auto_assign_desks: false });
                 toast('Alunni Importati', `${r.created} aggiunti in ${cls}`, 'success');
