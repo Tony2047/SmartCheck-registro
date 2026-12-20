@@ -106,7 +106,7 @@
 
         h1, h2, h3, h4, .font-display { font-family: 'Space Grotesk', sans-serif; }
         .mono, .font-mono { font-family: 'JetBrains Mono', monospace !important; }
-        .hidden { display: none !important; }
+        .sc-loading.hidden { display: none !important; }
 
         /* HARDWARE SURFACES & TECHNICAL RETICLES */
         .hw-panel {
@@ -849,10 +849,11 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" onclick="openNativeDatePicker()" class="hw-key h-9 px-2.5 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5">
+                    <div class="relative hw-key h-9 px-2.5 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5">
                         <i class="fa-regular fa-calendar t-accent text-xs"></i>
                         <span id="mob-date-display">OGGI</span>
-                    </button>
+                        <input type="date" id="mob-date-picker" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20" onchange="changeDate(this.value)">
+                    </div>
                     <button type="button" onclick="openBathroomQueueModal()" class="hw-key relative h-9 px-2.5 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1" title="Coda Bagno">
                         <i class="fa-solid fa-restroom text-xs" style="color:var(--signal-cyan);"></i>
                         <span id="mob-wc-badge" class="hidden text-[10px] font-black" style="color:var(--signal-cyan);">0</span>
@@ -1162,7 +1163,7 @@
                 <span>Telefoni</span>
             </button>
             <button type="button" id="mob-nav-more" onclick="openMobileMenuSheet()" class="flex flex-col items-center gap-0.5 py-1 font-mono text-[10px] font-bold t-sub">
-                <i class="fa-solid fa-grid-2 text-base fa-ellipsis"></i>
+                <i class="fa-solid fa-ellipsis text-base"></i>
                 <span>Altro</span>
             </button>
         </nav>
@@ -2909,6 +2910,8 @@
             if (mobDisp) mobDisp.innerText = labelTxt;
             const picker = document.getElementById('date-picker');
             if (picker) picker.value = selectedDate;
+            const mobPicker = document.getElementById('mob-date-picker');
+            if (mobPicker) mobPicker.value = selectedDate;
 
             document.getElementById('history-warning')?.classList.toggle('hidden', isToday);
             document.getElementById('bathroom-bar')?.classList.toggle('hidden', !isToday);
