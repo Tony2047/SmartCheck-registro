@@ -252,6 +252,102 @@ function calcMinutesBetween(outStr, inStr) {
     return diff;
 }
 
+const ALLOWED_AGENDA_TYPES = new Set(['compito', 'verifica', 'orale', 'nota']);
+
+// Classificatore intelligente a 4 categorie (verifica scritta, interrogazione/orale, compito/studio, nota/avviso)
+function classifyAgendaHeuristic(description, subject = '', evtCode = '') {
+    const raw = String(description || '').trim();
+    const low = raw.toLowerCase();
+    const code = String(evtCode || '').toUpperCase();
+
+    // 1. Verifica ORALE / Interrogazione (priorità prima di "verifica" generica!)
+    if (/(verifica\s+oral|prova\s+oral|interrogaz|colloquio\s+oral|esposizion[ei]\s+oral|recupero\s+oral|interrogat[oi])/i.test(low)) {
+        return 'orale';
+    }
+
+    // 2. Verifica SCRITTA / Test / Compito in classe
+    if (/(verifica\s+scritt|compito\s+in\s+classe|prova\s+scritt|prova\s+pratic|prova\s+strutturat|test\s+di|test\s+su|verifica\s+di|verifica\s+su|verifica\s+sul|verifica\s+di\s+recupero|esame\s|esercitazione\s+valutat|simulazione\s+d['’]esame|\bverifica\b)/i.test(low)) {
+        // Escludi falsi positivi tipo "verifica delle firme" o "verifica presenza"
+        if (!/(verifica\s+dell[ae]\s+firm|verifica\s+presenz|verifica\s+requisit)/i.test(low)) {
+            return 'verifica';
+        }
+    }
+
+    // 3. Avviso / Calendario / Evento scolastico (non compiti né verifiche)
+    if (/(calendario|assemblea|sciopero|uscita\s+didattic|viaggio\s+d['’]istruz|orientamento|pcto|riunione|circolare|colloqui\s+genitor|consiglio\s+di\s+classe|progetto|incontro\s+con|conferenza|sportello|chiusura|vacanz|sospensione\s+delle\s+lezion|ingresso\s+posticipat|uscita\s+anticipat)/i.test(low)) {
+        return 'nota';
+    }
+
+    // 4. Compito a casa / Studio / Esercizi / Pagine libro (o codice esplicito AGHW)
+    if (code === 'AGHW' || /(pag\.|pagg\.|pagina|pagine|eserciz|studiare|studio\s|leggere|svolgere|risolvere|ripass|consegn|relazion|compit[oi]\b|scheda|capitol|appunt[oi]|tradurr|tema\s|problemi\s+n|n\.\s*\d|da\s+pag|convertitor|amplificator)/i.test(low)) {
+        return 'compito';
+    }
+
+    // 5. Fallback pulito: se viene da AGNT senza indizi d'esame o studio, è un avviso/nota (MAI verifica di default!)
+    if (code === 'AGNT') return 'nota';
+    return 'compito';
+}
+
+// Classificatore AI reale opzionale (usa GEMINI_API_KEY o LLM_API_URL OpenAI-compatible se configurati su Vercel)
+async function classifyAgendaWithOptionalAI(items) {
+    // items = [{ idx, subject, description, evtCode }]
+    const results = items.map(it => classifyAgendaHeuristic(it.description, it.subject, it.evtCode));
+    const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
+    const llmUrl = (process.env.LLM_API_URL || '').trim();
+    if ((!geminiKey && !llmUrl) || items.length === 0) return results;
+
+    try {
+        const promptList = items.slice(0, 30).map((it, i) => `${i}: [${it.subject}] ${it.description}`).join('\n');
+        const sysPrompt = 'Classifica ogni voce scolastica italiana in UNA sola etichetta esatta tra: verifica (solo verifiche scritte/test/compiti in classe), orale (interrogazioni o verifiche orali), compito (esercizi, pagine da studiare, relazioni, compiti a casa), nota (avvisi, calendari, assemblee, progetti, comunicazioni). Rispondi SOLO con un array JSON di stringhe nello stesso ordine, es: ["compito","orale","nota"].';
+
+        let rawOut = '';
+        if (geminiKey) {
+            const model = (process.env.GEMINI_MODEL || 'gemini-2.0-flash').trim();
+            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: `${sysPrompt}\n\nVoci:\n${promptList}` }] }],
+                    generationConfig: { temperature: 0 }
+                })
+            });
+            const data = await resp.json().catch(() => ({}));
+            rawOut = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        } else if (llmUrl) {
+            const headers = { 'Content-Type': 'application/json' };
+            if (process.env.LLM_API_KEY) headers['Authorization'] = `Bearer ${process.env.LLM_API_KEY.trim()}`;
+            const resp = await fetch(llmUrl, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({
+                    model: (process.env.LLM_MODEL || 'local-model').trim(),
+                    temperature: 0,
+                    messages: [
+                        { role: 'system', content: sysPrompt },
+                        { role: 'user', content: promptList }
+                    ]
+                })
+            });
+            const data = await resp.json().catch(() => ({}));
+            rawOut = data?.choices?.[0]?.message?.content || '';
+        }
+
+        const m = rawOut.match(/\[[\s\S]*\]/);
+        if (m) {
+            const parsed = JSON.parse(m[0]);
+            if (Array.isArray(parsed)) {
+                parsed.forEach((lbl, i) => {
+                    const norm = String(lbl || '').trim().toLowerCase();
+                    if (ALLOWED_AGENDA_TYPES.has(norm) && i < results.length) results[i] = norm;
+                });
+            }
+        }
+    } catch (e) {
+        console.warn('[SmartCheck AI Classify] Fallback euristico:', e.message);
+    }
+    return results;
+}
+
 // Chiave condivisa con gli ESP32 (header x-device-key). Impostala nelle variabili d'ambiente di Vercel.
 const DEVICE_KEY = process.env.DEVICE_KEY || '';
 // Vercel gira in UTC: data e ora vanno sempre calcolate sul fuso di Roma
@@ -1627,6 +1723,145 @@ app.delete('/api/admin/classes/:cls', requireAdmin, async (req, res) => {
     res.json({ ok: true });
 });
 
+// Panoramica classi con conteggio alunni e banchi (per Console Admin -> CLASSI & ANNI)
+app.get('/api/admin/classes/overview', requireAdmin, async (req, res) => {
+    const depts = await getAppConfigJson('classes', SEED_CONFIG.classes);
+    const [studCounts, cfgRows] = await Promise.all([
+        db.execute("SELECT class_name, COUNT(*) as total, SUM(CASE WHEN desk_id IS NOT NULL THEN 1 ELSE 0 END) as seated FROM users WHERE role = 'studente' AND COALESCE(archived, 0) = 0 GROUP BY class_name"),
+        db.execute("SELECT key, value FROM app_config WHERE key LIKE 'layout:%'")
+    ]);
+    const sMap = {};
+    studCounts.rows.forEach(r => { sMap[r.class_name] = { total: Number(r.total || 0), seated: Number(r.seated || 0) }; });
+    const lMap = {};
+    cfgRows.rows.forEach(r => {
+        try {
+            const obj = JSON.parse(r.value);
+            lMap[r.key.slice(7)] = getOrderedDeskIdsFromLayout(obj, 0).length;
+        } catch (e) {}
+    });
+
+    const classes = [];
+    for (const d of depts) {
+        for (const c of (d.classes || [])) {
+            const st = sMap[c] || { total: 0, seated: 0 };
+            classes.push({
+                dept: d.dept,
+                class_name: c,
+                student_count: st.total,
+                seated_count: st.seated,
+                desk_count: lMap[c] !== undefined ? lMap[c] : 24
+            });
+        }
+    }
+    res.json({ classes });
+});
+
+// Dettaglio completo classe per modale Gestione Autonoma Alunni & Banchi
+app.get('/api/admin/classes/:cls/manage', requireAdmin, async (req, res) => {
+    const cls = decodeURIComponent(req.params.cls);
+    const [layoutObj, seatingCfg, studsRes] = await Promise.all([
+        getAppConfigJson(`layout:${cls}`, buildDefaultLayout(24)),
+        getAppConfigJson(`seating_mode:${cls}`, { enabled: false }),
+        db.execute({
+            sql: "SELECT id, username, full_name, desk_id, nfc_uid, must_change_password FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0 ORDER BY full_name ASC",
+            args: [cls]
+        })
+    ]);
+    const orderedDesks = getOrderedDeskIdsFromLayout(layoutObj, 24);
+    res.json({
+        class_name: cls,
+        layout: layoutObj,
+        desk_ids: orderedDesks,
+        seating_auto: Boolean(seatingCfg?.enabled),
+        students: studsRes.rows.map(u => ({
+            ...u,
+            id: Number(u.id),
+            must_change_password: Number(u.must_change_password) === 1
+        }))
+    });
+});
+
+// Salvataggio layout banchi personalizzato (aggiunta/rimozione banchi per ala o rigenerazione N banchi)
+app.put('/api/admin/classes/:cls/layout', requireAdmin, async (req, res) => {
+    const cls = decodeURIComponent(req.params.cls);
+    let layout = req.body.layout;
+    if (!layout && req.body.desk_count) {
+        layout = buildDefaultLayout(Number(req.body.desk_count));
+    }
+    if (!layout || !Array.isArray(layout.wings)) {
+        return res.status(400).json({ error: 'Struttura layout non valida' });
+    }
+    // Sanitizza i numeri dei banchi
+    const cleanWings = layout.wings.slice(0, 3).map((w, idx) => ({
+        name: String(w.name || ['ALA SINISTRA', 'FILA CENTRALE', 'ALA DESTRA'][idx]).trim().toUpperCase(),
+        rows: (Array.isArray(w.rows) ? w.rows : [])
+            .map(r => (Array.isArray(r) ? r.slice(0, 2).map(c => (c === null ? null : Number(c))).filter(c => c === null || (Number.isInteger(c) && c >= 1 && c <= 60)) : []))
+            .filter(r => r.some(c => typeof c === 'number'))
+    }));
+    const finalLayout = { wings: cleanWings };
+    await setAppConfigJson(`layout:${cls}`, finalLayout);
+
+    // Libera eventuali studenti seduti su banchi che sono stati rimossi
+    const validDesks = new Set(getOrderedDeskIdsFromLayout(finalLayout, 0));
+    const seated = await db.execute({
+        sql: "SELECT id, desk_id FROM users WHERE role = 'studente' AND class_name = ? AND desk_id IS NOT NULL AND COALESCE(archived, 0) = 0",
+        args: [cls]
+    });
+    const clearQueries = [];
+    for (const s of seated.rows) {
+        if (!validDesks.has(s.desk_id)) {
+            clearQueries.push({ sql: 'UPDATE users SET desk_id = NULL WHERE id = ?', args: [s.id] });
+        }
+    }
+    if (clearQueries.length > 0) await db.batch(clearQueries, 'write');
+
+    await logAudit(req, 'CLASS_LAYOUT_UPDATED', cls, `banchi=${validDesks.size}, liberati=${clearQueries.length}`);
+    res.json({ ok: true, desk_count: validDesks.size, layout: finalLayout });
+});
+
+// Aggiunta singolo studente rapido in una classe
+app.post('/api/admin/classes/:cls/student', requireAdmin, async (req, res) => {
+    const cls = decodeURIComponent(req.params.cls);
+    const fullName = String(req.body.full_name || '').trim();
+    const nfcUid = req.body.nfc_uid ? String(req.body.nfc_uid).trim().toUpperCase() : null;
+    const deskId = req.body.desk_id ? String(req.body.desk_id).trim() : null;
+    if (!fullName || fullName.length < 2) return res.status(400).json({ error: 'Inserisci Cognome e Nome dello studente' });
+
+    const existingUsers = await db.execute('SELECT LOWER(username) as u FROM users');
+    const used = new Set(existingUsers.rows.map(r => r.u));
+    const base = slugUsername(fullName);
+    let uname = base, suffix = 2;
+    while (used.has(uname)) uname = `${base}${suffix++}`;
+
+    if (deskId) {
+        await db.execute({ sql: "UPDATE users SET desk_id = NULL WHERE role = 'studente' AND class_name = ? AND desk_id = ?", args: [cls, deskId] });
+    }
+    await db.execute({
+        sql: `INSERT INTO users (username, password_hash, full_name, role, class_name, desk_id, workbench_id, must_change_password, nfc_uid, archived)
+              VALUES (?, ?, ?, 'studente', ?, ?, NULL, 1, ?, 0)`,
+        args: [uname, hashPassword('1234'), fullName, cls, deskId, nfcUid]
+    });
+    await logAudit(req, 'STUDENT_ADDED', cls, `${fullName} (@${uname})`);
+    res.json({ ok: true, username: uname });
+});
+
+app.delete('/api/admin/users/:id', requireAdmin, async (req, res) => {
+    const targetId = Number(req.params.id);
+    if (!targetId) return res.status(400).json({ error: 'ID utente non valido' });
+    const cur = (await db.execute({ sql: 'SELECT id, username, full_name, role FROM users WHERE id = ?', args: [targetId] })).rows[0];
+    if (!cur) return res.status(404).json({ error: 'Utente non trovato' });
+    if (cur.role === 'admin') return res.status(403).json({ error: 'Non puoi eliminare un account amministratore' });
+
+    if (req.query.hard === '1') {
+        await db.execute({ sql: 'DELETE FROM users WHERE id = ?', args: [targetId] });
+        await logAudit(req, 'ADMIN_USER_DELETED', cur.username, `Eliminato definitivamente (${cur.full_name})`);
+    } else {
+        await db.execute({ sql: 'UPDATE users SET archived = 1, desk_id = NULL, workbench_id = NULL WHERE id = ?', args: [targetId] });
+        await logAudit(req, 'ADMIN_USER_ARCHIVED', cur.username, `Rimosso dalla classe attiva (${cur.full_name})`);
+    }
+    res.json({ ok: true });
+});
+
 app.get('/api/admin/academic-year/preview', requireAdmin, async (req, res) => {
     const currentYear = await getAppConfigJson('school_year', '2026/2027');
     const ym = String(currentYear).match(/^(\d{4})\/(\d{4})$/);
@@ -1826,7 +2061,7 @@ app.get('/api/class-bundle/:cls', async (req, res) => {
         getAppConfigJson(`emergency_mode:${cls}`, { active: false, triggered_at: null, source: null }),
         getAppConfigJson('cv_meta', { last_sync: null, configured: false })
     ]);
-    const [students, allUsers, attendance, bathroomHistory, bathroomQueue, signatures, agenda, grades, notes, noticesRes, openTicketsRes] = await Promise.all([
+    const [students, allUsers, attendance, bathroomHistory, bathroomQueue, signatures, agenda, grades, notes, noticesRes, openTicketsRes, todayLabRes] = await Promise.all([
         db.execute({ sql: "SELECT id, full_name, desk_id, workbench_id FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0 ORDER BY full_name ASC", args: [cls] }),
         isStud
             ? db.execute({ sql: "SELECT id, full_name FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0", args: [cls] })
@@ -1843,7 +2078,8 @@ app.get('/api/class-bundle/:cls', async (req, res) => {
             ? db.execute({ sql: "SELECT * FROM notes WHERE class_name = ? AND student_id = ?", args: [cls, req.user.id] })
             : db.execute({ sql: "SELECT * FROM notes WHERE class_name = ?", args: [cls] }),
         db.execute({ sql: "SELECT * FROM notices WHERE class_name IN ('ALL', ?) ORDER BY id DESC LIMIT 40", args: [cls] }),
-        db.execute("SELECT COUNT(*) as c FROM lab_tickets WHERE status = 'open'")
+        db.execute("SELECT COUNT(*) as c FROM lab_tickets WHERE status = 'open'"),
+        db.execute({ sql: "SELECT * FROM lab_bookings WHERE class_name = ? AND date = ? ORDER BY hour ASC", args: [cls, date] })
     ]);
 
     res.json({
@@ -1853,6 +2089,7 @@ app.get('/api/class-bundle/:cls', async (req, res) => {
         emergencyState,
         cvLastSync: cvMeta?.last_sync || null,
         openLabTicketsCount: Number(openTicketsRes.rows[0]?.c || 0),
+        todayLabBookings: todayLabRes.rows,
         students: students.rows,
         unassignedStudents: students.rows.filter(s => !s.desk_id),
         allUsers: allUsers.rows,
@@ -2420,11 +2657,50 @@ app.delete('/api/signatures/:id', requireStaff, async (req, res) => {
 
 app.post('/api/agenda', requireStaff, async (req, res) => {
     const { date, subject, type, description, class_name } = req.body;
+    const finalType = ALLOWED_AGENDA_TYPES.has(type) ? type : classifyAgendaHeuristic(description, subject);
     await db.execute({
-        sql: "INSERT INTO agenda (class_name, date, subject, type, description) VALUES (?, ?, ?, ?, ?)",
-        args: [class_name, date, subject, type, description]
+        sql: "INSERT INTO agenda (class_name, date, subject, type, description, source) VALUES (?, ?, ?, ?, ?, 'local')",
+        args: [class_name, date, subject, finalType, description]
     });
-    res.json({ ok: true });
+    res.json({ ok: true, type: finalType });
+});
+
+app.put('/api/agenda/:id', requireStaff, async (req, res) => {
+    const nextType = String(req.body.type || '').trim().toLowerCase();
+    if (!ALLOWED_AGENDA_TYPES.has(nextType)) return res.status(400).json({ error: 'Categoria agenda non valida' });
+    await db.execute({ sql: 'UPDATE agenda SET type = ? WHERE id = ?', args: [nextType, req.params.id] });
+    res.json({ ok: true, type: nextType });
+});
+
+app.post('/api/agenda/reclassify', requireStaff, async (req, res) => {
+    const cls = String(req.body.class_name || '').trim();
+    const r = cls
+        ? await db.execute({ sql: 'SELECT id, subject, description, type FROM agenda WHERE class_name = ?', args: [cls] })
+        : await db.execute('SELECT id, subject, description, type FROM agenda');
+
+    const rows = r.rows;
+    if (rows.length === 0) return res.json({ ok: true, updated: 0, total: 0, ai_used: false });
+
+    const predicted = await classifyAgendaWithOptionalAI(rows.map((x, idx) => ({
+        idx,
+        subject: x.subject,
+        description: x.description,
+        evtCode: ''
+    })));
+
+    let updated = 0;
+    const queries = [];
+    rows.forEach((row, i) => {
+        const nextT = predicted[i];
+        if (nextT && nextT !== row.type) {
+            queries.push({ sql: 'UPDATE agenda SET type = ? WHERE id = ?', args: [nextT, row.id] });
+            updated++;
+        }
+    });
+    if (queries.length > 0) await db.batch(queries, 'write');
+    const aiUsed = Boolean((process.env.GEMINI_API_KEY || '').trim() || (process.env.LLM_API_URL || '').trim());
+    await logAudit(req, 'AGENDA_RECLASSIFIED', cls || 'ALL', `riclassificati=${updated}/${rows.length}, llm=${aiUsed}`);
+    res.json({ ok: true, updated, total: rows.length, ai_used: aiUsed });
 });
 
 app.delete('/api/agenda/:id', requireStaff, async (req, res) => {
@@ -2979,16 +3255,23 @@ app.post('/api/classeviva/sync', requireStaff, async (req, res) => {
 
         let agendaAdded = 0, noticesAdded = 0;
 
-        for (const ev of agendaItems) {
+        const validAg = agendaItems.filter(ev => String(ev.notes || '').trim());
+        const predictedTypes = await classifyAgendaWithOptionalAI(validAg.map((ev, idx) => ({
+            idx,
+            subject: String(ev.subjectDesc || ev.authorName || 'ClasseViva').trim(),
+            description: String(ev.notes || '').trim(),
+            evtCode: ev.evtCode || ''
+        })));
+
+        for (let i = 0; i < validAg.length; i++) {
+            const ev = validAg[i];
             const extId = `cv_ag_${ev.evtId}`;
             const rawDate = String(ev.evtDatetimeBegin || '').slice(0, 10);
             const dateParts = rawDate.split('-');
             const displayDate = dateParts.length === 3 ? `${dateParts[2]}/${dateParts[1]}` : rawDate;
             const subject = String(ev.subjectDesc || ev.authorName || 'ClasseViva').trim();
             const notesTxt = String(ev.notes || '').trim();
-            if (!notesTxt) continue;
-            const low = notesTxt.toLowerCase();
-            const type = (ev.evtCode === 'AGNT' || low.includes('verific') || low.includes('compito in classe') || low.includes('interrogaz')) ? 'verifica' : 'compito';
+            const type = predictedTypes[i] || classifyAgendaHeuristic(notesTxt, subject, ev.evtCode);
 
             const exists = await db.execute({ sql: 'SELECT id FROM agenda WHERE external_id = ?', args: [extId] });
             if (exists.rows.length === 0) {
@@ -3057,14 +3340,27 @@ app.post('/api/classeviva/push', async (req, res) => {
 
     let agendaAdded = 0, noticesAdded = 0;
 
-    for (const ev of agendaItems) {
+    const pushValid = agendaItems.filter(ev => {
         const extId = String(ev.external_id || `cv_ag_${ev.evtId || ''}`).trim();
-        if (!extId || extId === 'cv_ag_') continue;
+        return extId && extId !== 'cv_ag_' && String(ev.description || '').trim();
+    });
+    const pushPredicted = await classifyAgendaWithOptionalAI(pushValid.map((ev, idx) => ({
+        idx,
+        subject: String(ev.subject || 'ClasseViva').trim(),
+        description: String(ev.description || '').trim(),
+        evtCode: ev.evtCode || ''
+    })));
+
+    for (let i = 0; i < pushValid.length; i++) {
+        const ev = pushValid[i];
+        const extId = String(ev.external_id || `cv_ag_${ev.evtId || ''}`).trim();
         const displayDate = String(ev.date || '').trim();
         const subject = String(ev.subject || 'ClasseViva').trim();
-        const type = ev.type === 'verifica' ? 'verifica' : 'compito';
         const desc = String(ev.description || '').trim();
-        if (!desc) continue;
+        const provided = String(ev.type || '').trim().toLowerCase();
+        const type = (ev.ai_classified && ALLOWED_AGENDA_TYPES.has(provided))
+            ? provided
+            : (pushPredicted[i] || classifyAgendaHeuristic(desc, subject, ev.evtCode));
 
         const exists = await db.execute({ sql: 'SELECT id FROM agenda WHERE external_id = ?', args: [extId] });
         if (exists.rows.length === 0) {
@@ -3166,6 +3462,87 @@ app.post('/api/hardware/event', async (req, res) => {
     }
 
     res.json({ ok: true, logged: true });
+});
+
+
+// ================= AI LAB CHAT (IBRIDO: LLM REALE SE CONFIGURATO + MOTORE TELEMETRIA LOCALE) =================
+app.get('/api/admin/ai/status', requireAdmin, (req, res) => {
+    const hasGemini = Boolean((process.env.GEMINI_API_KEY || '').trim());
+    const hasLlm = Boolean((process.env.LLM_API_URL || '').trim());
+    res.json({
+        mode: hasGemini ? 'gemini' : (hasLlm ? 'custom_llm' : 'local_rules'),
+        model: hasGemini ? (process.env.GEMINI_MODEL || 'gemini-2.0-flash') : (hasLlm ? (process.env.LLM_MODEL || 'local-model') : 'SmartCheck Telemetry Engine (Regole Locali)')
+    });
+});
+
+app.post('/api/admin/ai/chat', requireAdmin, async (req, res) => {
+    const query = String(req.body.query || '').trim();
+    const cls = String(req.body.class_name || '5AEE').trim();
+    if (!query) return res.status(400).json({ error: 'Domanda vuota' });
+
+    const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
+    const llmUrl = (process.env.LLM_API_URL || '').trim();
+    if (!geminiKey && !llmUrl) {
+        return res.json({ mode: 'local_rules', fallback: true });
+    }
+
+    const today = romeDate();
+    const [devs, loans, tickets, wcQ, ag] = await Promise.all([
+        db.execute('SELECT device_code, device_name, fleet_id, status, battery_level, is_tampered FROM esp_devices'),
+        db.execute({ sql: "SELECT unit_label, workbench_id, student_name, taken_at FROM lab_loans WHERE status = 'out' AND class_name = ?", args: [cls] }),
+        db.execute("SELECT target_name, issue, severity FROM lab_tickets WHERE status = 'open'"),
+        db.execute({ sql: 'SELECT student_name, booked_at FROM bathroom_queue WHERE class_name = ?', args: [cls] }),
+        db.execute({ sql: 'SELECT date, subject, type, description FROM agenda WHERE class_name = ? ORDER BY id DESC LIMIT 12', args: [cls] })
+    ]);
+
+    const contextSummary = JSON.stringify({
+        classe: cls,
+        data: today,
+        dispositivi_esp32: devs.rows,
+        strumenti_lab_fuori: loans.rows,
+        ticket_guasti_aperti: tickets.rows,
+        coda_bagno: wcQ.rows,
+        agenda_recente: ag.rows
+    });
+
+    const sys = 'Sei l\'assistente diagnostico di SmartCheck OS in un Istituto Tecnico Industriale. Rispondi in italiano, in modo conciso e pratico usando SOLO i dati telemetrici forniti.';
+    try {
+        let answer = '';
+        if (geminiKey) {
+            const model = (process.env.GEMINI_MODEL || 'gemini-2.0-flash').trim();
+            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: `${sys}\n\nTELEMETRIA LIVE:\n${contextSummary}\n\nDOMANDA OPERATORE:\n${query}` }] }]
+                })
+            });
+            const data = await resp.json().catch(() => ({}));
+            answer = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        } else if (llmUrl) {
+            const headers = { 'Content-Type': 'application/json' };
+            if (process.env.LLM_API_KEY) headers['Authorization'] = `Bearer ${process.env.LLM_API_KEY.trim()}`;
+            const resp = await fetch(llmUrl, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({
+                    model: (process.env.LLM_MODEL || 'local-model').trim(),
+                    messages: [
+                        { role: 'system', content: `${sys}\nTELEMETRIA LIVE: ${contextSummary}` },
+                        { role: 'user', content: query }
+                    ]
+                })
+            });
+            const data = await resp.json().catch(() => ({}));
+            answer = data?.choices?.[0]?.message?.content || '';
+        }
+        if (answer.trim()) {
+            return res.json({ mode: geminiKey ? 'gemini' : 'custom_llm', answer: answer.trim() });
+        }
+    } catch (e) {
+        console.warn('[AI Chat fallback]:', e.message);
+    }
+    res.json({ mode: 'local_rules', fallback: true });
 });
 
 app.use((err, req, res, next) => {
