@@ -58,7 +58,7 @@ function computeNextClassName(cls) {
 
 function slugUsername(fullName) {
     const cleaned = String(fullName || '')
-        .normalize('NFD').replace(/[̀-ͯ]/g, '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
         .toLowerCase()
         .replace(/[^a-z0-9\s]+/g, ' ')
         .trim();
@@ -1284,9 +1284,7 @@ async function setAppConfigJson(key, value) {
 }
 
 async function bulkInsertStudents(className, studentsRaw, autoAssignDesks = false) {
-    const lines = String(studentsRaw || '').split(/
-?
-/).map(l => l.trim()).filter(Boolean);
+    const lines = String(studentsRaw || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     if (lines.length === 0) return { created: 0, skipped: 0 };
 
     const layoutObj = await getAppConfigJson(`layout:${className}`, buildDefaultLayout(24));
