@@ -1402,6 +1402,21 @@
                             </div>
                         </div>
 
+                        <div class="p-3 rounded-xl hw-surface-2 flex flex-wrap items-center justify-between gap-2.5 font-mono text-xs">
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-clock-rotate-left t-accent"></i>
+                                <span class="t-sub font-bold">AUTO-SYNC PERIODICO:</span>
+                                <select id="cv-autosync-select" class="hw-input px-2.5 py-1.5 rounded-lg font-mono text-xs font-bold">
+                                    <option value="0">Disattivato</option>
+                                    <option value="30">Ogni 30 minuti</option>
+                                    <option value="60" selected>Ogni 60 minuti</option>
+                                    <option value="120">Ogni 2 ore</option>
+                                    <option value="360">Ogni 6 ore</option>
+                                </select>
+                            </div>
+                            <button type="button" onclick="saveClasseVivaAutoSync()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold t-accent">SALVA INTERVALLO</button>
+                        </div>
+
                         <div class="flex flex-wrap gap-2">
                             <button type="button" onclick="saveClasseVivaConfig()" class="hw-key-accent px-4 py-2.5 rounded-xl font-mono text-xs uppercase">SALVA CREDENZIALI CIFRATE</button>
                             <button type="button" onclick="testClasseVivaConnection()" class="hw-key px-4 py-2.5 rounded-xl font-mono text-xs font-bold" style="color:var(--signal-cyan);">TEST CONNESSIONE</button>
@@ -1417,13 +1432,15 @@
                             <div class="flex justify-between"><span class="t-muted">Account salvato:</span><strong id="cv-meta-uid" class="t-main">--</strong></div>
                             <div class="flex justify-between"><span class="t-muted">Regione server Vercel:</span><strong id="cv-meta-region" class="t-accent">--</strong></div>
                             <div class="flex justify-between"><span class="t-muted">Classe sincronizzata:</span><strong id="cv-meta-cls" class="t-main">--</strong></div>
+                            <div class="flex justify-between"><span class="t-muted">Auto-Sync:</span><strong id="cv-meta-autosync" class="t-main">--</strong></div>
                             <div class="flex justify-between"><span class="t-muted">Ultimo sync:</span><strong id="cv-meta-sync" class="t-accent">Mai</strong></div>
                             <div class="flex justify-between"><span class="t-muted">Agenda / Circolari:</span><strong id="cv-meta-counts" class="t-main">0 / 0</strong></div>
+                            <div id="cv-meta-err-row" class="hidden pt-1 border-t text-[10px]" style="border-color:var(--border-hair); color:var(--signal-red);"></div>
                         </div>
                         <div class="p-3 rounded-xl hw-surface-2 text-[11px] t-sub leading-relaxed space-y-1.5">
-                            <div><strong class="t-main">Se Spaggiari restituisce HTTP 403:</strong> il loro firewall WAF blocca spesso gli IP cloud/USA di Vercel (<code>iad1</code>).</div>
-                            <div>1) Carica il nuovo <code>vercel.json</code> con regione Europa (<code>fra1</code>).</div>
-                            <div>2) Se il 403 persiste anche da <code>fra1</code>, lancia dal tuo PC o Raspberry Pi in Italia lo script <code>python classeviva_bridge.py</code>: legge ClasseViva dal tuo IP italiano e invia Agenda + Circolari a <code>POST /api/classeviva/push</code>.</div>
+                            <div><strong class="t-main">Sync 100% Cloud (zero file sul PC):</strong></div>
+                            <div>• SmartCheck usa HTTP/1.1 nativo + auto-sync periodico + Cron mattutino su Vercel (<code>fra1</code>).</div>
+                            <div>• Se Akamai blocca l'IP AWS di Vercel con <code>403</code>, attiva nella tua repo il workflow <code>.github/workflows/classeviva-autosync.yml</code> con i 4 GitHub Secrets: gira gratis ogni ora nel cloud su Azure senza PC acceso!</div>
                         </div>
                     </div>
                 </div>
@@ -2366,6 +2383,7 @@
         let onlineNotices = [];
         let todayLabBookings = [];
         let cvLastSync = null;
+        let cvAutoSyncInFlight = false;
         let lastAnalyticsData = null;
         let agendaViewMode = 'board';
         let agendaFilterType = 'all';
@@ -3044,6 +3062,9 @@
                 onlineNotices = bundle.notices || [];
                 todayLabBookings = bundle.todayLabBookings || [];
                 cvLastSync = bundle.cvLastSync || null;
+                if (bundle.cvAutoSyncDue && !cvAutoSyncInFlight) {
+                    triggerSilentCvAutoSync();
+                }
 
                 const isStaff = currentUser && currentUser.role !== 'studente';
                 document.getElementById('btn-open-seating')?.classList.toggle('hidden', !isStaff);
@@ -5906,20 +5927,48 @@
                 document.getElementById('cv-meta-cls').textContent = st.target_class || '--';
                 document.getElementById('cv-meta-sync').textContent = st.last_sync ? `${st.last_sync} (${st.last_sync_source || 'direct'})` : 'Mai';
                 document.getElementById('cv-meta-counts').textContent = `${st.last_agenda_count} / ${st.last_notices_count}`;
+                const asSel = document.getElementById('cv-autosync-select');
+                if (asSel && st.auto_sync_minutes !== undefined) asSel.value = String(st.auto_sync_minutes);
+                const asMeta = document.getElementById('cv-meta-autosync');
+                if (asMeta) asMeta.textContent = Number(st.auto_sync_minutes) > 0 ? `Ogni ${st.auto_sync_minutes} min` : 'Disattivato';
+                const errRow = document.getElementById('cv-meta-err-row');
+                if (errRow) {
+                    if (st.last_error) { errRow.classList.remove('hidden'); errRow.textContent = `Ultimo avviso: ${st.last_error}`; }
+                    else errRow.classList.add('hidden');
+                }
                 const tc = document.getElementById('cv-target-class');
                 if (tc && st.target_class) tc.value = st.target_class;
             } catch (e) {}
+        }
+        async function saveClasseVivaAutoSync() {
+            const mins = Number(document.getElementById('cv-autosync-select')?.value || 0);
+            try {
+                await api('/api/admin/classeviva/config', 'POST', { auto_sync_minutes: mins, only_schedule: true });
+                await loadClasseVivaStatus();
+                toast('Auto-Sync Aggiornato', mins > 0 ? `Sincronizzazione automatica ogni ${mins} minuti` : 'Auto-sync disattivato', 'success');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+        async function triggerSilentCvAutoSync() {
+            cvAutoSyncInFlight = true;
+            try {
+                const res = await api('/api/classeviva/auto-sync', 'POST', { class_name: currentClass || '5AEE' });
+                if (res && res.ok && !res.skipped) {
+                    await syncClassroomData();
+                }
+            } catch (e) { /* silenzioso */ }
+            finally { cvAutoSyncInFlight = false; }
         }
         async function saveClasseVivaConfig() {
             const uid = (document.getElementById('cv-uid')?.value || '').trim();
             const pass = document.getElementById('cv-pass')?.value || '';
             const target_class = (document.getElementById('cv-target-class')?.value || '5AEE').trim().toUpperCase();
+            const auto_sync_minutes = Number(document.getElementById('cv-autosync-select')?.value || 60);
             if (!uid || !pass) return toast('Campi Mancanti', 'Inserisci codice utente e password ClasseViva', 'error');
             try {
-                await api('/api/admin/classeviva/config', 'POST', { uid, pass, target_class });
+                await api('/api/admin/classeviva/config', 'POST', { uid, pass, target_class, auto_sync_minutes });
                 document.getElementById('cv-pass').value = '';
                 await loadClasseVivaStatus();
-                toast('ClasseViva Configurato', 'Credenziali salvate cifrate su Turso', 'success');
+                toast('ClasseViva Configurato', 'Credenziali cifrate e auto-sync salvati su Turso', 'success');
             } catch (e) { toast('Errore', e.message, 'error'); }
         }
         async function clearClasseVivaConfig() {
