@@ -644,10 +644,12 @@
             overflow: hidden;
             border: 1px solid rgba(255, 255, 255, 0.08);
         }
-        .face svg {
+        .face svg, .face img {
             display: block;
             width: 100%;
             height: 100%;
+            object-fit: cover;
+            pointer-events: none;
         }
         .f-front {
             width: var(--w);
@@ -1460,7 +1462,8 @@
                 mv.setAttribute('interaction-prompt', 'none');
                 mv.setAttribute('shadow-intensity', '0');
                 mv.setAttribute('exposure', '1.05');
-                mv.setAttribute('camera-orbit', '-24deg 78deg auto');
+                mv.setAttribute('camera-orbit', '-22deg 76deg auto');
+                mv.setAttribute('field-of-view', '28deg');
                 mv.setAttribute('minimum-render-scale', '0.75');
                 if (autoSpin3d) mv.setAttribute('auto-rotate', '');
 
@@ -1761,7 +1764,9 @@
                         '<g fill="#161B24"><rect x="16" y="14" width="32" height="4" rx="2"/><rect x="16" y="24" width="32" height="4" rx="2"/><rect x="202" y="14" width="32" height="4" rx="2"/><rect x="202" y="24" width="32" height="4" rx="2"/></g>' +
                     '</svg>';
                 var botSig = '<svg viewBox="0 0 250 84" xmlns="http://www.w3.org/2000/svg"><rect width="250" height="84" fill="#141820"/><rect x="18" y="14" width="26" height="14" rx="3" fill="#080A0F"/><rect x="206" y="14" width="26" height="14" rx="3" fill="#080A0F"/><rect x="18" y="56" width="26" height="14" rx="3" fill="#080A0F"/><rect x="206" y="56" width="26" height="14" rx="3" fill="#080A0F"/></svg>';
-                return buildPrism(246, 134, 84, { front: frontSig, back: backSig, left: sideSig, right: sideSig, top: topSig, bottom: botSig });
+                var frontReal = '<img src="/models/osc-01-front.jpg" alt="Siglent Front" onerror="this.style.display=\'none\';this.nextSibling.style.display=\'block\';">' + frontSig.replace('<svg ', '<svg style="display:none" ');
+                var backReal = '<img src="/models/osc-01-back.jpg" alt="Siglent Back" onerror="this.style.display=\'none\';this.nextSibling.style.display=\'block\';">' + backSig.replace('<svg ', '<svg style="display:none" ');
+                return buildPrism(256, 122, 92, { front: frontReal, back: backReal, left: sideSig, right: sideSig, top: topSig, bottom: botSig });
             }
 
             /* 1B. PINZA AMPEROMETRICA UNI-T UT202 (LITE FALLBACK) */
@@ -2314,10 +2319,13 @@
             var tot = Math.max(1, Number(item.total_qty || 1));
             var broken = Number(item.broken_qty || 0);
             var isZero = avail <= 0;
-            var embed3d = (!forceLite3d) ? getEmbed3dForItem(item) : null;
-            var orbitvuCfg = (!forceLite3d && !embed3d) ? getOrbitvuForItem(item) : null;
-            var glbUrl = (embed3d || orbitvuCfg) ? null : getGlbUrlForItem(item);
-            var stageKey = item.id + '|' + avail + '|' + tot + '|' + broken + '|' + targetShort + '|' + items.length + '|' + (isStaff ? 1 : 0) + '|' + (forceLite3d ? 'L' : (embed3d ? 'E' : (orbitvuCfg ? 'O' : 'G')));
+            var glbUrl = (!forceLite3d && webglOk) ? getGlbUrlForItem(item) : null;
+            var glbKnown = glbUrl && glbAvailCache.hasOwnProperty(glbUrl) ? glbAvailCache[glbUrl] : null;
+            /* Priorità 1: .GLB locale in /models/ (velocissimo). Solo se assente usa Sketchfab/Orbitvu */
+            var embed3d = (!forceLite3d && glbKnown === false) ? getEmbed3dForItem(item) : null;
+            var orbitvuCfg = (!forceLite3d && glbKnown === false && !embed3d) ? getOrbitvuForItem(item) : null;
+            var modeTag = forceLite3d ? 'L' : (glbKnown === true ? 'G1' : (glbKnown === null && glbUrl ? 'GP' : (embed3d ? 'E' : (orbitvuCfg ? 'O' : 'L0'))));
+            var stageKey = item.id + '|' + avail + '|' + tot + '|' + broken + '|' + targetShort + '|' + items.length + '|' + (isStaff ? 1 : 0) + '|' + modeTag;
 
             /* Evita di ricostruire la scena 3D durante il polling se l'oggetto non è cambiato! */
             if (stageKey === lastStageKey && (document.getElementById('obj3d-pivot') || document.getElementById('embed-3d-active') || document.getElementById('orbitvu-wrap'))) {
@@ -2390,12 +2398,16 @@
                 apply3dTransform();
                 bindStage3dEvents();
                 if (autoSpin3d) start3dLoop();
-                if (orbitvuCfg) {
-                    mountOrbitvuIntoStage(orbitvuCfg);
-                } else if (webglOk && !forceLite3d && glbUrl) {
+                if (glbKnown === true && glbUrl) {
+                    mountRealGlbIntoStage(glbUrl, item.name);
+                } else if (glbKnown === null && glbUrl) {
                     probeGlbUrl(glbUrl, function(exists) {
+                        lastStageKey = '';
                         if (exists) mountRealGlbIntoStage(glbUrl, item.name);
+                        else renderCheckoutPanel();
                     });
+                } else if (orbitvuCfg) {
+                    mountOrbitvuIntoStage(orbitvuCfg);
                 }
             }
         }
