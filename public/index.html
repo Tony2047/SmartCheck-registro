@@ -412,7 +412,7 @@
                     <span class="led led-lime"></span>
                     <span>SYS.NODE // SMARTCHECK FIELD OS</span>
                     <span class="hidden sm:inline t-muted">|</span>
-                    <span class="hidden sm:inline t-muted">A.S. 2026/2027</span>
+                    <span class="hidden sm:inline t-muted">A.S. <span class="school-year-label">2026/2027</span></span>
                 </div>
                 <div class="flex items-center gap-2.5">
                     <button type="button" onclick="toggleTheme()" title="Cambia tema Obsidian / Paper Lab" class="hw-key px-2.5 py-1 rounded-md font-mono text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5">
@@ -703,7 +703,7 @@
 
         <footer class="mt-10 pt-4 border-t flex items-center justify-between text-[10px] font-mono t-muted" style="border-color: var(--border-hair);">
             <span>SMARTCHECK // FIELD OS</span>
-            <span>A.S. 2026/2027</span>
+            <span>A.S. <span class="school-year-label">2026/2027</span></span>
         </footer>
     </div>
 
@@ -789,11 +789,16 @@
         <!-- ================= 3A. VISTA AULA — LIVE CLASSROOM TELEMETRY DECK ================= -->
         <main id="section-mode-aula" class="flex-grow flex flex-col items-center justify-between w-full px-3 sm:px-5 lg:px-8 xl:px-10 pt-2.5 pb-[4.9rem] mx-auto min-h-[calc(100dvh-3.6rem)]">
 
-            <!-- LIVE TELEMETRY RIBBON: COUNTERS + BATHROOM MONITOR -->
+            <!-- LIVE TELEMETRY RIBBON: COUNTERS + SEATING CONTROLS + BATHROOM MONITOR -->
             <div class="w-full mb-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
                 <div id="aula-telemetry-stats" class="flex items-center gap-1.5 sm:gap-2 flex-wrap font-mono text-[10px] sm:text-[11px] font-bold"></div>
 
-                <div class="flex items-center gap-2 ml-auto">
+                <div class="flex items-center gap-2 ml-auto flex-wrap justify-end">
+                    <button id="btn-open-seating" type="button" onclick="openSeatingModal()" class="hidden hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Gestione Posti Aula (Manuale e Auto-Seating)">
+                        <i class="fa-solid fa-chair t-accent"></i>
+                        <span>POSTI</span>
+                        <span id="badge-seating-auto" class="hidden px-1.5 py-0.5 rounded text-[9px] font-black" style="background:var(--accent);color:var(--accent-fg);">AUTO</span>
+                    </button>
                     <div id="history-warning" class="hidden px-3 py-1.5 rounded-lg border font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" style="background: rgba(255,159,10,0.14); border-color: var(--signal-amber); color: var(--signal-amber);">
                         <i class="fa-solid fa-clock-rotate-left"></i> ARCHIVIO STORICO
                     </div>
@@ -801,13 +806,28 @@
                 </div>
             </div>
 
-            <!-- MOBILE AISLE SWITCHER -->
-            <div class="desk-switcher-mobile w-full max-w-md mb-3">
+            <!-- BANNER AUTO-SEATING PER STUDENTI / STAFF -->
+            <div id="seating-auto-banner" class="hidden w-full mb-2.5 px-4 py-2.5 rounded-xl hw-panel flex flex-wrap items-center justify-between gap-2 font-mono text-xs" style="border-left: 4px solid var(--accent);">
+                <div class="flex items-center gap-2.5">
+                    <span class="led led-lime"></span>
+                    <span id="seating-auto-banner-text" class="t-main font-bold">Assegnazione automatica posti attiva: tocca un banco libero o passa il badge NFC.</span>
+                </div>
+                <span id="seating-unassigned-pill" class="px-2 py-0.5 rounded hw-inset text-[10px] font-extrabold t-accent"></span>
+            </div>
+
+            <!-- MOBILE AISLE SWITCHER + ORDER TOGGLE -->
+            <div class="desk-switcher-mobile w-full max-w-md mb-3 space-y-2">
                 <div class="hw-inset p-1 rounded-xl flex items-center gap-1 text-[11px] font-mono font-bold">
                     <button onclick="switchMobileAisle('left')" id="tab-aisle-left" class="flex-1 py-2 rounded-lg text-center border border-transparent t-sub transition">SX</button>
                     <button onclick="switchMobileAisle('center')" id="tab-aisle-center" class="flex-1 py-2 rounded-lg text-center border border-transparent t-sub transition">CENTRO</button>
                     <button onclick="switchMobileAisle('right')" id="tab-aisle-right" class="flex-1 py-2 rounded-lg text-center border border-transparent t-sub transition">DX</button>
                     <button onclick="switchMobileAisle('all')" id="tab-aisle-all" class="flex-1 py-2 rounded-lg text-center border border-transparent t-sub transition">TUTTI</button>
+                </div>
+                <div class="flex items-center justify-between px-1 font-mono text-[10px]">
+                    <span class="t-muted" id="mobile-order-hint">ORDINE: FONDO → CATTEDRA (COME PC)</span>
+                    <button type="button" onclick="toggleMobileOrder()" class="hw-key px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 t-accent">
+                        <i class="fa-solid fa-up-down text-[9px]"></i> INVERTI
+                    </button>
                 </div>
             </div>
 
@@ -866,6 +886,9 @@
                         <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 t-muted text-xs"></i>
                         <input type="text" id="lab-search-input" oninput="renderLabView()" placeholder="Cerca strumento (Multimetro, Sonda...) o studente..." class="hw-input w-full rounded-xl pl-9 pr-4 py-2.5 font-mono text-xs">
                     </div>
+                    <button id="btn-clear-lab-benches" onclick="clearAllLabBenches()" class="hidden hw-key px-3.5 py-2.5 rounded-xl font-mono text-xs font-bold flex items-center justify-center gap-1.5 shrink-0" style="color: var(--signal-red);" title="Svuota tutte le assegnazioni dei banchi Lab">
+                        <i class="fa-solid fa-rotate-left"></i> <span>Svuota Banchi</span>
+                    </button>
                     <button onclick="switchMainMode('cabinet')" class="hw-key-accent px-4 py-2.5 rounded-xl font-mono text-xs uppercase tracking-wider flex items-center justify-center gap-2 shrink-0">
                         <i class="fa-solid fa-boxes-stacked"></i> <span>Armadio</span>
                     </button>
@@ -1083,26 +1106,180 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-2 flex-wrap">
-                    <div class="hw-inset p-1 rounded-xl flex items-center gap-1 text-[11px] font-mono font-bold">
-                        <button onclick="switchAdminTab('fleet')" id="tab-admin-fleet" class="px-3 py-1.5 rounded-lg transition">FLOTTA</button>
-                        <button onclick="switchAdminTab('users')" id="tab-admin-users" class="px-3 py-1.5 rounded-lg transition">UTENTI</button>
-                        <button onclick="switchAdminTab('audit')" id="tab-admin-audit" class="px-3 py-1.5 rounded-lg transition">AUDIT</button>
-                        <button onclick="switchAdminTab('ai')" id="tab-admin-ai" class="px-3 py-1.5 rounded-lg transition">AI LAB</button>
+                    <div class="hw-inset p-1 rounded-xl flex items-center gap-1 text-[11px] font-mono font-bold overflow-x-auto scrollbar-none">
+                        <button onclick="switchAdminTab('fleet')" id="tab-admin-fleet" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">FLOTTE ESP</button>
+                        <button onclick="switchAdminTab('school')" id="tab-admin-school" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">CLASSI & ANNI</button>
+                        <button onclick="switchAdminTab('users')" id="tab-admin-users" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">UTENTI & NFC</button>
+                        <button onclick="switchAdminTab('audit')" id="tab-admin-audit" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">AUDIT</button>
+                        <button onclick="switchAdminTab('ai')" id="tab-admin-ai" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">AI LAB</button>
                     </div>
                     <button onclick="closeAdminConsoleModal()" class="hw-key w-8 h-8 rounded-lg flex items-center justify-center text-xs">✕</button>
                 </div>
             </div>
 
-            <!-- TAB 1: FLOTTA ESP32 -->
+            <!-- TAB 1: MULTI-FLOTTA ESP32 REALE -->
             <div id="content-admin-fleet" class="flex-grow flex flex-col overflow-hidden pt-4">
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-                    <div class="hw-inset p-3.5 rounded-xl"><div class="text-[10px] font-mono uppercase font-bold t-muted">NODI TOTALI</div><div class="text-2xl font-extrabold font-mono t-main mt-0.5" id="metric-total-nodes">0</div></div>
-                    <div class="hw-inset p-3.5 rounded-xl"><div class="text-[10px] font-mono uppercase font-bold" style="color:var(--signal-emerald);">ONLINE</div><div class="text-2xl font-extrabold font-mono mt-0.5" style="color:var(--signal-emerald);" id="metric-online-nodes">0</div></div>
-                    <div class="hw-inset p-3.5 rounded-xl"><div class="text-[10px] font-mono uppercase font-bold" style="color:var(--signal-amber);">BATTERIA &lt;20%</div><div class="text-2xl font-extrabold font-mono mt-0.5" style="color:var(--signal-amber);" id="metric-battery-warning">0</div></div>
-                    <div class="hw-inset p-3.5 rounded-xl"><div class="text-[10px] font-mono uppercase font-bold" style="color:var(--signal-red);">TAMPER ALERT</div><div class="text-2xl font-extrabold font-mono mt-0.5" style="color:var(--signal-red);" id="metric-tamper-alerts">0</div></div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
+                    <div class="hw-inset p-3 rounded-xl"><div class="text-[10px] font-mono uppercase font-bold t-muted">NODI TOTALI</div><div class="text-2xl font-extrabold font-mono t-main mt-0.5" id="metric-total-nodes">0</div></div>
+                    <div class="hw-inset p-3 rounded-xl"><div class="text-[10px] font-mono uppercase font-bold" style="color:var(--signal-emerald);">ONLINE LIVE</div><div class="text-2xl font-extrabold font-mono mt-0.5" style="color:var(--signal-emerald);" id="metric-online-nodes">0</div></div>
+                    <div class="hw-inset p-3 rounded-xl"><div class="text-[10px] font-mono uppercase font-bold" style="color:var(--signal-amber);">BATTERIA &lt;20%</div><div class="text-2xl font-extrabold font-mono mt-0.5" style="color:var(--signal-amber);" id="metric-battery-warning">0</div></div>
+                    <div class="hw-inset p-3 rounded-xl"><div class="text-[10px] font-mono uppercase font-bold" style="color:var(--signal-red);">TAMPER ALERT</div><div class="text-2xl font-extrabold font-mono mt-0.5" style="color:var(--signal-red);" id="metric-tamper-alerts">0</div></div>
                 </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div id="fleet-filter-chips" class="flex items-center gap-1.5 flex-wrap font-mono text-[10px]"></div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="toggleEspRegisterForm()" class="hw-key-accent px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase">+ REGISTRA NODO</button>
+                        <button type="button" onclick="toggleEspApiGuide()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold">API FIRMWARE</button>
+                        <button type="button" onclick="loadDevicesData()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px]"><i class="fa-solid fa-rotate"></i></button>
+                    </div>
+                </div>
+
+                <!-- FORM PROVISIONING NUOVO NODO ESP32 -->
+                <div id="esp-register-form" class="hidden mb-3 p-4 rounded-xl hw-inset space-y-3" style="border-left: 3px solid var(--accent);">
+                    <div class="flex items-center justify-between">
+                        <span class="font-mono text-[11px] font-extrabold t-accent uppercase">Provisioning Nodo ESP32 Reale</span>
+                        <button type="button" onclick="toggleEspRegisterForm()" class="text-xs t-muted hover:t-main">✕</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <input type="text" id="esp-reg-code" placeholder="Codice (es. ESP32-5AEE-01)" class="hw-input px-3 py-2 rounded-lg font-mono text-xs uppercase">
+                        <input type="text" id="esp-reg-name" placeholder="Nome (es. Lettore Ingresso 5AEE)" class="hw-input px-3 py-2 rounded-lg font-mono text-xs">
+                        <input type="text" id="esp-reg-fleet" placeholder="Flotta (es. FLOTTA-AULE)" value="FLOTTA-AULE" class="hw-input px-3 py-2 rounded-lg font-mono text-xs uppercase">
+                        <select id="esp-reg-type" class="hw-input px-3 py-2 rounded-lg font-mono text-xs">
+                            <option value="door_nfc">door_nfc (Ingresso Aula)</option>
+                            <option value="desk_nfc">desk_nfc (Banco Auto-Seating)</option>
+                            <option value="lab_bench">lab_bench (Banco Laboratorio)</option>
+                            <option value="lab_cabinet">lab_cabinet (Armadio Lab)</option>
+                            <option value="phone_vault">phone_vault (Cassetta Telefoni)</option>
+                            <option value="wc_sensor">wc_sensor (Sensore Bagno)</option>
+                        </select>
+                        <input type="text" id="esp-reg-class" placeholder="Classe / Reparto (es. 5AEE)" value="5AEE" class="hw-input px-3 py-2 rounded-lg font-mono text-xs uppercase">
+                        <input type="text" id="esp-reg-loc" placeholder="Posizione (es. Banco Lab #01)" class="hw-input px-3 py-2 rounded-lg font-mono text-xs">
+                    </div>
+                    <button type="button" onclick="submitRegisterDevice()" class="hw-key-accent px-4 py-2 rounded-lg font-mono text-xs uppercase">SALVA NODO NELLA FLOTTA</button>
+                </div>
+
+                <!-- GUIDA API FIRMWARE ESP32 -->
+                <div id="esp-api-guide" class="hidden mb-3 p-4 rounded-xl hw-inset font-mono text-[11px] space-y-2 overflow-x-auto" style="border-left: 3px solid var(--signal-cyan);">
+                    <div class="flex items-center justify-between">
+                        <span class="font-extrabold uppercase" style="color:var(--signal-cyan);">Endpoint Reali ESP32 (Header: x-device-key)</span>
+                        <button type="button" onclick="toggleEspApiGuide()" class="text-xs t-muted hover:t-main">✕</button>
+                    </div>
+                    <div class="t-sub"><strong>1. Heartbeat (ogni 30-60s):</strong> <code class="t-main">POST /api/devices/heartbeat</code> → <code>{"device_code":"ESP32-5AEE-01","fleet_id":"FLOTTA-AULE","device_type":"door_nfc","class_name":"5AEE","battery_level":92,"battery_voltage":4.08,"rssi":-58,"is_tampered":0,"fw_version":"2.1.0"}</code> (risponde con eventuale <code>command</code> da eseguire).</div>
+                    <div class="t-sub"><strong>2. Scansione NFC Aula + Auto-Seating:</strong> <code class="t-main">POST /api/reader/scan</code> → <code>{"nfc_uid":"04A1B2C3","class_name":"5AEE","desk_id":"banco_05","device_code":"ESP32-5AEE-01","hold":false}</code></div>
+                    <div class="t-sub"><strong>3. Scansione NFC Banco Laboratorio:</strong> <code class="t-main">POST /api/lab/bench-scan</code> → <code>{"nfc_uid":"04A1B2C3","workbench_id":"lab_banco_01","device_code":"ESP32-LAB-B01","action":"toggle"}</code></div>
+                </div>
+
                 <div class="flex-grow overflow-y-auto pr-1">
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5" id="devices-grid-container"></div>
+                </div>
+            </div>
+
+            <!-- TAB 1B: GESTIONE CLASSI, IMPORT STUDENTI & PASSAGGIO ANNO SCOLASTICO -->
+            <div id="content-admin-school" class="hidden flex-grow overflow-y-auto pr-1 pt-4 space-y-5">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <!-- CREA NUOVA CLASSE & IMPORTA ALUNNI -->
+                    <div class="lg:col-span-6 hw-inset p-5 rounded-2xl space-y-3.5">
+                        <div>
+                            <div class="text-[10px] font-mono font-extrabold uppercase tracking-widest t-accent">NEW CLASS PROVISIONING</div>
+                            <h3 class="font-display text-lg font-bold t-main">Aggiungi Nuova Classe & Alunni</h3>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">Nome Classe</label>
+                                <input type="text" id="new-cls-name" placeholder="es. 1AEE o 1BEE" class="hw-input w-full px-3 py-2 rounded-xl font-mono text-xs uppercase">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">N° Banchi (6-30)</label>
+                                <input type="number" id="new-cls-desks" value="24" min="6" max="30" class="hw-input w-full px-3 py-2 rounded-xl font-mono text-xs">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">Reparto / Indirizzo</label>
+                                <input type="text" id="new-cls-dept" list="dept-datalist" value="ELETTRONICA" placeholder="es. ELETTRONICA" class="hw-input w-full px-3 py-2 rounded-xl font-mono text-xs uppercase">
+                                <datalist id="dept-datalist"><option value="ELETTRONICA"><option value="MECCANICA"><option value="CHIMICA"><option value="INFORMATICA"></datalist>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">Colore Reparto</label>
+                                <select id="new-cls-accent" class="hw-input w-full px-3 py-2 rounded-xl font-mono text-xs">
+                                    <option value="blue">Ciano / Blu</option>
+                                    <option value="amber">Ambra / Arancio</option>
+                                    <option value="emerald">Verde Smeraldo</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">Elenco Alunni (uno per riga: Cognome Nome [, UID_NFC])</label>
+                            <textarea id="new-cls-students" rows="5" placeholder="Rossi Mario&#10;Bianchi Luca, 04A1B2C3D4&#10;Verdi Giulia" class="hw-input w-full p-3 rounded-xl font-mono text-xs"></textarea>
+                        </div>
+                        <div class="flex flex-wrap gap-4 text-[11px] font-mono t-sub">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" id="new-cls-auto-alpha" class="accent-[var(--accent)]">
+                                <span>Assegna banchi subito (A-Z)</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" id="new-cls-auto-seating" checked class="accent-[var(--accent)]">
+                                <span>Apri AUTO-SEATING (presa posto)</span>
+                            </label>
+                        </div>
+                        <button type="button" onclick="submitCreateClass()" class="hw-key-accent w-full py-3 rounded-xl font-mono text-xs uppercase tracking-wider">+ CREA CLASSE NEL DATABASE</button>
+                    </div>
+
+                    <!-- PASSAGGIO ANNO SCOLASTICO AUTOMATICO -->
+                    <div class="lg:col-span-6 hw-inset p-5 rounded-2xl space-y-3.5 flex flex-col justify-between" style="border-left: 3px solid var(--signal-amber);">
+                        <div class="space-y-3.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <div class="text-[10px] font-mono font-extrabold uppercase tracking-widest" style="color:var(--signal-amber);">ANNUAL ROLLOVER ENGINE</div>
+                                    <h3 class="font-display text-lg font-bold t-main">Passaggio Automatico Anno Scolastico</h3>
+                                    <p class="text-[11px] font-mono t-sub mt-0.5">Promuove automaticamente 1ª→2ª→3ª→4ª→5ª, archivia i diplomati di 5ª e prepara i posti del nuovo anno.</p>
+                                </div>
+                                <button type="button" onclick="loadAcademicRolloverPreview()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold shrink-0">ANTEPRIMA</button>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div class="hw-surface-2 p-3 rounded-xl">
+                                    <div class="text-[9px] font-mono t-muted uppercase">ANNO ATTUALE</div>
+                                    <div id="rollover-cur-year" class="font-mono text-base font-extrabold t-main mt-0.5">--</div>
+                                </div>
+                                <div>
+                                    <label class="block text-[9px] font-mono uppercase font-bold t-sub mb-1">NUOVO A.S.</label>
+                                    <input type="text" id="rollover-next-year" placeholder="2027/2028" class="hw-input w-full px-3 py-2 rounded-xl font-mono text-sm font-bold">
+                                </div>
+                            </div>
+
+                            <div id="rollover-summary-box" class="p-3 rounded-xl hw-surface-2 font-mono text-xs t-sub">
+                                Premi <strong>ANTEPRIMA</strong> per verificare le promozioni e spuntare eventuali alunni ripetenti.
+                            </div>
+
+                            <div id="rollover-students-list" class="max-h-48 overflow-y-auto space-y-1.5 pr-1"></div>
+
+                            <div class="flex flex-wrap gap-4 text-[11px] font-mono t-sub">
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox" id="rollover-clear-desks" checked class="accent-[var(--accent)]">
+                                    <span>Azzera posti banchi</span>
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox" id="rollover-enable-auto" checked class="accent-[var(--accent)]">
+                                    <span>Attiva AUTO-SEATING su tutte le classi</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <button type="button" onclick="executeAcademicRollover()" class="hw-key w-full py-3 rounded-xl font-mono text-xs font-extrabold uppercase tracking-wider" style="color:var(--signal-amber); border-color:var(--signal-amber);">
+                            <i class="fa-solid fa-graduation-cap mr-1.5"></i> ESEGUI PASSAGGIO ANNO SCOLASTICO
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ELENCO CLASSI ATTIVE -->
+                <div class="hw-inset p-4 rounded-2xl">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="text-xs font-mono font-extrabold uppercase t-sub">Classi Configurate nel Database</div>
+                        <span class="text-[10px] font-mono t-muted">Puoi importare nuovi alunni o rimuovere classi non più attive</span>
+                    </div>
+                    <div id="admin-classes-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
                 </div>
             </div>
 
@@ -1398,6 +1575,109 @@
         </div>
     </div>
 
+
+    <!-- ================= MODALE GESTIONE POSTI AULA (MANUALE & AUTO-SEATING) ================= -->
+    <div id="modal-seating" class="hidden fixed inset-0 z-[96] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4">
+        <div class="hw-panel hw-reticle w-full max-w-2xl max-h-[90vh] p-5 sm:p-7 rounded-2xl flex flex-col overflow-hidden space-y-4">
+            <div class="flex justify-between items-center pb-3 border-b" style="border-color: var(--border-hair);">
+                <div>
+                    <div class="font-mono text-[10px] font-bold uppercase tracking-widest t-accent">SEATING MATRIX CONTROL</div>
+                    <h2 class="font-display text-xl font-bold t-main">Gestione Posti Aula</h2>
+                    <p class="text-[11px] font-mono t-sub">Assegnazione manuale, alfabetica o automatica (Self-Seating Web & NFC)</p>
+                </div>
+                <button onclick="closeSeatingModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
+            </div>
+
+            <!-- SWITCH AUTO-SEATING -->
+            <div class="p-4 rounded-xl hw-inset flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="border-left: 4px solid var(--accent);">
+                <div>
+                    <div class="font-mono text-xs font-extrabold t-main">MODALITÀ AUTO-SEATING (PRESA POSTO AUTOMATICA)</div>
+                    <div class="text-[11px] font-mono t-sub mt-0.5">Quando attiva, ogni studente può cliccare il proprio banco libero (o passare il badge NFC) per far comparire subito Nome e Cognome.</div>
+                </div>
+                <button type="button" id="btn-toggle-seating-auto" onclick="toggleSeatingAutoMode()" class="hw-key-accent px-4 py-2 rounded-xl font-mono text-xs uppercase shrink-0">ATTIVA</button>
+            </div>
+
+            <!-- ASSEGNAZIONE MANUALE RAPIDA -->
+            <div class="p-4 rounded-xl hw-inset space-y-3">
+                <div class="text-[10px] font-mono font-extrabold uppercase t-sub">ASSEGNAZIONE / SCAMBIO MANUALE BANCO</div>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+                    <select id="seat-select-desk" class="hw-input sm:col-span-4 px-3 py-2.5 rounded-xl font-mono text-xs font-bold"></select>
+                    <select id="seat-select-student" class="hw-input sm:col-span-5 px-3 py-2.5 rounded-xl font-mono text-xs"></select>
+                    <button type="button" onclick="submitManualSeatAssign()" class="hw-key-accent sm:col-span-3 py-2.5 rounded-xl font-mono text-xs uppercase">ASSEGNA</button>
+                </div>
+                <div class="flex flex-wrap gap-2 pt-1">
+                    <button type="button" onclick="autoAssignAlphabetical()" class="hw-key px-3 py-2 rounded-lg font-mono text-[11px] font-bold flex items-center gap-1.5">
+                        <i class="fa-solid fa-arrow-down-a-z t-accent"></i> Assegna tutti A-Z
+                    </button>
+                    <button type="button" onclick="resetClassSeats()" class="hw-key px-3 py-2 rounded-lg font-mono text-[11px] font-bold flex items-center gap-1.5" style="color:var(--signal-red);">
+                        <i class="fa-solid fa-eraser"></i> Svuota tutti i posti
+                    </button>
+                </div>
+            </div>
+
+            <!-- ALUNNI SENZA BANCO -->
+            <div class="flex-grow overflow-y-auto pr-1">
+                <div class="text-[10px] font-mono uppercase font-bold t-muted mb-2" id="seating-unassigned-title">ALUNNI SENZA BANCO ASSEGNATO</div>
+                <div id="seating-unassigned-list" class="flex flex-wrap gap-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODALE ASSEGNAZIONE GRUPPO BANCO LAB (SOLO DOCENTI & ADMIN) ================= -->
+    <div id="modal-lab-bench-assign" class="hidden fixed inset-0 z-[96] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4">
+        <div class="hw-panel hw-reticle w-full max-w-xl max-h-[88vh] p-5 sm:p-7 rounded-2xl flex flex-col overflow-hidden">
+            <div class="flex justify-between items-center pb-3 mb-3 border-b" style="border-color: var(--border-hair);">
+                <div>
+                    <div class="font-mono text-[10px] font-bold uppercase tracking-widest" style="color:var(--signal-amber);">LAB WORKGROUP CONTROL</div>
+                    <h2 id="lab-assign-modal-title" class="font-display text-xl font-bold t-main">Banco Lab #01</h2>
+                    <p class="text-[11px] font-mono t-sub">Seleziona gli studenti assegnati a questo banco (oppure usa lettore NFC su banco)</p>
+                </div>
+                <button onclick="closeLabBenchAssignModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
+            </div>
+            <input type="text" id="lab-assign-search" oninput="renderLabBenchAssignList()" placeholder="Filtra studente..." class="hw-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs mb-3">
+            <div id="lab-assign-students-list" class="flex-grow overflow-y-auto space-y-1.5 pr-1"></div>
+        </div>
+    </div>
+
+    <!-- ================= MODALE MODIFICA UTENTE & UID NFC (ADMIN) ================= -->
+    <div id="modal-admin-edit-user" class="hidden fixed inset-0 z-[135] flex items-center justify-center hw-modal-backdrop p-4">
+        <div class="hw-panel hw-reticle w-full max-w-md p-6 rounded-2xl space-y-4">
+            <div class="flex justify-between items-center pb-3 border-b" style="border-color: var(--border-hair);">
+                <div>
+                    <div class="font-mono text-[10px] font-bold uppercase tracking-widest t-accent">USER & NFC PROVISIONING</div>
+                    <h3 id="edit-user-title" class="font-display text-lg font-bold t-main">Modifica Utente</h3>
+                </div>
+                <button type="button" onclick="document.getElementById('modal-admin-edit-user').classList.add('hidden')" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
+            </div>
+            <input type="hidden" id="edit-user-id">
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">Nome e Cognome</label>
+                    <input type="text" id="edit-user-fullname" class="hw-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">Classe</label>
+                        <input type="text" id="edit-user-class" class="hw-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs uppercase">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">Banco (es. banco_05)</label>
+                        <input type="text" id="edit-user-desk" placeholder="Vuoto = Libero" class="hw-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">UID Badge NFC (es. 04A1B2C3)</label>
+                    <input type="text" id="edit-user-nfc" placeholder="Scansione HEX della tessera NTAG213" class="hw-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs uppercase">
+                </div>
+                <label class="flex items-center gap-2 text-xs font-mono t-sub cursor-pointer">
+                    <input type="checkbox" id="edit-user-archived" class="accent-[var(--accent)]">
+                    <span>Utente archiviato / diplomato</span>
+                </label>
+            </div>
+            <button type="button" onclick="submitAdminEditUser()" class="hw-key-accent w-full py-3 rounded-xl font-mono text-xs uppercase tracking-wider">SALVA MODIFICHE</button>
+        </div>
+    </div>
+
     <div id="modal-class-list" class="hidden fixed inset-0 z-[70] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4">
         <div class="hw-panel hw-reticle w-full max-w-2xl max-h-[85vh] p-5 sm:p-7 rounded-2xl flex flex-col overflow-hidden">
             <div class="flex justify-between items-center mb-4 pb-3 border-b" style="border-color: var(--border-hair);">
@@ -1430,11 +1710,23 @@
         let pendingAgendaType = null;
         let clockTimer = null;
         let currentMobileAisle = 'left';
+        let mobileOrderReversed = true; // true = Fondo -> Cattedra (identico al Desktop con Cattedra in fondo)
         let calDir = 'r';
         let activeStatusFilter = null;
+        let seatingAutoMode = false;
+        let unassignedStudents = [];
+        let activeLabAssignBenchId = null;
+        let activeFleetFilter = '*';
+        let fleetList = [];
+        let rolloverPreviewData = null;
 
-        let CFG = { classes: [], subjects: [], layouts: {} };
-        async function loadConfig() { try { CFG = await api('/api/config'); } catch (e) { console.error('Config non caricata', e); } }
+        let CFG = { schoolYear: '2026/2027', classes: [], subjects: [], layouts: {}, seatingModes: {} };
+        async function loadConfig() {
+            try {
+                CFG = await api('/api/config');
+                document.querySelectorAll('.school-year-label').forEach(el => { el.textContent = CFG.schoolYear || '2026/2027'; });
+            } catch (e) { console.error('Config non caricata', e); }
+        }
         const dk = n => 'banco_' + String(n).padStart(2, '0');
         function getLayout() {
             const L = CFG.layouts?.[currentClass];
@@ -1976,15 +2268,27 @@
         }
 
         // ================= 2. CARICAMENTO AULA & SYNC =================
+        function getAllLayoutDeskIds() {
+            const nums = [];
+            getLayout().forEach(w => (w.rows || []).forEach(r => r.forEach(c => { if (typeof c === 'number') nums.push(c); })));
+            const unique = [...new Set(nums)].sort((a, b) => a - b);
+            if (unique.length === 0) return Array.from({ length: 24 }, (_, i) => dk(i + 1));
+            return unique.map(dk);
+        }
+
         function buildLocalClassState(students) {
             const data = {};
-            for (let i = 1; i <= 23; i++) {
-                const id = `banco_${String(i).padStart(2,'0')}`;
+            const deskIds = getAllLayoutDeskIds();
+            deskIds.forEach(id => {
                 data[id] = { db_id: null, name: 'Libero', status: 'assente', time: '--:--', history: [] };
-            }
-            students.forEach((stud, idx) => {
-                const deskId = stud.desk_id || `banco_${String(idx + 1).padStart(2, '0')}`;
-                if (data[deskId]) { data[deskId].db_id = stud.id; data[deskId].name = stud.full_name; }
+            });
+            students.forEach(stud => {
+                const deskId = stud.desk_id;
+                if (deskId) {
+                    if (!data[deskId]) data[deskId] = { db_id: null, name: 'Libero', status: 'assente', time: '--:--', history: [] };
+                    data[deskId].db_id = stud.id;
+                    data[deskId].name = stud.full_name;
+                }
             });
             return data;
         }
@@ -2026,7 +2330,32 @@
             try {
                 const bundle = await api(`/api/class-bundle/${encodeURIComponent(currentClass)}?date=${selectedDate}`);
                 currentClassId = bundle.classId;
+                seatingAutoMode = Boolean(bundle.seatingAutoMode);
                 classStudents = bundle.students || [];
+                unassignedStudents = bundle.unassignedStudents || classStudents.filter(s => !s.desk_id);
+
+                const isStaff = currentUser && currentUser.role !== 'studente';
+                document.getElementById('btn-open-seating')?.classList.toggle('hidden', !isStaff);
+                document.getElementById('badge-seating-auto')?.classList.toggle('hidden', !seatingAutoMode);
+                document.getElementById('btn-clear-lab-benches')?.classList.toggle('hidden', !isStaff);
+
+                const autoBanner = document.getElementById('seating-auto-banner');
+                const autoText = document.getElementById('seating-auto-banner-text');
+                const autoPill = document.getElementById('seating-unassigned-pill');
+                if (autoBanner) {
+                    const showBanner = seatingAutoMode || (isStaff && unassignedStudents.length > 0);
+                    autoBanner.classList.toggle('hidden', !showBanner);
+                    if (autoText) {
+                        autoText.textContent = seatingAutoMode
+                            ? (isStaff
+                                ? 'AUTO-SEATING ATTIVO: gli studenti possono selezionare il proprio banco libero o timbrare NFC.'
+                                : 'ASSEGNAZIONE POSTI APERTA: clicca su un banco "LIBERO" per prendere posto!')
+                            : `${unassignedStudents.length} alunni senza banco assegnato: apri "POSTI" per assegnarli manualmente o attivare AUTO-SEATING.`;
+                    }
+                    if (autoPill) {
+                        autoPill.textContent = unassignedStudents.length > 0 ? `${unassignedStudents.length} SENZA BANCO` : 'TUTTI ASSEGNATI';
+                    }
+                }
 
                 localUsersDB = {};
                 (bundle.allUsers || []).forEach(u => { localUsersDB[u.id] = u.full_name; });
@@ -2215,9 +2544,20 @@
                 card.className = `hw-panel p-4 rounded-2xl flex flex-col justify-between transition-all ${matchesSearch ? 'bench-highlight' : ''}`;
                 if (isMyBench && !matchesSearch) card.style.borderColor = 'var(--accent)';
 
+                const isStaff = currentUser && currentUser.role !== 'studente';
+                const benchLogs = (labState.benchLogs || []).filter(bl => bl.workbench_id === bench.id);
+                const lastLogByStu = {};
+                benchLogs.forEach(bl => { if (!lastLogByStu[bl.student_id]) lastLogByStu[bl.student_id] = bl; });
+
                 const studentsHtml = benchStudents.length
-                    ? benchStudents.map(s => `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg hw-inset text-xs font-semibold t-main"><span class="led led-emerald" style="width:6px;height:6px;"></span>${esc(s.full_name)}</span>`).join('')
-                    : `<span class="text-[11px] font-mono t-muted">Postazione libera</span>`;
+                    ? benchStudents.map(s => {
+                        const lg = lastLogByStu[s.id];
+                        const isNfc = lg && String(lg.source || '').startsWith('nfc:');
+                        const srcTag = isNfc ? `<span class="text-[9px] font-mono font-extrabold px-1 rounded" style="background:rgba(0,229,255,0.16);color:var(--signal-cyan);" title="Rilevato via NFC alle ${esc(lg.scanned_at)}">NFC</span>` : '';
+                        const rmBtn = isStaff ? `<button type="button" onclick="staffAssignStudentToBench(${s.id}, null)" title="Rimuovi dal banco" class="ml-1 t-muted hover:text-red-400 text-[10px]">✕</button>` : '';
+                        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg hw-inset text-xs font-semibold t-main"><span class="led ${isNfc ? 'led-cyan' : 'led-emerald'}" style="width:6px;height:6px;"></span>${esc(s.full_name)}${srcTag}${rmBtn}</span>`;
+                    }).join('')
+                    : `<span class="text-[11px] font-mono t-muted">Nessuno studente assegnato</span>`;
 
                 const loansHtml = benchLoans.length
                     ? benchLoans.map(l => `
@@ -2231,8 +2571,8 @@
                     `).join('')
                     : `<div class="p-3 rounded-xl hw-inset text-center text-[11px] font-mono t-muted">Nessuno strumento assegnato</div>`;
 
-                const joinBtn = (currentUser && !isMyBench && currentUser.role === 'studente')
-                    ? `<button onclick="assignMeToBench('${bench.id}')" class="hw-key px-2.5 py-1 rounded-lg font-mono text-[10px] font-bold">SIEDITI</button>`
+                const joinBtn = isStaff
+                    ? `<button type="button" onclick="openLabBenchAssignModal('${bench.id}', '${esc(bench.name)}')" class="hw-key px-2.5 py-1 rounded-lg font-mono text-[10px] font-bold flex items-center gap-1"><i class="fa-solid fa-user-plus t-accent text-[9px]"></i> GRUPPO</button>`
                     : (isMyBench ? `<span class="px-2 py-0.5 rounded font-mono text-[10px] font-extrabold" style="background:var(--accent);color:var(--accent-fg);">TUO BANCO</span>` : '');
 
                 card.innerHTML = `
@@ -2351,12 +2691,56 @@
             }
         }
 
-        async function assignMeToBench(workbenchId) {
+        function openLabBenchAssignModal(benchId, benchName) {
+            if (!currentUser || currentUser.role === 'studente') return;
+            activeLabAssignBenchId = benchId;
+            document.getElementById('lab-assign-modal-title').innerText = benchName || benchId;
+            const s = document.getElementById('lab-assign-search');
+            if (s) s.value = '';
+            renderLabBenchAssignList();
+            document.getElementById('modal-lab-bench-assign')?.classList.remove('hidden');
+        }
+        function closeLabBenchAssignModal() {
+            activeLabAssignBenchId = null;
+            document.getElementById('modal-lab-bench-assign')?.classList.add('hidden');
+        }
+        function renderLabBenchAssignList() {
+            const box = document.getElementById('lab-assign-students-list');
+            if (!box || !activeLabAssignBenchId) return;
+            const q = (document.getElementById('lab-assign-search')?.value || '').trim().toLowerCase();
+            const list = (labState.students || []).filter(s => !q || String(s.full_name || '').toLowerCase().includes(q));
+            box.innerHTML = list.map(s => {
+                const onThis = s.workbench_id === activeLabAssignBenchId;
+                const otherBench = s.workbench_id && !onThis ? s.workbench_id.replace('lab_banco_', 'Banco #') : null;
+                return `
+                    <div class="p-3 hw-inset rounded-xl flex items-center justify-between gap-3" style="${onThis ? 'border-left: 3px solid var(--accent);' : ''}">
+                        <div class="min-w-0">
+                            <div class="font-display font-bold t-main text-sm truncate">${esc(s.full_name)}</div>
+                            <div class="text-[10px] font-mono ${onThis ? 't-accent' : 't-muted'}">${onThis ? 'ASSEGNATO A QUESTO BANCO' : (otherBench ? `Attualmente su ${otherBench}` : 'Non assegnato')}</div>
+                        </div>
+                        <button type="button" onclick="staffAssignStudentToBench(${s.id}, ${onThis ? 'null' : `'${activeLabAssignBenchId}'`})" class="${onThis ? 'hw-key' : 'hw-key-accent'} px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase shrink-0" style="${onThis ? 'color:var(--signal-red);' : ''}">
+                            ${onThis ? 'RIMUOVI' : (otherBench ? 'SPOSTA QUI' : '+ ASSEGNA')}
+                        </button>
+                    </div>
+                `;
+            }).join('') || `<div class="p-6 text-center text-xs font-mono t-muted">Nessuno studente trovato.</div>`;
+        }
+        async function staffAssignStudentToBench(studentId, workbenchId) {
             try {
-                await api('/api/lab/assign-bench', 'POST', { workbench_id: workbenchId });
-                if (currentUser) currentUser.workbench_id = workbenchId;
+                await api('/api/lab/assign-bench', 'POST', { student_id: studentId, workbench_id: workbenchId });
                 await syncLabData();
-                toast('Banco Assegnato', workbenchId.replace('lab_banco_', 'Banco Lab #'), 'success');
+                if (!document.getElementById('modal-lab-bench-assign')?.classList.contains('hidden')) {
+                    renderLabBenchAssignList();
+                }
+                toast('Laboratorio Aggiornato', workbenchId ? `Assegnato a ${workbenchId.replace('lab_banco_', 'Banco #')}` : 'Rimosso dal banco', 'success');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+        async function clearAllLabBenches() {
+            if (!confirm(`Svuotare tutte le assegnazioni dei banchi di laboratorio per la classe ${currentClass}?`)) return;
+            try {
+                await api('/api/lab/clear-benches', 'POST', { class_name: currentClass });
+                await syncLabData();
+                toast('Banchi Lab Svuotati', 'Puoi riassegnare i gruppi manualmente o via NFC', 'info');
             } catch (e) { toast('Errore', e.message, 'error'); }
         }
         function openQuickCabinetForBench(workbenchId) {
@@ -2567,23 +2951,52 @@
             return esc(d.time || '--:--');
         }
 
+        function toggleMobileOrder() {
+            mobileOrderReversed = !mobileOrderReversed;
+            const h = document.getElementById('mobile-order-hint');
+            if (h) h.textContent = mobileOrderReversed ? 'ORDINE: FONDO → CATTEDRA (COME PC)' : 'ORDINE: CATTEDRA → FONDO';
+            if (localSchoolDB[currentClass]) renderMobileClassroom(localSchoolDB[currentClass]);
+        }
+
+        function handleFreeDeskClick(deskId) {
+            if (!currentUser) return;
+            if (currentUser.role === 'studente') {
+                if (seatingAutoMode) claimSeatAsStudent(deskId);
+                return;
+            }
+            openSeatingModal(deskId);
+        }
+
         function createMobileDeskCard(id, data) {
             const d = data[id] || { name: 'Libero', status: 'assente', time: '--:--' };
             const isLibero = d.name === 'Libero';
+            const canClaim = isLibero && currentUser?.role === 'studente' && seatingAutoMode;
+            const canStaffAssign = isLibero && currentUser && currentUser.role !== 'studente';
             const stKey = String(d.status || 'assente');
             const statusClass = stKey.replace(/_/g, '-');
             const dim = activeStatusFilter && !isLibero && stKey !== activeStatusFilter;
             const card = document.createElement('div');
-            card.className = `desk-node p-3 rounded-xl status-${statusClass} ${isLibero ? 'opacity-25' : 'cursor-pointer'} ${dim ? 'desk-dimmed' : ''} flex flex-col justify-between min-h-[96px]`;
-            card.innerHTML = `
-                <div class="flex justify-between items-center gap-1">
-                    <span class="text-[10px] font-mono font-bold t-muted">#${id.split('_')[1]}</span>
-                    <span class="text-[9px] font-mono font-extrabold uppercase px-1.5 py-0.5 rounded border pill-${statusClass} truncate">${esc(stKey.replace(/_/g,' '))}</span>
-                </div>
-                <div class="font-display font-bold text-sm t-main leading-tight my-1.5">${esc(d.name)}</div>
-                <div class="text-[10px] font-mono t-sub text-right">${deskTimeHtml(d)}</div>
-            `;
+            card.className = `desk-node p-3 rounded-xl ${isLibero ? (canClaim ? 'cursor-pointer' : (canStaffAssign ? 'opacity-55 cursor-pointer hover:opacity-90' : 'opacity-25')) : `status-${statusClass} cursor-pointer`} ${dim ? 'desk-dimmed' : ''} flex flex-col justify-between min-h-[96px]`;
+            if (canClaim) card.style.borderColor = 'var(--accent)';
+            card.innerHTML = isLibero
+                ? `
+                    <div class="flex justify-between items-center gap-1">
+                        <span class="text-[10px] font-mono font-bold t-muted">#${id.split('_')[1]}</span>
+                        <span class="text-[9px] font-mono font-extrabold uppercase px-1.5 py-0.5 rounded" style="${canClaim ? 'background:var(--accent);color:var(--accent-fg);' : 'background:var(--bg-inset);color:var(--text-muted);'}">${canClaim ? 'PRENDI POSTO' : 'LIBERO'}</span>
+                    </div>
+                    <div class="font-display font-bold text-xs ${canClaim ? 't-accent' : 't-muted'} my-2 text-center">${canClaim ? 'Tocca per sederti qui' : (canStaffAssign ? '+ Assegna alunno' : 'Banco vuoto')}</div>
+                    <div class="text-[9px] font-mono t-muted text-right">--:--</div>
+                `
+                : `
+                    <div class="flex justify-between items-center gap-1">
+                        <span class="text-[10px] font-mono font-bold t-muted">#${id.split('_')[1]}</span>
+                        <span class="text-[9px] font-mono font-extrabold uppercase px-1.5 py-0.5 rounded border pill-${statusClass} truncate">${esc(stKey.replace(/_/g,' '))}</span>
+                    </div>
+                    <div class="font-display font-bold text-sm t-main leading-tight my-1.5">${esc(d.name)}</div>
+                    <div class="text-[10px] font-mono t-sub text-right">${deskTimeHtml(d)}</div>
+                `;
             if (!isLibero) card.onclick = () => openStudentDetail(id);
+            else if (canClaim || canStaffAssign) card.onclick = () => handleFreeDeskClick(id);
             return card;
         }
 
@@ -2591,23 +3004,47 @@
             const container = document.getElementById('mobile-classroom-grid');
             if (!container || !data) return;
             container.innerHTML = '';
-            const left = deskIdsFlat(0), center = deskIdsFlat(1), right = deskIdsFlat(2);
-            const renderSec = (title, ids) => {
+            const wings = getLayout();
+            const map = { left: 0, center: 1, right: 2 };
+            const indices = currentMobileAisle === 'all' ? [0, 1, 2] : [map[currentMobileAisle] ?? 0];
+
+            indices.forEach(wIdx => {
+                const w = wings[wIdx];
+                if (!w) return;
                 const sec = document.createElement('div');
-                sec.className = "hw-panel p-3 rounded-2xl space-y-2.5";
-                sec.innerHTML = `<div class="text-[10px] font-mono font-extrabold t-muted uppercase tracking-[0.2em]">${title}</div><div class="grid grid-cols-2 gap-3"></div>`;
-                const g = sec.querySelector('div:last-child');
-                ids.forEach(id => g.appendChild(createMobileDeskCard(id, data)));
+                sec.className = "hw-panel p-3.5 rounded-2xl space-y-3";
+                sec.innerHTML = `<div class="flex items-center justify-between text-[10px] font-mono font-extrabold t-muted uppercase tracking-[0.2em]"><span>// ${esc(w.name)}</span><span>${mobileOrderReversed ? 'FONDO ↓ CATTEDRA' : 'CATTEDRA ↓ FONDO'}</span></div>`;
+
+                const totalRows = (w.rows || []).length;
+                const indexedRows = (w.rows || []).map((r, i) => ({ row: r, filaNum: i + 1 }));
+                const ordered = mobileOrderReversed ? indexedRows.slice().reverse() : indexedRows;
+
+                ordered.forEach(({ row, filaNum }) => {
+                    const rowWrap = document.createElement('div');
+                    rowWrap.className = 'space-y-1';
+                    const tag = filaNum === 1 ? ' · CATTEDRA' : (filaNum === totalRows ? ' · FONDO' : '');
+                    rowWrap.innerHTML = `<div class="text-[9px] font-mono font-bold t-muted uppercase">FILA ${filaNum}${tag}</div>`;
+                    const g = document.createElement('div');
+                    g.className = 'grid grid-cols-2 gap-3';
+                    if (row.length === 1 && row[0] !== null) {
+                        const c = createMobileDeskCard(dk(row[0]), data);
+                        c.className += ' col-span-2 w-2/3 mx-auto';
+                        g.appendChild(c);
+                    } else {
+                        row.forEach(num => g.appendChild(num === null ? document.createElement('div') : createMobileDeskCard(dk(num), data)));
+                    }
+                    rowWrap.appendChild(g);
+                    sec.appendChild(rowWrap);
+                });
                 container.appendChild(sec);
-            };
-            if (currentMobileAisle === 'left' || currentMobileAisle === 'all') renderSec("ALA SINISTRA", left);
-            if (currentMobileAisle === 'center' || currentMobileAisle === 'all') renderSec("FILA CENTRALE", center);
-            if (currentMobileAisle === 'right' || currentMobileAisle === 'all') renderSec("ALA DESTRA", right);
+            });
         }
 
         function createDeskCard(id, data) {
             const d = data[id] || { name: 'Libero', status: 'assente', time: '--:--' };
             const isLibero = d.name === 'Libero';
+            const canClaim = isLibero && currentUser?.role === 'studente' && seatingAutoMode;
+            const canStaffAssign = isLibero && currentUser && currentUser.role !== 'studente';
             const stKey = String(d.status || 'assente');
             const statusClass = stKey.replace(/_/g, '-');
             const dim = activeStatusFilter && !isLibero && stKey !== activeStatusFilter;
@@ -2617,7 +3054,7 @@
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'w-full block outline-none h-full text-left';
-            btn.disabled = isLibero;
+            btn.disabled = isLibero && !canClaim && !canStaffAssign;
 
             const studentNotes = (d.db_id && localNotesDB[d.db_id]) ? localNotesDB[d.db_id] : [];
             const hasWarn = studentNotes.some(n => n.type === 'warning');
@@ -2625,27 +3062,125 @@
                 ? `<span class="led led-red" title="Richiamo disciplinare"></span>`
                 : (studentNotes.length ? `<span class="led led-amber" title="Annotazione presente"></span>` : '');
 
-            btn.innerHTML = `
-                <div class="desk-node relative h-full min-h-[7.2rem] max-h-[11.5rem] w-full rounded-xl p-3 lg:p-3.5 flex flex-col justify-between status-${statusClass} ${isLibero ? 'opacity-20' : ''} ${dim ? 'desk-dimmed' : ''} overflow-hidden">
-                    <div class="flex justify-between items-center gap-1.5">
-                        <span class="font-mono text-xs lg:text-[0.8rem] font-extrabold t-muted leading-none">#${id.split('_')[1]}</span>
-                        <div class="flex items-center gap-1.5 min-w-0">
-                            ${noteDot}
-                            <span class="font-mono text-[0.62rem] lg:text-[0.68rem] font-extrabold uppercase px-2 py-0.5 rounded border pill-${statusClass} truncate leading-none">${esc(stKey.replace(/_/g,' '))}</span>
+            btn.innerHTML = isLibero
+                ? `
+                    <div class="desk-node relative h-full min-h-[7.2rem] max-h-[11.5rem] w-full rounded-xl p-3 lg:p-3.5 flex flex-col justify-between ${canClaim ? '' : (canStaffAssign ? 'opacity-50 hover:opacity-95' : 'opacity-20')} overflow-hidden" style="${canClaim ? 'border-color: var(--accent); border-left-color: var(--accent);' : ''}">
+                        <div class="flex justify-between items-center gap-1.5">
+                            <span class="font-mono text-xs lg:text-[0.8rem] font-extrabold t-muted leading-none">#${id.split('_')[1]}</span>
+                            <span class="font-mono text-[0.6rem] font-extrabold uppercase px-2 py-0.5 rounded" style="${canClaim ? 'background:var(--accent);color:var(--accent-fg);' : 'background:var(--bg-inset);color:var(--text-muted);'}">${canClaim ? 'PRENDI POSTO' : 'LIBERO'}</span>
+                        </div>
+                        <div class="flex-grow flex items-center justify-center text-center px-1.5 my-1 min-h-0">
+                            <span class="font-mono text-xs font-bold uppercase ${canClaim ? 't-accent' : 't-muted'}">${canClaim ? 'CLICCA PER SEDERTI' : (canStaffAssign ? '+ ASSEGNA ALUNNO' : 'LIBERO')}</span>
+                        </div>
+                        <div class="flex items-center justify-between pt-1.5 border-t font-mono text-[0.66rem] t-muted" style="border-color: var(--border-hair);">
+                            <span>SEAT</span><span>--:--</span>
                         </div>
                     </div>
-                    <div class="flex-grow flex items-center justify-center text-center px-1.5 my-1 min-h-0">
-                        <h3 class="font-display font-bold text-sm md:text-[0.95rem] lg:text-base xl:text-[1.1rem] leading-tight uppercase w-full break-words t-main">${esc(d.name)}</h3>
+                `
+                : `
+                    <div class="desk-node relative h-full min-h-[7.2rem] max-h-[11.5rem] w-full rounded-xl p-3 lg:p-3.5 flex flex-col justify-between status-${statusClass} ${dim ? 'desk-dimmed' : ''} overflow-hidden">
+                        <div class="flex justify-between items-center gap-1.5">
+                            <span class="font-mono text-xs lg:text-[0.8rem] font-extrabold t-muted leading-none">#${id.split('_')[1]}</span>
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                ${noteDot}
+                                <span class="font-mono text-[0.62rem] lg:text-[0.68rem] font-extrabold uppercase px-2 py-0.5 rounded border pill-${statusClass} truncate leading-none">${esc(stKey.replace(/_/g,' '))}</span>
+                            </div>
+                        </div>
+                        <div class="flex-grow flex items-center justify-center text-center px-1.5 my-1 min-h-0">
+                            <h3 class="font-display font-bold text-sm md:text-[0.95rem] lg:text-base xl:text-[1.1rem] leading-tight uppercase w-full break-words t-main">${esc(d.name)}</h3>
+                        </div>
+                        <div class="flex items-center justify-between pt-1.5 border-t font-mono text-[0.7rem] lg:text-xs font-semibold t-sub" style="border-color: var(--border-hair);">
+                            <span class="t-muted text-[0.62rem]">${d.history?.length ? `WC:${d.history.length}` : 'NODE'}</span>
+                            <span>${deskTimeHtml(d)}</span>
+                        </div>
                     </div>
-                    <div class="flex items-center justify-between pt-1.5 border-t font-mono text-[0.7rem] lg:text-xs font-semibold t-sub" style="border-color: var(--border-hair);">
-                        <span class="t-muted text-[0.62rem]">${d.history?.length ? `WC:${d.history.length}` : 'NODE'}</span>
-                        <span>${deskTimeHtml(d)}</span>
-                    </div>
-                </div>
-            `;
+                `;
             if (!isLibero) btn.onclick = () => openStudentDetail(id);
+            else if (canClaim || canStaffAssign) btn.onclick = () => handleFreeDeskClick(id);
             wrap.appendChild(btn);
             return wrap;
+        }
+
+        // ================= GESTIONE POSTI AULA (MANUALE & AUTO-SEATING) =================
+        function openSeatingModal(preselectDeskId = null) {
+            if (!currentUser || currentUser.role === 'studente') return;
+            const deskSel = document.getElementById('seat-select-desk');
+            const stuSel = document.getElementById('seat-select-student');
+            const toggleBtn = document.getElementById('btn-toggle-seating-auto');
+            if (toggleBtn) {
+                toggleBtn.textContent = seatingAutoMode ? 'DISATTIVA AUTO-SEATING' : 'ATTIVA AUTO-SEATING';
+                toggleBtn.className = seatingAutoMode ? 'hw-key px-4 py-2 rounded-xl font-mono text-xs font-bold uppercase shrink-0' : 'hw-key-accent px-4 py-2 rounded-xl font-mono text-xs uppercase shrink-0';
+                toggleBtn.style.color = seatingAutoMode ? 'var(--signal-red)' : '';
+            }
+            if (deskSel) {
+                const deskIds = getAllLayoutDeskIds();
+                deskSel.innerHTML = deskIds.map(dId => {
+                    const seat = localSchoolDB[currentClass]?.[dId];
+                    const occ = seat && seat.name !== 'Libero' ? ` (${seat.name})` : ' (Libero)';
+                    return `<option value="${dId}" ${preselectDeskId === dId ? 'selected' : ''}>Banco #${dId.split('_')[1]}${esc(occ)}</option>`;
+                }).join('');
+            }
+            if (stuSel) {
+                stuSel.innerHTML = `<option value="">-- Libera questo banco --</option>` + classStudents.map(s =>
+                    `<option value="${s.id}">${esc(s.full_name)}${s.desk_id ? ` (#${s.desk_id.split('_')[1]})` : ' [Senza banco]'}</option>`
+                ).join('');
+            }
+            const uBox = document.getElementById('seating-unassigned-list');
+            const uTitle = document.getElementById('seating-unassigned-title');
+            if (uTitle) uTitle.textContent = `ALUNNI SENZA BANCO ASSEGNATO (${unassignedStudents.length})`;
+            if (uBox) {
+                uBox.innerHTML = unassignedStudents.length === 0
+                    ? `<span class="text-xs font-mono" style="color:var(--signal-emerald);">Tutti gli studenti della classe hanno un banco assegnato.</span>`
+                    : unassignedStudents.map(s => `<span class="px-2.5 py-1 rounded-lg hw-inset font-mono text-xs t-main">${esc(s.full_name)}</span>`).join('');
+            }
+            document.getElementById('modal-seating')?.classList.remove('hidden');
+        }
+        function closeSeatingModal() { document.getElementById('modal-seating')?.classList.add('hidden'); }
+
+        async function toggleSeatingAutoMode() {
+            try {
+                const next = !seatingAutoMode;
+                await api('/api/seating/mode', 'POST', { class_name: currentClass, enabled: next });
+                await syncClassroomData();
+                openSeatingModal();
+                toast(next ? 'Auto-Seating Attivo' : 'Posti Bloccati', next ? 'Gli studenti possono scegliere il banco libero o timbrare NFC' : 'I posti sono ora fissati', 'success');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+        async function submitManualSeatAssign() {
+            const deskId = document.getElementById('seat-select-desk')?.value;
+            const studentId = document.getElementById('seat-select-student')?.value || null;
+            try {
+                await api('/api/seating/assign', 'POST', { class_name: currentClass, desk_id: deskId, student_id: studentId ? Number(studentId) : null });
+                await syncClassroomData();
+                openSeatingModal(deskId);
+                toast('Posto Aggiornato', `Banco #${deskId.split('_')[1]}`, 'success');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+        async function resetClassSeats() {
+            if (!confirm(`Vuoi svuotare TUTTI i posti assegnati nella classe ${currentClass}?`)) return;
+            try {
+                await api('/api/seating/reset', 'POST', { class_name: currentClass });
+                await syncClassroomData();
+                openSeatingModal();
+                toast('Posti Azzerati', 'Puoi attivare Auto-Seating o riassegnarli', 'info');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+        async function autoAssignAlphabetical() {
+            if (!confirm(`Assegnare tutti gli alunni di ${currentClass} in ordine alfabetico sui banchi?`)) return;
+            try {
+                const r = await api('/api/seating/auto-alphabetical', 'POST', { class_name: currentClass });
+                await syncClassroomData();
+                openSeatingModal();
+                toast('Assegnazione Completata', `${r.assigned} studenti posizionati A-Z`, 'success');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+        async function claimSeatAsStudent(deskId) {
+            if (!confirm(`Confermi di esserti seduto al Banco #${deskId.split('_')[1]}?`)) return;
+            try {
+                await api('/api/seating/claim', 'POST', { desk_id: deskId });
+                await syncClassroomData();
+                toast('Posto Registrato!', `Ora risulti al Banco #${deskId.split('_')[1]}`, 'success');
+            } catch (e) { toast('Impossibile prendere posto', e.message, 'error'); }
         }
 
         function renderGrid(data) {
@@ -2804,8 +3339,15 @@
             finally { _statusBusy = false; }
         }
 
-        // ================= 6. CONSOLE ADMIN (FLOTTA, UTENTI, AUDIT, AI) =================
-        async function loadDevicesData() { try { const r = await api('/api/devices'); schoolDevices = r.devices || []; renderFleetDashboard(); } catch(e) {} }
+        // ================= 6. CONSOLE ADMIN (MULTI-FLOTTA, CLASSI/ANNI, UTENTI/NFC, AUDIT, AI) =================
+        async function loadDevicesData() {
+            try {
+                const r = await api('/api/devices');
+                schoolDevices = r.devices || [];
+                fleetList = r.fleets || [];
+                renderFleetDashboard();
+            } catch(e) {}
+        }
         let adminUsersList = [];
         async function loadAdminUsers() { try { const r = await api('/api/admin/users'); adminUsersList = r.users || []; renderAdminUsersList(); } catch(e) { toast('Errore Utenti', e.message, 'error'); } }
 
@@ -2813,24 +3355,175 @@
             const box = document.getElementById('admin-users-list'), stats = document.getElementById('admin-users-stats');
             if (!box) return;
             const q = (document.getElementById('admin-users-search')?.value || '').trim().toLowerCase();
-            const filtered = adminUsersList.filter(u => !q || `${u.full_name} ${u.username} ${u.class_name} ${u.email} ${u.role}`.toLowerCase().includes(q));
-            const activeCount = adminUsersList.filter(u => !u.must_change_password).length;
+            const filtered = adminUsersList.filter(u => !q || `${u.full_name} ${u.username} ${u.class_name} ${u.email} ${u.role} ${u.nfc_uid || ''}`.toLowerCase().includes(q));
+            const activeCount = adminUsersList.filter(u => !u.must_change_password && !u.archived).length;
             if (stats) stats.innerText = `${activeCount}/${adminUsersList.length} attivi`;
             box.innerHTML = filtered.length === 0
                 ? `<div class="p-6 text-center text-xs font-mono t-muted hw-inset rounded-xl">Nessun utente trovato.</div>`
                 : filtered.map(u => `
-                    <div class="p-3.5 rounded-xl hw-inset flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div class="p-3.5 rounded-xl hw-inset flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${u.archived ? 'opacity-55' : ''}">
                         <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="font-display font-bold t-main text-sm">${esc(u.full_name)}</span>
                                 <span class="px-1.5 py-0.5 rounded hw-surface-2 font-mono text-[10px] font-bold uppercase t-accent">${esc(u.role)}</span>
-                                <span class="font-mono text-[10px] font-bold" style="color:${u.must_change_password ? 'var(--signal-amber)' : 'var(--signal-emerald)'};">${u.must_change_password ? 'PRIMO ACCESSO' : 'ATTIVO'}</span>
+                                ${u.archived ? `<span class="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold" style="background:rgba(255,59,48,0.16);color:var(--signal-red);">ARCHIVIATO</span>` : `<span class="font-mono text-[10px] font-bold" style="color:${u.must_change_password ? 'var(--signal-amber)' : 'var(--signal-emerald)'};">${u.must_change_password ? 'PRIMO ACCESSO' : 'ATTIVO'}</span>`}
+                                ${u.nfc_uid ? `<span class="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold" style="background:rgba(0,229,255,0.14);color:var(--signal-cyan);">NFC:${esc(u.nfc_uid)}</span>` : ''}
                             </div>
-                            <div class="text-[11px] font-mono t-sub mt-0.5">@${esc(u.username)} · ${esc(u.class_name || '--')} ${u.email ? `· ${esc(u.email)}` : ''}</div>
+                            <div class="text-[11px] font-mono t-sub mt-0.5">@${esc(u.username)} · ${esc(u.class_name || '--')}${u.desk_id ? ` · #${esc(u.desk_id.split('_')[1])}` : ''} ${u.email ? `· ${esc(u.email)}` : ''}</div>
                         </div>
-                        <button type="button" onclick="adminResetUserPassword(${u.id})" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold shrink-0" style="color:var(--signal-amber);">RESET PWD</button>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="openAdminEditUser(${u.id})" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold">MODIFICA / NFC</button>
+                            <button type="button" onclick="adminResetUserPassword(${u.id})" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-amber);">RESET PWD</button>
+                        </div>
                     </div>
                 `).join('');
+        }
+
+        function openAdminEditUser(userId) {
+            const u = adminUsersList.find(x => Number(x.id) === Number(userId));
+            if (!u) return;
+            document.getElementById('edit-user-id').value = u.id;
+            document.getElementById('edit-user-title').innerText = `${u.full_name} (@${u.username})`;
+            document.getElementById('edit-user-fullname').value = u.full_name || '';
+            document.getElementById('edit-user-class').value = u.class_name || '';
+            document.getElementById('edit-user-desk').value = u.desk_id || '';
+            document.getElementById('edit-user-nfc').value = u.nfc_uid || '';
+            document.getElementById('edit-user-archived').checked = Boolean(u.archived);
+            document.getElementById('modal-admin-edit-user')?.classList.remove('hidden');
+        }
+        async function submitAdminEditUser() {
+            const id = Number(document.getElementById('edit-user-id').value);
+            try {
+                await api(`/api/admin/users/${id}`, 'PUT', {
+                    full_name: document.getElementById('edit-user-fullname').value.trim(),
+                    class_name: document.getElementById('edit-user-class').value.trim().toUpperCase(),
+                    desk_id: document.getElementById('edit-user-desk').value.trim() || null,
+                    nfc_uid: document.getElementById('edit-user-nfc').value.trim().toUpperCase() || null,
+                    archived: document.getElementById('edit-user-archived').checked
+                });
+                document.getElementById('modal-admin-edit-user')?.classList.add('hidden');
+                await loadAdminUsers();
+                if (currentClass) await syncClassroomData();
+                toast('Utente Aggiornato', 'Dati e UID NFC salvati su Turso', 'success');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        // ================= GESTIONE CLASSI & PASSAGGIO ANNO SCOLASTICO (ADMIN) =================
+        async function loadAdminSchoolPanel() {
+            await loadConfig();
+            const curEl = document.getElementById('rollover-cur-year');
+            if (curEl) curEl.textContent = CFG.schoolYear || '2026/2027';
+            renderAdminClassesList();
+        }
+        function renderAdminClassesList() {
+            const box = document.getElementById('admin-classes-list');
+            if (!box) return;
+            const rows = [];
+            (CFG.classes || []).forEach(d => {
+                (d.classes || []).forEach(c => rows.push({ dept: d.dept, cls: c }));
+            });
+            box.innerHTML = rows.map(r => `
+                <div class="p-3 rounded-xl hw-surface-2 flex items-center justify-between gap-2 font-mono text-xs">
+                    <div class="min-w-0">
+                        <strong class="t-main text-sm">${esc(r.cls)}</strong>
+                        <span class="text-[10px] t-muted block">${esc(r.dept)}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="promptImportStudentsToClass('${esc(r.cls)}')" class="hw-key px-2 py-1 rounded text-[10px] font-bold" title="Importa alunni">+ ALUNNI</button>
+                        <button type="button" onclick="adminRemoveClass('${esc(r.cls)}')" class="hw-key px-2 py-1 rounded text-[10px]" style="color:var(--signal-red);" title="Rimuovi classe"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>
+            `).join('') || `<div class="text-xs font-mono t-muted">Nessuna classe configurata.</div>`;
+        }
+        async function submitCreateClass() {
+            const class_name = (document.getElementById('new-cls-name')?.value || '').trim().toUpperCase();
+            const dept = (document.getElementById('new-cls-dept')?.value || 'ELETTRONICA').trim().toUpperCase();
+            const desk_count = Number(document.getElementById('new-cls-desks')?.value || 24);
+            const accent = document.getElementById('new-cls-accent')?.value || 'blue';
+            const students_raw = document.getElementById('new-cls-students')?.value || '';
+            const auto_assign_desks = Boolean(document.getElementById('new-cls-auto-alpha')?.checked);
+            const enable_auto_seating = Boolean(document.getElementById('new-cls-auto-seating')?.checked);
+            if (!class_name) return toast('Nome Mancante', 'Inserisci il nome della classe (es. 1BEE)', 'error');
+            try {
+                const res = await api('/api/admin/classes', 'POST', { class_name, dept, desk_count, accent, students_raw, auto_assign_desks, enable_auto_seating });
+                document.getElementById('new-cls-name').value = '';
+                document.getElementById('new-cls-students').value = '';
+                await loadAdminSchoolPanel();
+                renderClassSelector();
+                toast('Classe Creata', `${res.class_name} pronta (${res.created_students} alunni importati)`, 'success', 4500);
+            } catch (e) { toast('Errore Creazione', e.message, 'error'); }
+        }
+        async function promptImportStudentsToClass(cls) {
+            const raw = prompt(`Inserisci gli alunni da aggiungere alla classe ${cls}
+(separati da virgola o nuova riga, es: Rossi Mario, Bianchi Luca):`);
+            if (!raw || !raw.trim()) return;
+            const normalized = raw.includes('
+') ? raw : raw.split(',').map(x => x.trim()).join('
+');
+            try {
+                const r = await api(`/api/admin/classes/${encodeURIComponent(cls)}/students`, 'POST', { students_raw: normalized, auto_assign_desks: false });
+                toast('Alunni Importati', `${r.created} aggiunti in ${cls}`, 'success');
+                await loadAdminUsers();
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+        async function adminRemoveClass(cls) {
+            if (!confirm(`Rimuovere la classe ${cls} dall'elenco attivo? (Lo storico presenze rimane nel DB)`)) return;
+            try {
+                await api(`/api/admin/classes/${encodeURIComponent(cls)}`, 'DELETE');
+                await loadAdminSchoolPanel();
+                renderClassSelector();
+                toast('Classe Rimossa', cls, 'info');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+        async function loadAcademicRolloverPreview() {
+            try {
+                const data = await api('/api/admin/academic-year/preview');
+                rolloverPreviewData = data;
+                document.getElementById('rollover-cur-year').textContent = data.current_year;
+                document.getElementById('rollover-next-year').value = data.suggested_next_year;
+                document.getElementById('rollover-summary-box').innerHTML = `
+                    <div class="flex flex-wrap gap-3 font-mono text-xs">
+                        <span>Attivi: <strong class="t-main">${data.total_active}</strong></span>
+                        <span style="color:var(--signal-emerald);">Promossi: <strong>${data.to_promote}</strong></span>
+                        <span style="color:var(--signal-amber);">Diplomati (5ª → Archivio): <strong>${data.to_graduate}</strong></span>
+                    </div>
+                `;
+                const list = document.getElementById('rollover-students-list');
+                list.innerHTML = (data.students || []).map(s => `
+                    <label class="p-2 rounded-lg hw-surface-2 flex items-center justify-between gap-2 text-[11px] font-mono cursor-pointer">
+                        <div class="min-w-0 truncate">
+                            <strong class="t-main">${esc(s.full_name)}</strong>
+                            <span class="t-muted ml-1">${esc(s.from_class)} →</span>
+                            <span style="color:${s.graduated ? 'var(--signal-amber)' : 'var(--signal-emerald)'}; font-weight:700;">${s.graduated ? 'DIPLOMATO' : esc(s.to_class)}</span>
+                        </div>
+                        <span class="flex items-center gap-1.5 shrink-0 t-muted">
+                            <input type="checkbox" class="rollover-repeat-cb accent-[var(--signal-red)]" value="${s.id}"> Ripetente
+                        </span>
+                    </label>
+                `).join('') || `<div class="text-xs font-mono t-muted">Nessuno studente attivo da promuovere.</div>`;
+            } catch (e) { toast('Errore Anteprima', e.message, 'error'); }
+        }
+        async function executeAcademicRollover() {
+            const next_year = (document.getElementById('rollover-next-year')?.value || '').trim();
+            if (!/^\d{4}\/\d{4}$/.test(next_year)) return toast('Anno non valido', 'Usa il formato YYYY/YYYY (es. 2027/2028)', 'error');
+            const repeat_ids = Array.from(document.querySelectorAll('.rollover-repeat-cb:checked')).map(cb => Number(cb.value));
+            const clear_desks = Boolean(document.getElementById('rollover-clear-desks')?.checked);
+            const enable_auto_seating = Boolean(document.getElementById('rollover-enable-auto')?.checked);
+            if (!confirm(`CONFERMA PASSAGGIO D'ANNO → ${next_year}
+
+• Tutti gli studenti attivi verranno promossi alla classe successiva (${repeat_ids.length} ripetenti mantenuti).
+• Le classi 5ª verranno archiviate come Diplomati.
+• Azzera posti: ${clear_desks ? 'SÌ' : 'NO'}.
+
+Procedere?`)) return;
+            try {
+                const res = await api('/api/admin/academic-year/rollover', 'POST', { next_year, repeat_ids, clear_desks, enable_auto_seating });
+                toast('Anno Scolastico Aggiornato!', `A.S. ${res.next_year}: ${res.promoted} promossi, ${res.graduated} diplomati`, 'success', 6000);
+                await loadAdminSchoolPanel();
+                await loadAdminUsers();
+                renderClassSelector();
+                document.getElementById('rollover-students-list').innerHTML = '';
+            } catch (e) { toast('Errore Rollover', e.message, 'error'); }
         }
 
         async function adminResetUserPassword(userId) {
@@ -2893,7 +3586,7 @@
         }
 
         function switchAdminTab(tab) {
-            ['fleet', 'users', 'audit', 'ai'].forEach(t => {
+            ['fleet', 'school', 'users', 'audit', 'ai'].forEach(t => {
                 document.getElementById(`content-admin-${t}`)?.classList.toggle('hidden', t !== tab);
                 const btn = document.getElementById(`tab-admin-${t}`);
                 if (btn) {
@@ -2901,42 +3594,121 @@
                     btn.style.color = t === tab ? 'var(--accent-fg)' : 'var(--text-secondary)';
                 }
             });
+            if (tab === 'fleet') loadDevicesData();
+            if (tab === 'school') loadAdminSchoolPanel();
             if (tab === 'users') loadAdminUsers();
             if (tab === 'audit') loadAdminAuditLog();
         }
 
+        function setFleetFilter(fl) { activeFleetFilter = fl; renderFleetDashboard(); }
+        function toggleEspRegisterForm() { document.getElementById('esp-register-form')?.classList.toggle('hidden'); }
+        function toggleEspApiGuide() { document.getElementById('esp-api-guide')?.classList.toggle('hidden'); }
+
+        async function submitRegisterDevice() {
+            const device_code = (document.getElementById('esp-reg-code')?.value || '').trim().toUpperCase();
+            const device_name = (document.getElementById('esp-reg-name')?.value || '').trim();
+            const fleet_id = (document.getElementById('esp-reg-fleet')?.value || 'FLOTTA-AULE').trim().toUpperCase();
+            const device_type = document.getElementById('esp-reg-type')?.value || 'door_nfc';
+            const class_name = (document.getElementById('esp-reg-class')?.value || '').trim().toUpperCase();
+            const location = (document.getElementById('esp-reg-loc')?.value || '').trim();
+            if (!device_code || !device_name) return toast('Dati Mancanti', 'Codice e nome nodo obbligatori', 'error');
+            try {
+                await api('/api/devices/register', 'POST', { device_code, device_name, fleet_id, device_type, class_name, location });
+                document.getElementById('esp-reg-code').value = '';
+                document.getElementById('esp-reg-name').value = '';
+                document.getElementById('esp-register-form')?.classList.add('hidden');
+                await loadDevicesData();
+                toast('Nodo Registrato', `${device_code} in ${fleet_id}`, 'success');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        async function sendDeviceCommand(code, command) {
+            try {
+                await api('/api/devices/command', 'POST', { device_code: code, command });
+                await loadDevicesData();
+                toast('Comando Accodato', `${command} → ${code} (eseguito al prossimo heartbeat)`, 'info');
+            } catch (e) { toast('Errore Comando', e.message, 'error'); }
+        }
+
+        async function deleteDeviceNode(code) {
+            if (!confirm(`Eliminare il nodo ${code} dalla flotta?`)) return;
+            try {
+                await api(`/api/devices/${encodeURIComponent(code)}`, 'DELETE');
+                await loadDevicesData();
+                toast('Nodo Rimosso', code, 'info');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        function formatAgo(sec) {
+            if (sec === null || sec === undefined) return 'Mai connesso';
+            if (sec < 60) return `${sec}s fa`;
+            if (sec < 3600) return `${Math.floor(sec / 60)}m fa`;
+            return `${Math.floor(sec / 3600)}h fa`;
+        }
+
         function renderFleetDashboard() {
             const container = document.getElementById('devices-grid-container');
+            const chips = document.getElementById('fleet-filter-chips');
             if (!container) return;
-            document.getElementById('metric-total-nodes').innerText = schoolDevices.length;
-            document.getElementById('metric-online-nodes').innerText = schoolDevices.filter(d => d.status === 'online').length;
-            document.getElementById('metric-battery-warning').innerText = schoolDevices.filter(d => d.battery_level < 20).length;
-            document.getElementById('metric-tamper-alerts').innerText = schoolDevices.filter(d => d.is_tampered || d.status === 'tamper').length;
 
-            container.innerHTML = schoolDevices.map(d => {
+            if (chips) {
+                const allFleets = ['*', ...fleetList];
+                chips.innerHTML = allFleets.map(fl => {
+                    const on = activeFleetFilter === fl;
+                    const cnt = fl === '*' ? schoolDevices.length : schoolDevices.filter(d => (d.fleet_id || 'FLOTTA-AULE') === fl).length;
+                    return `<button type="button" onclick="setFleetFilter('${esc(fl)}')" class="${on ? 'hw-key-accent' : 'hw-key'} px-2.5 py-1 rounded-lg uppercase">${fl === '*' ? 'TUTTE' : esc(fl)} (${cnt})</button>`;
+                }).join('');
+            }
+
+            const visible = activeFleetFilter === '*'
+                ? schoolDevices
+                : schoolDevices.filter(d => (d.fleet_id || 'FLOTTA-AULE') === activeFleetFilter);
+
+            document.getElementById('metric-total-nodes').innerText = visible.length;
+            document.getElementById('metric-online-nodes').innerText = visible.filter(d => d.status === 'online').length;
+            document.getElementById('metric-battery-warning').innerText = visible.filter(d => d.battery_level < 20).length;
+            document.getElementById('metric-tamper-alerts').innerText = visible.filter(d => d.is_tampered || d.status === 'tamper').length;
+
+            container.innerHTML = visible.map(d => {
                 const tamp = d.is_tampered || d.status === 'tamper';
-                const col = tamp ? 'var(--signal-red)' : (d.battery_level < 20 ? 'var(--signal-amber)' : 'var(--signal-emerald)');
-                const label = tamp ? 'TAMPER ALERT' : (d.battery_level < 20 ? 'LOW BATT' : 'ONLINE');
+                const off = d.status === 'offline';
+                const col = tamp ? 'var(--signal-red)' : (off ? 'var(--text-muted)' : (d.battery_level < 20 ? 'var(--signal-amber)' : 'var(--signal-emerald)'));
+                const label = tamp ? 'TAMPER ALERT' : (off ? 'OFFLINE' : (d.battery_level < 20 ? 'LOW BATT' : 'ONLINE'));
+                const modeBadge = d.is_dummy
+                    ? `<span class="px-1.5 py-0.5 rounded font-mono text-[9px] font-bold" style="background:rgba(255,159,10,0.16);color:var(--signal-amber);">DEMO</span>`
+                    : `<span class="px-1.5 py-0.5 rounded font-mono text-[9px] font-bold" style="background:rgba(16,233,136,0.16);color:var(--signal-emerald);">LIVE HW</span>`;
+
                 return `
                     <div class="hw-inset p-4 rounded-xl flex flex-col justify-between" style="border-left: 3px solid ${col};">
                         <div>
                             <div class="flex justify-between items-start gap-2 mb-1">
-                                <span class="font-display font-bold text-sm t-main">${esc(d.device_name)}</span>
-                                <span class="font-mono text-[9px] font-extrabold uppercase" style="color:${col};">${label}</span>
+                                <span class="font-display font-bold text-sm t-main leading-tight">${esc(d.device_name)}</span>
+                                <span class="font-mono text-[9px] font-extrabold uppercase shrink-0" style="color:${col};">${label}</span>
                             </div>
-                            <div class="text-[11px] font-mono t-muted mb-3">${esc(d.location)} · ${esc(d.device_code)}</div>
-                            <div class="grid grid-cols-2 gap-2 text-[11px] font-mono hw-surface-2 p-2.5 rounded-lg mb-3">
-                                <div><span class="t-muted text-[9px] block">18650 BATT</span><strong style="color:var(--signal-emerald);">${d.battery_level}% (${d.battery_voltage}V)</strong></div>
-                                <div><span class="t-muted text-[9px] block">RSSI</span><strong style="color:var(--signal-cyan);">${d.rssi} dBm</strong></div>
+                            <div class="flex flex-wrap items-center gap-1.5 mb-2">
+                                ${modeBadge}
+                                <span class="px-1.5 py-0.5 rounded hw-surface-2 font-mono text-[9px] font-bold t-accent">${esc(d.fleet_id || 'FLOTTA-AULE')}</span>
+                                <span class="px-1.5 py-0.5 rounded hw-surface-2 font-mono text-[9px] t-sub">${esc(d.device_type || 'door_nfc')}</span>
+                                ${d.class_name ? `<span class="px-1.5 py-0.5 rounded hw-surface-2 font-mono text-[9px] t-sub">${esc(d.class_name)}</span>` : ''}
+                            </div>
+                            <div class="text-[10px] font-mono t-muted mb-2.5">${esc(d.location)} · ${esc(d.device_code)} · FW ${esc(d.fw_version || '1.0.0')}</div>
+                            <div class="grid grid-cols-2 gap-2 text-[10px] font-mono hw-surface-2 p-2.5 rounded-lg mb-2.5">
+                                <div><span class="t-muted text-[9px] block">BATTERIA</span><strong style="color:var(--signal-emerald);">${d.battery_level}% (${d.battery_voltage}V)</strong></div>
+                                <div><span class="t-muted text-[9px] block">WI-FI RSSI</span><strong style="color:var(--signal-cyan);">${d.rssi} dBm</strong></div>
+                                <div><span class="t-muted text-[9px] block">HEARTBEAT</span><strong class="t-main">${d.is_dummy ? 'Simulato' : esc(formatAgo(d.seconds_ago))}</strong></div>
+                                <div><span class="t-muted text-[9px] block">IP / CMD</span><strong class="t-sub truncate block">${esc(d.pending_command ? `CMD:${d.pending_command}` : (d.ip_address || '--'))}</strong></div>
                             </div>
                         </div>
-                        <div class="flex gap-2">
-                            <button onclick="toast('Ping OK', 'Nodo ${esc(d.device_code)} attivo', 'info')" class="hw-key flex-1 py-1.5 rounded-lg font-mono text-[11px] font-bold">PING</button>
-                            <button onclick="toggleTamperTest('${d.device_code}')" class="hw-key px-3 py-1.5 rounded-lg text-xs" style="color:var(--signal-red);"><i class="fa-solid fa-bell"></i></button>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button onclick="sendDeviceCommand('${esc(d.device_code)}', 'PING')" class="hw-key flex-1 py-1.5 rounded-lg font-mono text-[10px] font-bold">PING</button>
+                            <button onclick="sendDeviceCommand('${esc(d.device_code)}', 'BUZZER_TEST')" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px]" title="Test Buzzer"><i class="fa-solid fa-volume-high"></i></button>
+                            <button onclick="sendDeviceCommand('${esc(d.device_code)}', 'REBOOT')" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px]" title="Riavvia ESP32"><i class="fa-solid fa-rotate-right"></i></button>
+                            <button onclick="${d.is_dummy ? `toggleTamperTest('${esc(d.device_code)}')` : `sendDeviceCommand('${esc(d.device_code)}', 'CLEAR_TAMPER')`}" class="hw-key px-2.5 py-1.5 rounded-lg text-[10px]" style="color:var(--signal-amber);" title="${d.is_dummy ? 'Simula Tamper' : 'Reset Tamper'}"><i class="fa-solid fa-bell"></i></button>
+                            <button onclick="deleteDeviceNode('${esc(d.device_code)}')" class="hw-key px-2.5 py-1.5 rounded-lg text-[10px]" style="color:var(--signal-red);" title="Elimina nodo"><i class="fa-solid fa-trash"></i></button>
                         </div>
                     </div>
                 `;
-            }).join('');
+            }).join('') || `<div class="col-span-full p-8 text-center font-mono text-xs t-muted hw-inset rounded-xl">Nessun dispositivo in questa flotta.</div>`;
         }
 
         async function toggleTamperTest(code) { await api('/api/devices/tamper', 'POST', { device_code: code }); await loadDevicesData(); }
@@ -3269,7 +4041,7 @@
         // ESC chiude i modali aperti
         document.addEventListener('keydown', e => {
             if (e.key === 'Escape') {
-                ['modal-forgot-password', 'modal-change-password', 'modal-admin-console', 'modal-bathroom-queue', 'modal-add-agenda', 'modal-agenda', 'modal-notices', 'modal-sign', 'modal-grades', 'modal-student-detail', 'modal-class-list'].forEach(id => {
+                ['modal-admin-edit-user', 'modal-lab-bench-assign', 'modal-seating', 'modal-forgot-password', 'modal-change-password', 'modal-admin-console', 'modal-bathroom-queue', 'modal-add-agenda', 'modal-agenda', 'modal-notices', 'modal-sign', 'modal-grades', 'modal-student-detail', 'modal-class-list'].forEach(id => {
                     document.getElementById(id)?.classList.add('hidden');
                 });
             }
