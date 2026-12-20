@@ -76,6 +76,99 @@ function getAutoEntryStatus(hhmm) {
     return 'presente';
 }
 
+function getAesKey() {
+    return crypto.createHash('sha256').update(String(SECRET)).digest();
+}
+
+function encryptSecret(plainText) {
+    const iv = crypto.randomBytes(12);
+    const cipher = crypto.createCipheriv('aes-256-gcm', getAesKey(), iv);
+    const enc = Buffer.concat([cipher.update(String(plainText || ''), 'utf8'), cipher.final()]);
+    const tag = cipher.getAuthTag();
+    return `${iv.toString('hex')}:${tag.toString('hex')}:${enc.toString('hex')}`;
+}
+
+function decryptSecret(payload) {
+    if (!payload || typeof payload !== 'string') return '';
+    const parts = payload.split(':');
+    if (parts.length !== 3) return '';
+    try {
+        const iv = Buffer.from(parts[0], 'hex');
+        const tag = Buffer.from(parts[1], 'hex');
+        const enc = Buffer.from(parts[2], 'hex');
+        const decipher = crypto.createDecipheriv('aes-256-gcm', getAesKey(), iv);
+        decipher.setAuthTag(tag);
+        return Buffer.concat([decipher.update(enc), decipher.final()]).toString('utf8');
+    } catch (e) {
+        return '';
+    }
+}
+
+// ================= CLIENT CLASSEVIVA (SPAGGIARI REST NON UFFICIALE) =================
+const CV_BASE = 'https://web.spaggiari.eu/rest/v1';
+const CV_HEADERS_BASE = {
+    'User-Agent': 'CVVS/std/4.2.3 Android/12',
+    'Z-Dev-Apikey': 'Tg1NWEwNGIgIC0K',
+    'Content-Type': 'application/json',
+    'Accept': 'application/json'
+};
+
+async function cvLogin(uid, pass) {
+    const resp = await fetch(`${CV_BASE}/auth/login`, {
+        method: 'POST',
+        headers: CV_HEADERS_BASE,
+        body: JSON.stringify({ ident: null, pass: String(pass), uid: String(uid) })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || !data.token || !data.ident) {
+        const msg = data.error || data.message || `HTTP ${resp.status}`;
+        throw new Error(`Autenticazione ClasseViva rifiutata: ${msg}`);
+    }
+    const numericId = String(data.ident).replace(/[^0-9]/g, '');
+    return {
+        token: data.token,
+        ident: data.ident,
+        studentId: numericId,
+        firstName: data.firstName || '',
+        lastName: data.lastName || ''
+    };
+}
+
+async function cvFetchAgenda(token, studentId, beginYmd, endYmd) {
+    const resp = await fetch(`${CV_BASE}/students/${studentId}/agenda/all/${beginYmd}/${endYmd}`, {
+        headers: { ...CV_HEADERS_BASE, 'Z-Auth-Token': token }
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(`Errore lettura Agenda ClasseViva (HTTP ${resp.status})`);
+    return Array.isArray(data.agenda) ? data.agenda : [];
+}
+
+async function cvFetchNoticeboard(token, studentId) {
+    const resp = await fetch(`${CV_BASE}/students/${studentId}/noticeboard`, {
+        headers: { ...CV_HEADERS_BASE, 'Z-Auth-Token': token }
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(`Errore lettura Bacheca ClasseViva (HTTP ${resp.status})`);
+    return Array.isArray(data.items) ? data.items : [];
+}
+
+function formatYmdCompact(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}${m}${day}`;
+}
+
+function calcMinutesBetween(outStr, inStr) {
+    if (!outStr || !inStr || inStr === '--:--') return 0;
+    const p1 = String(outStr).split(':').map(Number);
+    const p2 = String(inStr).split(':').map(Number);
+    if (p1.length < 2 || p2.length < 2 || p1.some(isNaN) || p2.some(isNaN)) return 0;
+    let diff = (p2[0] * 60 + p2[1]) - (p1[0] * 60 + p1[1]);
+    if (diff < 0) diff += 1440;
+    return diff;
+}
+
 // Chiave condivisa con gli ESP32 (header x-device-key). Impostala nelle variabili d'ambiente di Vercel.
 const DEVICE_KEY = process.env.DEVICE_KEY || '';
 // Vercel gira in UTC: data e ora vanno sempre calcolate sul fuso di Roma
@@ -602,6 +695,58 @@ async function ensureDb() {
             date TEXT NOT NULL,
             scanned_at TEXT NOT NULL,
             source TEXT NOT NULL DEFAULT 'manual'
+        )`,
+        `CREATE TABLE IF NOT EXISTS notices (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            class_name TEXT NOT NULL DEFAULT 'ALL',
+            title TEXT NOT NULL,
+            body TEXT NOT NULL,
+            category TEXT DEFAULT 'Circolare',
+            date TEXT NOT NULL,
+            author TEXT DEFAULT 'Segreteria',
+            source TEXT NOT NULL DEFAULT 'local',
+            external_id TEXT
+        )`,
+        `CREATE TABLE IF NOT EXISTS academic_snapshots (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            created_at TEXT NOT NULL,
+            from_year TEXT NOT NULL,
+            to_year TEXT NOT NULL,
+            payload_json TEXT NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS lab_tickets (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            target_type TEXT NOT NULL,
+            target_id TEXT NOT NULL,
+            target_name TEXT NOT NULL,
+            class_name TEXT DEFAULT '5AEE',
+            issue TEXT NOT NULL,
+            severity TEXT NOT NULL DEFAULT 'medium',
+            disable_unit INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'open',
+            reported_by TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            resolved_at TEXT,
+            resolved_by TEXT
+        )`,
+        `CREATE TABLE IF NOT EXISTS lab_bookings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            date TEXT NOT NULL,
+            hour INTEGER NOT NULL,
+            lab_name TEXT NOT NULL DEFAULT 'Lab. Elettronica e Sistemi',
+            class_name TEXT NOT NULL,
+            teacher TEXT NOT NULL,
+            activity TEXT,
+            created_at TEXT NOT NULL,
+            UNIQUE(date, hour, lab_name)
+        )`,
+        `CREATE TABLE IF NOT EXISTS hardware_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            created_at TEXT NOT NULL,
+            device_code TEXT NOT NULL,
+            event_type TEXT NOT NULL,
+            class_name TEXT,
+            payload TEXT
         )`
     ], 'write');
 
@@ -627,6 +772,22 @@ async function ensureDb() {
     try { await db.execute("ALTER TABLE esp_devices ADD COLUMN free_heap INTEGER DEFAULT 0"); } catch (e) {}
     try { await db.execute("ALTER TABLE esp_devices ADD COLUMN pending_command TEXT"); } catch (e) {}
     try { await db.execute("ALTER TABLE esp_devices ADD COLUMN is_dummy INTEGER NOT NULL DEFAULT 0"); } catch (e) {}
+    try { await db.execute("ALTER TABLE agenda ADD COLUMN source TEXT NOT NULL DEFAULT 'local'"); } catch (e) {}
+    try { await db.execute("ALTER TABLE agenda ADD COLUMN external_id TEXT"); } catch (e) {}
+    try { await db.execute("ALTER TABLE lab_inventory ADD COLUMN broken_qty INTEGER NOT NULL DEFAULT 0"); } catch (e) {}
+    try {
+        const nc = await db.execute("SELECT COUNT(*) as c FROM notices");
+        if (Number(nc.rows[0].c) === 0) {
+            await db.execute({
+                sql: "INSERT INTO notices (class_name, title, body, category, date, author, source) VALUES ('ALL', ?, ?, 'Circolare #42', ?, 'Direzione Laboratorio', 'local')",
+                args: [
+                    'Regolamento Utilizzo Strumentazione di Laboratorio',
+                    'Tutti i componenti e gli strumenti prelevati dall\'armadio devono essere registrati sul Pannello Armadio e riposti entro 5 minuti dal termine della lezione.',
+                    romeDate()
+                ]
+            });
+        }
+    } catch (e) {}
     try {
         await db.execute("UPDATE esp_devices SET fleet_id='FLOTTA-LAB', device_type='lab_cabinet', is_dummy=1 WHERE device_code='ESP32-LAB-CAB' AND last_seen IS NULL");
         await db.execute("UPDATE esp_devices SET fleet_id='FLOTTA-BAGNI', device_type='wc_sensor', is_dummy=1 WHERE device_code='ESP32-WC-P1' AND last_seen IS NULL");
@@ -786,7 +947,7 @@ async function requireAdmin(req, res, next) {
 // 2) Protezione globale delle API: sessione obbligatoria + blocco primo accesso (admin può saltare in fase di test)
 app.use('/api', async (req, res, next) => {
     try {
-        if (/^\/auth\//.test(req.path) || ['/reader/scan', '/devices/heartbeat', '/lab/bench-scan'].includes(req.path) || isDevice(req)) return next();
+        if (/^\/auth\//.test(req.path) || ['/reader/scan', '/devices/heartbeat', '/lab/bench-scan', '/hardware/event'].includes(req.path) || isDevice(req)) return next();
         const u = await getSessionUser(req);
         if (!u) return res.status(401).json({ error: 'Sessione non attiva' });
         if (u.must_change_password && u.role !== 'admin') {
@@ -1405,13 +1566,15 @@ app.get('/api/admin/academic-year/preview', requireAdmin, async (req, res) => {
             graduated: calc.graduated
         };
     });
+    const snap = (await db.execute('SELECT id, created_at, from_year, to_year FROM academic_snapshots ORDER BY id DESC LIMIT 1')).rows[0] || null;
     res.json({
         current_year: currentYear,
         suggested_next_year: suggestedNext,
         total_active: plan.length,
         to_promote: plan.filter(p => !p.graduated).length,
         to_graduate: plan.filter(p => p.graduated).length,
-        students: plan
+        students: plan,
+        last_snapshot: snap ? { id: Number(snap.id), created_at: snap.created_at, from_year: snap.from_year, to_year: snap.to_year } : null
     });
 });
 
@@ -1426,18 +1589,38 @@ app.post('/api/admin/academic-year/rollover', requireAdmin, async (req, res) => 
     const enableAutoSeating = req.body.enable_auto_seating !== false;
 
     const r = await db.execute(`
-        SELECT id, class_name FROM users
-        WHERE role = 'studente' AND COALESCE(archived, 0) = 0
+        SELECT id, class_name, desk_id, workbench_id, COALESCE(archived, 0) as archived FROM users
+        WHERE role = 'studente'
     `);
-
     const depts = await getAppConfigJson('classes', SEED_CONFIG.classes);
+
+    // Salva snapshot completo PRIMA di applicare il rollover (permette rollback 1-click)
+    const seatingRows = (await db.execute("SELECT key, value FROM app_config WHERE key LIKE 'seating_mode:%'")).rows;
+    const snapshotPayload = {
+        school_year: currentYear,
+        classes: depts,
+        seating_modes: seatingRows.map(x => ({ key: x.key, value: x.value })),
+        students: r.rows.map(u => ({
+            id: Number(u.id),
+            class_name: u.class_name,
+            desk_id: u.desk_id,
+            workbench_id: u.workbench_id,
+            archived: Number(u.archived || 0)
+        }))
+    };
+    await db.execute({
+        sql: 'INSERT INTO academic_snapshots (created_at, from_year, to_year, payload_json) VALUES (?, ?, ?, ?)',
+        args: [romeDateTime(), currentYear, nextYear, JSON.stringify(snapshotPayload)]
+    });
+
+    const activeRows = r.rows.filter(u => Number(u.archived || 0) === 0);
     const findDeptForClass = cls => depts.find(d => d.classes.includes(cls)) || depts[0];
 
     const queries = [];
     const touchedClasses = new Set();
     let promoted = 0, graduated = 0, repeated = 0;
 
-    for (const row of r.rows) {
+    for (const row of activeRows) {
         const id = Number(row.id);
         const fromCls = row.class_name;
         if (repeatSet.has(id)) {
@@ -1489,6 +1672,32 @@ app.post('/api/admin/academic-year/rollover', requireAdmin, async (req, res) => 
     res.json({ ok: true, from_year: currentYear, next_year: nextYear, promoted, graduated, repeated });
 });
 
+app.post('/api/admin/academic-year/rollback', requireAdmin, async (req, res) => {
+    const snap = (await db.execute('SELECT * FROM academic_snapshots ORDER BY id DESC LIMIT 1')).rows[0];
+    if (!snap) return res.status(404).json({ error: 'Nessuno snapshot disponibile per il ripristino' });
+
+    const data = JSON.parse(snap.payload_json);
+    const queries = [];
+    for (const s of (data.students || [])) {
+        queries.push({
+            sql: 'UPDATE users SET class_name = ?, desk_id = ?, workbench_id = ?, archived = ? WHERE id = ?',
+            args: [s.class_name, s.desk_id ?? null, s.workbench_id ?? null, Number(s.archived || 0), Number(s.id)]
+        });
+    }
+    if (queries.length > 0) await db.batch(queries, 'write');
+    if (data.classes) await setAppConfigJson('classes', data.classes);
+    if (data.school_year) await setAppConfigJson('school_year', data.school_year);
+    for (const sm of (data.seating_modes || [])) {
+        await db.execute({
+            sql: 'INSERT INTO app_config (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+            args: [sm.key, sm.value]
+        });
+    }
+    await db.execute({ sql: 'DELETE FROM academic_snapshots WHERE id = ?', args: [snap.id] });
+    await logAudit(req, 'ACADEMIC_YEAR_ROLLBACK', `${snap.to_year} -> ${snap.from_year}`, `Ripristinati ${(data.students || []).length} studenti dallo snapshot #${snap.id}`);
+    res.json({ ok: true, restored_year: data.school_year, students_restored: (data.students || []).length });
+});
+
 app.post('/api/admin/users/:id/reset-password', requireAdmin, async (req, res) => {
     const targetId = Number(req.params.id);
     if (!targetId) return res.status(400).json({ error: 'ID utente non valido' });
@@ -1528,8 +1737,13 @@ app.get('/api/class-bundle/:cls', async (req, res) => {
     if (isStud && req.user.class_name !== cls) return res.status(403).json({ error: 'Accesso negato' });
     const date = req.query.date || romeDate();
 
-    const seatingCfg = await getAppConfigJson(`seating_mode:${cls}`, { enabled: false });
-    const [students, allUsers, attendance, bathroomHistory, bathroomQueue, signatures, agenda, grades, notes] = await Promise.all([
+    const [seatingCfg, examMode, emergencyState, cvMeta] = await Promise.all([
+        getAppConfigJson(`seating_mode:${cls}`, { enabled: false }),
+        getAppConfigJson(`exam_mode:${cls}`, { active: false, block_bathroom: false, ends_at: null, title: '' }),
+        getAppConfigJson(`emergency_mode:${cls}`, { active: false, triggered_at: null, source: null }),
+        getAppConfigJson('cv_meta', { last_sync: null, configured: false })
+    ]);
+    const [students, allUsers, attendance, bathroomHistory, bathroomQueue, signatures, agenda, grades, notes, noticesRes, openTicketsRes] = await Promise.all([
         db.execute({ sql: "SELECT id, full_name, desk_id, workbench_id FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0 ORDER BY full_name ASC", args: [cls] }),
         isStud
             ? db.execute({ sql: "SELECT id, full_name FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0", args: [cls] })
@@ -1544,12 +1758,18 @@ app.get('/api/class-bundle/:cls', async (req, res) => {
             : db.execute({ sql: "SELECT * FROM grades WHERE class_name = ?", args: [cls] }),
         isStud
             ? db.execute({ sql: "SELECT * FROM notes WHERE class_name = ? AND student_id = ?", args: [cls, req.user.id] })
-            : db.execute({ sql: "SELECT * FROM notes WHERE class_name = ?", args: [cls] })
+            : db.execute({ sql: "SELECT * FROM notes WHERE class_name = ?", args: [cls] }),
+        db.execute({ sql: "SELECT * FROM notices WHERE class_name IN ('ALL', ?) ORDER BY id DESC LIMIT 40", args: [cls] }),
+        db.execute("SELECT COUNT(*) as c FROM lab_tickets WHERE status = 'open'")
     ]);
 
     res.json({
         classId: cls,
         seatingAutoMode: Boolean(seatingCfg?.enabled),
+        examMode,
+        emergencyState,
+        cvLastSync: cvMeta?.last_sync || null,
+        openLabTicketsCount: Number(openTicketsRes.rows[0]?.c || 0),
         students: students.rows,
         unassignedStudents: students.rows.filter(s => !s.desk_id),
         allUsers: allUsers.rows,
@@ -1559,7 +1779,8 @@ app.get('/api/class-bundle/:cls', async (req, res) => {
         signatures: signatures.rows,
         agenda: agenda.rows,
         grades: grades.rows,
-        notes: notes.rows
+        notes: notes.rows,
+        notices: noticesRes.rows
     });
 });
 
@@ -1851,6 +2072,10 @@ app.post('/api/bathroom-queue/join', async (req, res) => {
         if (Number(student_id) !== Number(req.user.id) || class_name !== req.user.class_name) {
             return res.status(403).json({ error: 'Puoi prenotare solo per il tuo account nella tua classe' });
         }
+        const ex = await getAppConfigJson(`exam_mode:${class_name}`, { active: false, block_bathroom: false });
+        if (ex?.active && ex?.block_bathroom) {
+            return res.status(403).json({ error: 'Coda bagno sospesa dal docente durante la verifica in corso' });
+        }
     }
     const exists = await db.execute({
         sql: "SELECT id FROM bathroom_queue WHERE student_id = ? AND class_name = ?",
@@ -1944,7 +2169,7 @@ app.get('/api/lab/state/:cls', async (req, res) => {
     const cls = req.params.cls;
     if (req.user && req.user.role === 'studente' && req.user.class_name !== cls) return res.status(403).json({ error: 'Accesso negato' });
     const today = romeDate();
-    const [workbenches, students, inventory, activeLoans, historyLoans, benchLogs, labNodes] = await Promise.all([
+    const [workbenches, students, inventory, activeLoans, historyLoans, benchLogs, labNodes, ticketsRes, bookingsRes] = await Promise.all([
         db.execute("SELECT * FROM lab_workbenches ORDER BY id ASC"),
         db.execute({ sql: "SELECT id, full_name, workbench_id, desk_id FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0 ORDER BY full_name ASC", args: [cls] }),
         db.execute("SELECT * FROM lab_inventory ORDER BY id ASC"),
@@ -1956,7 +2181,9 @@ app.get('/api/lab/state/:cls', async (req, res) => {
         }),
         db.execute({ sql: "SELECT * FROM lab_loans WHERE class_name = ? ORDER BY id DESC LIMIT 30", args: [cls] }),
         db.execute({ sql: "SELECT * FROM lab_bench_logs WHERE class_name = ? AND date = ? ORDER BY id DESC LIMIT 40", args: [cls, today] }),
-        db.execute("SELECT device_code, device_name, location, status, last_seen, is_dummy, device_type FROM esp_devices WHERE device_type IN ('lab_bench', 'lab_cabinet')")
+        db.execute("SELECT device_code, device_name, location, status, last_seen, is_dummy, device_type FROM esp_devices WHERE device_type IN ('lab_bench', 'lab_cabinet')"),
+        db.execute("SELECT * FROM lab_tickets ORDER BY CASE status WHEN 'open' THEN 0 ELSE 1 END, id DESC LIMIT 50"),
+        db.execute({ sql: "SELECT * FROM lab_bookings WHERE date >= ? ORDER BY date ASC, hour ASC LIMIT 40", args: [today] })
     ]);
 
     res.json({
@@ -1966,7 +2193,9 @@ app.get('/api/lab/state/:cls', async (req, res) => {
         activeLoans: activeLoans.rows,
         historyLoans: historyLoans.rows,
         benchLogs: benchLogs.rows,
-        labNodes: labNodes.rows
+        labNodes: labNodes.rows,
+        tickets: ticketsRes.rows,
+        bookings: bookingsRes.rows
     });
 });
 
@@ -2084,7 +2313,7 @@ app.post('/api/lab/checkin', async (req, res) => {
         return res.status(409).json({ error: 'Prestito già chiuso' });
     }
     await db.execute({
-        sql: "UPDATE lab_inventory SET available_qty = MIN(total_qty, available_qty + 1) WHERE id = ?",
+        sql: "UPDATE lab_inventory SET available_qty = MIN(MAX(0, total_qty - COALESCE(broken_qty, 0)), available_qty + 1) WHERE id = ?",
         args: [loan.item_id]
     });
 
@@ -2205,7 +2434,34 @@ app.post('/api/devices/heartbeat', async (req, res) => {
         await logAudit(req, 'DEVICE_TAMPER_REAL', code, `Allarme fisico su ${name} (${fleetId} · ${location})`);
     }
 
-    res.json({ ok: true, command: pendingCmd, server_time: romeDateTime() });
+    // Feedback fisico live da mostrare su LED RGB / OLED / Buzzer dell'ESP32
+    const today = romeDate();
+    const targetCls = clsName || '5AEE';
+    const [exMode, emMode, wcOcc, wcQ, labOut] = await Promise.all([
+        getAppConfigJson(`exam_mode:${targetCls}`, { active: false }),
+        getAppConfigJson(`emergency_mode:${targetCls}`, { active: false }),
+        db.execute({ sql: "SELECT u.full_name FROM attendance a JOIN users u ON a.student_id = u.id WHERE a.class_name = ? AND a.date = ? AND a.status = 'bagno' LIMIT 1", args: [targetCls, today] }),
+        db.execute({ sql: "SELECT COUNT(*) as c FROM bathroom_queue WHERE class_name = ?", args: [targetCls] }),
+        db.execute({ sql: "SELECT COUNT(*) as c FROM lab_loans WHERE class_name = ? AND status = 'out'", args: [targetCls] })
+    ]);
+    const wcBusy = wcOcc.rows.length > 0;
+    const ledMode = emMode?.active ? 'RED_BLINK' : (exMode?.active ? 'AMBER_SOLID' : (wcBusy ? 'CYAN_PULSE' : 'GREEN_READY'));
+
+    res.json({
+        ok: true,
+        command: pendingCmd,
+        server_time: romeDateTime(),
+        feedback: {
+            class_name: targetCls,
+            led_mode: ledMode,
+            wc_occupied: wcBusy,
+            wc_student: wcBusy ? wcOcc.rows[0].full_name : null,
+            wc_queue_len: Number(wcQ.rows[0]?.c || 0),
+            exam_active: Boolean(exMode?.active),
+            emergency_active: Boolean(emMode?.active),
+            lab_out_count: Number(labOut.rows[0]?.c || 0)
+        }
+    });
 });
 
 app.get('/api/devices', requireAdmin, async (req, res) => {
@@ -2292,6 +2548,439 @@ app.post('/api/devices/tamper', requireAdmin, async (req, res) => {
         await logAudit(req, 'TAMPER_TOGGLE', req.body.device_code, next ? 'Allarme attivato' : 'Allarme rientrato');
     }
     res.json({ ok: true });
+});
+
+
+// ================= MODALITÀ VERIFICA, EMERGENZA & BACHECA CIRCOLARI =================
+app.post('/api/exam-mode', requireStaff, async (req, res) => {
+    const cls = String(req.body.class_name || '').trim();
+    if (!cls) return res.status(400).json({ error: 'Classe mancante' });
+    const active = Boolean(req.body.active);
+    const durationMin = Math.max(5, Math.min(240, Number(req.body.duration_min) || 60));
+    const endsAt = active ? (Date.now() + durationMin * 60 * 1000) : null;
+    const payload = {
+        active,
+        title: String(req.body.title || 'Verifica in Classe').trim().slice(0, 80),
+        duration_min: durationMin,
+        ends_at: endsAt,
+        block_bathroom: Boolean(req.body.block_bathroom),
+        started_by: req.user?.name || 'Docente'
+    };
+    await setAppConfigJson(`exam_mode:${cls}`, payload);
+    await logAudit(req, active ? 'EXAM_MODE_ON' : 'EXAM_MODE_OFF', cls, active ? `${payload.title} (${durationMin}m, bloccoWC=${payload.block_bathroom})` : 'Modalità verifica terminata');
+    res.json({ ok: true, examMode: payload });
+});
+
+app.post('/api/emergency/state', requireStaff, async (req, res) => {
+    const cls = String(req.body.class_name || '').trim();
+    if (!cls) return res.status(400).json({ error: 'Classe mancante' });
+    const active = Boolean(req.body.active);
+    const payload = {
+        active,
+        triggered_at: active ? romeDateTime() : null,
+        source: active ? (req.body.source || `web:${req.user?.username || 'staff'}`) : null,
+        safe_count: Number(req.body.safe_count || 0),
+        total_present: Number(req.body.total_present || 0)
+    };
+    await setAppConfigJson(`emergency_mode:${cls}`, payload);
+    await logAudit(req, active ? 'EMERGENCY_ROLLCALL_START' : 'EMERGENCY_ROLLCALL_END', cls, active ? 'Evacuazione/Contrappello avviato' : `Chiuso (${payload.safe_count}/${payload.total_present} al sicuro)`);
+    res.json({ ok: true, emergencyState: payload });
+});
+
+app.post('/api/notices', requireStaff, async (req, res) => {
+    const title = String(req.body.title || '').trim();
+    const body = String(req.body.body || '').trim();
+    const category = String(req.body.category || 'Circolare').trim();
+    const cls = String(req.body.class_name || 'ALL').trim();
+    if (!title || !body) return res.status(400).json({ error: 'Titolo e testo obbligatori' });
+    await db.execute({
+        sql: "INSERT INTO notices (class_name, title, body, category, date, author, source) VALUES (?, ?, ?, ?, ?, ?, 'local')",
+        args: [cls, title, body, category, romeDate(), req.user?.name || 'Docente']
+    });
+    res.json({ ok: true });
+});
+
+app.delete('/api/notices/:id', requireStaff, async (req, res) => {
+    await db.execute({ sql: 'DELETE FROM notices WHERE id = ?', args: [req.params.id] });
+    res.json({ ok: true });
+});
+
+// ================= TICKET GUASTI & PRENOTAZIONI LABORATORIO =================
+app.post('/api/lab/tickets', async (req, res) => {
+    const targetType = ['bench', 'item'].includes(req.body.target_type) ? req.body.target_type : 'bench';
+    const targetId = String(req.body.target_id || '').trim();
+    const targetName = String(req.body.target_name || targetId).trim();
+    const issue = String(req.body.issue || '').trim();
+    const severity = ['low', 'medium', 'critical'].includes(req.body.severity) ? req.body.severity : 'medium';
+    const disableUnit = targetType === 'item' && Boolean(req.body.disable_unit) && req.user?.role !== 'studente';
+    const cls = String(req.body.class_name || req.user?.class_name || '5AEE');
+
+    if (!targetId || !issue) return res.status(400).json({ error: 'Specifica elemento e descrizione del guasto' });
+
+    if (disableUnit) {
+        await db.execute({
+            sql: 'UPDATE lab_inventory SET broken_qty = MIN(total_qty, COALESCE(broken_qty, 0) + 1), available_qty = MAX(0, available_qty - 1) WHERE id = ?',
+            args: [Number(targetId)]
+        });
+    }
+
+    await db.execute({
+        sql: `INSERT INTO lab_tickets (target_type, target_id, target_name, class_name, issue, severity, disable_unit, status, reported_by, created_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)`,
+        args: [targetType, targetId, targetName, cls, issue, severity, disableUnit ? 1 : 0, req.user?.name || 'Utente', romeDateTime()]
+    });
+    await logAudit(req, 'LAB_TICKET_OPENED', `${targetType}:${targetName}`, `[${severity}] ${issue}`);
+    res.json({ ok: true });
+});
+
+app.post('/api/lab/tickets/:id/resolve', requireStaff, async (req, res) => {
+    const id = Number(req.params.id);
+    const t = (await db.execute({ sql: "SELECT * FROM lab_tickets WHERE id = ? AND status = 'open'", args: [id] })).rows[0];
+    if (!t) return res.status(404).json({ error: 'Ticket non trovato o già chiuso' });
+
+    await db.execute({
+        sql: "UPDATE lab_tickets SET status = 'resolved', resolved_at = ?, resolved_by = ? WHERE id = ?",
+        args: [romeDateTime(), req.user?.name || 'Staff', id]
+    });
+    if (t.target_type === 'item' && Number(t.disable_unit) === 1) {
+        await db.execute({
+            sql: 'UPDATE lab_inventory SET broken_qty = MAX(0, COALESCE(broken_qty, 0) - 1), available_qty = MIN(total_qty, available_qty + 1) WHERE id = ?',
+            args: [Number(t.target_id)]
+        });
+    }
+    await logAudit(req, 'LAB_TICKET_RESOLVED', `${t.target_type}:${t.target_name}`, `Riparato da ${req.user?.name || 'Staff'}`);
+    res.json({ ok: true });
+});
+
+app.get('/api/lab/bookings', async (req, res) => {
+    const from = String(req.query.from || romeDate());
+    const r = await db.execute({
+        sql: 'SELECT * FROM lab_bookings WHERE date >= ? ORDER BY date ASC, hour ASC LIMIT 60',
+        args: [from]
+    });
+    res.json({ bookings: r.rows });
+});
+
+app.post('/api/lab/bookings', requireStaff, async (req, res) => {
+    const date = String(req.body.date || '').trim();
+    const hour = Number(req.body.hour);
+    const cls = String(req.body.class_name || '').trim().toUpperCase();
+    const labName = String(req.body.lab_name || 'Lab. Elettronica e Sistemi').trim();
+    const activity = String(req.body.activity || '').trim();
+    if (!date || !(hour >= 1 && hour <= 5) || !cls) {
+        return res.status(400).json({ error: 'Data, ora (1-5) e classe sono obbligatori' });
+    }
+    try {
+        await db.execute({
+            sql: 'INSERT INTO lab_bookings (date, hour, lab_name, class_name, teacher, activity, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            args: [date, hour, labName, cls, req.user?.name || 'Docente', activity, romeDateTime()]
+        });
+        await logAudit(req, 'LAB_BOOKED', `${cls} (${date} ${hour}°h)`, `${labName}: ${activity || '-'}`);
+        res.json({ ok: true });
+    } catch (e) {
+        return res.status(409).json({ error: `Slot già prenotato per ${labName} in data ${date} (${hour}° ora)` });
+    }
+});
+
+app.delete('/api/lab/bookings/:id', requireStaff, async (req, res) => {
+    await db.execute({ sql: 'DELETE FROM lab_bookings WHERE id = ?', args: [req.params.id] });
+    res.json({ ok: true });
+});
+
+// ================= ANALYTICS & EXPORT REPORT =================
+app.get('/api/analytics/:cls', requireStaff, async (req, res) => {
+    const cls = req.params.cls;
+    const days = Math.max(1, Math.min(365, Number(req.query.days) || 30));
+    const sinceDateObj = new Date();
+    sinceDateObj.setDate(sinceDateObj.getDate() - days);
+    const sinceIso = sinceDateObj.toISOString().slice(0, 10);
+
+    const [studs, att, bath, phones] = await Promise.all([
+        db.execute({ sql: "SELECT id, full_name, desk_id FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0 ORDER BY full_name ASC", args: [cls] }),
+        db.execute({ sql: 'SELECT student_id, date, status FROM attendance WHERE class_name = ? AND date >= ?', args: [cls, sinceIso] }),
+        db.execute({ sql: 'SELECT student_id, date, out_time, in_time FROM bathroom_history WHERE class_name = ? AND date >= ?', args: [cls, sinceIso] }),
+        db.execute({ sql: 'SELECT slot, present, date FROM phone_slots WHERE class_name = ? AND date >= ?', args: [cls, sinceIso] })
+    ]);
+
+    const statsMap = {};
+    studs.rows.forEach(s => {
+        const slotNum = s.desk_id ? Number(String(s.desk_id).split('_')[1]) : null;
+        statsMap[Number(s.id)] = {
+            id: Number(s.id),
+            full_name: s.full_name,
+            desk_id: s.desk_id,
+            slot: slotNum,
+            presenti: 0,
+            assenti: 0,
+            ritardi: 0,
+            seconde_ore: 0,
+            uscite_anticipate: 0,
+            wc_count: 0,
+            wc_minutes: 0,
+            phones_delivered: 0
+        };
+    });
+
+    const daysTracked = new Set();
+    att.rows.forEach(a => {
+        daysTracked.add(a.date);
+        const row = statsMap[Number(a.student_id)];
+        if (!row) return;
+        if (a.status === 'presente' || a.status === 'bagno' || a.status === 'fuori_aula') row.presenti++;
+        else if (a.status === 'assente') row.assenti++;
+        else if (a.status === 'ritardo') { row.ritardi++; row.presenti++; }
+        else if (a.status === 'seconda_ora') { row.seconde_ore++; row.presenti++; }
+        else if (a.status === 'uscita_anticipata') { row.uscite_anticipate++; row.presenti++; }
+    });
+
+    bath.rows.forEach(b => {
+        const row = statsMap[Number(b.student_id)];
+        if (!row) return;
+        row.wc_count++;
+        row.wc_minutes += calcMinutesBetween(b.out_time, b.in_time);
+    });
+
+    const slotToId = {};
+    Object.values(statsMap).forEach(r => { if (r.slot) slotToId[r.slot] = r.id; });
+    phones.rows.forEach(p => {
+        if (Number(p.present) === 1) {
+            const sid = slotToId[Number(p.slot)];
+            if (sid && statsMap[sid]) statsMap[sid].phones_delivered++;
+        }
+    });
+
+    const rows = Object.values(statsMap);
+    const totalWc = rows.reduce((a, r) => a + r.wc_count, 0);
+    const totalWcMin = rows.reduce((a, r) => a + r.wc_minutes, 0);
+    const totalLates = rows.reduce((a, r) => a + r.ritardi + r.seconde_ore, 0);
+
+    res.json({
+        class_name: cls,
+        days,
+        since: sinceIso,
+        school_days_recorded: daysTracked.size,
+        summary: {
+            total_students: rows.length,
+            total_wc_trips: totalWc,
+            avg_wc_minutes: totalWc > 0 ? Math.round((totalWcMin / totalWc) * 10) / 10 : 0,
+            total_lates: totalLates
+        },
+        students: rows
+    });
+});
+
+// ================= INTEGRAZIONE CLASSEVIVA (SPAGGIARI PROXY + CACHE TURSO) =================
+async function getCvCredentials() {
+    if (process.env.CV_UID && process.env.CV_PASS) {
+        return {
+            uid: String(process.env.CV_UID).trim(),
+            pass: String(process.env.CV_PASS),
+            target_class: String(process.env.CV_CLASS || '5AEE').trim().toUpperCase(),
+            from_env: true
+        };
+    }
+    const cfg = await getAppConfigJson('cv_config', null);
+    if (!cfg || !cfg.uid || !cfg.pass_enc) return null;
+    const pass = decryptSecret(cfg.pass_enc);
+    if (!pass) return null;
+    return {
+        uid: cfg.uid,
+        pass,
+        target_class: cfg.target_class || '5AEE',
+        from_env: false
+    };
+}
+
+app.get('/api/admin/classeviva/status', requireAdmin, async (req, res) => {
+    const creds = await getCvCredentials();
+    const meta = await getAppConfigJson('cv_meta', { last_sync: null, last_agenda_count: 0, last_notices_count: 0 });
+    res.json({
+        configured: Boolean(creds),
+        from_env: Boolean(creds?.from_env),
+        uid_masked: creds ? `${creds.uid.slice(0, 3)}***${creds.uid.slice(-2)}` : null,
+        target_class: creds?.target_class || '5AEE',
+        last_sync: meta?.last_sync || null,
+        last_agenda_count: meta?.last_agenda_count || 0,
+        last_notices_count: meta?.last_notices_count || 0
+    });
+});
+
+app.post('/api/admin/classeviva/config', requireAdmin, async (req, res) => {
+    if (req.body.clear) {
+        await db.execute("DELETE FROM app_config WHERE key IN ('cv_config', 'cv_meta')");
+        await logAudit(req, 'CV_CONFIG_CLEARED', 'ClasseViva', 'Credenziali ClasseViva rimosse');
+        return res.json({ ok: true, cleared: true });
+    }
+    const uid = String(req.body.uid || '').trim();
+    const pass = String(req.body.pass || '');
+    const targetClass = String(req.body.target_class || '5AEE').trim().toUpperCase();
+    if (!uid || !pass) return res.status(400).json({ error: 'Inserisci Codice Utente (es. S1234567) e Password ClasseViva' });
+
+    await setAppConfigJson('cv_config', {
+        uid,
+        pass_enc: encryptSecret(pass),
+        target_class: targetClass,
+        updated_at: romeDateTime()
+    });
+    await logAudit(req, 'CV_CONFIG_SAVED', targetClass, `Credenziali cifrate salvate per ${uid.slice(0, 3)}***`);
+    res.json({ ok: true });
+});
+
+app.post('/api/admin/classeviva/test', requireAdmin, async (req, res) => {
+    let uid = String(req.body.uid || '').trim();
+    let pass = String(req.body.pass || '');
+    if (!uid || !pass) {
+        const saved = await getCvCredentials();
+        if (!saved) return res.status(400).json({ error: 'Nessuna credenziale ClasseViva configurata' });
+        uid = saved.uid;
+        pass = saved.pass;
+    }
+    try {
+        const auth = await cvLogin(uid, pass);
+        res.json({
+            ok: true,
+            ident: auth.ident,
+            full_name: `${auth.firstName} ${auth.lastName}`.trim()
+        });
+    } catch (e) {
+        res.status(502).json({ error: e.message || 'Connessione ClasseViva non riuscita' });
+    }
+});
+
+app.post('/api/classeviva/sync', requireStaff, async (req, res) => {
+    const creds = await getCvCredentials();
+    if (!creds) {
+        return res.status(400).json({ error: 'ClasseViva non configurato: inserisci le credenziali nella Console Admin → ClasseViva' });
+    }
+    const targetCls = String(req.body.class_name || creds.target_class || '5AEE').trim().toUpperCase();
+
+    try {
+        const auth = await cvLogin(creds.uid, creds.pass);
+        const now = new Date();
+        const startD = new Date(now); startD.setDate(now.getDate() - 7);
+        const endD = new Date(now); endD.setDate(now.getDate() + 45);
+
+        const [agendaItems, noticeItems] = await Promise.all([
+            cvFetchAgenda(auth.token, auth.studentId, formatYmdCompact(startD), formatYmdCompact(endD)),
+            cvFetchNoticeboard(auth.token, auth.studentId)
+        ]);
+
+        let agendaAdded = 0, noticesAdded = 0;
+
+        for (const ev of agendaItems) {
+            const extId = `cv_ag_${ev.evtId}`;
+            const rawDate = String(ev.evtDatetimeBegin || '').slice(0, 10);
+            const dateParts = rawDate.split('-');
+            const displayDate = dateParts.length === 3 ? `${dateParts[2]}/${dateParts[1]}` : rawDate;
+            const subject = String(ev.subjectDesc || ev.authorName || 'ClasseViva').trim();
+            const notesTxt = String(ev.notes || '').trim();
+            if (!notesTxt) continue;
+            const low = notesTxt.toLowerCase();
+            const type = (ev.evtCode === 'AGNT' || low.includes('verific') || low.includes('compito in classe') || low.includes('interrogaz')) ? 'verifica' : 'compito';
+
+            const exists = await db.execute({ sql: 'SELECT id FROM agenda WHERE external_id = ?', args: [extId] });
+            if (exists.rows.length === 0) {
+                await db.execute({
+                    sql: "INSERT INTO agenda (class_name, date, subject, type, description, source, external_id) VALUES (?, ?, ?, ?, ?, 'classeviva', ?)",
+                    args: [targetCls, displayDate, subject, type, notesTxt, extId]
+                });
+                agendaAdded++;
+            } else {
+                await db.execute({
+                    sql: 'UPDATE agenda SET date = ?, subject = ?, type = ?, description = ? WHERE external_id = ?',
+                    args: [displayDate, subject, type, notesTxt, extId]
+                });
+            }
+        }
+
+        for (const nb of noticeItems.slice(0, 25)) {
+            const extId = `cv_nb_${nb.pubId}`;
+            const title = String(nb.cntTitle || 'Comunicazione ClasseViva').trim();
+            const pubDate = String(nb.pubDT || '').slice(0, 10) || romeDate();
+            const category = String(nb.cntCategory || 'Circolare CV').trim();
+            const body = `Comunicazione ufficiale pubblicata su ClasseViva (Cod. ${nb.evtCode || 'CF'} · #${nb.pubId}).${nb.cntHasAttach ? ' Contiene allegato PDF sul registro.' : ''}`;
+
+            const exists = await db.execute({ sql: 'SELECT id FROM notices WHERE external_id = ?', args: [extId] });
+            if (exists.rows.length === 0) {
+                await db.execute({
+                    sql: "INSERT INTO notices (class_name, title, body, category, date, author, source, external_id) VALUES ('ALL', ?, ?, ?, ?, 'ClasseViva', 'classeviva', ?)",
+                    args: [title, body, category, pubDate, extId]
+                });
+                noticesAdded++;
+            }
+        }
+
+        await setAppConfigJson('cv_meta', {
+            last_sync: romeDateTime(),
+            last_agenda_count: agendaItems.length,
+            last_notices_count: noticeItems.length,
+            configured: true
+        });
+        await logAudit(req, 'CV_SYNC_OK', targetCls, `agenda=${agendaItems.length} (+${agendaAdded}), bacheca=${noticeItems.length} (+${noticesAdded})`);
+
+        res.json({
+            ok: true,
+            synced_at: romeDateTime(),
+            agenda_total: agendaItems.length,
+            agenda_added: agendaAdded,
+            notices_total: noticeItems.length,
+            notices_added: noticesAdded
+        });
+    } catch (e) {
+        await logAudit(req, 'CV_SYNC_ERROR', targetCls, e.message);
+        res.status(502).json({ error: e.message || 'Errore sincronizzazione ClasseViva' });
+    }
+});
+
+// ================= HARDWARE PHYSICAL EVENT BUS (AZIONE FISICA -> EFFETTO SOFTWARE) =================
+app.post('/api/hardware/event', async (req, res) => {
+    if (!isDevice(req)) return res.status(401).json({ error: 'Chiave dispositivo non valida' });
+    const deviceCode = String(req.body.device_code || 'ESP32-UNKNOWN').trim().toUpperCase();
+    const eventType = String(req.body.event_type || '').trim().toLowerCase();
+    const cls = String(req.body.class_name || '5AEE').trim().toUpperCase();
+    const state = req.body.state;
+
+    await db.execute({
+        sql: 'INSERT INTO hardware_events (created_at, device_code, event_type, class_name, payload) VALUES (?, ?, ?, ?, ?)',
+        args: [romeDateTime(), deviceCode, eventType, cls, JSON.stringify(req.body).slice(0, 300)]
+    });
+
+    if (eventType === 'exam_toggle') {
+        const cur = await getAppConfigJson(`exam_mode:${cls}`, { active: false, block_bathroom: true, duration_min: 60 });
+        const nextActive = state !== undefined ? Boolean(state) : !cur.active;
+        const durationMin = Number(req.body.duration_min) || cur.duration_min || 60;
+        const nextPayload = {
+            active: nextActive,
+            title: String(req.body.title || 'Verifica (Interruttore Fisico)'),
+            duration_min: durationMin,
+            ends_at: nextActive ? (Date.now() + durationMin * 60 * 1000) : null,
+            block_bathroom: req.body.block_bathroom !== undefined ? Boolean(req.body.block_bathroom) : true,
+            started_by: `HW:${deviceCode}`
+        };
+        await setAppConfigJson(`exam_mode:${cls}`, nextPayload);
+        await logAudit(req, nextActive ? 'HW_EXAM_ON' : 'HW_EXAM_OFF', cls, `Attivato fisicamente da ${deviceCode}`);
+        return res.json({ ok: true, examMode: nextPayload });
+    }
+
+    if (eventType === 'emergency_button') {
+        const active = state !== undefined ? Boolean(state) : true;
+        const payload = { active, triggered_at: active ? romeDateTime() : null, source: `HW:${deviceCode}` };
+        await setAppConfigJson(`emergency_mode:${cls}`, payload);
+        await logAudit(req, active ? 'HW_EMERGENCY_TRIGGERED' : 'HW_EMERGENCY_CLEARED', cls, `Pulsante fisico su ${deviceCode}`);
+        return res.json({ ok: true, emergencyState: payload });
+    }
+
+    if (eventType === 'cabinet_door') {
+        const isOpen = Boolean(state);
+        await db.execute({
+            sql: "UPDATE esp_devices SET is_tampered = ?, status = ?, last_seen = ?, is_dummy = 0 WHERE device_code = ?",
+            args: [isOpen ? 1 : 0, isOpen ? 'tamper' : 'online', Date.now(), deviceCode]
+        }).catch(() => {});
+        await logAudit(req, isOpen ? 'CABINET_DOOR_OPEN' : 'CABINET_DOOR_CLOSED', deviceCode, `Sportello armadio ${isOpen ? 'APERTO' : 'CHIUSO'}`);
+        return res.json({ ok: true, cabinet_open: isOpen });
+    }
+
+    res.json({ ok: true, logged: true });
 });
 
 app.use((err, req, res, next) => {
