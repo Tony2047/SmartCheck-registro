@@ -511,6 +511,152 @@
         }
         .nav-circle:active { transform: scale(0.92); border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
 
+        /* DEDICATED CLASS SELECTION SCREEN */
+        #view-class-select {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+            background: var(--bg);
+        }
+        .cs-body {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 18px 22px 24px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .cs-hero {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1.5px solid var(--border);
+        }
+        .cs-kicker {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.18em;
+            color: var(--accent);
+            text-transform: uppercase;
+        }
+        .cs-title {
+            margin: 4px 0 0 0;
+            font-size: 26px;
+            font-weight: 900;
+            letter-spacing: -0.01em;
+        }
+        .cs-sub {
+            margin: 3px 0 0 0;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--sub);
+        }
+        .cs-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+        .cs-chip {
+            padding: 9px 14px;
+            font-size: 11.5px;
+            border-radius: 10px;
+        }
+        .cs-dept-sec {
+            background: var(--surface);
+            border: 1.5px solid var(--border);
+            border-radius: 16px;
+            padding: 14px 16px;
+        }
+        .cs-dept-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        .cs-dept-name {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            color: var(--sub);
+            text-transform: uppercase;
+        }
+        .cs-dept-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .cs-card {
+            background: var(--surface-2);
+            border: 1.5px solid var(--border-hi);
+            border-left: 4px solid var(--border-hi);
+            border-radius: 13px;
+            padding: 15px 14px;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 8px;
+            min-height: 82px;
+            transition: transform 0.08s ease, border-color 0.12s ease, background-color 0.12s ease;
+        }
+        .cs-card:active { transform: scale(0.96); border-color: var(--accent); }
+        .cs-card.is-last {
+            border-color: var(--accent);
+            border-left-color: var(--accent);
+            background: rgba(200, 255, 0, 0.08);
+        }
+        [data-theme="paper"] .cs-card.is-last {
+            background: rgba(255, 77, 0, 0.08);
+        }
+        .cs-card.acc-blue { border-left-color: var(--cyan); }
+        .cs-card.acc-amber { border-left-color: var(--amber); }
+        .cs-card.acc-emerald { border-left-color: var(--emerald); }
+        .cs-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .cs-card-name {
+            font-family: var(--font-mono);
+            font-size: 20px;
+            font-weight: 900;
+            letter-spacing: 0.02em;
+        }
+        .cs-card-badge {
+            font-family: var(--font-mono);
+            font-size: 9px;
+            font-weight: 900;
+            padding: 2px 6px;
+            border-radius: 5px;
+            background: var(--accent);
+            color: var(--accent-fg);
+        }
+        .cs-card-foot {
+            font-family: var(--font-mono);
+            font-size: 10.5px;
+            color: var(--sub);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        @media (max-width: 960px) {
+            .cs-dept-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        @media (max-width: 600px) {
+            .cs-dept-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        /* STAGE 3D: ZERO perspective on outer container so WebGL model-viewer never glitches! */
         .stage-3d {
             flex: 1;
             height: 100%;
@@ -520,6 +666,11 @@
             border: 1.5px solid var(--border);
             position: relative;
             overflow: hidden;
+            touch-action: none;
+        }
+        .css3d-wrap {
+            position: absolute;
+            inset: 0;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -527,12 +678,14 @@
             -webkit-perspective: 920px;
             touch-action: none;
             cursor: grab;
+            z-index: 2;
         }
-        .stage-3d:active { cursor: grabbing; }
+        .css3d-wrap:active { cursor: grabbing; }
         .stage-hint {
             position: absolute;
             top: 8px;
             left: 10px;
+            z-index: 8;
             font-family: var(--font-mono);
             font-size: 9.5px;
             font-weight: 800;
@@ -540,7 +693,7 @@
             color: var(--muted);
             padding: 3px 7px;
             border-radius: 6px;
-            background: rgba(18, 21, 28, 0.78);
+            background: rgba(18, 21, 28, 0.82);
             border: 1px solid var(--border);
             pointer-events: none;
         }
@@ -550,21 +703,28 @@
             right: 8px;
             display: flex;
             gap: 5px;
-            z-index: 5;
+            z-index: 9;
         }
         .stage-floor {
             position: absolute;
             width: 220px;
             height: 44px;
             bottom: 12px;
+            left: 50%;
+            margin-left: -110px;
             border-radius: 50%;
             background: rgba(0, 0, 0, 0.42);
             pointer-events: none;
+            z-index: 1;
         }
         model-viewer.mv-real {
+            position: absolute;
+            inset: 0;
             width: 100%;
             height: 100%;
             display: block;
+            z-index: 4;
+            touch-action: none;
             background: transparent;
             --poster-color: transparent;
             --progress-bar-color: var(--accent);
@@ -1016,18 +1176,55 @@
         </div>
     </div>
 
-    <!-- ================= INTERFACCIA KIOSK PRINCIPALE ================= -->
-    <div id="view-kiosk" class="hidden">
+    <!-- ================= SCHERMATA 1: SELEZIONE CLASSE DI APPARTENENZA ================= -->
+    <div id="view-class-select" class="hidden">
         <header class="topbar">
             <div class="tb-left">
                 <div class="brand-pill">
-                    <span class="led led-lime led-pulse" id="sync-led"></span>
-                    <span>LAB KIOSK</span>
+                    <span class="led led-lime led-pulse"></span>
+                    <span>SMARTCHECK // LAB KIOSK</span>
                 </div>
-                <button type="button" id="btn-class-picker" class="btn btn-accent class-pill" onclick="openClassModal()" title="Cambia classe attiva">
-                    <span id="hdr-class">5AEE</span>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+            <div class="tb-right">
+                <span class="mono" id="cs-user" style="font-size:11px; color:var(--sub); font-weight:700; max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">--</span>
+                <div class="clock-box" id="cs-clock">00:00</div>
+                <button type="button" class="btn icon-btn" onclick="toggleTheme()" title="Tema Scuro / Chiaro">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
                 </button>
+                <button type="button" class="btn icon-btn" onclick="toggleFullscreen()" title="Schermo Intero">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                </button>
+                <button type="button" class="btn btn-red icon-btn" onclick="doLogout()" title="Esci">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+                </button>
+            </div>
+        </header>
+
+        <div class="cs-body anim-fade">
+            <div class="cs-hero">
+                <div>
+                    <div class="cs-kicker">STEP 01 // ACCESSO LABORATORIO</div>
+                    <h1 class="cs-title">Seleziona la Classe</h1>
+                    <p class="cs-sub" id="cs-subtitle">Scegli la classe di appartenenza per accedere ai banchi e ai componenti dell'armadio</p>
+                </div>
+                <div id="cs-dept-chips" class="cs-chips"></div>
+            </div>
+            <div id="cs-depts-container" style="display:flex; flex-direction:column; gap:14px;"></div>
+        </div>
+    </div>
+
+    <!-- ================= SCHERMATA 2: INTERFACCIA KIOSK COMPONENTI & BANCHI ================= -->
+    <div id="view-kiosk" class="hidden">
+        <header class="topbar">
+            <div class="tb-left">
+                <button type="button" id="btn-back-classes" class="btn" style="padding:6px 11px; font-size:12px;" onclick="showClassSelectScreen()" title="Torna alla scelta classe">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="15 18 9 12 15 6"/></svg>
+                    <span>CLASSI</span>
+                </button>
+                <div class="brand-pill" style="border-color: var(--accent);">
+                    <span class="led led-lime led-pulse" id="sync-led"></span>
+                    <span id="hdr-class" style="color:var(--accent); font-size:13px;">5AEE</span>
+                </div>
                 <button type="button" id="hdr-status-chip" class="status-chip" onclick="switchTab('returns')">
                     <span class="led led-emerald" id="hdr-status-led"></span>
                     <span id="hdr-status-txt">ARMADIO OK</span>
@@ -1202,9 +1399,13 @@
         var returnsScope = 'all';
         var groupFilter = 'all';
         var availableClasses = ['5AEE'];
+        var classDepts = [];
+        var activeDeptFilter = 'ALL';
         var labState = { workbenches: [], students: [], inventory: [], activeLoans: [], historyLoans: [], tickets: [] };
         var lastStateHash = '';
         var lastStageKey = '';
+        var global3dListenersBound = false;
+        var activeTouchId = null;
         var pollTimer = null;
         var glbAvailCache = {}; /* url -> true | false */
         var mvScriptState = 'idle'; /* idle | loading | ready | failed */
@@ -1341,7 +1542,7 @@
                         (cfg.creditText ? '<span class="embed-3d-credit" style="pointer-events:none;">' + esc(cfg.creditText) + '</span>' : '');
                     st.appendChild(wrap);
 
-                    var piv = document.getElementById('obj3d-pivot');
+                    var piv = document.getElementById('css3d-wrap');
                     var flr = st.querySelector('.stage-floor');
                     var ctrls = st.querySelector('.stage-controls');
                     if (piv) piv.classList.add('hidden');
@@ -1446,7 +1647,7 @@
                 if (!loaded) return;
                 var st = document.getElementById('stage-3d');
                 if (!st || st.getAttribute('data-glb-url') !== url) return;
-                var piv = document.getElementById('obj3d-pivot');
+                var cssWrap = document.getElementById('css3d-wrap');
                 var flr = st.querySelector('.stage-floor');
                 var oldMv = document.getElementById('mv-active');
                 if (oldMv && oldMv.parentNode) oldMv.parentNode.removeChild(oldMv);
@@ -1458,27 +1659,31 @@
                 mv.setAttribute('alt', itemName || 'Modello 3D');
                 mv.setAttribute('camera-controls', '');
                 mv.setAttribute('disable-pan', '');
-                mv.setAttribute('touch-action', 'pan-y');
+                mv.setAttribute('disable-zoom', '');
+                mv.setAttribute('touch-action', 'none');
                 mv.setAttribute('interaction-prompt', 'none');
                 mv.setAttribute('shadow-intensity', '0');
                 mv.setAttribute('exposure', '1.05');
                 mv.setAttribute('camera-orbit', '-22deg 76deg auto');
+                mv.setAttribute('min-camera-orbit', 'auto 15deg auto');
+                mv.setAttribute('max-camera-orbit', 'auto 165deg auto');
                 mv.setAttribute('field-of-view', '28deg');
                 mv.setAttribute('minimum-render-scale', '0.75');
                 if (autoSpin3d) mv.setAttribute('auto-rotate', '');
 
                 mv.addEventListener('load', function() {
-                    if (piv) piv.classList.add('hidden');
+                    stop3dLoop();
+                    if (cssWrap) cssWrap.classList.add('hidden');
                     if (flr) flr.classList.add('hidden');
                     var hint = document.getElementById('stage-hint');
                     if (hint) hint.textContent = 'GLB REALE · TRASCINA PER RUOTARE 3D';
                     var badge = document.getElementById('glb-mode-badge');
-                    if (badge) badge.classList.remove('hidden');
+                    if (badge) { badge.textContent = 'GLB 3D'; badge.classList.remove('hidden'); }
                 });
                 mv.addEventListener('error', function() {
                     glbAvailCache[url] = false;
                     if (mv.parentNode) mv.parentNode.removeChild(mv);
-                    if (piv) piv.classList.remove('hidden');
+                    if (cssWrap) cssWrap.classList.remove('hidden');
                     if (flr) flr.classList.remove('hidden');
                 });
                 st.appendChild(mv);
@@ -1551,7 +1756,7 @@
             var mv = document.getElementById('mv-active');
             if (mv) {
                 mv.removeAttribute('auto-rotate');
-                mv.setAttribute('camera-orbit', '-24deg 78deg auto');
+                mv.setAttribute('camera-orbit', '-22deg 76deg auto');
                 if (typeof mv.jumpCameraToGoal === 'function') mv.jumpCameraToGoal();
             }
             updateSpinBtnUI();
@@ -1574,69 +1779,86 @@
             b.className = 'btn mini-btn ' + (autoSpin3d ? 'btn-accent' : '');
         }
 
-        function bindStage3dEvents() {
-            var stage = document.getElementById('stage-3d');
-            if (!stage || stage.getAttribute('data-bound') === '1') return;
-            stage.setAttribute('data-bound', '1');
-
-            function onStart(cx, cy) {
-                isDragging3d = true;
-                autoSpin3d = false;
-                updateSpinBtnUI();
-                dragLastX = cx;
-                dragLastY = cy;
-                velX = 0;
-                velY = 0;
-                if (!userTouched3d) {
-                    userTouched3d = true;
-                    var h = document.getElementById('stage-hint');
-                    if (h) h.style.opacity = '0.35';
-                }
-                start3dLoop();
+        function on3dDragStart(cx, cy) {
+            isDragging3d = true;
+            autoSpin3d = false;
+            updateSpinBtnUI();
+            dragLastX = cx;
+            dragLastY = cy;
+            velX = 0;
+            velY = 0;
+            if (!userTouched3d) {
+                userTouched3d = true;
+                var h = document.getElementById('stage-hint');
+                if (h) h.style.opacity = '0.35';
             }
-            function onMove(cx, cy) {
-                if (!isDragging3d) return;
-                var dx = cx - dragLastX;
-                var dy = cy - dragLastY;
-                dragLastX = cx;
-                dragLastY = cy;
-                velY = dx * 0.58;
-                velX = -dy * 0.45;
-                rotY += velY;
-                rotX = Math.max(-72, Math.min(72, rotX + velX));
-            }
-            function onEnd() {
-                isDragging3d = false;
-            }
+            start3dLoop();
+        }
+        function on3dDragMove(cx, cy) {
+            if (!isDragging3d) return;
+            var dx = cx - dragLastX;
+            var dy = cy - dragLastY;
+            dragLastX = cx;
+            dragLastY = cy;
+            /* Clamp delta so a sudden jump never launches the object off-angle */
+            if (dx > 80) dx = 80; else if (dx < -80) dx = -80;
+            if (dy > 80) dy = 80; else if (dy < -80) dy = -80;
+            velY = dx * 0.55;
+            velX = -dy * 0.42;
+            rotY += velY;
+            rotX = Math.max(-72, Math.min(72, rotX + velX));
+        }
+        function on3dDragEnd() {
+            isDragging3d = false;
+            activeTouchId = null;
+        }
 
-            stage.addEventListener('touchstart', function(e) {
-                if (document.getElementById('mv-active') || document.getElementById('orbitvu-wrap')) return;
-                if (e.target && e.target.closest && e.target.closest('button')) return;
-                if (e.touches && e.touches.length) {
-                    onStart(e.touches[0].clientX, e.touches[0].clientY);
-                }
-            }, { passive: true });
-            stage.addEventListener('touchmove', function(e) {
-                if (!isDragging3d) return;
-                if (e.touches && e.touches.length) {
-                    e.preventDefault();
-                    onMove(e.touches[0].clientX, e.touches[0].clientY);
-                }
-            }, { passive: false });
-            stage.addEventListener('touchend', onEnd, { passive: true });
-            stage.addEventListener('touchcancel', onEnd, { passive: true });
-
-            stage.addEventListener('mousedown', function(e) {
-                if (document.getElementById('mv-active') || document.getElementById('orbitvu-wrap')) return;
-                if (e.target && e.target.closest && e.target.closest('button')) return;
-                e.preventDefault();
-                onStart(e.clientX, e.clientY);
-            });
+        function ensureGlobal3dListeners() {
+            if (global3dListenersBound) return;
+            global3dListenersBound = true;
             window.addEventListener('mousemove', function(e) {
                 if (!isDragging3d) return;
-                onMove(e.clientX, e.clientY);
+                on3dDragMove(e.clientX, e.clientY);
             });
-            window.addEventListener('mouseup', onEnd);
+            window.addEventListener('mouseup', on3dDragEnd);
+            window.addEventListener('blur', on3dDragEnd);
+            document.addEventListener('visibilitychange', function() {
+                if (document.hidden) on3dDragEnd();
+            });
+        }
+
+        function bindStage3dEvents() {
+            ensureGlobal3dListeners();
+            var wrap = document.getElementById('css3d-wrap');
+            if (!wrap || wrap.getAttribute('data-bound') === '1') return;
+            wrap.setAttribute('data-bound', '1');
+
+            wrap.addEventListener('touchstart', function(e) {
+                if (document.getElementById('mv-active') || document.getElementById('orbitvu-wrap')) return;
+                if (e.touches && e.touches.length) {
+                    activeTouchId = e.touches[0].identifier;
+                    on3dDragStart(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: true });
+            wrap.addEventListener('touchmove', function(e) {
+                if (!isDragging3d) return;
+                if (e.touches && e.touches.length) {
+                    var t = e.touches[0];
+                    for (var i = 0; i < e.touches.length; i++) {
+                        if (e.touches[i].identifier === activeTouchId) { t = e.touches[i]; break; }
+                    }
+                    e.preventDefault();
+                    on3dDragMove(t.clientX, t.clientY);
+                }
+            }, { passive: false });
+            wrap.addEventListener('touchend', on3dDragEnd, { passive: true });
+            wrap.addEventListener('touchcancel', on3dDragEnd, { passive: true });
+
+            wrap.addEventListener('mousedown', function(e) {
+                if (document.getElementById('mv-active') || document.getElementById('orbitvu-wrap')) return;
+                e.preventDefault();
+                on3dDragStart(e.clientX, e.clientY);
+            });
         }
 
         /* ================= METADATA & 3D PROCEDURAL MODEL LIBRARY ================= */
@@ -2034,23 +2256,132 @@
             var mm = (m < 10 ? '0' : '') + m;
             var el = document.getElementById('hdr-clock');
             if (el) el.textContent = hh + ':' + mm;
+            var el2 = document.getElementById('cs-clock');
+            if (el2) el2.textContent = hh + ':' + mm;
         }
 
-        /* ================= AUTH ================= */
+        /* ================= AUTH & NAVIGATION (LOGIN -> CLASSI -> KIOSK) ================= */
         function showLogin() {
             stopPolling();
             stop3dLoop();
+            on3dDragEnd();
+            document.getElementById('view-class-select').classList.add('hidden');
             document.getElementById('view-kiosk').classList.add('hidden');
             document.getElementById('view-login').classList.remove('hidden');
             setTimeout(function() { var u = document.getElementById('in-user'); if (u) u.focus(); }, 60);
         }
+
+        function showClassSelectScreen() {
+            stopPolling();
+            stop3dLoop();
+            on3dDragEnd();
+            document.getElementById('view-login').classList.add('hidden');
+            document.getElementById('view-kiosk').classList.add('hidden');
+            document.getElementById('view-class-select').classList.remove('hidden');
+            document.getElementById('cs-user').textContent = currentUser ? currentUser.name : '--';
+            var isStaff = currentUser && currentUser.role !== 'studente';
+            var sub = document.getElementById('cs-subtitle');
+            if (sub) {
+                sub.textContent = isStaff
+                    ? 'Scegli la classe di appartenenza per accedere ai banchi e ai componenti dell\'armadio'
+                    : 'Conferma la tua classe per accedere ai componenti del laboratorio';
+            }
+            renderClassSelectScreen();
+        }
+
+        function setDeptFilter(dept) {
+            activeDeptFilter = dept;
+            renderClassSelectScreen();
+        }
+
+        function renderClassSelectScreen() {
+            var chipsEl = document.getElementById('cs-dept-chips');
+            var contEl = document.getElementById('cs-depts-container');
+            if (!contEl) return;
+
+            var isStaff = currentUser && currentUser.role !== 'studente';
+            var lastCls = localStorage.getItem('SC_KIOSK_CLASS') || '';
+
+            if (!isStaff) {
+                var myCls = (currentUser && currentUser.class_name) ? currentUser.class_name : '5AEE';
+                if (chipsEl) chipsEl.innerHTML = '';
+                contEl.innerHTML = '' +
+                    '<div class="cs-dept-sec">' +
+                        '<div class="cs-dept-head"><span class="cs-dept-name">LA TUA CLASSE</span></div>' +
+                        '<div class="cs-dept-grid">' +
+                            '<button type="button" class="cs-card is-last" onclick="enterClassKiosk(\'' + esc(myCls) + '\')">' +
+                                '<div class="cs-card-top"><span class="cs-card-name">' + esc(myCls) + '</span><span class="cs-card-badge">ENTRA</span></div>' +
+                                '<div class="cs-card-foot"><span>Laboratorio</span><span>→</span></div>' +
+                            '</button>' +
+                        '</div>' +
+                    '</div>';
+                return;
+            }
+
+            var depts = classDepts.length ? classDepts : [{ dept: 'CLASSI', accent: 'blue', classes: availableClasses }];
+            if (chipsEl) {
+                var chipBtns = '<button type="button" class="btn cs-chip ' + (activeDeptFilter === 'ALL' ? 'btn-accent' : '') + '" onclick="setDeptFilter(\'ALL\')">TUTTI</button>';
+                depts.forEach(function(d) {
+                    chipBtns += '<button type="button" class="btn cs-chip ' + (activeDeptFilter === d.dept ? 'btn-accent' : '') + '" onclick="setDeptFilter(\'' + esc(d.dept).replace(/'/g, '') + '\')">' + esc(d.dept) + '</button>';
+                });
+                chipsEl.innerHTML = chipBtns;
+            }
+
+            var visibleDepts = depts.filter(function(d) {
+                return activeDeptFilter === 'ALL' || d.dept === activeDeptFilter;
+            });
+
+            contEl.innerHTML = visibleDepts.map(function(d) {
+                var accCls = d.accent === 'amber' ? 'acc-amber' : (d.accent === 'emerald' ? 'acc-emerald' : 'acc-blue');
+                var clsList = d.classes || [];
+                var cards = clsList.map(function(c) {
+                    var isLast = (c === lastCls);
+                    return '' +
+                        '<button type="button" class="cs-card ' + accCls + (isLast ? ' is-last' : '') + '" onclick="enterClassKiosk(\'' + esc(c) + '\')">' +
+                            '<div class="cs-card-top">' +
+                                '<span class="cs-card-name">' + esc(c) + '</span>' +
+                                (isLast ? '<span class="cs-card-badge">ULTIMA</span>' : '') +
+                            '</div>' +
+                            '<div class="cs-card-foot"><span>' + esc(d.dept) + '</span><span>→</span></div>' +
+                        '</button>';
+                }).join('');
+                return '' +
+                    '<div class="cs-dept-sec">' +
+                        '<div class="cs-dept-head">' +
+                            '<span class="cs-dept-name">// ' + esc(d.dept) + '</span>' +
+                            '<span class="mono" style="font-size:10px; color:var(--muted); font-weight:700;">' + clsList.length + ' CLASSI</span>' +
+                        '</div>' +
+                        '<div class="cs-dept-grid">' + cards + '</div>' +
+                    '</div>';
+            }).join('');
+        }
+
+        function enterClassKiosk(cls) {
+            currentClass = cls;
+            localStorage.setItem('SC_KIOSK_CLASS', cls);
+            activeTab = 'checkout';
+            returnsScope = 'all';
+            carouselIndex = 0;
+            lastStateHash = '';
+            lastStageKey = '';
+            rotX = -12;
+            rotY = -24;
+            velX = 0;
+            velY = 0;
+            showKiosk();
+            switchTab('checkout');
+            syncLab(true).then(function() {
+                startPolling();
+            });
+        }
+
         function showKiosk() {
             document.getElementById('view-login').classList.add('hidden');
+            document.getElementById('view-class-select').classList.add('hidden');
             document.getElementById('view-kiosk').classList.remove('hidden');
             document.getElementById('hdr-user').textContent = currentUser ? currentUser.name : '--';
             var isStaff = currentUser && currentUser.role !== 'studente';
             document.getElementById('bench-staff-foot').classList.toggle('hidden', !isStaff);
-            document.getElementById('btn-class-picker').disabled = !isStaff;
             if (!isStaff && currentUser && currentUser.class_name) {
                 currentClass = currentUser.class_name;
             }
@@ -2091,11 +2422,21 @@
         function loadClasses() {
             return api('/api/config').then(function(cfg) {
                 var list = [];
+                var depts = [];
                 (cfg.classes || []).forEach(function(dept) {
-                    (dept.classes || []).forEach(function(c) {
+                    var clsArr = (dept.classes || []).slice();
+                    if (clsArr.length) {
+                        depts.push({
+                            dept: dept.dept || 'CLASSI',
+                            accent: dept.accent || 'blue',
+                            classes: clsArr
+                        });
+                    }
+                    clsArr.forEach(function(c) {
                         if (list.indexOf(c) === -1) list.push(c);
                     });
                 });
+                if (depts.length) classDepts = depts;
                 if (list.length) {
                     availableClasses = list;
                     if (list.indexOf(currentClass) === -1) currentClass = list[0];
@@ -2208,15 +2549,24 @@
             renderRightPanels();
         }
 
-        function switchTab(tab) {
-            activeTab = tab;
+        function applyTabVisibility() {
             ['checkout', 'returns', 'history'].forEach(function(k) {
                 var btn = document.getElementById('tab-' + k);
                 var pan = document.getElementById('panel-' + k);
-                if (btn) btn.classList.toggle('active', k === tab);
-                if (pan) pan.classList.toggle('hidden', k !== tab);
+                if (btn) btn.classList.toggle('active', k === activeTab);
+                if (pan) pan.classList.toggle('hidden', k !== activeTab);
             });
+        }
+
+        function switchTab(tab) {
+            activeTab = tab;
+            if (tab !== 'checkout') {
+                on3dDragEnd();
+                stop3dLoop();
+            }
+            applyTabVisibility();
             renderRightPanels();
+            applyTabVisibility();
         }
 
         function setCheckoutViewMode(mode) {
@@ -2248,9 +2598,35 @@
         }
 
         function renderRightPanels() {
-            renderCheckoutPanel();
-            renderReturnsPanel();
-            renderHistoryPanel();
+            if (activeTab === 'checkout') renderCheckoutPanel();
+            if (activeTab === 'returns') renderReturnsPanel();
+            if (activeTab === 'history') renderHistoryPanel();
+            applyTabVisibility();
+        }
+
+        function updateShowcaseMetaInPlace(item, targetShort) {
+            var avail = Number(item.available_qty || 0);
+            var tot = Math.max(1, Number(item.total_qty || 1));
+            var isZero = avail <= 0;
+            var segs = Math.min(10, tot);
+            var filled = Math.round((avail / tot) * segs);
+            var segCls = isZero ? 'low' : ((avail / tot) < 0.4 ? 'warn' : 'ok');
+            var bar = '';
+            for (var s = 0; s < segs; s++) bar += '<span class="seg ' + (s < filled ? segCls : '') + '"></span>';
+
+            var stTxt = document.getElementById('sc-stock-txt');
+            if (stTxt) {
+                stTxt.textContent = avail + ' / ' + tot + ' DISP.';
+                stTxt.style.color = isZero ? 'var(--red)' : 'var(--emerald)';
+            }
+            var stBar = document.getElementById('sc-stock-bar');
+            if (stBar) stBar.innerHTML = bar;
+            var btn = document.getElementById('sc-btn-checkout');
+            if (btn) {
+                btn.disabled = isZero;
+                btn.className = 'btn ' + (isZero ? '' : 'btn-accent') + ' btn-checkout';
+                btn.textContent = isZero ? 'STRUMENTO ESAURITO' : ('+ PRELEVA → BANCO ' + targetShort);
+            }
         }
 
         function renderCheckoutPanel() {
@@ -2271,8 +2647,9 @@
                 : '';
 
             /* MODALITÀ GRIGLIA COMPATTA */
+            var hideCls = (activeTab !== 'checkout') ? ' hidden' : '';
             if (checkoutViewMode === 'grid') {
-                el.className = 'right-scroll anim-fade';
+                el.className = 'right-scroll anim-fade' + hideCls;
                 el.innerHTML = '' +
                     '<div class="sc-topbar" style="margin-bottom:10px;">' +
                         '<span class="mono" style="font-size:11px; color:var(--sub); font-weight:800;">TUTTI GLI STRUMENTI (' + items.length + ')</span>' +
@@ -2313,7 +2690,7 @@
             }
 
             /* MODALITÀ VETRINA 3D INTERATTIVA (COME DA SCHIZZO) */
-            el.className = 'showcase-wrap';
+            el.className = 'showcase-wrap' + hideCls;
             var item = items[carouselIndex];
             var avail = Number(item.available_qty || 0);
             var tot = Math.max(1, Number(item.total_qty || 1));
@@ -2325,10 +2702,11 @@
             var embed3d = (!forceLite3d && glbKnown === false) ? getEmbed3dForItem(item) : null;
             var orbitvuCfg = (!forceLite3d && glbKnown === false && !embed3d) ? getOrbitvuForItem(item) : null;
             var modeTag = forceLite3d ? 'L' : (glbKnown === true ? 'G1' : (glbKnown === null && glbUrl ? 'GP' : (embed3d ? 'E' : (orbitvuCfg ? 'O' : 'L0'))));
-            var stageKey = item.id + '|' + avail + '|' + tot + '|' + broken + '|' + targetShort + '|' + items.length + '|' + (isStaff ? 1 : 0) + '|' + modeTag;
+            /* Chiave scena 3D: NON include banco né stock, così cambiare banco o fare polling NON resetta mai il modello 3D! */
+            var stageKey = item.id + '|' + items.length + '|' + (isStaff ? 1 : 0) + '|' + modeTag;
 
-            /* Evita di ricostruire la scena 3D durante il polling se l'oggetto non è cambiato! */
-            if (stageKey === lastStageKey && (document.getElementById('obj3d-pivot') || document.getElementById('embed-3d-active') || document.getElementById('orbitvu-wrap'))) {
+            if (stageKey === lastStageKey && document.getElementById('stage-3d')) {
+                updateShowcaseMetaInPlace(item, targetShort);
                 return;
             }
             lastStageKey = stageKey;
@@ -2366,11 +2744,11 @@
                               (embed3d.creditHref ? '<a class="embed-3d-credit" href="' + esc(embed3d.creditHref) + '" target="_blank" rel="noopener nofollow">' + esc(embed3d.creditText || '3D') + '</a>' : '')
                             : '<div id="stage-hint" class="stage-hint">↻ TRASCINA COL DITO PER RUOTARE 3D</div>' +
                               '<div class="stage-controls">' +
-                                  '<button type="button" id="btn-3d-spin" class="btn mini-btn ' + (autoSpin3d ? 'btn-accent' : '') + '" onclick="toggleAutoSpin3d()" title="Rotazione automatica 360°">360°</button>' +
-                                  '<button type="button" class="btn mini-btn" onclick="reset3dAngle()" title="Reimposta vista">RESET</button>' +
+                                  '<button type="button" id="btn-3d-spin" class="btn mini-btn ' + (autoSpin3d ? 'btn-accent' : '') + '" onclick="event.stopPropagation(); toggleAutoSpin3d()" title="Rotazione automatica 360°">360°</button>' +
+                                  '<button type="button" class="btn mini-btn" onclick="event.stopPropagation(); reset3dAngle()" title="Reimposta vista">RESET</button>' +
                               '</div>' +
                               '<div class="stage-floor"></div>' +
-                              '<div id="obj3d-pivot" class="obj3d-pivot">' + build3dModelHtml(item) + '</div>'
+                              '<div id="css3d-wrap" class="css3d-wrap"><div id="obj3d-pivot" class="obj3d-pivot">' + build3dModelHtml(item) + '</div></div>'
                         ) +
                     '</div>' +
                     '<button type="button" class="nav-circle" onclick="stepCarousel(1)" aria-label="Successivo">&#8250;</button>' +
@@ -2380,13 +2758,13 @@
                     '<div class="sc-name">' + esc(item.name) + '</div>' +
                     '<div class="sc-model">' + esc(getItemModelText(item)) + '</div>' +
                     '<div class="sc-stock-wrap">' +
-                        '<span class="mono" style="font-size:12px; font-weight:800; color:' + (isZero ? 'var(--red)' : 'var(--emerald)') + ';">' + avail + ' / ' + tot + ' DISP.</span>' +
-                        '<div class="seg-bar" style="width:140px;">' + bar + '</div>' +
+                        '<span id="sc-stock-txt" class="mono" style="font-size:12px; font-weight:800; color:' + (isZero ? 'var(--red)' : 'var(--emerald)') + ';">' + avail + ' / ' + tot + ' DISP.</span>' +
+                        '<div id="sc-stock-bar" class="seg-bar" style="width:140px;">' + bar + '</div>' +
                     '</div>' +
                 '</div>' +
 
                 '<div class="sc-actions">' +
-                    '<button type="button" class="btn ' + (isZero ? '' : 'btn-accent') + ' btn-checkout" ' + (isZero ? 'disabled' : '') + ' onclick="doCheckout(' + Number(item.id) + ')">' +
+                    '<button type="button" id="sc-btn-checkout" class="btn ' + (isZero ? '' : 'btn-accent') + ' btn-checkout" ' + (isZero ? 'disabled' : '') + ' onclick="doCheckout(' + Number(item.id) + ')">' +
                         (isZero ? 'STRUMENTO ESAURITO' : '+ PRELEVA → BANCO ' + esc(targetShort)) +
                     '</button>' +
                     '<button type="button" class="btn btn-amber btn-fault" title="Segnala guasto" onclick="openFaultModal(' + Number(item.id) + ', \'' + esc(item.name).replace(/'/g, '') + '\')">!</button>' +
@@ -2401,10 +2779,18 @@
                 if (glbKnown === true && glbUrl) {
                     mountRealGlbIntoStage(glbUrl, item.name);
                 } else if (glbKnown === null && glbUrl) {
+                    var probedItemId = item.id;
+                    var probedCount = items.length;
+                    var probedStaff = isStaff ? 1 : 0;
                     probeGlbUrl(glbUrl, function(exists) {
-                        lastStageKey = '';
-                        if (exists) mountRealGlbIntoStage(glbUrl, item.name);
-                        else renderCheckoutPanel();
+                        if (exists) {
+                            /* Aggiorna la chiave a G1 SENZA resettarla, così il polling non distrugge il modello! */
+                            lastStageKey = probedItemId + '|' + probedCount + '|' + probedStaff + '|G1';
+                            mountRealGlbIntoStage(glbUrl, item.name);
+                        } else {
+                            lastStageKey = '';
+                            if (activeTab === 'checkout') renderCheckoutPanel();
+                        }
                     });
                 } else if (orbitvuCfg) {
                     mountOrbitvuIntoStage(orbitvuCfg);
@@ -2592,12 +2978,9 @@
             document.getElementById('modal-class').classList.remove('hidden');
         }
         function selectClass(cls) {
-            currentClass = cls;
-            localStorage.setItem('SC_KIOSK_CLASS', cls);
             closeModal('modal-class');
-            lastStateHash = '';
-            lastStageKey = '';
-            syncLab(true).then(function() { toast('Classe attiva: ' + cls, 'ok'); });
+            enterClassKiosk(cls);
+            toast('Classe attiva: ' + cls, 'ok');
         }
 
         function openFaultModal(itemId, itemName) {
@@ -2633,12 +3016,8 @@
 
         /* ================= BOOT ================= */
         function initAfterAuth() {
-            showKiosk();
             loadClasses().then(function() {
-                document.getElementById('hdr-class').textContent = currentClass;
-                return syncLab(true);
-            }).then(function() {
-                startPolling();
+                showClassSelectScreen();
             });
         }
 
