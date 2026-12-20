@@ -104,48 +104,131 @@ function decryptSecret(payload) {
     }
 }
 
-// ================= CLIENT CLASSEVIVA (SPAGGIARI REST NON UFFICIALE) =================
+// ================= CLIENT CLASSEVIVA (SPAGGIARI REST NON UFFICIALE — MULTI-PROFILE) =================
 const CV_BASE = 'https://web.spaggiari.eu/rest/v1';
-const CV_HEADERS_BASE = {
-    'User-Agent': 'CVVS/std/4.2.3 Android/12',
-    'Z-Dev-Apikey': 'Tg1NWEwNGIgIC0K',
-    'Content-Type': 'application/json',
-    'Accept': 'application/json'
-};
+const CV_HEADER_PROFILES = [
+    {
+        name: 'CVVS_4.1.7',
+        headers: {
+            'User-Agent': 'CVVS/std/4.1.7 Android/10',
+            'Z-Dev-Apikey': 'Tg1NWEwNGIgIC0K',
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        }
+    },
+    {
+        name: 'ZORRO_1.0',
+        headers: {
+            'User-Agent': 'zorro/1.0',
+            'Z-Dev-Apikey': '+zorro+',
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        }
+    },
+    {
+        name: 'CVVS_4.2.3',
+        headers: {
+            'User-Agent': 'CVVS/std/4.2.3 Android/12',
+            'Z-Dev-Apikey': 'Tg1NWEwNGIgIC0K',
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        }
+    }
+];
 
 async function cvLogin(uid, pass) {
-    const resp = await fetch(`${CV_BASE}/auth/login`, {
-        method: 'POST',
-        headers: CV_HEADERS_BASE,
-        body: JSON.stringify({ ident: null, pass: String(pass), uid: String(uid) })
-    });
-    const data = await resp.json().catch(() => ({}));
-    if (!resp.ok || !data.token || !data.ident) {
-        const msg = data.error || data.message || `HTTP ${resp.status}`;
-        throw new Error(`Autenticazione ClasseViva rifiutata: ${msg}`);
+    const region = process.env.VERCEL_REGION || 'local';
+    let lastErr = null;
+    let sawWafBlock = false;
+
+    for (const prof of CV_HEADER_PROFILES) {
+        try {
+            const resp = await fetch(`${CV_BASE}/auth/login`, {
+                method: 'POST',
+                headers: prof.headers,
+                body: JSON.stringify({ ident: null, pass: String(pass), uid: String(uid).trim() })
+            });
+            const rawText = await resp.text().catch(() => '');
+            let data = {};
+            try { data = JSON.parse(rawText); } catch (e) {}
+
+            // Gestione account genitore con più figli (choices)
+            if (resp.ok && Array.isArray(data.choices) && data.choices.length > 0 && !data.token) {
+                const chosen = data.choices[0];
+                const resp2 = await fetch(`${CV_BASE}/auth/login`, {
+                    method: 'POST',
+                    headers: prof.headers,
+                    body: JSON.stringify({ ident: chosen.ident, pass: String(pass), uid: String(uid).trim() })
+                });
+                const raw2 = await resp2.text().catch(() => '');
+                try { data = JSON.parse(raw2); } catch (e) {}
+                if (resp2.ok && data.token && data.ident) {
+                    return {
+                        token: data.token,
+                        ident: data.ident,
+                        studentId: String(data.ident).replace(/[^0-9]/g, ''),
+                        firstName: data.firstName || chosen.name || '',
+                        lastName: data.lastName || '',
+                        profile: prof.name,
+                        headers: prof.headers
+                    };
+                }
+            }
+
+            if (resp.ok && data.token && data.ident) {
+                return {
+                    token: data.token,
+                    ident: data.ident,
+                    studentId: String(data.ident).replace(/[^0-9]/g, ''),
+                    firstName: data.firstName || '',
+                    lastName: data.lastName || '',
+                    profile: prof.name,
+                    headers: prof.headers
+                };
+            }
+
+            const isHtml = /<html|<!doctype|cloudflare|access denied|forbidden/i.test(rawText);
+            if (resp.status === 403 && (isHtml || !data.error)) {
+                sawWafBlock = true;
+            }
+
+            const apiMsg = data.error || data.message || '';
+            // Se Spaggiari risponde esplicitamente con credenziali errate (422), inutile ritentare altri profili
+            if (resp.status === 422 || /password|credenzial|wrong|invalid/i.test(apiMsg)) {
+                throw new Error(`Credenziali ClasseViva errate (${apiMsg || 'HTTP 422'}). Verifica Codice Utente (es. S10358139I) e password.`);
+            }
+
+            lastErr = `HTTP ${resp.status}${apiMsg ? ' — ' + apiMsg : (isHtml ? ' (Blocco WAF/Cloudflare)' : '')}`;
+        } catch (err) {
+            if (String(err.message || '').startsWith('Credenziali ClasseViva')) throw err;
+            lastErr = err.message || 'Errore di rete';
+        }
     }
-    const numericId = String(data.ident).replace(/[^0-9]/g, '');
-    return {
-        token: data.token,
-        ident: data.ident,
-        studentId: numericId,
-        firstName: data.firstName || '',
-        lastName: data.lastName || ''
-    };
+
+    if (sawWafBlock) {
+        const wafErr = new Error(
+            `HTTP 403 — Spaggiari sta bloccando l'IP cloud di Vercel (regione: ${region}). ` +
+            `Verifica che vercel.json abbia "regions": ["fra1"] (Europa) oppure usa il Bridge Locale (classeviva_bridge.py) dal tuo PC/Raspberry in Italia.`
+        );
+        wafErr.wafBlocked = true;
+        throw wafErr;
+    }
+
+    throw new Error(`Autenticazione ClasseViva rifiutata: ${lastErr || 'HTTP 403'} (regione server: ${region})`);
 }
 
-async function cvFetchAgenda(token, studentId, beginYmd, endYmd) {
+async function cvFetchAgenda(token, studentId, beginYmd, endYmd, hdrs) {
     const resp = await fetch(`${CV_BASE}/students/${studentId}/agenda/all/${beginYmd}/${endYmd}`, {
-        headers: { ...CV_HEADERS_BASE, 'Z-Auth-Token': token }
+        headers: { ...(hdrs || CV_HEADER_PROFILES[0].headers), 'Z-Auth-Token': token }
     });
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok) throw new Error(`Errore lettura Agenda ClasseViva (HTTP ${resp.status})`);
     return Array.isArray(data.agenda) ? data.agenda : [];
 }
 
-async function cvFetchNoticeboard(token, studentId) {
+async function cvFetchNoticeboard(token, studentId, hdrs) {
     const resp = await fetch(`${CV_BASE}/students/${studentId}/noticeboard`, {
-        headers: { ...CV_HEADERS_BASE, 'Z-Auth-Token': token }
+        headers: { ...(hdrs || CV_HEADER_PROFILES[0].headers), 'Z-Auth-Token': token }
     });
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok) throw new Error(`Errore lettura Bacheca ClasseViva (HTTP ${resp.status})`);
@@ -947,7 +1030,7 @@ async function requireAdmin(req, res, next) {
 // 2) Protezione globale delle API: sessione obbligatoria + blocco primo accesso (admin può saltare in fase di test)
 app.use('/api', async (req, res, next) => {
     try {
-        if (/^\/auth\//.test(req.path) || ['/reader/scan', '/devices/heartbeat', '/lab/bench-scan', '/hardware/event'].includes(req.path) || isDevice(req)) return next();
+        if (/^\/auth\//.test(req.path) || ['/reader/scan', '/devices/heartbeat', '/lab/bench-scan', '/hardware/event', '/classeviva/push'].includes(req.path) || isDevice(req)) return next();
         const u = await getSessionUser(req);
         if (!u) return res.status(401).json({ error: 'Sessione non attiva' });
         if (u.must_change_password && u.role !== 'admin') {
@@ -2445,7 +2528,10 @@ app.post('/api/devices/heartbeat', async (req, res) => {
         db.execute({ sql: "SELECT COUNT(*) as c FROM lab_loans WHERE class_name = ? AND status = 'out'", args: [targetCls] })
     ]);
     const wcBusy = wcOcc.rows.length > 0;
-    const ledMode = emMode?.active ? 'RED_BLINK' : (exMode?.active ? 'AMBER_SOLID' : (wcBusy ? 'CYAN_PULSE' : 'GREEN_READY'));
+    const emKind = emMode?.active ? (emMode.mode === 'drill' ? 'drill' : 'real') : null;
+    const ledMode = emKind === 'real'
+        ? 'RED_BLINK'
+        : (emKind === 'drill' ? 'AMBER_BLINK' : (exMode?.active ? 'AMBER_SOLID' : (wcBusy ? 'CYAN_PULSE' : 'GREEN_READY')));
 
     res.json({
         ok: true,
@@ -2459,6 +2545,7 @@ app.post('/api/devices/heartbeat', async (req, res) => {
             wc_queue_len: Number(wcQ.rows[0]?.c || 0),
             exam_active: Boolean(exMode?.active),
             emergency_active: Boolean(emMode?.active),
+            emergency_mode: emKind,
             lab_out_count: Number(labOut.rows[0]?.c || 0)
         }
     });
@@ -2574,16 +2661,33 @@ app.post('/api/exam-mode', requireStaff, async (req, res) => {
 app.post('/api/emergency/state', requireStaff, async (req, res) => {
     const cls = String(req.body.class_name || '').trim();
     if (!cls) return res.status(400).json({ error: 'Classe mancante' });
+    const cur = await getAppConfigJson(`emergency_mode:${cls}`, { active: false, mode: 'real' });
     const active = Boolean(req.body.active);
+    const mode = req.body.mode === 'drill' ? 'drill' : (req.body.mode === 'real' ? 'real' : (cur?.mode || 'real'));
+    const nowTs = Date.now();
+    const elapsedSec = (!active && cur?.started_ts) ? Math.max(0, Math.round((nowTs - Number(cur.started_ts)) / 1000)) : 0;
+
     const payload = {
         active,
+        mode: active ? mode : null,
         triggered_at: active ? romeDateTime() : null,
+        started_ts: active ? nowTs : null,
         source: active ? (req.body.source || `web:${req.user?.username || 'staff'}`) : null,
         safe_count: Number(req.body.safe_count || 0),
-        total_present: Number(req.body.total_present || 0)
+        total_present: Number(req.body.total_present || 0),
+        last_elapsed_sec: elapsedSec
     };
     await setAppConfigJson(`emergency_mode:${cls}`, payload);
-    await logAudit(req, active ? 'EMERGENCY_ROLLCALL_START' : 'EMERGENCY_ROLLCALL_END', cls, active ? 'Evacuazione/Contrappello avviato' : `Chiuso (${payload.safe_count}/${payload.total_present} al sicuro)`);
+
+    const isDrill = mode === 'drill';
+    const action = active
+        ? (isDrill ? 'EMERGENCY_DRILL_START' : 'EMERGENCY_REAL_START')
+        : (isDrill ? 'EMERGENCY_DRILL_END' : 'EMERGENCY_REAL_END');
+    const details = active
+        ? (isDrill ? 'PROVA DI EVACUAZIONE (Esercitazione) avviata' : 'EVACUAZIONE REALE avviata')
+        : `${isDrill ? 'Prova evacuazione' : 'Evacuazione reale'} chiusa: ${payload.safe_count}/${payload.total_present} al sicuro (${elapsedSec}s)`;
+
+    await logAudit(req, action, cls, details);
     res.json({ ok: true, emergencyState: payload });
 });
 
@@ -2799,7 +2903,9 @@ app.get('/api/admin/classeviva/status', requireAdmin, async (req, res) => {
         from_env: Boolean(creds?.from_env),
         uid_masked: creds ? `${creds.uid.slice(0, 3)}***${creds.uid.slice(-2)}` : null,
         target_class: creds?.target_class || '5AEE',
+        server_region: process.env.VERCEL_REGION || 'local',
         last_sync: meta?.last_sync || null,
+        last_sync_source: meta?.source || 'direct',
         last_agenda_count: meta?.last_agenda_count || 0,
         last_notices_count: meta?.last_notices_count || 0
     });
@@ -2840,10 +2946,16 @@ app.post('/api/admin/classeviva/test', requireAdmin, async (req, res) => {
         res.json({
             ok: true,
             ident: auth.ident,
-            full_name: `${auth.firstName} ${auth.lastName}`.trim()
+            full_name: `${auth.firstName} ${auth.lastName}`.trim(),
+            profile: auth.profile,
+            server_region: process.env.VERCEL_REGION || 'local'
         });
     } catch (e) {
-        res.status(502).json({ error: e.message || 'Connessione ClasseViva non riuscita' });
+        res.status(502).json({
+            error: e.message || 'Connessione ClasseViva non riuscita',
+            waf_blocked: Boolean(e.wafBlocked),
+            server_region: process.env.VERCEL_REGION || 'local'
+        });
     }
 });
 
@@ -2861,8 +2973,8 @@ app.post('/api/classeviva/sync', requireStaff, async (req, res) => {
         const endD = new Date(now); endD.setDate(now.getDate() + 45);
 
         const [agendaItems, noticeItems] = await Promise.all([
-            cvFetchAgenda(auth.token, auth.studentId, formatYmdCompact(startD), formatYmdCompact(endD)),
-            cvFetchNoticeboard(auth.token, auth.studentId)
+            cvFetchAgenda(auth.token, auth.studentId, formatYmdCompact(startD), formatYmdCompact(endD), auth.headers),
+            cvFetchNoticeboard(auth.token, auth.studentId, auth.headers)
         ]);
 
         let agendaAdded = 0, noticesAdded = 0;
@@ -2928,8 +3040,74 @@ app.post('/api/classeviva/sync', requireStaff, async (req, res) => {
         });
     } catch (e) {
         await logAudit(req, 'CV_SYNC_ERROR', targetCls, e.message);
-        res.status(502).json({ error: e.message || 'Errore sincronizzazione ClasseViva' });
+        res.status(502).json({ error: e.message || 'Errore sincronizzazione ClasseViva', waf_blocked: Boolean(e.wafBlocked) });
     }
+});
+
+// Endpoint Push per Bridge Locale (PC / Raspberry Pi in Italia con IP residenziale — bypassa blocchi WAF su IP cloud)
+app.post('/api/classeviva/push', async (req, res) => {
+    const devOk = isDevice(req);
+    const u = devOk ? null : await getSessionUser(req);
+    if (!devOk && (!u || u.role !== 'admin')) {
+        return res.status(401).json({ error: 'Richiesta x-device-key valida oppure sessione Admin' });
+    }
+    const targetCls = String(req.body.class_name || '5AEE').trim().toUpperCase();
+    const agendaItems = Array.isArray(req.body.agenda) ? req.body.agenda : [];
+    const noticeItems = Array.isArray(req.body.notices) ? req.body.notices : [];
+
+    let agendaAdded = 0, noticesAdded = 0;
+
+    for (const ev of agendaItems) {
+        const extId = String(ev.external_id || `cv_ag_${ev.evtId || ''}`).trim();
+        if (!extId || extId === 'cv_ag_') continue;
+        const displayDate = String(ev.date || '').trim();
+        const subject = String(ev.subject || 'ClasseViva').trim();
+        const type = ev.type === 'verifica' ? 'verifica' : 'compito';
+        const desc = String(ev.description || '').trim();
+        if (!desc) continue;
+
+        const exists = await db.execute({ sql: 'SELECT id FROM agenda WHERE external_id = ?', args: [extId] });
+        if (exists.rows.length === 0) {
+            await db.execute({
+                sql: "INSERT INTO agenda (class_name, date, subject, type, description, source, external_id) VALUES (?, ?, ?, ?, ?, 'classeviva', ?)",
+                args: [targetCls, displayDate, subject, type, desc, extId]
+            });
+            agendaAdded++;
+        } else {
+            await db.execute({
+                sql: 'UPDATE agenda SET date = ?, subject = ?, type = ?, description = ? WHERE external_id = ?',
+                args: [displayDate, subject, type, desc, extId]
+            });
+        }
+    }
+
+    for (const nb of noticeItems.slice(0, 30)) {
+        const extId = String(nb.external_id || `cv_nb_${nb.pubId || ''}`).trim();
+        if (!extId || extId === 'cv_nb_') continue;
+        const title = String(nb.title || 'Comunicazione ClasseViva').trim();
+        const body = String(nb.body || '').trim();
+        const category = String(nb.category || 'Circolare CV').trim();
+        const pubDate = String(nb.date || romeDate()).trim();
+
+        const exists = await db.execute({ sql: 'SELECT id FROM notices WHERE external_id = ?', args: [extId] });
+        if (exists.rows.length === 0) {
+            await db.execute({
+                sql: "INSERT INTO notices (class_name, title, body, category, date, author, source, external_id) VALUES ('ALL', ?, ?, ?, ?, 'ClasseViva', 'classeviva', ?)",
+                args: [title, body, category, pubDate, extId]
+            });
+            noticesAdded++;
+        }
+    }
+
+    await setAppConfigJson('cv_meta', {
+        last_sync: romeDateTime(),
+        source: 'local_bridge',
+        last_agenda_count: agendaItems.length,
+        last_notices_count: noticeItems.length,
+        configured: true
+    });
+    await logAudit(req, 'CV_BRIDGE_PUSH', targetCls, `agenda=${agendaItems.length} (+${agendaAdded}), bacheca=${noticeItems.length} (+${noticesAdded})`, u);
+    res.json({ ok: true, synced_at: romeDateTime(), agenda_added: agendaAdded, notices_added: noticesAdded });
 });
 
 // ================= HARDWARE PHYSICAL EVENT BUS (AZIONE FISICA -> EFFETTO SOFTWARE) =================
@@ -2964,9 +3142,16 @@ app.post('/api/hardware/event', async (req, res) => {
 
     if (eventType === 'emergency_button') {
         const active = state !== undefined ? Boolean(state) : true;
-        const payload = { active, triggered_at: active ? romeDateTime() : null, source: `HW:${deviceCode}` };
+        const mode = req.body.mode === 'drill' ? 'drill' : 'real';
+        const payload = {
+            active,
+            mode: active ? mode : null,
+            triggered_at: active ? romeDateTime() : null,
+            started_ts: active ? Date.now() : null,
+            source: `HW:${deviceCode}`
+        };
         await setAppConfigJson(`emergency_mode:${cls}`, payload);
-        await logAudit(req, active ? 'HW_EMERGENCY_TRIGGERED' : 'HW_EMERGENCY_CLEARED', cls, `Pulsante fisico su ${deviceCode}`);
+        await logAudit(req, active ? (mode === 'drill' ? 'HW_DRILL_TRIGGERED' : 'HW_EMERGENCY_TRIGGERED') : 'HW_EMERGENCY_CLEARED', cls, `Pulsante fisico (${mode}) su ${deviceCode}`);
         return res.json({ ok: true, emergencyState: payload });
     }
 
