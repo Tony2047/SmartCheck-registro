@@ -2162,7 +2162,7 @@
                             <button type="button" onclick="stepLimAgendaPage(1)" class="hw-key w-7 h-7 rounded-lg flex items-center justify-center">›</button>
                         </div>
                     </div>
-                    <div id="lim-agenda-list" class="grid grid-cols-1 xl:grid-cols-2 gap-3 flex-1 min-h-0 overflow-y-auto content-start pr-1"></div>
+                    <div id="lim-agenda-list" class="grid grid-cols-1 xl:grid-cols-2 xl:grid-rows-3 auto-rows-fr gap-2.5 flex-1 min-h-0 overflow-y-auto pr-1"></div>
                 </div>
 
                 <!-- CIRCOLARI FULL-HEIGHT CON SLIDER -->
@@ -2178,7 +2178,7 @@
                             <button type="button" onclick="stepLimNoticesPage(1)" class="hw-key w-7 h-7 rounded-lg flex items-center justify-center">›</button>
                         </div>
                     </div>
-                    <div id="lim-notices-list" class="grid grid-cols-1 xl:grid-cols-2 gap-3 flex-1 min-h-0 overflow-y-auto content-start pr-1"></div>
+                    <div id="lim-notices-list" class="grid grid-cols-1 xl:grid-cols-2 xl:grid-rows-3 auto-rows-fr gap-2.5 flex-1 min-h-0 overflow-y-auto pr-1"></div>
                 </div>
             </div>
         </div>
@@ -6296,8 +6296,11 @@
         }
 
         // ================= 10. MODALITÀ LIM / AMBIENT KIOSK + SLIDER + FULLSCREEN EVACUATION =================
-        const LIM_AGENDA_PER_PAGE = 4;
-        const LIM_NOTICES_PER_PAGE = 4;
+        const LIM_AGENDA_PER_PAGE = 6;
+        const LIM_NOTICES_PER_PAGE = 6;
+        let limLastAgendaHash = '';
+        let limLastNoticesHash = '';
+        let limLastTimelineHash = '';
 
         function startLimAutoSlideTimer() {
             if (limSlideTimer) clearInterval(limSlideTimer);
@@ -6308,7 +6311,7 @@
                 const ntPages = Math.max(1, Math.ceil((onlineNotices || []).length / LIM_NOTICES_PER_PAGE));
                 if (agPages > 1) limAgendaPage = (limAgendaPage + 1) % agPages;
                 if (ntPages > 1) limNoticesPage = (limNoticesPage + 1) % ntPages;
-                renderLimContent();
+                renderLimContent(true);
             }, 9000);
         }
         function toggleLimAutoSlide() {
@@ -6323,17 +6326,20 @@
         function stepLimAgendaPage(delta) {
             const pages = Math.max(1, Math.ceil((onlineAgenda || []).length / LIM_AGENDA_PER_PAGE));
             limAgendaPage = (limAgendaPage + delta + pages) % pages;
-            renderLimContent();
+            renderLimContent(true);
         }
         function stepLimNoticesPage(delta) {
             const pages = Math.max(1, Math.ceil((onlineNotices || []).length / LIM_NOTICES_PER_PAGE));
             limNoticesPage = (limNoticesPage + delta + pages) % pages;
-            renderLimContent();
+            renderLimContent(true);
         }
 
         function openLimKiosk() {
             limAgendaPage = 0;
             limNoticesPage = 0;
+            limLastAgendaHash = '';
+            limLastNoticesHash = '';
+            limLastTimelineHash = '';
             document.getElementById('overlay-lim-kiosk')?.classList.remove('hidden');
             renderLimContent();
             updateClockDisplay();
@@ -6351,7 +6357,7 @@
             if (!document.fullscreenElement) el?.requestFullscreen?.().catch(() => {});
             else document.exitFullscreen?.().catch(() => {});
         }
-        function renderLimContent() {
+        function renderLimContent(animatePage = false) {
             const ov = document.getElementById('overlay-lim-kiosk');
             const takeover = document.getElementById('lim-emergency-takeover');
             const normalGrid = document.getElementById('lim-normal-grid');
@@ -6398,7 +6404,7 @@
             if (hdrLed) hdrLed.className = 'led led-lime';
             if (hdrKick) hdrKick.textContent = 'SMARTCHECK // LIM AMBIENT DECK';
 
-            // Timeline 5 Ore
+            // Timeline 5 Ore (aggiorna il DOM solo se cambia l'ora o una firma)
             const tlBox = document.getElementById('lim-hours-timeline');
             if (tlBox) {
                 const now = new Date();
@@ -6410,21 +6416,27 @@
                     { n: 4, lbl: '4ª', range: '11:45', a: 705, b: 765 },
                     { n: 5, lbl: '5ª', range: '12:45', a: 765, b: 810 }
                 ];
-                tlBox.innerHTML = hoursDef.map(h => {
+                const sigHours = (onlineSignatures || []).map(s => Number(s.hour)).sort().join(',');
+                const curSlotIdx = hoursDef.findIndex(h => curM >= h.a && curM < h.b);
+                const tlHash = `${curSlotIdx}|${curM >= 810 ? 1 : 0}|${sigHours}`;
+                if (tlHash !== limLastTimelineHash) {
+                    limLastTimelineHash = tlHash;
+                    tlBox.innerHTML = hoursDef.map(h => {
                     const isCur = curM >= h.a && curM < h.b;
                     const isPast = curM >= h.b;
                     const sig = (onlineSignatures || []).find(s => Number(s.hour) === h.n);
                     const stStyle = isCur
                         ? 'background:var(--accent);color:var(--accent-fg);border-color:var(--accent);'
                         : (isPast ? 'opacity:0.45;' : '');
-                    return `
-                        <div class="p-2 rounded-xl hw-inset border flex flex-col items-center justify-center" style="${stStyle}">
-                            <div class="text-xs font-extrabold">${h.lbl}</div>
-                            <div class="text-[9px] opacity-80">${h.range}</div>
-                            ${sig ? `<div class="w-1.5 h-1.5 rounded-full mt-1" style="background:${isCur ? 'var(--accent-fg)' : 'var(--signal-emerald)'};"></div>` : ''}
-                        </div>
-                    `;
-                }).join('');
+                        return `
+                            <div class="p-2 rounded-xl hw-inset border flex flex-col items-center justify-center" style="${stStyle}">
+                                <div class="text-xs font-extrabold">${h.lbl}</div>
+                                <div class="text-[9px] opacity-80">${h.range}</div>
+                                ${sig ? `<div class="w-1.5 h-1.5 rounded-full mt-1" style="background:${isCur ? 'var(--accent-fg)' : 'var(--signal-emerald)'};"></div>` : ''}
+                            </div>
+                        `;
+                    }).join('');
+                }
             }
 
             // Lezione / Firma in corso + Turno Lab oggi
@@ -6478,7 +6490,7 @@
                 if (examModeState?.active) document.getElementById('lim-exam-title').textContent = examModeState.title || 'Verifica';
             }
 
-            // AGENDA EXPANDED 2-COL SLIDER
+            // AGENDA EXPANDED 3x2 SLIDER (ZERO FLICKER: ridisegna SOLO se cambia pagina o contenuto)
             const agAll = onlineAgenda || [];
             const agPages = Math.max(1, Math.ceil(agAll.length / LIM_AGENDA_PER_PAGE));
             if (limAgendaPage >= agPages) limAgendaPage = 0;
@@ -6488,26 +6500,29 @@
             if (agCnt) agCnt.textContent = `${agAll.length} voci`;
             if (agPgr) agPgr.textContent = `${limAgendaPage + 1}/${agPages}`;
             const agBox = document.getElementById('lim-agenda-list');
-            if (agBox) {
+            const agHash = `${limAgendaPage}|${agAll.length}|` + agSlice.map(a => `${a.id}:${a.type}:${a.date}:${a.subject}:${a.description}`).join('||');
+            if (agBox && agHash !== limLastAgendaHash) {
+                limLastAgendaHash = agHash;
+                const animCls = animatePage ? 'fade-in' : '';
                 agBox.innerHTML = agSlice.map(a => {
                     const m = getAgendaMeta(a.type);
                     const cv = a.source === 'classeviva' ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-black" style="background:rgba(0,229,255,0.18);color:var(--signal-cyan);">CV</span>` : '';
                     return `
-                        <div class="p-4 rounded-2xl hw-inset flex flex-col justify-between gap-2 fade-in" style="border-left: 4px solid ${m.col};">
-                            <div class="flex items-center justify-between gap-2 font-mono text-[11px] font-extrabold">
+                        <div class="p-3.5 rounded-2xl hw-inset flex flex-col justify-between gap-1.5 h-full ${animCls}" style="border-left: 4px solid ${m.col};">
+                            <div class="flex items-center justify-between gap-2 font-mono text-[11px] font-extrabold shrink-0">
                                 <span class="uppercase truncate" style="color:${m.col};">${esc(a.date)} · ${esc(a.subject)}</span>
                                 <div class="flex items-center gap-1 shrink-0">
                                     <span class="px-1.5 py-0.5 rounded text-[9px] font-black" style="background:${m.bg};color:${m.col};">${m.label}</span>
                                     ${cv}
                                 </div>
                             </div>
-                            <div class="text-sm sm:text-[15px] t-main leading-snug break-words">${esc(a.description)}</div>
+                            <div class="text-xs sm:text-sm t-main leading-snug break-words line-clamp-3 my-auto">${esc(a.description)}</div>
                         </div>
                     `;
-                }).join('') || `<div class="col-span-full p-8 text-center font-mono text-xs t-muted">Nessun impegno in agenda</div>`;
+                }).join('') || `<div class="col-span-full row-span-full flex items-center justify-center p-8 text-center font-mono text-xs t-muted">Nessun impegno in agenda</div>`;
             }
 
-            // CIRCOLARI EXPANDED 2-COL SLIDER
+            // CIRCOLARI EXPANDED 3x2 SLIDER (ZERO FLICKER: ridisegna SOLO se cambia pagina o contenuto)
             const ntAll = onlineNotices || [];
             const ntPages = Math.max(1, Math.ceil(ntAll.length / LIM_NOTICES_PER_PAGE));
             if (limNoticesPage >= ntPages) limNoticesPage = 0;
@@ -6517,21 +6532,24 @@
             if (cvTag) cvTag.textContent = cvLastSync ? `SYNC CV: ${cvLastSync}` : 'BACHECA LOCALE';
             if (ntPgr) ntPgr.textContent = `${limNoticesPage + 1}/${ntPages}`;
             const ntBox = document.getElementById('lim-notices-list');
-            if (ntBox) {
+            const ntHash = `${limNoticesPage}|${ntAll.length}|` + ntSlice.map(n => `${n.id}:${n.date}:${n.title}`).join('||');
+            if (ntBox && ntHash !== limLastNoticesHash) {
+                limLastNoticesHash = ntHash;
+                const animCls = animatePage ? 'fade-in' : '';
                 ntBox.innerHTML = ntSlice.map(n => {
                     const isCv = n.source === 'classeviva';
                     const col = isCv ? 'var(--signal-cyan)' : 'var(--accent)';
                     return `
-                        <div class="p-4 rounded-2xl hw-inset flex flex-col justify-between gap-1.5 fade-in" style="border-left: 4px solid ${col};">
-                            <div class="flex items-center justify-between gap-2 font-mono text-[10px] font-bold t-muted">
+                        <div class="p-3.5 rounded-2xl hw-inset flex flex-col justify-between gap-1 h-full ${animCls}" style="border-left: 4px solid ${col};">
+                            <div class="flex items-center justify-between gap-2 font-mono text-[10px] font-bold t-muted shrink-0">
                                 <span class="truncate uppercase" style="color:${col};">${esc(n.category)}</span>
                                 <span class="shrink-0">${esc(n.date)} ${isCv ? '· CV' : ''}</span>
                             </div>
-                            <div class="font-display font-bold text-sm sm:text-base t-main leading-snug">${esc(n.title)}</div>
-                            <div class="text-xs t-sub line-clamp-2">${esc(n.body)}</div>
+                            <div class="font-display font-bold text-xs sm:text-sm t-main leading-snug line-clamp-2 my-auto">${esc(n.title)}</div>
+                            <div class="text-[11px] t-sub line-clamp-1 shrink-0">${esc(n.body)}</div>
                         </div>
                     `;
-                }).join('') || `<div class="col-span-full p-8 text-center font-mono text-xs t-muted">Nessuna circolare recente</div>`;
+                }).join('') || `<div class="col-span-full row-span-full flex items-center justify-center p-8 text-center font-mono text-xs t-muted">Nessuna circolare recente</div>`;
             }
         }
 
