@@ -417,9 +417,9 @@
             animation: limDrillAlarm 1.6s ease-in-out infinite !important;
             background-image: repeating-linear-gradient(-45deg, rgba(245,158,11,0.18), rgba(245,158,11,0.18) 18px, transparent 18px, transparent 36px) !important;
         }
-        /* VISUAL CLASSROOM STUDIO (DRAG & DROP + CLICK-TO-PLACE) */
+        /* VISUAL CLASSROOM STUDIO (BIG DESKS + DESK & STUDENT DRAG-AND-DROP) */
         .cm-desk-card {
-            transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+            transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease, opacity 0.12s ease;
             user-select: none;
         }
         .cm-desk-card:hover {
@@ -433,8 +433,32 @@
         }
         .cm-desk-drop-over {
             border-color: var(--signal-cyan) !important;
-            box-shadow: 0 0 0 2px var(--signal-cyan) !important;
-            transform: scale(1.03);
+            box-shadow: 0 0 0 2px var(--signal-cyan), 0 0 22px -4px rgba(0,229,255,0.45) !important;
+            transform: scale(1.02);
+        }
+        .cm-desk-drop-move {
+            border-color: var(--signal-amber) !important;
+            box-shadow: 0 0 0 2px var(--signal-amber), 0 0 22px -4px rgba(255,159,10,0.45) !important;
+            background: rgba(255,159,10,0.12) !important;
+            transform: scale(1.02);
+        }
+        .cm-dragging {
+            opacity: 0.38 !important;
+            transform: scale(0.97);
+        }
+        .cm-grab-handle {
+            cursor: grab;
+        }
+        .cm-grab-handle:active {
+            cursor: grabbing;
+        }
+        .cm-wing-dropzone {
+            border: 2px dashed var(--border-strong);
+            transition: all 0.15s ease;
+        }
+        .cm-wing-dropzone.cm-desk-drop-move {
+            border-color: var(--signal-amber) !important;
+            color: var(--signal-amber) !important;
         }
         .cm-student-card {
             transition: border-color 0.12s ease, background 0.12s ease, transform 0.1s ease;
@@ -2294,8 +2318,8 @@
 
 
     <!-- ================= VISUAL CLASSROOM STUDIO: MAPPA AULA + ALUNNI + BANCHI (ADMIN) ================= -->
-    <div id="modal-admin-class-manager" class="hidden fixed inset-0 z-[136] flex items-center justify-center hw-modal-backdrop p-2 sm:p-4">
-        <div class="hw-panel hw-reticle w-full max-w-[96vw] xl:max-w-[92rem] h-[94vh] p-4 sm:p-5 rounded-2xl flex flex-col overflow-hidden gap-3">
+    <div id="modal-admin-class-manager" class="hidden fixed inset-0 z-[136] flex items-center justify-center hw-modal-backdrop p-1.5 sm:p-3">
+        <div class="hw-panel hw-reticle w-full max-w-[98vw] xl:max-w-[104rem] h-[95vh] p-3.5 sm:p-5 rounded-2xl flex flex-col overflow-hidden gap-3">
 
             <!-- TOP STUDIO HEADER + TOOLBAR -->
             <div class="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b shrink-0" style="border-color: var(--border-hair);">
@@ -2308,7 +2332,7 @@
                             <h2 id="cm-modal-title" class="font-display text-lg sm:text-xl font-bold t-main leading-none">Studio Aula --</h2>
                             <span id="cm-modal-subtitle" class="px-2 py-0.5 rounded hw-inset font-mono text-[10px] font-bold t-sub">--</span>
                         </div>
-                        <div class="text-[10px] font-mono t-muted mt-1 hidden sm:block">Clicca un banco libero per assegnare o creare un alunno · Trascina o clicca due posti per spostare/scambiare</div>
+                        <div class="text-[10px] font-mono t-muted mt-1 hidden sm:block">Trascina i banchi dalla barra <strong class="t-sub">⋮⋮ #N</strong> per spostarli tra file/ali · Trascina gli alunni per assegnarli · Clicca un banco libero per assegnare o creare</div>
                     </div>
                 </div>
 
@@ -2326,7 +2350,7 @@
                     <button type="button" onclick="cmClearAllSeats()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-amber);" title="Alza tutti dai banchi senza eliminare gli alunni">
                         <i class="fa-solid fa-eraser mr-1"></i>ALZA TUTTI
                     </button>
-                    <button type="button" id="btn-cm-edit-desks" onclick="cmToggleEditDesksMode()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold flex items-center gap-1.5" title="Aggiungi o rimuovi banchi sulla mappa (salvataggio automatico)">
+                    <button type="button" id="btn-cm-edit-desks" onclick="cmToggleEditDesksMode()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold flex items-center gap-1.5" title="Aggiungi, rimuovi o riordina banchi sulla mappa (salvataggio automatico)">
                         <i class="fa-solid fa-chair text-[10px]"></i><span>MODIFICA BANCHI</span>
                     </button>
                     <button type="button" onclick="cmJumpToLiveClass()" class="hw-key-accent px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase flex items-center gap-1.5" title="Chiudi console e apri il registro live di questa classe">
@@ -2336,15 +2360,15 @@
                 </div>
             </div>
 
-            <!-- CORPO SPLIT-VIEW: SX ALUNNI (4/12) | DX MAPPA VISUALE AULA (8/12) -->
+            <!-- CORPO SPLIT-VIEW: SX ALUNNI (3/12 su XL) | DX MAPPA VISUALE AULA AMPIA (9/12 su XL) -->
             <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5 overflow-y-auto lg:overflow-hidden">
 
-                <!-- COLONNA SINISTRA: INSERIMENTO RAPIDO + LISTA ALUNNI -->
-                <div class="lg:col-span-4 hw-inset rounded-2xl p-3.5 flex flex-col gap-2.5 min-h-[300px] lg:min-h-0 lg:overflow-hidden">
-                    <!-- INSERIMENTO FULMINEO 1 RIGA + INVIO -->
+                <!-- COLONNA SINISTRA: INSERIMENTO RAPIDO CON BANCO + LISTA ALUNNI -->
+                <div class="lg:col-span-4 xl:col-span-3 hw-inset rounded-2xl p-3 flex flex-col gap-2.5 min-h-[320px] lg:min-h-0 lg:overflow-hidden">
+                    <!-- INSERIMENTO FULMINEO CON SCELTA BANCO DIRETTA -->
                     <div class="hw-surface-2 p-3 rounded-xl space-y-2 shrink-0">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-[10px] font-mono font-extrabold uppercase t-accent"><i class="fa-solid fa-user-plus mr-1"></i>Inserimento Rapido</span>
+                            <span class="text-[10px] font-mono font-extrabold uppercase t-accent"><i class="fa-solid fa-user-plus mr-1"></i>Aggiungi Alunno</span>
                             <button type="button" onclick="cmToggleBulkBox()" class="text-[10px] font-mono font-bold hover:underline" style="color:var(--signal-cyan);">
                                 <i class="fa-solid fa-list-ul mr-1"></i>Incolla elenco
                             </button>
@@ -2355,12 +2379,9 @@
                             <button type="button" onclick="cmAddSingleStudent()" class="hw-key-accent px-3.5 py-2 rounded-lg font-mono text-xs uppercase shrink-0" title="Aggiungi alunno">+</button>
                         </div>
 
-                        <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono">
-                            <label class="flex items-center gap-1.5 t-sub cursor-pointer">
-                                <input type="checkbox" id="cm-add-auto-seat" checked class="accent-[var(--accent)]">
-                                <span>Siedi subito su banco libero</span>
-                            </label>
-                            <input type="text" id="cm-add-nfc" placeholder="NFC (opz.)" class="hw-input w-28 px-2 py-1 rounded-md font-mono text-[10px] uppercase">
+                        <div class="grid grid-cols-12 gap-1.5 items-center font-mono">
+                            <select id="cm-add-desk" class="hw-input col-span-7 px-2 py-1.5 rounded-lg text-[11px] font-bold" title="Scegli il banco da assegnare al nuovo alunno"></select>
+                            <input type="text" id="cm-add-nfc" placeholder="NFC (opz.)" class="hw-input col-span-5 px-2 py-1.5 rounded-lg text-[10px] uppercase">
                         </div>
 
                         <!-- CASSETTO IMPORTAZIONE MASSIVA (COLLASSABILE) -->
@@ -2376,13 +2397,13 @@
                     </div>
 
                     <!-- FILTRI LISTA + RICERCA -->
-                    <div class="flex items-center justify-between gap-1.5 shrink-0 font-mono text-[10px]">
-                        <div class="flex items-center gap-1" id="cm-roster-filter-bar">
+                    <div class="flex items-center justify-between gap-1 shrink-0 font-mono text-[10px]">
+                        <div class="flex items-center gap-1 flex-wrap" id="cm-roster-filter-bar">
                             <button type="button" onclick="cmSetRosterFilter('all')" id="cm-flt-all" class="px-2 py-1 rounded-md font-bold transition">TUTTI</button>
                             <button type="button" onclick="cmSetRosterFilter('unseated')" id="cm-flt-unseated" class="px-2 py-1 rounded-md font-bold transition">DA SEDERSI</button>
                             <button type="button" onclick="cmSetRosterFilter('seated')" id="cm-flt-seated" class="px-2 py-1 rounded-md font-bold transition">SEDUTI</button>
                         </div>
-                        <span class="t-muted font-bold" id="cm-students-count-label">0</span>
+                        <span class="t-muted font-bold shrink-0" id="cm-students-count-label">0</span>
                     </div>
 
                     <div class="relative shrink-0">
@@ -2394,8 +2415,8 @@
                     <div id="cm-students-list" class="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-0.5"></div>
                 </div>
 
-                <!-- COLONNA DESTRA: MAPPA VISUALE AULA + CATTEDRA -->
-                <div class="lg:col-span-8 hw-inset rounded-2xl p-3.5 flex flex-col gap-3 min-h-[420px] lg:min-h-0 lg:overflow-hidden">
+                <!-- COLONNA DESTRA: MAPPA VISUALE AULA A PIENA ALTEZZA + BANCHI TRASCINABILI -->
+                <div class="lg:col-span-8 xl:col-span-9 hw-inset rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3 min-h-[460px] lg:min-h-0 lg:overflow-hidden">
 
                     <!-- BANNER GUIDA SELEZIONE / MODALITÀ MODIFICA BANCHI -->
                     <div id="cm-selection-banner" class="hidden px-3.5 py-2 rounded-xl flex flex-wrap items-center justify-between gap-2 font-mono text-xs shrink-0" style="background: rgba(200,255,0,0.14); border: 1px solid var(--accent);">
@@ -2408,7 +2429,7 @@
 
                     <div id="cm-desks-toolbar" class="hidden px-3.5 py-2.5 rounded-xl hw-surface-2 flex flex-wrap items-center justify-between gap-2 font-mono text-xs shrink-0" style="border-left: 3px solid var(--signal-amber);">
                         <div class="flex flex-wrap items-center gap-2">
-                            <span class="font-extrabold uppercase text-[10px]" style="color:var(--signal-amber);">STRUTTURA BANCHI (SALVATAGGIO AUTOMATICO):</span>
+                            <span class="font-extrabold uppercase text-[10px]" style="color:var(--signal-amber);">EDITOR BANCHI · TRASCINA PER SPOSTARE O SCAMBIARE (AUTO-SAVE):</span>
                             <input type="number" id="cm-preset-desk-count" value="24" min="6" max="36" class="hw-input w-16 px-2 py-1 rounded-lg font-mono text-xs text-center font-bold">
                             <button type="button" onclick="cmRegenerateDesksPreset()" class="hw-key px-2.5 py-1 rounded-lg text-[10px] font-bold">RIGENERA N BANCHI</button>
                         </div>
@@ -2418,11 +2439,11 @@
                         </div>
                     </div>
 
-                    <!-- GRIGLIA 3 ALI REALI DELL'AULA -->
-                    <div id="cm-layout-editor-grid" class="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 md:grid-cols-3 gap-3 pr-0.5 content-start"></div>
+                    <!-- GRIGLIA 3 ALI REALI DELL'AULA — PIENA ALTEZZA SENZA SPAZI VUOTI -->
+                    <div id="cm-layout-editor-grid" class="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch pr-0.5"></div>
 
                     <!-- CATTEDRA DI RIFERIMENTO IN FONDO -->
-                    <div class="shrink-0 py-2 px-4 rounded-xl hw-surface-2 border text-center font-mono text-[10px] font-extrabold tracking-[0.26em] uppercase t-accent flex items-center justify-center gap-2" style="border-color: var(--border-strong);">
+                    <div class="shrink-0 py-2.5 px-4 rounded-xl hw-surface-2 border text-center font-mono text-[11px] font-extrabold tracking-[0.26em] uppercase t-accent flex items-center justify-center gap-2" style="border-color: var(--border-strong);">
                         <i class="fa-solid fa-chalkboard-user"></i>
                         <span>CATTEDRA · FRONTE AULA</span>
                     </div>
@@ -2513,6 +2534,7 @@
         let cmRosterFilter = 'all';
         let cmQuickDeskId = null;
         let cmDraggedStudentId = null;
+        let cmDraggedDesk = null;
         let cmBusy = false;
 
         let CFG = { schoolYear: '2026/2027', classes: [], subjects: [], layouts: {}, seatingModes: {} };
@@ -4346,6 +4368,7 @@
             cmActiveClass = cls;
             cmSelectedStudentId = null;
             cmDraggedStudentId = null;
+            cmDraggedDesk = null;
             cmQuickDeskId = null;
             cmEditDesksMode = (mode === 'desks');
             cmRosterFilter = 'all';
@@ -4366,6 +4389,7 @@
             document.getElementById('modal-admin-class-manager')?.classList.add('hidden');
             cmSelectedStudentId = null;
             cmDraggedStudentId = null;
+            cmDraggedDesk = null;
             cmEditDesksMode = false;
             cmActiveClass = null;
         }
@@ -4464,8 +4488,39 @@
                 }
             }
 
+            cmPopulateAddDeskSelect();
             renderClassManagerStudents();
             renderClassManagerDesks();
+        }
+
+        function cmPopulateAddDeskSelect() {
+            const sel = document.getElementById('cm-add-desk');
+            if (!sel || !cmManageData) return;
+            const prevVal = sel.value || 'AUTO';
+            const seatMap = {};
+            (cmManageData.students || []).forEach(s => { if (s.desk_id) seatMap[s.desk_id] = s.full_name; });
+            const allDesks = cmManageData.desk_ids || [];
+            const freeDesks = allDesks.filter(dId => !seatMap[dId]);
+            const occDesks = allDesks.filter(dId => Boolean(seatMap[dId]));
+
+            let opts = `<option value="AUTO">⚡ 1° banco libero (Auto)</option>`;
+            opts += `<option value="">— Senza banco (solo lista)</option>`;
+            if (freeDesks.length) {
+                opts += `<optgroup label="Banchi liberi (${freeDesks.length})">` +
+                    freeDesks.map(dId => `<option value="${dId}">Banco #${dId.split('_')[1]} (Libero)</option>`).join('') +
+                    `</optgroup>`;
+            }
+            if (occDesks.length) {
+                opts += `<optgroup label="Banchi occupati (sostituisci)">` +
+                    occDesks.map(dId => `<option value="${dId}">Banco #${dId.split('_')[1]} — ${esc(seatMap[dId])}</option>`).join('') +
+                    `</optgroup>`;
+            }
+            sel.innerHTML = opts;
+            if ([...sel.options].some(o => o.value === prevVal)) {
+                sel.value = prevVal;
+            } else {
+                sel.value = 'AUTO';
+            }
         }
 
         function renderClassManagerStudents() {
@@ -4544,78 +4599,140 @@
             box.innerHTML = cmManageData.layout.wings.map((w, wIdx) => {
                 const totalRows = (w.rows || []).length;
                 const rowsHtml = (w.rows || []).map((r, rIdx) => {
+                    // Normalizza sempre a 2 slot visivi quando serve (o centrato per singolo banco in vista normale)
+                    const isSingle = r.length === 1 && typeof r[0] === 'number';
                     const cells = r.map((num, cIdx) => {
-                        if (typeof num !== 'number') return '<div></div>';
+                        if (typeof num !== 'number') {
+                            return `
+                                <div ondragover="cmOnEmptySlotDragOver(event)"
+                                     ondragleave="cmOnDropTargetLeave(event)"
+                                     ondrop="cmOnEmptySlotDrop(event, ${wIdx}, ${rIdx}, ${cIdx})"
+                                     class="rounded-xl border border-dashed flex items-center justify-center font-mono text-[10px] t-muted min-h-[112px] h-full opacity-45 hover:opacity-100 transition"
+                                     style="border-color:var(--border-hair);">
+                                    <span>Slot libero</span>
+                                </div>
+                            `;
+                        }
                         total++;
                         const dId = dk(num);
                         const occ = seatMap[dId];
                         const isSel = occ && Number(cmSelectedStudentId) === Number(occ.id);
-                        const isSingle = r.length === 1;
-                        const spanCls = isSingle ? 'col-span-2 w-1/2 mx-auto' : '';
+                        const spanCls = (isSingle && !cmEditDesksMode) ? 'col-span-2 w-2/3 mx-auto' : '';
+                        const numLabel = `#${String(num).padStart(2, '0')}`;
 
                         if (cmEditDesksMode) {
                             return `
-                                <div class="cm-desk-card ${spanCls} p-2.5 rounded-xl hw-surface-2 border flex flex-col justify-between min-h-[72px]" style="border-color:${occ ? 'var(--accent)' : 'var(--border-strong)'}; border-style:${occ ? 'solid' : 'dashed'};">
-                                    <div class="flex items-center justify-between gap-1 font-mono text-[10px]">
-                                        <strong class="t-main">#${String(num).padStart(2, '0')}</strong>
-                                        <button type="button" onclick="cmRemoveDeskFromLayout(${wIdx}, ${rIdx}, ${cIdx})" class="px-1.5 py-0.5 rounded font-bold text-[9px]" style="background:rgba(255,59,48,0.18); color:var(--signal-red);" title="Elimina questo banco">✕ RIMUOVI</button>
+                                <div draggable="true"
+                                     ondragstart="cmOnDeskDragStart(event, ${wIdx}, ${rIdx}, ${cIdx}, ${num})"
+                                     ondragend="cmOnDragEnd()"
+                                     ondragover="cmOnDeskDragOver(event)"
+                                     ondragleave="cmOnDropTargetLeave(event)"
+                                     ondrop="cmOnDeskDrop(event, '${dId}', ${wIdx}, ${rIdx}, ${cIdx})"
+                                     class="cm-desk-card cm-grab-handle p-3.5 rounded-2xl hw-surface-2 border-2 flex flex-col justify-between min-h-[116px] h-full"
+                                     style="border-color:${occ ? 'var(--accent)' : 'var(--border-strong)'}; border-style:${occ ? 'solid' : 'dashed'};">
+                                    <div class="flex items-center justify-between gap-1 font-mono text-xs">
+                                        <span class="font-extrabold t-main flex items-center gap-1.5"><i class="fa-solid fa-grip-vertical text-[11px] t-accent"></i>${numLabel}</span>
+                                        <button type="button" onclick="event.stopPropagation(); cmRemoveDeskFromLayout(${wIdx}, ${rIdx}, ${cIdx})" class="px-2 py-0.5 rounded-md font-bold text-[10px]" style="background:rgba(255,59,48,0.18); color:var(--signal-red);" title="Elimina questo banco">✕</button>
                                     </div>
-                                    <div class="text-[11px] font-display font-bold truncate mt-1.5 ${occ ? 't-accent' : 't-muted'}">${occ ? esc(occ.full_name) : 'Libero'}</div>
+                                    <div class="font-display text-sm sm:text-base font-bold truncate my-2 ${occ ? 't-accent' : 't-muted'}">${occ ? esc(occ.full_name) : 'Banco vuoto'}</div>
+                                    <div class="text-[9px] font-mono t-muted flex items-center gap-1"><i class="fa-solid fa-arrows-up-down-left-right text-[8px]"></i> Trascina per spostare</div>
                                 </div>
                             `;
                         }
 
                         if (occ) {
                             return `
-                                <div draggable="true"
-                                     ondragstart="cmOnDragStart(event, ${occ.id})"
-                                     ondragend="cmOnDragEnd()"
-                                     ondragover="cmOnDeskDragOver(event)"
-                                     ondragleave="cmOnDeskDragLeave(event)"
-                                     ondrop="cmOnDeskDrop(event, '${dId}')"
+                                <div ondragover="cmOnDeskDragOver(event)"
+                                     ondragleave="cmOnDropTargetLeave(event)"
+                                     ondrop="cmOnDeskDrop(event, '${dId}', ${wIdx}, ${rIdx}, ${cIdx})"
                                      onclick="cmOnDeskClick('${dId}')"
-                                     class="cm-desk-card ${spanCls} ${isSel ? 'cm-desk-selected' : ''} p-2.5 rounded-xl hw-surface-2 border flex flex-col justify-between min-h-[78px] cursor-pointer"
-                                     style="border-left: 3px solid var(--signal-emerald); border-color: var(--border-strong);">
-                                    <div class="flex items-center justify-between gap-1 font-mono text-[10px]">
-                                        <span class="font-extrabold t-muted">#${String(num).padStart(2, '0')}</span>
-                                        <div class="flex items-center gap-1" onclick="event.stopPropagation()">
-                                            ${occ.nfc_uid ? `<span class="px-1 rounded text-[8px] font-black" style="background:rgba(0,229,255,0.16);color:var(--signal-cyan);">NFC</span>` : ''}
-                                            <button type="button" onclick="cmUnseatStudent(${occ.id})" class="w-5 h-5 rounded hover:bg-red-500/20 flex items-center justify-center t-muted hover:text-red-400 text-[10px]" title="Alza dal banco">✕</button>
+                                     class="cm-desk-card ${spanCls} ${isSel ? 'cm-desk-selected' : ''} p-3.5 rounded-2xl hw-surface-2 border flex flex-col justify-between min-h-[118px] h-full cursor-pointer"
+                                     style="border-left: 4px solid var(--signal-emerald); border-color: var(--border-strong);">
+                                    <div draggable="true"
+                                         ondragstart="event.stopPropagation(); cmOnDeskDragStart(event, ${wIdx}, ${rIdx}, ${cIdx}, ${num})"
+                                         ondragend="cmOnDragEnd()"
+                                         onclick="event.stopPropagation()"
+                                         title="Trascina da qui per spostare l'intero banco ${numLabel} (numero + studente)"
+                                         class="cm-grab-handle flex items-center justify-between gap-1.5 pb-1.5 border-b font-mono text-xs"
+                                         style="border-color: var(--border-hair);">
+                                        <span class="font-extrabold t-sub flex items-center gap-1.5"><i class="fa-solid fa-grip-vertical text-[10px] t-muted"></i>${numLabel}</span>
+                                        <div class="flex items-center gap-1">
+                                            ${occ.nfc_uid ? `<span class="px-1.5 py-0.5 rounded text-[8px] font-black" style="background:rgba(0,229,255,0.16);color:var(--signal-cyan);">NFC</span>` : ''}
+                                            <button type="button" onclick="event.stopPropagation(); cmUnseatStudent(${occ.id})" class="w-6 h-6 rounded-md hover:bg-red-500/20 flex items-center justify-center t-muted hover:text-red-400 text-[11px]" title="Alza alunno dal banco">✕</button>
                                         </div>
                                     </div>
-                                    <div class="font-display font-bold text-xs sm:text-[13px] t-main leading-tight break-words my-1">${esc(occ.full_name)}</div>
-                                    <div class="text-[9px] font-mono t-muted">${isSel ? '<span class="t-accent font-extrabold">CLICCA UN ALTRO BANCO</span>' : 'Trascina o clicca'}</div>
+                                    <div draggable="true"
+                                         ondragstart="event.stopPropagation(); cmOnDragStart(event, ${occ.id})"
+                                         ondragend="cmOnDragEnd()"
+                                         class="flex-1 flex flex-col justify-center my-1.5">
+                                        <div class="font-display font-bold text-sm sm:text-base xl:text-[1.05rem] t-main leading-snug break-words">${esc(occ.full_name)}</div>
+                                    </div>
+                                    <div class="text-[9px] font-mono t-muted flex items-center justify-between">
+                                        <span>${isSel ? '<span class="t-accent font-extrabold">CLICCA UN ALTRO BANCO</span>' : 'Trascina nome / ⋮⋮ banco'}</span>
+                                    </div>
                                 </div>
                             `;
                         }
 
                         const waitingPrompt = cmSelectedStudentId ? 'CLICCA PER SEDERE QUI' : '+ Assegna / Crea';
                         return `
-                            <div ondragover="cmOnDeskDragOver(event)"
-                                 ondragleave="cmOnDeskDragLeave(event)"
-                                 ondrop="cmOnDeskDrop(event, '${dId}')"
+                            <div draggable="true"
+                                 ondragstart="cmOnDeskDragStart(event, ${wIdx}, ${rIdx}, ${cIdx}, ${num})"
+                                 ondragend="cmOnDragEnd()"
+                                 ondragover="cmOnDeskDragOver(event)"
+                                 ondragleave="cmOnDropTargetLeave(event)"
+                                 ondrop="cmOnDeskDrop(event, '${dId}', ${wIdx}, ${rIdx}, ${cIdx})"
                                  onclick="cmOnDeskClick('${dId}')"
-                                 class="cm-desk-card ${spanCls} p-2.5 rounded-xl hw-surface-2 border border-dashed flex flex-col justify-between min-h-[78px] cursor-pointer"
-                                 style="border-color:${cmSelectedStudentId ? 'var(--accent)' : 'var(--border-strong)'}; opacity:${cmSelectedStudentId ? '1' : '0.78'};">
-                                <div class="flex items-center justify-between font-mono text-[10px]">
-                                    <span class="font-extrabold t-muted">#${String(num).padStart(2, '0')}</span>
-                                    <span class="text-[8px] uppercase font-bold t-muted">LIBERO</span>
+                                 class="cm-desk-card cm-grab-handle ${spanCls} p-3.5 rounded-2xl hw-surface-2 border border-dashed flex flex-col justify-between min-h-[118px] h-full"
+                                 style="border-color:${cmSelectedStudentId ? 'var(--accent)' : 'var(--border-strong)'}; opacity:${cmSelectedStudentId ? '1' : '0.86'};">
+                                <div class="flex items-center justify-between font-mono text-xs">
+                                    <span class="font-extrabold t-sub flex items-center gap-1.5"><i class="fa-solid fa-grip-vertical text-[10px] t-muted"></i>${numLabel}</span>
+                                    <span class="text-[9px] uppercase font-bold t-muted">LIBERO</span>
                                 </div>
-                                <div class="font-mono text-[10px] font-bold text-center my-auto ${cmSelectedStudentId ? 't-accent' : 't-sub'}">${waitingPrompt}</div>
+                                <div class="font-mono text-xs sm:text-[13px] font-bold text-center my-auto py-2 ${cmSelectedStudentId ? 't-accent' : 't-sub'}">${waitingPrompt}</div>
+                                <div class="text-[9px] font-mono t-muted text-center opacity-70">Trascina banco o clicca</div>
                             </div>
                         `;
                     }).join('');
+
+                    // In modifica banchi, se la fila ha solo 1 banco, aggiungi subito uno slot vuoto affiancato come drop target!
+                    const extraEmptySlot = (cmEditDesksMode && isSingle)
+                        ? `
+                            <div ondragover="cmOnEmptySlotDragOver(event)"
+                                 ondragleave="cmOnDropTargetLeave(event)"
+                                 ondrop="cmOnEmptySlotDrop(event, ${wIdx}, ${rIdx}, 1)"
+                                 class="rounded-2xl border-2 border-dashed flex items-center justify-center font-mono text-[10px] t-muted min-h-[116px] h-full opacity-55 hover:opacity-100 transition"
+                                 style="border-color:var(--border-hair);">
+                                <span>+ Trascina banco qui</span>
+                            </div>
+                        `
+                        : '';
+
                     const rowTag = rIdx === 0 ? '1ª FILA (CATTEDRA)' : (rIdx === totalRows - 1 ? 'FONDO' : `FILA ${rIdx + 1}`);
-                    return `<div class="space-y-1"><div class="text-[8px] font-mono t-muted uppercase tracking-wider px-0.5">${rowTag}</div><div class="grid grid-cols-2 gap-2">${cells}</div></div>`;
-                }).reverse().join('') || `<div class="p-6 text-center font-mono text-[10px] t-muted">Nessun banco in questa ala</div>`;
+                    return `
+                        <div class="flex-1 flex flex-col gap-1.5 min-h-[132px]">
+                            <div class="text-[9px] font-mono t-muted uppercase tracking-wider px-0.5 shrink-0">${rowTag}</div>
+                            <div class="grid grid-cols-2 gap-3 flex-1 items-stretch">${cells}${extraEmptySlot}</div>
+                        </div>
+                    `;
+                }).reverse().join('') || `<div class="flex-1 flex items-center justify-center p-6 text-center font-mono text-xs t-muted">Nessun banco in questa ala</div>`;
 
                 return `
-                    <div class="p-3 rounded-xl hw-panel flex flex-col gap-2.5">
-                        <div class="flex items-center justify-between pb-2 border-b" style="border-color:var(--border-hair);">
-                            <span class="font-mono text-[10px] font-extrabold t-sub tracking-widest">// ${esc(w.name)}</span>
-                            ${cmEditDesksMode ? `<button type="button" onclick="cmAddDeskToWing(${wIdx})" class="hw-key-accent px-2 py-0.5 rounded font-mono text-[10px] uppercase">+ BANCO</button>` : ''}
+                    <div class="p-3.5 sm:p-4 rounded-2xl hw-panel flex flex-col gap-3 h-full min-h-[380px]">
+                        <div class="flex items-center justify-between pb-2 border-b shrink-0" style="border-color:var(--border-hair);">
+                            <span class="font-mono text-[11px] font-extrabold t-sub tracking-widest">// ${esc(w.name)}</span>
+                            <button type="button" onclick="cmAddDeskToWing(${wIdx})" class="${cmEditDesksMode ? 'hw-key-accent' : 'hw-key'} px-2.5 py-1 rounded-lg font-mono text-[10px] font-bold uppercase">+ BANCO</button>
                         </div>
-                        <div class="space-y-2.5">${rowsHtml}</div>
+
+                        <!-- DROP ZONE NUOVA FILA (SEMPRE ATTIVA QUANDO TRASCINI UN BANCO) -->
+                        <div ondragover="cmOnWingDropOver(event)"
+                             ondragleave="cmOnDropTargetLeave(event)"
+                             ondrop="cmOnWingNewRowDrop(event, ${wIdx})"
+                             class="cm-wing-dropzone rounded-xl py-2 px-3 text-center font-mono text-[10px] t-muted shrink-0">
+                            <i class="fa-solid fa-plus-circle mr-1"></i>Rilascia qui un banco per nuova fila in ${esc(w.name)}
+                        </div>
+
+                        <div class="flex-1 flex flex-col justify-between gap-3.5">${rowsHtml}</div>
                     </div>
                 `;
             }).join('');
@@ -4624,34 +4741,145 @@
             if (tl) tl.textContent = `Totale: ${total} banchi`;
         }
 
-        // ---- INTERAZIONI CLICK & DRAG-AND-DROP SUI BANCHI ----
+        // ---- INTERAZIONI CLICK & DRAG-AND-DROP (STUDENTI E BANCHI FISICI) ----
         function cmOnDragStart(ev, studentId) {
+            cmDraggedDesk = null;
             cmDraggedStudentId = Number(studentId);
+            ev.currentTarget?.classList.add('cm-dragging');
             if (ev.dataTransfer) {
                 ev.dataTransfer.effectAllowed = 'move';
-                ev.dataTransfer.setData('text/plain', String(studentId));
+                ev.dataTransfer.setData('text/plain', `student:${studentId}`);
+            }
+        }
+        function cmOnDeskDragStart(ev, wingIdx, rowIdx, cellIdx, deskNum) {
+            cmDraggedStudentId = null;
+            cmDraggedDesk = { wingIdx: Number(wingIdx), rowIdx: Number(rowIdx), cellIdx: Number(cellIdx), deskNum: Number(deskNum) };
+            ev.currentTarget?.classList.add('cm-dragging');
+            if (ev.dataTransfer) {
+                ev.dataTransfer.effectAllowed = 'move';
+                ev.dataTransfer.setData('text/plain', `desk:${wingIdx}:${rowIdx}:${cellIdx}:${deskNum}`);
             }
         }
         function cmOnDragEnd() {
             cmDraggedStudentId = null;
-            document.querySelectorAll('.cm-desk-drop-over').forEach(el => el.classList.remove('cm-desk-drop-over'));
+            cmDraggedDesk = null;
+            document.querySelectorAll('.cm-desk-drop-over, .cm-desk-drop-move, .cm-dragging').forEach(el => {
+                el.classList.remove('cm-desk-drop-over', 'cm-desk-drop-move', 'cm-dragging');
+            });
         }
         function cmOnDeskDragOver(ev) {
-            if (!cmDraggedStudentId) return;
+            if (!cmDraggedStudentId && !cmDraggedDesk) return;
             ev.preventDefault();
             if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
-            ev.currentTarget?.classList.add('cm-desk-drop-over');
+            ev.currentTarget?.classList.add(cmDraggedDesk ? 'cm-desk-drop-move' : 'cm-desk-drop-over');
         }
-        function cmOnDeskDragLeave(ev) {
-            ev.currentTarget?.classList.remove('cm-desk-drop-over');
-        }
-        async function cmOnDeskDrop(ev, deskId) {
+        function cmOnEmptySlotDragOver(ev) {
+            if (!cmDraggedDesk) return;
             ev.preventDefault();
-            ev.currentTarget?.classList.remove('cm-desk-drop-over');
-            const stuId = cmDraggedStudentId || Number(ev.dataTransfer?.getData('text/plain') || 0);
+            if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
+            ev.currentTarget?.classList.add('cm-desk-drop-move');
+        }
+        function cmOnWingDropOver(ev) {
+            if (!cmDraggedDesk) return;
+            ev.preventDefault();
+            if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
+            ev.currentTarget?.classList.add('cm-desk-drop-move');
+        }
+        function cmOnDropTargetLeave(ev) {
+            ev.currentTarget?.classList.remove('cm-desk-drop-over', 'cm-desk-drop-move');
+        }
+
+        function cmCleanupWingRows(wing) {
+            if (!wing || !Array.isArray(wing.rows)) return;
+            wing.rows = wing.rows
+                .map(r => {
+                    if (!Array.isArray(r)) return [];
+                    // Se [num, null] -> [num]; se [null, null] -> []
+                    if (r.length === 2 && r[1] === null && typeof r[0] === 'number') return [r[0]];
+                    return r;
+                })
+                .filter(r => r.some(c => typeof c === 'number'));
+        }
+
+        async function cmOnDeskDrop(ev, deskId, targetW, targetR, targetC) {
+            ev.preventDefault();
+            ev.currentTarget?.classList.remove('cm-desk-drop-over', 'cm-desk-drop-move');
+
+            // CASO A: Trascinamento di un BANCO FISICO sopra un altro banco -> SCAMBIO POSIZIONE BANCHI!
+            if (cmDraggedDesk && cmManageData?.layout?.wings) {
+                const src = cmDraggedDesk;
+                cmDraggedDesk = null;
+                if (src.wingIdx === targetW && src.rowIdx === targetR && src.cellIdx === targetC) return;
+                const wings = cmManageData.layout.wings;
+                const srcRow = wings[src.wingIdx]?.rows?.[src.rowIdx];
+                const dstRow = wings[targetW]?.rows?.[targetR];
+                if (!srcRow || !dstRow) return;
+                const srcVal = srcRow[src.cellIdx];
+                const dstVal = dstRow[targetC];
+                srcRow[src.cellIdx] = dstVal;
+                dstRow[targetC] = srcVal;
+                cmCleanupWingRows(wings[src.wingIdx]);
+                cmCleanupWingRows(wings[targetW]);
+                await cmSaveLayoutToDb(`Scambiati Banco #${String(srcVal).padStart(2,'0')} ↔ #${String(dstVal).padStart(2,'0')}`);
+                return;
+            }
+
+            // CASO B: Trascinamento di uno STUDENTE sopra un banco -> ASSEGNA / SCAMBIA STUDENTE!
+            let stuId = cmDraggedStudentId;
+            if (!stuId) {
+                const raw = String(ev.dataTransfer?.getData('text/plain') || '');
+                if (raw.startsWith('student:')) stuId = Number(raw.slice(8));
+                else if (/^\d+$/.test(raw)) stuId = Number(raw);
+            }
             cmDraggedStudentId = null;
             if (!stuId) return;
             await cmPlaceStudentOnDesk(stuId, deskId);
+        }
+
+        async function cmOnEmptySlotDrop(ev, targetW, targetR, targetC) {
+            ev.preventDefault();
+            ev.currentTarget?.classList.remove('cm-desk-drop-move');
+            if (!cmDraggedDesk || !cmManageData?.layout?.wings) return;
+            const src = cmDraggedDesk;
+            cmDraggedDesk = null;
+            const wings = cmManageData.layout.wings;
+            const srcRow = wings[src.wingIdx]?.rows?.[src.rowIdx];
+            const dstRow = wings[targetW]?.rows?.[targetR];
+            if (!srcRow || !dstRow) return;
+            const movedNum = srcRow[src.cellIdx];
+            if (typeof movedNum !== 'number') return;
+
+            // Rimuovi dalla vecchia posizione
+            if (src.wingIdx === targetW && src.rowIdx === targetR) return;
+            srcRow.splice(src.cellIdx, 1);
+
+            // Inserisci nello slot destinazione
+            if (targetC === 1 && dstRow.length === 1) dstRow.push(movedNum);
+            else dstRow[targetC] = movedNum;
+
+            cmCleanupWingRows(wings[src.wingIdx]);
+            cmCleanupWingRows(wings[targetW]);
+            await cmSaveLayoutToDb(`Spostato Banco #${String(movedNum).padStart(2,'0')}`);
+        }
+
+        async function cmOnWingNewRowDrop(ev, targetW) {
+            ev.preventDefault();
+            ev.currentTarget?.classList.remove('cm-desk-drop-move');
+            if (!cmDraggedDesk || !cmManageData?.layout?.wings) return;
+            const src = cmDraggedDesk;
+            cmDraggedDesk = null;
+            const wings = cmManageData.layout.wings;
+            const srcRow = wings[src.wingIdx]?.rows?.[src.rowIdx];
+            const dstWing = wings[targetW];
+            if (!srcRow || !dstWing) return;
+            const movedNum = srcRow[src.cellIdx];
+            if (typeof movedNum !== 'number') return;
+
+            srcRow.splice(src.cellIdx, 1);
+            dstWing.rows.push([movedNum]);
+            cmCleanupWingRows(wings[src.wingIdx]);
+            cmCleanupWingRows(dstWing);
+            await cmSaveLayoutToDb(`Banco #${String(movedNum).padStart(2,'0')} spostato in ${dstWing.name}`);
         }
 
         async function cmOnDeskClick(deskId) {
@@ -4815,18 +5043,22 @@
         async function cmAddSingleStudent() {
             const nameEl = document.getElementById('cm-add-name');
             const nfcEl = document.getElementById('cm-add-nfc');
+            const deskSel = document.getElementById('cm-add-desk');
             const full_name = (nameEl?.value || '').trim();
             const nfc_uid = (nfcEl?.value || '').trim().toUpperCase() || null;
-            const autoSeat = Boolean(document.getElementById('cm-add-auto-seat')?.checked);
+            const chosenDesk = deskSel ? deskSel.value : 'AUTO';
+            const desk_id = chosenDesk ? chosenDesk : null;
             if (!full_name || full_name.length < 2) return toast('Nome Mancante', 'Inserisci Cognome e Nome', 'error');
             try {
                 const res = await api(`/api/admin/classes/${encodeURIComponent(cmActiveClass)}/student`, 'POST', {
                     full_name,
-                    desk_id: autoSeat ? 'AUTO' : null,
+                    desk_id,
                     nfc_uid
                 });
                 if (nameEl) { nameEl.value = ''; nameEl.focus(); }
                 if (nfcEl) nfcEl.value = '';
+                // Se aveva scelto un banco specifico (es. banco_05), torna automaticamente su AUTO per il prossimo alunno
+                if (deskSel && chosenDesk && chosenDesk !== 'AUTO') deskSel.value = 'AUTO';
                 await refreshClassManagerData();
                 await cmSyncExternalViews();
                 const seatMsg = res.desk_id ? ` → Banco #${res.desk_id.split('_')[1]}` : ' (in lista da sedersi)';
