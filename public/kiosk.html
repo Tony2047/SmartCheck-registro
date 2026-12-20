@@ -561,6 +561,64 @@
             background: rgba(0, 0, 0, 0.42);
             pointer-events: none;
         }
+        model-viewer.mv-real {
+            width: 100%;
+            height: 100%;
+            display: block;
+            background: transparent;
+            --poster-color: transparent;
+            --progress-bar-color: var(--accent);
+            --progress-bar-height: 3px;
+        }
+        .mv-badge {
+            padding: 3px 7px;
+            border-radius: 6px;
+            font-family: var(--font-mono);
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            border: 1px solid var(--emerald);
+            background: rgba(16, 233, 136, 0.14);
+            color: var(--emerald);
+        }
+        .embed-3d-frame {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+            background: transparent;
+            z-index: 3;
+        }
+        .embed-3d-credit {
+            position: absolute;
+            left: 8px;
+            bottom: 6px;
+            z-index: 6;
+            font-family: var(--font-mono);
+            font-size: 9px;
+            color: var(--sub);
+            background: rgba(8, 9, 12, 0.72);
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            padding: 2px 6px;
+            text-decoration: none;
+        }
+        .embed-3d-credit:hover { color: var(--accent); border-color: var(--accent); }
+        .orbitvu-stage-wrap {
+            position: absolute;
+            inset: 6px;
+            z-index: 4;
+            border-radius: 12px;
+            background: #FFFFFF;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .orbitvu-stage-wrap #360viewer {
+            margin: 0 auto !important;
+        }
         [data-theme="paper"] .stage-floor { background: rgba(17, 19, 24, 0.12); }
 
         /* HARDWARE-COMPOSITED CSS 3D SOLID ENGINE */
@@ -1146,6 +1204,283 @@
         var lastStateHash = '';
         var lastStageKey = '';
         var pollTimer = null;
+        var glbAvailCache = {}; /* url -> true | false */
+        var mvScriptState = 'idle'; /* idle | loading | ready | failed */
+        var mvWaiters = [];
+        var forceLite3d = (localStorage.getItem('SC_KIOSK_FORCE_LITE') === '1');
+        var webglOk = (function() {
+            try {
+                var c = document.createElement('canvas');
+                return Boolean(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl')));
+            } catch (e) { return false; }
+        })();
+
+        /* Mappa modelli 3D esterni (Sketchfab) indicizzati per item_code */
+        var EMBED_3D_MAP = {
+            'OSC-01': {
+                label: 'SKETCHFAB 3D',
+                title: 'Oscilloscope SIGLENT SDS1202X-E',
+                src: 'https://sketchfab.com/models/4d6eb04b350c48169e6b7465b5275c25/embed?autostart=1&transparent=1&ui_theme=dark&ui_infos=0&ui_watermark=0&ui_watermark_link=0&ui_stop=0&ui_help=0&ui_settings=0&ui_vr=0&ui_ar=0&ui_fullscreen=0&ui_annotations=0',
+                creditText: '3D: stella.apparatus / Sketchfab',
+                creditHref: 'https://sketchfab.com/3d-models/oscilloscope-siglent-sds-1202x-e-4d6eb04b350c48169e6b7465b5275c25'
+            },
+            'CLAMP-01': {
+                label: 'SKETCHFAB 3D',
+                title: 'Pinza Amperometrica UNI-T UT202',
+                src: 'https://sketchfab.com/models/614b7f0c126f4b95b3533ce6c133f9ad/embed?autostart=1&transparent=1&ui_theme=dark&ui_infos=0&ui_watermark=0&ui_watermark_link=0&ui_stop=0&ui_help=0&ui_settings=0&ui_vr=0&ui_ar=0&ui_fullscreen=0&ui_annotations=0',
+                creditText: '3D: kanistra / Sketchfab',
+                creditHref: 'https://sketchfab.com/3d-models/raw-scan-uni-t-ut-202-multimeter-614b7f0c126f4b95b3533ce6c133f9ad'
+            }
+        };
+
+        /* Mappa visualizzatori fotografici Orbitvu 360 (via proxy same-origin /api/lab/orbitvu) */
+        var ORBITVU_360_MAP = {
+            'DMM-01': {
+                id: 'ut-890c',
+                label: 'ORBITVU 360°',
+                probeUrl: '/api/lab/orbitvu/probe/ut-890c',
+                folder: '/api/lab/orbitvu/ut-890c',
+                creditText: '360°: ShopDelta / UNI-T UT890C'
+            }
+        };
+        var orbitvuProbeCache = {};
+        var orbitvuScriptState = 'idle'; /* idle | loading | ready | failed */
+        var orbitvuWaiters = [];
+
+        function getEmbed3dForItem(item) {
+            if (!item) return null;
+            var code = String(item.item_code || '').trim().toUpperCase();
+            if (EMBED_3D_MAP[code]) return EMBED_3D_MAP[code];
+            var txt = (String(item.name || '') + ' ' + String(item.model || '')).toLowerCase();
+            if (txt.indexOf('siglent') !== -1 || txt.indexOf('sds1202') !== -1 || txt.indexOf('sd1202') !== -1) {
+                return EMBED_3D_MAP['OSC-01'];
+            }
+            if (txt.indexOf('ut202') !== -1 || txt.indexOf('ut-202') !== -1 || txt.indexOf('pinza') !== -1) {
+                return EMBED_3D_MAP['CLAMP-01'];
+            }
+            return null;
+        }
+
+        function getOrbitvuForItem(item) {
+            if (!item) return null;
+            var code = String(item.item_code || '').trim().toUpperCase();
+            if (ORBITVU_360_MAP[code]) return ORBITVU_360_MAP[code];
+            var txt = (String(item.name || '') + ' ' + String(item.model || '')).toLowerCase();
+            if (txt.indexOf('890c') !== -1) return ORBITVU_360_MAP['DMM-01'];
+            return null;
+        }
+
+        function probeOrbitvu(cfg, cb) {
+            if (!cfg) { cb(false); return; }
+            if (orbitvuProbeCache.hasOwnProperty(cfg.id)) { cb(orbitvuProbeCache[cfg.id]); return; }
+            fetch(cfg.probeUrl, { method: 'GET', credentials: 'same-origin' }).then(function(r) {
+                return r.json().catch(function() { return { ok: false }; });
+            }).then(function(d) {
+                var ok = Boolean(d && d.ok);
+                orbitvuProbeCache[cfg.id] = ok;
+                cb(ok);
+            }).catch(function() {
+                orbitvuProbeCache[cfg.id] = false;
+                cb(false);
+            });
+        }
+
+        function loadScriptSequential(src, onOk, onErr) {
+            var s = document.createElement('script');
+            s.type = 'text/javascript';
+            s.src = src;
+            s.onload = onOk;
+            s.onerror = onErr;
+            document.head.appendChild(s);
+        }
+
+        function ensureOrbitvuLoaded(cb) {
+            if (typeof window.inject_orbitvu === 'function') {
+                orbitvuScriptState = 'ready';
+                cb(true);
+                return;
+            }
+            if (orbitvuScriptState === 'failed') { cb(false); return; }
+            orbitvuWaiters.push(cb);
+            if (orbitvuScriptState === 'loading') return;
+            orbitvuScriptState = 'loading';
+            function done(ok) {
+                orbitvuScriptState = ok ? 'ready' : 'failed';
+                var list = orbitvuWaiters.slice(); orbitvuWaiters = [];
+                list.forEach(function(fn) { fn(ok); });
+            }
+            loadScriptSequential('/api/lab/orbitvu/asset/swfobject.js', function() {
+                loadScriptSequential('/api/lab/orbitvu/asset/orbitvu.js', function() {
+                    done(typeof window.inject_orbitvu === 'function');
+                }, function() { done(false); });
+            }, function() { done(false); });
+        }
+
+        function mountOrbitvuIntoStage(cfg) {
+            var stage = document.getElementById('stage-3d');
+            if (!stage || stage.getAttribute('data-ov-id') !== cfg.id) return;
+            probeOrbitvu(cfg, function(avail) {
+                if (!avail) return;
+                ensureOrbitvuLoaded(function(loaded) {
+                    if (!loaded) return;
+                    var st = document.getElementById('stage-3d');
+                    if (!st || st.getAttribute('data-ov-id') !== cfg.id) return;
+                    var oldWrap = document.getElementById('orbitvu-wrap');
+                    if (oldWrap && oldWrap.parentNode) oldWrap.parentNode.removeChild(oldWrap);
+
+                    var rect = st.getBoundingClientRect();
+                    var h = Math.max(200, Math.floor((rect.height || 260) - 14));
+                    var w = Math.max(240, Math.min(Math.floor((rect.width || 420) - 14), Math.round(h * 1.5)));
+
+                    var wrap = document.createElement('div');
+                    wrap.id = 'orbitvu-wrap';
+                    wrap.className = 'orbitvu-stage-wrap';
+                    wrap.innerHTML = '<div id="360viewer" style="width:' + w + 'px; height:' + h + 'px; position:relative;"></div>' +
+                        (cfg.creditText ? '<span class="embed-3d-credit" style="pointer-events:none;">' + esc(cfg.creditText) + '</span>' : '');
+                    st.appendChild(wrap);
+
+                    var piv = document.getElementById('obj3d-pivot');
+                    var flr = st.querySelector('.stage-floor');
+                    var ctrls = st.querySelector('.stage-controls');
+                    if (piv) piv.classList.add('hidden');
+                    if (flr) flr.classList.add('hidden');
+                    if (ctrls) ctrls.classList.add('hidden');
+
+                    var badge = document.getElementById('glb-mode-badge');
+                    if (badge) { badge.textContent = cfg.label; badge.classList.remove('hidden'); }
+
+                    try {
+                        window.inject_orbitvu(
+                            '360viewer',
+                            '/api/lab/orbitvu/asset/orbitvuer12.swf',
+                            '/api/lab/orbitvu/asset/expressInstall.swf',
+                            {
+                                ovus_folder: cfg.folder,
+                                config_url: '',
+                                width: w,
+                                height: h,
+                                force_html5: 'yes',
+                                teaser: 'play',
+                                gui_foreground_active: '0x06a9ceff',
+                                teaserplay_overlay_color: '0xFFFFFF00',
+                                rotate_dir: 'right',
+                                auto_rotate_dir: 'right',
+                                lang: 'en',
+                                frame_rate: 20,
+                                mousewheel: 'yes'
+                            }
+                        );
+                    } catch (e) {
+                        if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+                        if (piv) piv.classList.remove('hidden');
+                        if (flr) flr.classList.remove('hidden');
+                        if (ctrls) ctrls.classList.remove('hidden');
+                    }
+                });
+            });
+        }
+
+        function getGlbUrlForItem(item) {
+            if (!item) return null;
+            if (item.model_url && String(item.model_url).trim()) return String(item.model_url).trim();
+            var code = String(item.item_code || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+            if (!code) return null;
+            return '/models/' + code + '.glb';
+        }
+
+        function probeGlbUrl(url, cb) {
+            if (!url) { cb(false); return; }
+            if (glbAvailCache.hasOwnProperty(url)) { cb(glbAvailCache[url]); return; }
+            fetch(url, { method: 'HEAD', credentials: 'same-origin' }).then(function(res) {
+                var ct = String(res.headers.get('content-type') || '').toLowerCase();
+                /* Vercel catch-all returns 200 text/html for missing files: reject text/html! */
+                var ok = Boolean(res.ok && ct.indexOf('text/html') === -1 && ct.indexOf('text/plain') === -1);
+                glbAvailCache[url] = ok;
+                cb(ok);
+            }).catch(function() {
+                glbAvailCache[url] = false;
+                cb(false);
+            });
+        }
+
+        function ensureModelViewerLoaded(cb) {
+            if (window.customElements && window.customElements.get('model-viewer')) {
+                mvScriptState = 'ready';
+                cb(true);
+                return;
+            }
+            if (mvScriptState === 'failed') { cb(false); return; }
+            mvWaiters.push(cb);
+            if (mvScriptState === 'loading') return;
+            mvScriptState = 'loading';
+            var s = document.createElement('script');
+            s.type = 'module';
+            s.src = 'https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js';
+            s.onload = function() {
+                mvScriptState = 'ready';
+                var list = mvWaiters.slice(); mvWaiters = [];
+                list.forEach(function(fn) { fn(true); });
+            };
+            s.onerror = function() {
+                mvScriptState = 'failed';
+                var list = mvWaiters.slice(); mvWaiters = [];
+                list.forEach(function(fn) { fn(false); });
+            };
+            document.head.appendChild(s);
+        }
+
+        function toggleLite3dMode() {
+            forceLite3d = !forceLite3d;
+            localStorage.setItem('SC_KIOSK_FORCE_LITE', forceLite3d ? '1' : '0');
+            lastStageKey = '';
+            renderCheckoutPanel();
+            toast(forceLite3d ? 'Modalità 3D Lite (zero GPU)' : 'Modalità 3D Reale attiva', 'ok');
+        }
+
+        function mountRealGlbIntoStage(url, itemName) {
+            var stage = document.getElementById('stage-3d');
+            if (!stage || stage.getAttribute('data-glb-url') !== url) return;
+            ensureModelViewerLoaded(function(loaded) {
+                if (!loaded) return;
+                var st = document.getElementById('stage-3d');
+                if (!st || st.getAttribute('data-glb-url') !== url) return;
+                var piv = document.getElementById('obj3d-pivot');
+                var flr = st.querySelector('.stage-floor');
+                var oldMv = document.getElementById('mv-active');
+                if (oldMv && oldMv.parentNode) oldMv.parentNode.removeChild(oldMv);
+
+                var mv = document.createElement('model-viewer');
+                mv.id = 'mv-active';
+                mv.className = 'mv-real';
+                mv.setAttribute('src', url);
+                mv.setAttribute('alt', itemName || 'Modello 3D');
+                mv.setAttribute('camera-controls', '');
+                mv.setAttribute('disable-pan', '');
+                mv.setAttribute('touch-action', 'pan-y');
+                mv.setAttribute('interaction-prompt', 'none');
+                mv.setAttribute('shadow-intensity', '0');
+                mv.setAttribute('exposure', '1.05');
+                mv.setAttribute('camera-orbit', '-24deg 78deg auto');
+                mv.setAttribute('minimum-render-scale', '0.75');
+                if (autoSpin3d) mv.setAttribute('auto-rotate', '');
+
+                mv.addEventListener('load', function() {
+                    if (piv) piv.classList.add('hidden');
+                    if (flr) flr.classList.add('hidden');
+                    var hint = document.getElementById('stage-hint');
+                    if (hint) hint.textContent = 'GLB REALE · TRASCINA PER RUOTARE 3D';
+                    var badge = document.getElementById('glb-mode-badge');
+                    if (badge) badge.classList.remove('hidden');
+                });
+                mv.addEventListener('error', function() {
+                    glbAvailCache[url] = false;
+                    if (mv.parentNode) mv.parentNode.removeChild(mv);
+                    if (piv) piv.classList.remove('hidden');
+                    if (flr) flr.classList.remove('hidden');
+                });
+                st.appendChild(mv);
+            });
+        }
         var faultTarget = null;
         var busyAction = false;
 
@@ -1210,12 +1545,23 @@
             rotX = -12;
             rotY = -24;
             apply3dTransform();
+            var mv = document.getElementById('mv-active');
+            if (mv) {
+                mv.removeAttribute('auto-rotate');
+                mv.setAttribute('camera-orbit', '-24deg 78deg auto');
+                if (typeof mv.jumpCameraToGoal === 'function') mv.jumpCameraToGoal();
+            }
             updateSpinBtnUI();
         }
 
         function toggleAutoSpin3d() {
             autoSpin3d = !autoSpin3d;
             updateSpinBtnUI();
+            var mv = document.getElementById('mv-active');
+            if (mv) {
+                if (autoSpin3d) mv.setAttribute('auto-rotate', '');
+                else mv.removeAttribute('auto-rotate');
+            }
             if (autoSpin3d) start3dLoop();
         }
 
@@ -1261,6 +1607,7 @@
             }
 
             stage.addEventListener('touchstart', function(e) {
+                if (document.getElementById('mv-active') || document.getElementById('orbitvu-wrap')) return;
                 if (e.target && e.target.closest && e.target.closest('button')) return;
                 if (e.touches && e.touches.length) {
                     onStart(e.touches[0].clientX, e.touches[0].clientY);
@@ -1277,6 +1624,7 @@
             stage.addEventListener('touchcancel', onEnd, { passive: true });
 
             stage.addEventListener('mousedown', function(e) {
+                if (document.getElementById('mv-active') || document.getElementById('orbitvu-wrap')) return;
                 if (e.target && e.target.closest && e.target.closest('button')) return;
                 e.preventDefault();
                 onStart(e.clientX, e.clientY);
@@ -1294,6 +1642,7 @@
             var code = String((item && item.item_code) || '').toUpperCase();
             var low = String((item && item.name) || '').toLowerCase();
             if (code === 'OSC-01' || (low.indexOf('oscilloscop') !== -1 && low.indexOf('sonda') === -1)) return 'SIGLENT SDS1202X-E';
+            if (code === 'CLAMP-01' || low.indexOf('pinza') !== -1 || low.indexOf('ut202') !== -1) return 'UNI-T UT202';
             if (code === 'DMM-01' || low.indexOf('multimetr') !== -1 || low.indexOf('tester') !== -1) return 'UNI-T UT890C';
             if (code === 'OSC-PROBE' || low.indexOf('sonda') !== -1) return 'PP510 · 1X/10X 100MHz';
             if (code === 'ESP32-KIT' || low.indexOf('esp32') !== -1) return 'ESP32-WROOM-32D DevKit';
@@ -1306,6 +1655,7 @@
             var code = String((item && item.item_code) || '').toUpperCase();
             var txt = (String((item && item.name) || '') + ' ' + String((item && item.model) || '')).toLowerCase();
             if (code === 'OSC-01' || txt.indexOf('siglent') !== -1 || (txt.indexOf('oscilloscop') !== -1 && txt.indexOf('sonda') === -1)) return 'siglent';
+            if (code === 'CLAMP-01' || txt.indexOf('ut202') !== -1 || txt.indexOf('ut-202') !== -1 || txt.indexOf('pinza') !== -1) return 'clamp';
             if (code === 'DMM-01' || txt.indexOf('ut890') !== -1 || txt.indexOf('uni-t') !== -1 || txt.indexOf('unit 890') !== -1) return 'unit890c';
             if (txt.indexOf('multimetr') !== -1 || txt.indexOf('tester') !== -1) return 'dmm_alt';
             if (code === 'OSC-PROBE' || txt.indexOf('sonda') !== -1) return 'probe';
@@ -1412,6 +1762,33 @@
                     '</svg>';
                 var botSig = '<svg viewBox="0 0 250 84" xmlns="http://www.w3.org/2000/svg"><rect width="250" height="84" fill="#141820"/><rect x="18" y="14" width="26" height="14" rx="3" fill="#080A0F"/><rect x="206" y="14" width="26" height="14" rx="3" fill="#080A0F"/><rect x="18" y="56" width="26" height="14" rx="3" fill="#080A0F"/><rect x="206" y="56" width="26" height="14" rx="3" fill="#080A0F"/></svg>';
                 return buildPrism(246, 134, 84, { front: frontSig, back: backSig, left: sideSig, right: sideSig, top: topSig, bottom: botSig });
+            }
+
+            /* 1B. PINZA AMPEROMETRICA UNI-T UT202 (LITE FALLBACK) */
+            if (kind === 'clamp') {
+                var frontCl = '' +
+                    '<svg viewBox="0 0 112 204" xmlns="http://www.w3.org/2000/svg">' +
+                        /* Red clamp jaws */
+                        '<path d="M26 78 C16 40 30 8 56 8 C82 8 96 40 86 78 L72 78 C78 46 70 24 56 24 C42 24 34 46 40 78 Z" fill="#D92626" stroke="#11141A" stroke-width="2"/>' +
+                        '<line x1="56" y1="8" x2="56" y2="24" stroke="#08090C" stroke-width="2.5"/>' +
+                        /* Trigger lever */
+                        '<rect x="10" y="72" width="16" height="26" rx="4" fill="#9E1B1B" stroke="#11141A" stroke-width="1.5"/>' +
+                        /* Main dark grey body */
+                        '<rect x="20" y="74" width="72" height="122" rx="12" fill="#232833" stroke="#D92626" stroke-width="3"/>' +
+                        '<text x="56" y="88" text-anchor="middle" fill="#EF4444" font-family="monospace" font-size="8.5" font-weight="900">UNI-T UT202</text>' +
+                        /* Rotary dial */
+                        '<circle cx="56" cy="116" r="18" fill="#141820" stroke="#475569" stroke-width="1.5"/>' +
+                        '<rect x="53" y="102" width="6" height="28" rx="3" fill="#2B3240" stroke="#94A3B8" transform="rotate(-25 56 116)"/>' +
+                        /* LCD */
+                        '<rect x="28" y="142" width="56" height="26" rx="4" fill="#9BB59D" stroke="#0F131A" stroke-width="1.8"/>' +
+                        '<text x="79" y="162" text-anchor="end" fill="#0F1912" font-family="monospace" font-size="14" font-weight="900">12.4A</text>' +
+                        /* Bottom jacks */
+                        '<circle cx="42" cy="182" r="6" fill="#0B0E14" stroke="#94A3B8" stroke-width="2"/>' +
+                        '<circle cx="70" cy="182" r="6" fill="#0B0E14" stroke="#EF4444" stroke-width="2"/>' +
+                    '</svg>';
+                var sideCl = '<svg viewBox="0 0 38 204" xmlns="http://www.w3.org/2000/svg"><rect width="38" height="204" fill="#1F242E"/><rect x="4" y="8" width="30" height="68" rx="6" fill="#D92626"/></svg>';
+                var capCl = '<svg viewBox="0 0 112 38" xmlns="http://www.w3.org/2000/svg"><rect width="112" height="38" fill="#232833"/></svg>';
+                return buildPrism(110, 200, 38, { front: frontCl, back: frontCl, left: sideCl, right: sideCl, top: capCl, bottom: capCl });
             }
 
             /* 2. MULTIMETRO UNI-T UT890C (RED HOLSTER + CHARCOAL BODY) OR ALT TESTER (YELLOW/BLACK) */
@@ -1937,10 +2314,13 @@
             var tot = Math.max(1, Number(item.total_qty || 1));
             var broken = Number(item.broken_qty || 0);
             var isZero = avail <= 0;
-            var stageKey = item.id + '|' + avail + '|' + tot + '|' + broken + '|' + targetShort + '|' + items.length + '|' + (isStaff ? 1 : 0);
+            var embed3d = (!forceLite3d) ? getEmbed3dForItem(item) : null;
+            var orbitvuCfg = (!forceLite3d && !embed3d) ? getOrbitvuForItem(item) : null;
+            var glbUrl = (embed3d || orbitvuCfg) ? null : getGlbUrlForItem(item);
+            var stageKey = item.id + '|' + avail + '|' + tot + '|' + broken + '|' + targetShort + '|' + items.length + '|' + (isStaff ? 1 : 0) + '|' + (forceLite3d ? 'L' : (embed3d ? 'E' : (orbitvuCfg ? 'O' : 'G')));
 
             /* Evita di ricostruire la scena 3D durante il polling se l'oggetto non è cambiato! */
-            if (stageKey === lastStageKey && document.getElementById('obj3d-pivot')) {
+            if (stageKey === lastStageKey && (document.getElementById('obj3d-pivot') || document.getElementById('embed-3d-active') || document.getElementById('orbitvu-wrap'))) {
                 return;
             }
             lastStageKey = stageKey;
@@ -1963,6 +2343,8 @@
                         (broken > 0 ? '<span class="code-tag" style="color:var(--red); border-color:var(--red);">' + broken + ' GUASTI</span>' : '') +
                     '</div>' +
                     '<div class="sc-tools">' +
+                        '<span id="glb-mode-badge" class="mv-badge ' + (embed3d ? '' : 'hidden') + '">' + esc(embed3d ? embed3d.label : 'GLB 3D') + '</span>' +
+                        '<button type="button" class="btn mini-btn ' + (forceLite3d ? 'btn-amber' : '') + '" onclick="toggleLite3dMode()" title="Alterna tra modello 3D reale e 3D leggero">' + (forceLite3d ? 'LITE' : '3D') + '</button>' +
                         addBtnHtml +
                         '<button type="button" class="btn mini-btn" onclick="setCheckoutViewMode(\'grid\')">GRIGLIA</button>' +
                     '</div>' +
@@ -1970,14 +2352,18 @@
 
                 '<div class="stage-row">' +
                     '<button type="button" class="nav-circle" onclick="stepCarousel(-1)" aria-label="Precedente">&#8249;</button>' +
-                    '<div id="stage-3d" class="stage-3d">' +
-                        '<div id="stage-hint" class="stage-hint">↻ TRASCINA COL DITO PER RUOTARE 3D</div>' +
-                        '<div class="stage-controls">' +
-                            '<button type="button" id="btn-3d-spin" class="btn mini-btn ' + (autoSpin3d ? 'btn-accent' : '') + '" onclick="toggleAutoSpin3d()" title="Rotazione automatica 360°">360°</button>' +
-                            '<button type="button" class="btn mini-btn" onclick="reset3dAngle()" title="Reimposta vista">RESET</button>' +
-                        '</div>' +
-                        '<div class="stage-floor"></div>' +
-                        '<div id="obj3d-pivot" class="obj3d-pivot">' + build3dModelHtml(item) + '</div>' +
+                    '<div id="stage-3d" class="stage-3d" data-glb-url="' + esc(glbUrl || '') + '" data-ov-id="' + esc(orbitvuCfg ? orbitvuCfg.id : '') + '">' +
+                        (embed3d
+                            ? '<iframe id="embed-3d-active" class="embed-3d-frame" title="' + esc(embed3d.title) + '" src="' + esc(embed3d.src) + '" frameborder="0" allowfullscreen allow="autoplay; fullscreen; xr-spatial-tracking"></iframe>' +
+                              (embed3d.creditHref ? '<a class="embed-3d-credit" href="' + esc(embed3d.creditHref) + '" target="_blank" rel="noopener nofollow">' + esc(embed3d.creditText || '3D') + '</a>' : '')
+                            : '<div id="stage-hint" class="stage-hint">↻ TRASCINA COL DITO PER RUOTARE 3D</div>' +
+                              '<div class="stage-controls">' +
+                                  '<button type="button" id="btn-3d-spin" class="btn mini-btn ' + (autoSpin3d ? 'btn-accent' : '') + '" onclick="toggleAutoSpin3d()" title="Rotazione automatica 360°">360°</button>' +
+                                  '<button type="button" class="btn mini-btn" onclick="reset3dAngle()" title="Reimposta vista">RESET</button>' +
+                              '</div>' +
+                              '<div class="stage-floor"></div>' +
+                              '<div id="obj3d-pivot" class="obj3d-pivot">' + build3dModelHtml(item) + '</div>'
+                        ) +
                     '</div>' +
                     '<button type="button" class="nav-circle" onclick="stepCarousel(1)" aria-label="Successivo">&#8250;</button>' +
                 '</div>' +
@@ -2000,9 +2386,18 @@
 
                 '<div class="sc-dots">' + dots + '</div>';
 
-            apply3dTransform();
-            bindStage3dEvents();
-            if (autoSpin3d) start3dLoop();
+            if (!embed3d) {
+                apply3dTransform();
+                bindStage3dEvents();
+                if (autoSpin3d) start3dLoop();
+                if (orbitvuCfg) {
+                    mountOrbitvuIntoStage(orbitvuCfg);
+                } else if (webglOk && !forceLite3d && glbUrl) {
+                    probeGlbUrl(glbUrl, function(exists) {
+                        if (exists) mountRealGlbIntoStage(glbUrl, item.name);
+                    });
+                }
+            }
         }
 
         function setReturnsScope(sc) {
