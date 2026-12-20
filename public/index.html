@@ -1465,8 +1465,12 @@
                 <div class="flex-grow overflow-y-auto pr-1 space-y-2" id="admin-audit-list"></div>
             </div>
 
-            <!-- TAB 4: ASSISTENTE AI LOCALE -->
+            <!-- TAB 4: ASSISTENTE AI (IBRIDO: TELEMETRIA LOCALE / LLM REALE) -->
             <div id="content-admin-ai" class="hidden flex-grow flex flex-col overflow-hidden pt-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 px-1 font-mono text-[10px]">
+                    <span class="t-sub">MOTORE ATTIVO: <strong id="ai-engine-badge" class="px-2 py-0.5 rounded hw-surface-2 t-accent">VERIFICA...</strong></span>
+                    <span class="t-muted">Imposta <code>GEMINI_API_KEY</code> o <code>LLM_API_URL</code> su Vercel per attivare un LLM neurale reale</span>
+                </div>
                 <div class="flex-grow hw-inset rounded-xl p-4 overflow-y-auto space-y-3" id="ai-chat-history">
                     <div class="flex items-start gap-2.5">
                         <div class="px-2 py-1 rounded font-mono text-[10px] font-black shrink-0" style="background: var(--accent); color: var(--accent-fg);">AI</div>
@@ -1524,15 +1528,22 @@
         </div>
     </div>
 
-    <!-- ================= MODALI AGENDA, BACHECA, FIRME, VOTI, STUDENTE, ELENCO ================= -->
-    <div id="modal-agenda" class="hidden fixed inset-0 z-[100] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4">
-        <div class="hw-panel hw-reticle w-full max-w-2xl max-h-[85vh] p-5 sm:p-7 rounded-2xl flex flex-col overflow-hidden">
-            <div class="flex justify-between items-center mb-4 pb-3 border-b" style="border-color: var(--border-hair);">
+    <!-- ================= MODALI AGENDA (BOARD KANBAN / GRIGLIA 4 CATEGORIE), BACHECA, FIRME, VOTI, STUDENTE ================= -->
+    <div id="modal-agenda" class="hidden fixed inset-0 z-[100] flex items-center justify-center hw-modal-backdrop p-2.5 sm:p-4">
+        <div class="hw-panel hw-reticle w-full max-w-6xl max-h-[92vh] p-4 sm:p-6 rounded-2xl flex flex-col overflow-hidden">
+            <div class="flex flex-wrap justify-between items-center gap-3 mb-3 pb-3 border-b" style="border-color: var(--border-hair);">
                 <div>
+                    <div class="font-mono text-[10px] font-bold uppercase tracking-widest" style="color:#EC4899;">AGENDA BOARD // SMART CLASSIFIER</div>
                     <h2 class="font-display text-xl font-bold t-main">Agenda di Classe</h2>
-                    <p class="text-[11px] font-mono t-sub">Scadenze compiti e verifiche</p>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                    <div class="hw-inset p-1 rounded-xl flex items-center gap-1 font-mono text-[10px] font-bold">
+                        <button type="button" id="btn-agenda-view-board" onclick="setAgendaViewMode('board')" class="px-2.5 py-1 rounded-lg transition">COLONNE</button>
+                        <button type="button" id="btn-agenda-view-grid" onclick="setAgendaViewMode('grid')" class="px-2.5 py-1 rounded-lg transition">GRIGLIA</button>
+                    </div>
+                    <button id="btn-reclassify-agenda" type="button" onclick="reclassifyAgendaNow()" class="hidden hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold flex items-center gap-1.5" style="color:var(--signal-violet);" title="Riclassifica automaticamente tutti gli impegni in Verifiche, Orali, Compiti e Avvisi">
+                        <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i> RICALCOLA
+                    </button>
                     <button id="btn-sync-cv-agenda" onclick="syncClasseVivaNow()" class="hidden hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold flex items-center gap-1.5" style="color:var(--signal-cyan);" title="Sincronizza compiti e verifiche da ClasseViva">
                         <i class="fa-solid fa-rotate text-[10px]"></i> SYNC CV
                     </button>
@@ -1540,7 +1551,17 @@
                     <button onclick="document.getElementById('modal-agenda').classList.add('hidden')" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
                 </div>
             </div>
-            <div class="overflow-y-auto flex-grow space-y-2.5" id="agenda-list"></div>
+
+            <!-- BARRA FILTRI PER TIPOLOGIA + RICERCA -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+                <div id="agenda-filter-chips" class="flex items-center gap-1.5 flex-wrap font-mono text-[10px] font-bold"></div>
+                <div class="relative w-full sm:w-64">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 t-muted text-[10px]"></i>
+                    <input type="text" id="agenda-search-input" oninput="renderAgendaList()" placeholder="Cerca materia o testo..." class="hw-input w-full pl-8 pr-3 py-1.5 rounded-xl font-mono text-xs">
+                </div>
+            </div>
+
+            <div class="overflow-y-auto flex-grow pr-1" id="agenda-list"></div>
         </div>
     </div>
 
@@ -1550,9 +1571,11 @@
                 <h2 class="font-display text-lg font-bold t-main">Nuovo Impegno</h2>
                 <button onclick="document.getElementById('modal-add-agenda').classList.add('hidden')" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
             </div>
-            <div class="grid grid-cols-2 gap-2.5">
-                <button onclick="selectAgendaType('compito')" id="btn-type-compito" class="hw-key py-2.5 rounded-xl font-mono text-xs font-bold uppercase">Compito</button>
-                <button onclick="selectAgendaType('verifica')" id="btn-type-verifica" class="hw-key py-2.5 rounded-xl font-mono text-xs font-bold uppercase">Verifica</button>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="selectAgendaType('verifica')" id="btn-type-verifica" class="hw-key py-2 rounded-xl font-mono text-[11px] font-bold uppercase">Verifica Scritta</button>
+                <button onclick="selectAgendaType('orale')" id="btn-type-orale" class="hw-key py-2 rounded-xl font-mono text-[11px] font-bold uppercase">Orale / Interr.</button>
+                <button onclick="selectAgendaType('compito')" id="btn-type-compito" class="hw-key py-2 rounded-xl font-mono text-[11px] font-bold uppercase">Compito / Studio</button>
+                <button onclick="selectAgendaType('nota')" id="btn-type-nota" class="hw-key py-2 rounded-xl font-mono text-[11px] font-bold uppercase">Avviso / Evento</button>
             </div>
             <div>
                 <label class="text-[10px] font-mono t-sub uppercase font-bold block mb-1">Data Scadenza</label>
@@ -1945,18 +1968,21 @@
     </div>
 
     <!-- ================= OVERLAY FULLSCREEN MODALITÀ LIM / AMBIENT KIOSK + TAKEOVER EVACUAZIONE ================= -->
-    <div id="overlay-lim-kiosk" class="hidden fixed inset-0 z-[140] overflow-y-auto p-5 sm:p-8 flex flex-col justify-between gap-6" style="background: var(--bg-chassis);">
-        <div class="flex flex-wrap items-center justify-between gap-4 border-b pb-4" style="border-color: var(--border-hair);">
-            <div class="flex items-center gap-3.5">
+    <div id="overlay-lim-kiosk" class="hidden fixed inset-0 z-[140] overflow-y-auto lg:overflow-hidden p-4 sm:p-6 flex flex-col gap-4 lg:h-dvh" style="background: var(--bg-chassis);">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3 shrink-0" style="border-color: var(--border-hair);">
+            <div class="flex items-center gap-3">
                 <span id="lim-header-led" class="led led-lime" style="width:12px;height:12px;"></span>
                 <div>
-                    <div id="lim-header-kicker" class="font-mono text-xs font-extrabold tracking-[0.22em] t-accent">SMARTCHECK // LIM AMBIENT DECK</div>
-                    <div class="font-display text-2xl sm:text-3xl font-bold t-main">Classe <span id="lim-class-name">--</span> · A.S. <span class="school-year-label">2026/2027</span></div>
+                    <div id="lim-header-kicker" class="font-mono text-[11px] font-extrabold tracking-[0.22em] t-accent">SMARTCHECK // LIM AMBIENT DECK</div>
+                    <div class="font-display text-xl sm:text-2xl font-bold t-main leading-tight">Classe <span id="lim-class-name">--</span> · A.S. <span class="school-year-label">2026/2027</span></div>
                 </div>
             </div>
             <div class="flex items-center gap-2">
-                <button type="button" onclick="toggleBrowserFullscreen()" class="hw-key px-3.5 py-2 rounded-xl font-mono text-xs font-bold flex items-center gap-1.5"><i class="fa-solid fa-expand t-accent"></i> SCHERMO INTERO</button>
-                <button type="button" onclick="closeLimKiosk()" class="hw-key px-3.5 py-2 rounded-xl font-mono text-xs font-bold" style="color:var(--signal-red);">ESCI (ESC)</button>
+                <button type="button" id="btn-lim-autoslide" onclick="toggleLimAutoSlide()" class="hw-key px-3 py-1.5 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5" title="Scorrimento automatico schede sulla LIM">
+                    <i class="fa-solid fa-play text-[10px] t-accent"></i> <span>AUTO-SLIDE ON</span>
+                </button>
+                <button type="button" onclick="toggleBrowserFullscreen()" class="hw-key px-3 py-1.5 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5"><i class="fa-solid fa-expand t-accent"></i> SCHERMO INTERO</button>
+                <button type="button" onclick="closeLimKiosk()" class="hw-key px-3 py-1.5 rounded-xl font-mono text-[11px] font-bold" style="color:var(--signal-red);">ESCI (ESC)</button>
             </div>
         </div>
 
@@ -1996,61 +2022,94 @@
             </div>
         </div>
 
-        <div id="lim-normal-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-grow items-stretch">
-            <!-- OROLOGIO GIGANTE + PROGRESSO ORA + STATO WC & VERIFICA -->
-            <div class="lg:col-span-5 hw-panel hw-reticle rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-6">
+        <div id="lim-normal-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-0 items-stretch">
+            <!-- COLONNA SINISTRA (4/12): OROLOGIO + TIMELINE 5 ORE + LEZIONE ATTUALE + WC/VAULT -->
+            <div class="lg:col-span-4 hw-panel hw-reticle rounded-3xl p-5 flex flex-col justify-between gap-4 min-h-0 overflow-y-auto">
                 <div>
-                    <div class="font-mono text-xs font-bold uppercase tracking-widest t-muted" id="lim-date-str">--</div>
-                    <div id="lim-clock-big" class="font-mono text-6xl sm:text-7xl xl:text-8xl font-extrabold t-main tracking-tight mt-2">00:00:00</div>
-                    <div class="mt-4 space-y-2">
-                        <div class="flex items-center justify-between font-mono text-xs font-bold">
+                    <div class="font-mono text-[11px] font-bold uppercase tracking-widest t-muted" id="lim-date-str">--</div>
+                    <div id="lim-clock-big" class="font-mono text-5xl sm:text-6xl xl:text-7xl font-extrabold t-main tracking-tight mt-1 leading-none">00:00:00</div>
+                    <div class="mt-3.5 space-y-1.5">
+                        <div class="flex items-center justify-between font-mono text-[11px] font-bold">
                             <span id="lim-hour-label" class="t-accent">--</span>
                             <span id="lim-bell-countdown" class="t-sub">--</span>
                         </div>
-                        <div class="w-full h-3 rounded-full hw-inset overflow-hidden">
+                        <div class="w-full h-2.5 rounded-full hw-inset overflow-hidden">
                             <div id="lim-hour-progress" class="h-full rounded-full transition-all duration-500" style="width:0%; background:var(--accent);"></div>
                         </div>
                     </div>
                 </div>
 
-                <div id="lim-exam-box" class="hidden p-4 rounded-2xl hazard-bg border" style="border-color: var(--signal-amber);">
-                    <div class="font-mono text-xs font-black uppercase" style="color:var(--signal-amber);">VERIFICA IN CORSO</div>
+                <!-- TIMELINE SCANSIONE ORARIA 1ª-5ª ORA -->
+                <div class="space-y-1.5">
+                    <div class="text-[10px] font-mono font-extrabold uppercase tracking-widest t-muted">SCANSIONE ORARIA GIORNATA</div>
+                    <div id="lim-hours-timeline" class="grid grid-cols-5 gap-1.5 font-mono text-center"></div>
+                </div>
+
+                <!-- LEZIONE IN CORSO (ULTIMA FIRMA) + TURNO LAB -->
+                <div class="hw-inset p-4 rounded-2xl space-y-2 flex-grow flex flex-col justify-center" style="border-left: 3px solid var(--accent);">
+                    <div class="flex items-center justify-between text-[10px] font-mono uppercase font-extrabold">
+                        <span class="t-accent"><i class="fa-solid fa-chalkboard-user mr-1.5"></i>LEZIONE / REGISTRO OGGI</span>
+                        <span id="lim-lesson-hour" class="t-muted">--</span>
+                    </div>
+                    <div id="lim-lesson-subject" class="font-display text-lg font-bold t-main leading-tight">In attesa di firma docente</div>
+                    <div id="lim-lesson-topic" class="text-xs font-mono t-sub leading-relaxed">Le firme apposte sul Giornale del Professore compariranno automaticamente qui.</div>
+                    <div id="lim-lab-today-pill" class="hidden pt-1.5 border-t text-[11px] font-mono" style="border-color:var(--border-hair); color:var(--signal-cyan);"></div>
+                </div>
+
+                <div id="lim-exam-box" class="hidden p-3.5 rounded-2xl hazard-bg border" style="border-color: var(--signal-amber);">
+                    <div class="font-mono text-[10px] font-black uppercase" style="color:var(--signal-amber);">VERIFICA IN CORSO</div>
                     <div class="flex items-center justify-between mt-1">
-                        <span id="lim-exam-title" class="font-display text-lg font-bold t-main">--</span>
-                        <span id="lim-exam-timer" class="font-mono text-3xl font-extrabold t-accent">--:--</span>
+                        <span id="lim-exam-title" class="font-display text-base font-bold t-main truncate">--</span>
+                        <span id="lim-exam-timer" class="font-mono text-2xl font-extrabold t-accent shrink-0 ml-2">--:--</span>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3 font-mono">
-                    <div class="hw-inset p-4 rounded-2xl">
+                <div class="grid grid-cols-2 gap-2.5 font-mono shrink-0">
+                    <div class="hw-inset p-3.5 rounded-2xl">
                         <div class="text-[10px] t-muted uppercase">STATO BAGNO</div>
-                        <div id="lim-wc-status" class="font-display text-xl font-bold mt-1" style="color:var(--signal-emerald);">LIBERO</div>
-                        <div id="lim-wc-queue" class="text-xs t-sub mt-1">0 in coda</div>
+                        <div id="lim-wc-status" class="font-display text-lg font-bold mt-0.5 truncate" style="color:var(--signal-emerald);">LIBERO</div>
+                        <div id="lim-wc-queue" class="text-[11px] t-sub mt-0.5 truncate">0 in coda</div>
                     </div>
-                    <div class="hw-inset p-4 rounded-2xl">
+                    <div class="hw-inset p-3.5 rounded-2xl">
                         <div class="text-[10px] t-muted uppercase">PRESENTI / VAULT</div>
-                        <div id="lim-present-count" class="font-mono text-2xl font-extrabold t-main mt-1">--/--</div>
-                        <div id="lim-phones-count" class="text-xs t-sub mt-1">Telefoni: --</div>
+                        <div id="lim-present-count" class="font-mono text-xl font-extrabold t-main mt-0.5">--/--</div>
+                        <div id="lim-phones-count" class="text-[11px] t-sub mt-0.5">Telefoni: --</div>
                     </div>
                 </div>
             </div>
 
-            <!-- AGENDA + BACHECA CIRCOLARI LIVE -->
-            <div class="lg:col-span-7 grid grid-cols-1 gap-5">
-                <div class="hw-panel rounded-3xl p-6 flex flex-col">
-                    <div class="flex items-center justify-between mb-3 pb-2 border-b" style="border-color: var(--border-hair);">
-                        <span class="font-mono text-xs font-extrabold uppercase tracking-widest" style="color:#EC4899;"><i class="fa-solid fa-calendar-check mr-2"></i>PROSSIME SCADENZE AGENDA</span>
-                        <span class="font-mono text-[10px] t-muted">LOCALE + CLASSEVIVA</span>
+            <!-- COLONNA DESTRA (8/12): AGENDA & CIRCOLARI ESPANSE A PIENA ALTEZZA + SLIDER PAGINATO -->
+            <div class="lg:col-span-8 flex flex-col gap-4 min-h-0">
+                <!-- AGENDA FULL-HEIGHT CON SLIDER -->
+                <div class="hw-panel rounded-3xl p-5 flex flex-col flex-1 min-h-0">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b shrink-0" style="border-color: var(--border-hair);">
+                        <div class="flex items-center gap-2.5">
+                            <span class="font-mono text-xs font-extrabold uppercase tracking-widest" style="color:#EC4899;"><i class="fa-solid fa-calendar-check mr-1.5"></i>PROSSIME SCADENZE AGENDA</span>
+                            <span id="lim-agenda-count" class="px-2 py-0.5 rounded hw-inset font-mono text-[10px] font-bold t-sub">0</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 font-mono text-[10px]">
+                            <button type="button" onclick="stepLimAgendaPage(-1)" class="hw-key w-7 h-7 rounded-lg flex items-center justify-center">‹</button>
+                            <span id="lim-agenda-pager" class="px-2 t-sub font-bold">1/1</span>
+                            <button type="button" onclick="stepLimAgendaPage(1)" class="hw-key w-7 h-7 rounded-lg flex items-center justify-center">›</button>
+                        </div>
                     </div>
-                    <div id="lim-agenda-list" class="space-y-2.5 overflow-y-auto max-h-60 pr-1"></div>
+                    <div id="lim-agenda-list" class="grid grid-cols-1 xl:grid-cols-2 gap-3 flex-1 min-h-0 overflow-y-auto content-start pr-1"></div>
                 </div>
 
-                <div class="hw-panel rounded-3xl p-6 flex flex-col">
-                    <div class="flex items-center justify-between mb-3 pb-2 border-b" style="border-color: var(--border-hair);">
-                        <span class="font-mono text-xs font-extrabold uppercase tracking-widest" style="color:var(--signal-amber);"><i class="fa-solid fa-bullhorn mr-2"></i>ULTIME CIRCOLARI & COMUNICAZIONI</span>
-                        <span id="lim-cv-sync-tag" class="font-mono text-[10px] t-muted">--</span>
+                <!-- CIRCOLARI FULL-HEIGHT CON SLIDER -->
+                <div class="hw-panel rounded-3xl p-5 flex flex-col flex-1 min-h-0">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b shrink-0" style="border-color: var(--border-hair);">
+                        <div class="flex items-center gap-2.5">
+                            <span class="font-mono text-xs font-extrabold uppercase tracking-widest" style="color:var(--signal-amber);"><i class="fa-solid fa-bullhorn mr-1.5"></i>ULTIME CIRCOLARI & COMUNICAZIONI</span>
+                            <span id="lim-cv-sync-tag" class="px-2 py-0.5 rounded hw-inset font-mono text-[10px] t-muted">--</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 font-mono text-[10px]">
+                            <button type="button" onclick="stepLimNoticesPage(-1)" class="hw-key w-7 h-7 rounded-lg flex items-center justify-center">‹</button>
+                            <span id="lim-notices-pager" class="px-2 t-sub font-bold">1/1</span>
+                            <button type="button" onclick="stepLimNoticesPage(1)" class="hw-key w-7 h-7 rounded-lg flex items-center justify-center">›</button>
+                        </div>
                     </div>
-                    <div id="lim-notices-list" class="space-y-2.5 overflow-y-auto max-h-60 pr-1"></div>
+                    <div id="lim-notices-list" class="grid grid-cols-1 xl:grid-cols-2 gap-3 flex-1 min-h-0 overflow-y-auto content-start pr-1"></div>
                 </div>
             </div>
         </div>
@@ -2188,6 +2247,78 @@
         </div>
     </div>
 
+
+    <!-- ================= MODALE GESTIONE AUTONOMA CLASSE: ALUNNI & BANCHI (ADMIN) ================= -->
+    <div id="modal-admin-class-manager" class="hidden fixed inset-0 z-[136] flex items-center justify-center hw-modal-backdrop p-3 sm:p-5">
+        <div class="hw-panel hw-reticle w-full max-w-5xl max-h-[92vh] p-5 sm:p-7 rounded-2xl flex flex-col overflow-hidden space-y-4">
+            <div class="flex flex-wrap justify-between items-center gap-3 pb-3 border-b" style="border-color: var(--border-hair);">
+                <div>
+                    <div class="font-mono text-[10px] font-bold uppercase tracking-widest t-accent">AUTONOMOUS CLASS BUILDER</div>
+                    <h2 id="cm-modal-title" class="font-display text-xl font-bold t-main">Gestione Classe --</h2>
+                    <p id="cm-modal-subtitle" class="text-[11px] font-mono t-sub">Aggiungi o rimuovi alunni e personalizza banchi e disposizione aula</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="hw-inset p-1 rounded-xl flex items-center gap-1 font-mono text-[11px] font-bold">
+                        <button type="button" id="tab-cm-students" onclick="switchClassManagerTab('students')" class="px-3 py-1.5 rounded-lg transition">ALUNNI</button>
+                        <button type="button" id="tab-cm-desks" onclick="switchClassManagerTab('desks')" class="px-3 py-1.5 rounded-lg transition">BANCHI & LAYOUT</button>
+                    </div>
+                    <button type="button" onclick="closeClassManagerModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
+                </div>
+            </div>
+
+            <!-- TAB A: GESTIONE ALUNNI DELLA CLASSE -->
+            <div id="content-cm-students" class="flex-grow flex flex-col overflow-hidden space-y-3.5">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+                    <!-- AGGIUNGI SINGOLO ALUNNO -->
+                    <div class="lg:col-span-7 hw-inset p-4 rounded-xl space-y-2.5">
+                        <div class="text-[10px] font-mono font-extrabold uppercase t-accent">+ Aggiungi Singolo Alunno</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                            <input type="text" id="cm-add-name" placeholder="Cognome Nome (es. Rossi Mario)" class="hw-input sm:col-span-5 px-3 py-2 rounded-lg font-mono text-xs">
+                            <select id="cm-add-desk" class="hw-input sm:col-span-3 px-2.5 py-2 rounded-lg font-mono text-xs"></select>
+                            <input type="text" id="cm-add-nfc" placeholder="UID NFC (opz.)" class="hw-input sm:col-span-4 px-3 py-2 rounded-lg font-mono text-xs uppercase">
+                        </div>
+                        <button type="button" onclick="cmAddSingleStudent()" class="hw-key-accent px-4 py-2 rounded-lg font-mono text-xs uppercase">+ AGGIUNGI ALLA CLASSE</button>
+                    </div>
+                    <!-- IMPORTA ELENCO MULTIPLO -->
+                    <div class="lg:col-span-5 hw-inset p-4 rounded-xl space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-mono font-extrabold uppercase" style="color:var(--signal-cyan);">Importa Elenco Rapido</span>
+                            <label class="flex items-center gap-1.5 text-[10px] font-mono t-sub cursor-pointer">
+                                <input type="checkbox" id="cm-bulk-auto-desk" class="accent-[var(--accent)]"> Auto-banchi
+                            </label>
+                        </div>
+                        <textarea id="cm-bulk-text" rows="2" placeholder="Un alunno per riga: Cognome Nome [, UID_NFC]" class="hw-input w-full p-2 rounded-lg font-mono text-[11px]"></textarea>
+                        <button type="button" onclick="cmBulkImportStudents()" class="hw-key w-full py-1.5 rounded-lg font-mono text-[11px] font-bold" style="color:var(--signal-cyan);">+ IMPORTA TUTTI</button>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between px-1 font-mono text-[11px]">
+                    <span class="t-sub font-bold" id="cm-students-count-label">0 alunni attivi</span>
+                    <input type="text" id="cm-students-search" oninput="renderClassManagerStudents()" placeholder="Filtra alunno..." class="hw-input px-3 py-1.5 rounded-lg font-mono text-xs w-52">
+                </div>
+                <div id="cm-students-list" class="flex-grow overflow-y-auto space-y-1.5 pr-1"></div>
+            </div>
+
+            <!-- TAB B: EDITOR VISIVO BANCHI & LAYOUT (AGGIUNGI / TOGLI BANCHI) -->
+            <div id="content-cm-desks" class="hidden flex-grow flex flex-col overflow-hidden space-y-3.5">
+                <div class="hw-inset p-3.5 rounded-xl flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+                        <span class="t-sub font-bold">PRESET RAPIDO:</span>
+                        <input type="number" id="cm-preset-desk-count" value="24" min="6" max="36" class="hw-input w-20 px-2.5 py-1.5 rounded-lg font-mono text-xs text-center font-bold">
+                        <button type="button" onclick="cmRegenerateDesksPreset()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold">GENERA GRIGLIA</button>
+                        <span class="t-muted text-[10px]" id="cm-desks-total-label">Totale: 0 banchi</span>
+                    </div>
+                    <button type="button" onclick="cmSaveLayoutToDb()" class="hw-key-accent px-4 py-2 rounded-xl font-mono text-xs uppercase flex items-center gap-1.5">
+                        <i class="fa-solid fa-floppy-disk"></i> SALVA LAYOUT BANCHI
+                    </button>
+                </div>
+
+                <div id="cm-layout-editor-grid" class="flex-grow overflow-y-auto grid grid-cols-1 md:grid-cols-3 gap-3.5 pr-1"></div>
+                <div class="text-[11px] font-mono t-muted text-center">Usa <strong>+ BANCO</strong> per aggiungere posti a un'ala, <strong>✕</strong> su un banco per rimuoverlo, poi premi <strong>SALVA LAYOUT BANCHI</strong>.</div>
+            </div>
+        </div>
+    </div>
+
     <div id="modal-class-list" class="hidden fixed inset-0 z-[70] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4">
         <div class="hw-panel hw-reticle w-full max-w-2xl max-h-[85vh] p-5 sm:p-7 rounded-2xl flex flex-col overflow-hidden">
             <div class="flex justify-between items-center mb-4 pb-3 border-b" style="border-color: var(--border-hair);">
@@ -2233,8 +2364,18 @@
         let emergencyState = { active: false, triggered_at: null, source: null };
         let emergencySafeIds = new Set();
         let onlineNotices = [];
+        let todayLabBookings = [];
         let cvLastSync = null;
         let lastAnalyticsData = null;
+        let agendaViewMode = 'board';
+        let agendaFilterType = 'all';
+        let limAgendaPage = 0;
+        let limNoticesPage = 0;
+        let limAutoSlide = true;
+        let limSlideTimer = null;
+        let adminClassesOverview = [];
+        let cmActiveClass = null;
+        let cmManageData = null;
 
         let CFG = { schoolYear: '2026/2027', classes: [], subjects: [], layouts: {}, seatingModes: {} };
         async function loadConfig() {
@@ -2901,6 +3042,7 @@
                 examModeState = bundle.examMode || { active: false, block_bathroom: false, ends_at: null, title: '' };
                 emergencyState = bundle.emergencyState || { active: false, triggered_at: null, source: null };
                 onlineNotices = bundle.notices || [];
+                todayLabBookings = bundle.todayLabBookings || [];
                 cvLastSync = bundle.cvLastSync || null;
 
                 const isStaff = currentUser && currentUser.role !== 'studente';
@@ -4011,6 +4153,10 @@
             await loadConfig();
             const curEl = document.getElementById('rollover-cur-year');
             if (curEl) curEl.textContent = CFG.schoolYear || '2026/2027';
+            try {
+                const ov = await api('/api/admin/classes/overview');
+                adminClassesOverview = ov.classes || [];
+            } catch (e) { adminClassesOverview = []; }
             renderAdminClassesList();
             try {
                 const pv = await api('/api/admin/academic-year/preview');
@@ -4020,22 +4166,234 @@
         function renderAdminClassesList() {
             const box = document.getElementById('admin-classes-list');
             if (!box) return;
+            const ovMap = {};
+            (adminClassesOverview || []).forEach(x => { ovMap[x.class_name] = x; });
             const rows = [];
             (CFG.classes || []).forEach(d => {
-                (d.classes || []).forEach(c => rows.push({ dept: d.dept, cls: c }));
+                (d.classes || []).forEach(c => {
+                    const m = ovMap[c] || { student_count: 0, desk_count: 24 };
+                    rows.push({ dept: d.dept, cls: c, students: m.student_count, desks: m.desk_count });
+                });
             });
             box.innerHTML = rows.map(r => `
                 <div class="p-3 rounded-xl hw-surface-2 flex items-center justify-between gap-2 font-mono text-xs">
                     <div class="min-w-0">
                         <strong class="t-main text-sm">${esc(r.cls)}</strong>
-                        <span class="text-[10px] t-muted block">${esc(r.dept)}</span>
+                        <span class="text-[10px] t-muted block truncate">${esc(r.dept)} · <span class="${r.students > 0 ? 't-accent' : 't-muted'}">${r.students} al.</span> · ${r.desks} banchi</span>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" onclick="promptImportStudentsToClass('${esc(r.cls)}')" class="hw-key px-2 py-1 rounded text-[10px] font-bold" title="Importa alunni">+ ALUNNI</button>
+                        <button type="button" onclick="openClassManagerModal('${esc(r.cls)}', 'students')" class="hw-key-accent px-2.5 py-1 rounded text-[10px] uppercase flex items-center gap-1" title="Gestisci alunni e banchi di questa classe"><i class="fa-solid fa-sliders text-[9px]"></i> GESTISCI</button>
+                        <button type="button" onclick="openClassManagerModal('${esc(r.cls)}', 'desks')" class="hw-key px-2 py-1 rounded text-[10px] font-bold" title="Modifica banchi e layout"><i class="fa-solid fa-chair text-[10px] t-accent"></i></button>
                         <button type="button" onclick="adminRemoveClass('${esc(r.cls)}')" class="hw-key px-2 py-1 rounded text-[10px]" style="color:var(--signal-red);" title="Rimuovi classe"><i class="fa-solid fa-trash"></i></button>
                     </div>
                 </div>
             `).join('') || `<div class="text-xs font-mono t-muted">Nessuna classe configurata.</div>`;
+        }
+
+        // ================= GESTIONE AUTONOMA CLASSE: ALUNNI & BANCHI =================
+        async function openClassManagerModal(cls, defaultTab = 'students') {
+            cmActiveClass = cls;
+            document.getElementById('cm-modal-title').innerText = `Gestione Classe ${cls}`;
+            document.getElementById('modal-admin-class-manager')?.classList.remove('hidden');
+            await refreshClassManagerData();
+            switchClassManagerTab(defaultTab);
+        }
+        function closeClassManagerModal() {
+            document.getElementById('modal-admin-class-manager')?.classList.add('hidden');
+            cmActiveClass = null;
+        }
+        function switchClassManagerTab(tab) {
+            ['students', 'desks'].forEach(t => {
+                document.getElementById(`content-cm-${t}`)?.classList.toggle('hidden', t !== tab);
+                const b = document.getElementById(`tab-cm-${t}`);
+                if (b) {
+                    b.style.background = t === tab ? 'var(--accent)' : 'transparent';
+                    b.style.color = t === tab ? 'var(--accent-fg)' : 'var(--text-secondary)';
+                }
+            });
+            if (tab === 'desks') renderClassManagerDesks();
+            else renderClassManagerStudents();
+        }
+        async function refreshClassManagerData() {
+            if (!cmActiveClass) return;
+            try {
+                cmManageData = await api(`/api/admin/classes/${encodeURIComponent(cmActiveClass)}/manage`);
+                const deskSel = document.getElementById('cm-add-desk');
+                if (deskSel) {
+                    const taken = new Set((cmManageData.students || []).map(s => s.desk_id).filter(Boolean));
+                    deskSel.innerHTML = `<option value="">Banco libero / auto</option>` + (cmManageData.desk_ids || []).map(dId =>
+                        `<option value="${dId}">#${dId.split('_')[1]}${taken.has(dId) ? ' (occ.)' : ''}</option>`
+                    ).join('');
+                }
+                const pEl = document.getElementById('cm-preset-desk-count');
+                if (pEl) pEl.value = (cmManageData.desk_ids || []).length || 24;
+                document.getElementById('cm-modal-subtitle').innerText = `${(cmManageData.students || []).length} alunni attivi · ${(cmManageData.desk_ids || []).length} banchi configurati`;
+                renderClassManagerStudents();
+                renderClassManagerDesks();
+            } catch (e) { toast('Errore Classe', e.message, 'error'); }
+        }
+        function renderClassManagerStudents() {
+            const box = document.getElementById('cm-students-list');
+            if (!box || !cmManageData) return;
+            const q = (document.getElementById('cm-students-search')?.value || '').trim().toLowerCase();
+            const list = (cmManageData.students || []).filter(s => !q || `${s.full_name} ${s.username} ${s.nfc_uid || ''}`.toLowerCase().includes(q));
+            const lbl = document.getElementById('cm-students-count-label');
+            if (lbl) lbl.textContent = `${list.length} / ${(cmManageData.students || []).length} alunni in ${cmActiveClass}`;
+            const deskOpts = cmManageData.desk_ids || [];
+            box.innerHTML = list.length === 0
+                ? `<div class="p-6 text-center font-mono text-xs t-muted hw-inset rounded-xl">Nessun alunno in questa classe. Aggiungili qui sopra!</div>`
+                : list.map(s => `
+                    <div class="p-2.5 rounded-xl hw-inset flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+                        <div class="min-w-0">
+                            <div class="font-display font-bold t-main text-sm truncate">${esc(s.full_name)}</div>
+                            <div class="text-[10px] t-muted">@${esc(s.username)}${s.nfc_uid ? ` · <span style="color:var(--signal-cyan);">NFC:${esc(s.nfc_uid)}</span>` : ''}</div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <select onchange="cmAssignDeskInline(${s.id}, this.value)" class="hw-input px-2 py-1 rounded-lg text-[10px] font-bold">
+                                <option value="">Senza banco</option>
+                                ${deskOpts.map(dId => `<option value="${dId}" ${s.desk_id === dId ? 'selected' : ''}>Banco #${dId.split('_')[1]}</option>`).join('')}
+                            </select>
+                            <button type="button" onclick="cmRemoveStudent(${s.id}, '${esc(s.full_name)}')" class="hw-key px-2 py-1 rounded-lg text-[10px]" style="color:var(--signal-red);" title="Rimuovi alunno dalla classe"><i class="fa-solid fa-user-minus"></i></button>
+                        </div>
+                    </div>
+                `).join('');
+        }
+        async function cmAddSingleStudent() {
+            const full_name = (document.getElementById('cm-add-name')?.value || '').trim();
+            const desk_id = document.getElementById('cm-add-desk')?.value || null;
+            const nfc_uid = (document.getElementById('cm-add-nfc')?.value || '').trim().toUpperCase() || null;
+            if (!full_name) return toast('Nome Mancante', 'Inserisci Cognome e Nome', 'error');
+            try {
+                await api(`/api/admin/classes/${encodeURIComponent(cmActiveClass)}/student`, 'POST', { full_name, desk_id, nfc_uid });
+                document.getElementById('cm-add-name').value = '';
+                document.getElementById('cm-add-nfc').value = '';
+                await refreshClassManagerData();
+                await loadAdminSchoolPanel();
+                if (currentClass === cmActiveClass) await syncClassroomData();
+                toast('Alunno Aggiunto', full_name, 'success');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+        async function cmBulkImportStudents() {
+            const raw = (document.getElementById('cm-bulk-text')?.value || '').trim();
+            const auto_assign_desks = Boolean(document.getElementById('cm-bulk-auto-desk')?.checked);
+            if (!raw) return toast('Elenco Vuoto', 'Incolla almeno uno studente', 'error');
+            try {
+                const r = await api(`/api/admin/classes/${encodeURIComponent(cmActiveClass)}/students`, 'POST', { students_raw: raw, auto_assign_desks });
+                document.getElementById('cm-bulk-text').value = '';
+                await refreshClassManagerData();
+                await loadAdminSchoolPanel();
+                if (currentClass === cmActiveClass) await syncClassroomData();
+                toast('Importazione Completata', `${r.created} alunni aggiunti in ${cmActiveClass}`, 'success');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+        async function cmAssignDeskInline(studentId, deskId) {
+            try {
+                await api('/api/seating/assign', 'POST', { class_name: cmActiveClass, student_id: studentId, desk_id: deskId || null });
+                await refreshClassManagerData();
+                if (currentClass === cmActiveClass) await syncClassroomData();
+                toast('Banco Aggiornato', deskId ? `Banco #${deskId.split('_')[1]}` : 'Senza banco', 'success');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+        async function cmRemoveStudent(studentId, name) {
+            if (!confirm(`Rimuovere ${name} dalla classe ${cmActiveClass}?`)) return;
+            try {
+                await api(`/api/admin/users/${studentId}`, 'DELETE');
+                await refreshClassManagerData();
+                await loadAdminSchoolPanel();
+                if (currentClass === cmActiveClass) await syncClassroomData();
+                toast('Alunno Rimosso', name, 'info');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+        function cmGetNextFreeDeskNumber() {
+            const used = new Set();
+            (cmManageData?.layout?.wings || []).forEach(w => (w.rows || []).forEach(r => r.forEach(c => { if (typeof c === 'number') used.add(c); })));
+            let n = 1;
+            while (used.has(n)) n++;
+            return n;
+        }
+        function cmAddDeskToWing(wingIdx) {
+            if (!cmManageData?.layout?.wings?.[wingIdx]) return;
+            const num = cmGetNextFreeDeskNumber();
+            if (num > 60) return toast('Limite Raggiunto', 'Massimo 60 banchi per aula', 'error');
+            const rows = cmManageData.layout.wings[wingIdx].rows;
+            const last = rows[rows.length - 1];
+            if (last && last.length === 1) last.push(num);
+            else rows.push([num]);
+            renderClassManagerDesks();
+        }
+        function cmRemoveDeskFromLayout(wingIdx, rowIdx, cellIdx) {
+            const rows = cmManageData?.layout?.wings?.[wingIdx]?.rows;
+            if (!rows || !rows[rowIdx]) return;
+            rows[rowIdx].splice(cellIdx, 1);
+            if (rows[rowIdx].length === 0) rows.splice(rowIdx, 1);
+            renderClassManagerDesks();
+        }
+        function cmRegenerateDesksPreset() {
+            const n = Math.max(6, Math.min(36, Number(document.getElementById('cm-preset-desk-count')?.value || 24)));
+            const pairs = [];
+            for (let i = 1; i <= n; i += 2) pairs.push(i + 1 <= n ? [i, i + 1] : [i]);
+            const per = Math.max(1, Math.ceil(pairs.length / 3));
+            cmManageData.layout = {
+                wings: [
+                    { name: 'ALA SINISTRA', rows: pairs.slice(0, per) },
+                    { name: 'FILA CENTRALE', rows: pairs.slice(per, per * 2) },
+                    { name: 'ALA DESTRA', rows: pairs.slice(per * 2) }
+                ]
+            };
+            renderClassManagerDesks();
+        }
+        function renderClassManagerDesks() {
+            const box = document.getElementById('cm-layout-editor-grid');
+            if (!box || !cmManageData?.layout?.wings) return;
+            const seatMap = {};
+            (cmManageData.students || []).forEach(s => { if (s.desk_id) seatMap[s.desk_id] = s.full_name; });
+            let total = 0;
+            box.innerHTML = cmManageData.layout.wings.map((w, wIdx) => {
+                const rowsHtml = (w.rows || []).map((r, rIdx) => {
+                    const cells = r.map((num, cIdx) => {
+                        if (typeof num !== 'number') return '<div></div>';
+                        total++;
+                        const dId = dk(num);
+                        const occ = seatMap[dId];
+                        return `
+                            <div class="p-2 rounded-lg hw-surface-2 border flex items-center justify-between gap-1 font-mono text-[11px]" style="border-color:${occ ? 'var(--accent)' : 'var(--border-hair)'};">
+                                <div class="min-w-0">
+                                    <strong class="t-main">#${String(num).padStart(2, '0')}</strong>
+                                    <span class="block text-[9px] truncate ${occ ? 't-accent' : 't-muted'}">${occ ? esc(occ.split(' ')[0]) : 'Libero'}</span>
+                                </div>
+                                <button type="button" onclick="cmRemoveDeskFromLayout(${wIdx}, ${rIdx}, ${cIdx})" class="t-muted hover:text-red-400 text-[10px] px-1" title="Rimuovi banco">✕</button>
+                            </div>
+                        `;
+                    }).join('');
+                    return `<div class="grid grid-cols-2 gap-1.5">${cells}</div>`;
+                }).reverse().join('') || `<div class="p-4 text-center font-mono text-[10px] t-muted">Nessun banco</div>`;
+
+                return `
+                    <div class="hw-inset p-3.5 rounded-xl flex flex-col justify-between gap-2.5">
+                        <div>
+                            <div class="flex items-center justify-between mb-2.5 pb-1.5 border-b" style="border-color:var(--border-hair);">
+                                <span class="font-mono text-[10px] font-extrabold t-sub">${esc(w.name)}</span>
+                                <button type="button" onclick="cmAddDeskToWing(${wIdx})" class="hw-key px-2 py-0.5 rounded font-mono text-[10px] font-bold t-accent">+ BANCO</button>
+                            </div>
+                            <div class="space-y-1.5">${rowsHtml}</div>
+                        </div>
+                        <div class="text-[9px] font-mono t-muted text-center uppercase pt-1 border-t" style="border-color:var(--border-hair);">↑ FONDO · ↓ CATTEDRA</div>
+                    </div>
+                `;
+            }).join('');
+            const tl = document.getElementById('cm-desks-total-label');
+            if (tl) tl.textContent = `Totale: ${total} banchi`;
+        }
+        async function cmSaveLayoutToDb() {
+            if (!cmActiveClass || !cmManageData?.layout) return;
+            try {
+                const res = await api(`/api/admin/classes/${encodeURIComponent(cmActiveClass)}/layout`, 'PUT', { layout: cmManageData.layout });
+                await loadConfig();
+                await refreshClassManagerData();
+                await loadAdminSchoolPanel();
+                if (currentClass === cmActiveClass) await syncClassroomData();
+                toast('Layout Banchi Salvato', `${cmActiveClass}: ${res.desk_count} banchi attivi`, 'success');
+            } catch (e) { toast('Errore Salvataggio Layout', e.message, 'error'); }
         }
         async function submitCreateClass() {
             const class_name = (document.getElementById('new-cls-name')?.value || '').trim().toUpperCase();
@@ -4248,6 +4606,7 @@
             if (tab === 'cv') loadClasseVivaStatus();
             if (tab === 'users') loadAdminUsers();
             if (tab === 'audit') loadAdminAuditLog();
+            if (tab === 'ai') loadAiEngineStatus();
         }
 
         function setFleetFilter(fl) { activeFleetFilter = fl; renderFleetDashboard(); }
@@ -4362,17 +4721,38 @@
         }
 
         async function toggleTamperTest(code) { await api('/api/devices/tamper', 'POST', { device_code: code }); await loadDevicesData(); }
+        async function loadAiEngineStatus() {
+            const badge = document.getElementById('ai-engine-badge');
+            if (!badge) return;
+            try {
+                const st = await api('/api/admin/ai/status');
+                badge.textContent = st.mode === 'local_rules' ? 'REGOLE LOCALI (TELEMETRIA)' : `LLM REALE (${st.model})`;
+                badge.style.color = st.mode === 'local_rules' ? 'var(--signal-amber)' : 'var(--signal-emerald)';
+            } catch (e) { badge.textContent = 'REGOLE LOCALI'; }
+        }
         function sendQuickAiPrompt(text) { const i = document.getElementById('ai-chat-input'); if (i) { i.value = text; sendAiMessage(); } }
-        function sendAiMessage() {
+        async function sendAiMessage() {
             const input = document.getElementById('ai-chat-input'), history = document.getElementById('ai-chat-history');
             if (!input || !history) return;
             const text = input.value.trim(); if (!text) return;
             history.innerHTML += `<div class="flex justify-end"><div class="px-3.5 py-2.5 rounded-xl font-mono text-xs font-bold max-w-xl" style="background:var(--accent);color:var(--accent-fg);">${esc(text)}</div></div>`;
             input.value = ''; history.scrollTop = history.scrollHeight;
-            setTimeout(() => {
-                history.innerHTML += `<div class="flex items-start gap-2.5"><div class="px-2 py-1 rounded font-mono text-[10px] font-black shrink-0" style="background:var(--accent);color:var(--accent-fg);">AI</div><div class="hw-surface-2 p-3 rounded-xl text-xs t-main max-w-xl leading-relaxed">${generateLocalAiResponse(text)}</div></div>`;
-                history.scrollTop = history.scrollHeight;
-            }, 220);
+
+            let replyHtml = '';
+            let tag = 'SYS';
+            try {
+                const r = await api('/api/admin/ai/chat', 'POST', { query: text, class_name: currentClass || '5AEE' });
+                if (r.answer && !r.fallback) {
+                    replyHtml = esc(r.answer).replace(/\n/g, '<br>');
+                    tag = 'LLM';
+                } else {
+                    replyHtml = generateLocalAiResponse(text);
+                }
+            } catch (e) {
+                replyHtml = generateLocalAiResponse(text);
+            }
+            history.innerHTML += `<div class="flex items-start gap-2.5"><div class="px-2 py-1 rounded font-mono text-[10px] font-black shrink-0" style="background:var(--accent);color:var(--accent-fg);">${tag}</div><div class="hw-surface-2 p-3 rounded-xl text-xs t-main max-w-xl leading-relaxed">${replyHtml}</div></div>`;
+            history.scrollTop = history.scrollHeight;
         }
         function generateLocalAiResponse(query) {
             const q = query.toLowerCase();
@@ -4482,37 +4862,155 @@
             drop.classList.remove('hidden');
         }
 
+        const AGENDA_META = {
+            verifica: { label: 'VERIFICA', col: 'var(--signal-red)', bg: 'rgba(255,59,48,0.14)', icon: 'fa-file-pen' },
+            orale:    { label: 'ORALE',    col: 'var(--signal-amber)', bg: 'rgba(255,159,10,0.15)', icon: 'fa-comments' },
+            compito:  { label: 'COMPITO',  col: 'var(--signal-emerald)', bg: 'rgba(16,233,136,0.14)', icon: 'fa-book-open' },
+            nota:     { label: 'AVVISO',   col: 'var(--signal-cyan)', bg: 'rgba(0,229,255,0.14)', icon: 'fa-circle-info' }
+        };
+        function getAgendaMeta(type) { return AGENDA_META[type] || AGENDA_META.compito; }
+
+        function setAgendaViewMode(mode) {
+            agendaViewMode = mode;
+            ['board', 'grid'].forEach(m => {
+                const b = document.getElementById(`btn-agenda-view-${m}`);
+                if (b) {
+                    b.style.background = m === mode ? 'var(--accent)' : 'transparent';
+                    b.style.color = m === mode ? 'var(--accent-fg)' : 'var(--text-secondary)';
+                }
+            });
+            renderAgendaList();
+        }
+        function setAgendaFilterType(t) { agendaFilterType = t; renderAgendaList(); }
+
         function openAgendaModal() {
             document.getElementById('modal-agenda').classList.remove('hidden');
             const isStaff = currentUser && currentUser.role !== 'studente';
             document.getElementById('btn-add-agenda')?.classList.toggle('hidden', !isStaff);
             document.getElementById('btn-sync-cv-agenda')?.classList.toggle('hidden', !isStaff);
-            renderAgendaList();
+            document.getElementById('btn-reclassify-agenda')?.classList.toggle('hidden', !isStaff);
+            setAgendaViewMode(agendaViewMode || 'board');
         }
         function openAddAgendaModal() {
             document.getElementById('modal-add-agenda').classList.remove('hidden');
             const sel = document.getElementById('agenda-subject'); sel.innerHTML = "";
             (CFG.subjects || []).forEach(s => sel.innerHTML += `<option>${s}</option>`);
+            selectAgendaType('compito');
         }
         function selectAgendaType(t) {
             pendingAgendaType = t;
-            ['compito', 'verifica'].forEach(k => {
+            ['verifica', 'orale', 'compito', 'nota'].forEach(k => {
                 const b = document.getElementById(`btn-type-${k}`);
                 if (b) { b.style.background = k === t ? 'var(--accent)' : 'var(--bg-surface-2)'; b.style.color = k === t ? 'var(--accent-fg)' : 'var(--text-primary)'; }
             });
         }
+        function buildAgendaCardHtml(item, canEdit) {
+            const m = getAgendaMeta(item.type);
+            const cvTag = item.source === 'classeviva' ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-black" style="background:rgba(0,229,255,0.16);color:var(--signal-cyan);">CV</span>` : '';
+            const typeControl = canEdit
+                ? `<select onchange="changeAgendaItemType('${item.id}', this.value)" class="hw-input px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase" title="Cambia categoria">
+                    <option value="verifica" ${item.type==='verifica'?'selected':''}>Verifica</option>
+                    <option value="orale" ${item.type==='orale'?'selected':''}>Orale</option>
+                    <option value="compito" ${item.type==='compito'?'selected':''}>Compito</option>
+                    <option value="nota" ${item.type==='nota'?'selected':''}>Avviso</option>
+                   </select>`
+                : `<span class="px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:${m.bg};color:${m.col};">${m.label}</span>`;
+            return `
+                <div class="p-3.5 rounded-xl hw-inset flex flex-col justify-between gap-2" style="border-left: 3px solid ${m.col};">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-1.5 flex-wrap font-mono text-[10px] font-extrabold">
+                            <span class="px-2 py-0.5 rounded hw-surface-2 t-main">${esc(item.date)}</span>
+                            <span class="uppercase truncate max-w-[160px]" style="color:${m.col};">${esc(item.subject)}</span>
+                            ${cvTag}
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            ${typeControl}
+                            ${canEdit ? `<button onclick="deleteAgendaItem('${item.id}')" class="text-[11px] px-1" style="color:var(--signal-red);" title="Elimina"><i class="fa-solid fa-trash"></i></button>` : ''}
+                        </div>
+                    </div>
+                    <p class="text-xs t-main leading-relaxed break-words">${esc(item.description)}</p>
+                </div>
+            `;
+        }
         function renderAgendaList() {
-            const list = document.getElementById('agenda-list'); if (!list) return;
-            if (!onlineAgenda.length) { list.innerHTML = '<div class="p-8 text-center t-muted font-mono text-xs hw-inset rounded-xl">Nessun impegno in agenda.</div>'; return; }
-            const canDel = currentUser?.role !== 'studente';
-            list.innerHTML = onlineAgenda.map(item => {
-                const col = item.type === 'compito' ? 'var(--signal-emerald)' : 'var(--signal-red)';
-                const cvTag = item.source === 'classeviva' ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[9px] font-black" style="background:rgba(0,229,255,0.16);color:var(--signal-cyan);">CV</span>` : '';
-                return `<div class="p-4 rounded-xl hw-inset flex justify-between items-start gap-3" style="border-left: 3px solid ${col};"><div><span class="text-[10px] font-mono font-extrabold uppercase" style="color:${col};">${esc(item.type)} · ${esc(item.date)} · ${esc(item.subject)}${cvTag}</span><p class="text-xs t-main mt-1">${esc(item.description)}</p></div>${canDel ? `<button onclick="deleteAgendaItem('${item.id}')" class="text-xs p-1" style="color:var(--signal-red);"><i class="fa-solid fa-trash"></i></button>` : ''}</div>`;
-            }).join('');
+            const list = document.getElementById('agenda-list');
+            const chips = document.getElementById('agenda-filter-chips');
+            if (!list) return;
+
+            const all = onlineAgenda || [];
+            const q = (document.getElementById('agenda-search-input')?.value || '').trim().toLowerCase();
+            const counts = { all: all.length, verifica: 0, orale: 0, compito: 0, nota: 0 };
+            all.forEach(a => { const k = AGENDA_META[a.type] ? a.type : 'compito'; counts[k]++; });
+
+            if (chips) {
+                const defs = [
+                    { k: 'all', lbl: 'TUTTI', col: 'var(--accent)' },
+                    { k: 'verifica', lbl: 'VERIFICHE', col: 'var(--signal-red)' },
+                    { k: 'orale', lbl: 'ORALI', col: 'var(--signal-amber)' },
+                    { k: 'compito', lbl: 'COMPITI', col: 'var(--signal-emerald)' },
+                    { k: 'nota', lbl: 'AVVISI', col: 'var(--signal-cyan)' }
+                ];
+                chips.innerHTML = defs.map(d => {
+                    const on = agendaFilterType === d.k;
+                    return `<button type="button" onclick="setAgendaFilterType('${d.k}')" class="${on ? 'hw-key-accent' : 'hw-key'} px-2.5 py-1 rounded-lg uppercase flex items-center gap-1.5"><span>${d.lbl}</span><span class="opacity-75">(${counts[d.k]})</span></button>`;
+                }).join('');
+            }
+
+            const filtered = all.filter(item => {
+                const k = AGENDA_META[item.type] ? item.type : 'compito';
+                if (agendaFilterType !== 'all' && k !== agendaFilterType) return false;
+                if (q && !`${item.subject} ${item.description} ${item.date}`.toLowerCase().includes(q)) return false;
+                return true;
+            });
+
+            if (!filtered.length) {
+                list.innerHTML = '<div class="p-10 text-center t-muted font-mono text-xs hw-inset rounded-xl">Nessun impegno trovato con questo filtro.</div>';
+                return;
+            }
+            const canEdit = currentUser?.role !== 'studente';
+
+            if (agendaViewMode === 'board' && agendaFilterType === 'all') {
+                const exams = filtered.filter(i => i.type === 'verifica' || i.type === 'orale');
+                const hw = filtered.filter(i => i.type === 'compito' || !AGENDA_META[i.type]);
+                const notes = filtered.filter(i => i.type === 'nota');
+                const colBox = (title, col, icon, items) => `
+                    <div class="hw-surface-2 rounded-2xl p-3.5 flex flex-col gap-2.5 min-h-[260px]">
+                        <div class="flex items-center justify-between pb-2 border-b font-mono text-[10px] font-extrabold uppercase" style="border-color:var(--border-hair); color:${col};">
+                            <span><i class="fa-solid ${icon} mr-1.5"></i>${title}</span>
+                            <span class="px-2 py-0.5 rounded hw-inset t-main">${items.length}</span>
+                        </div>
+                        <div class="space-y-2.5">${items.map(it => buildAgendaCardHtml(it, canEdit)).join('') || '<div class="p-6 text-center text-[11px] font-mono t-muted">Nessuna voce</div>'}</div>
+                    </div>
+                `;
+                list.innerHTML = `
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5 items-start">
+                        ${colBox('Verifiche & Orali', 'var(--signal-red)', 'fa-file-pen', exams)}
+                        ${colBox('Compiti & Studio', 'var(--signal-emerald)', 'fa-book-open', hw)}
+                        ${colBox('Avvisi & Eventi', 'var(--signal-cyan)', 'fa-circle-info', notes)}
+                    </div>
+                `;
+            } else {
+                list.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">${filtered.map(it => buildAgendaCardHtml(it, canEdit)).join('')}</div>`;
+            }
+        }
+        async function changeAgendaItemType(id, nextType) {
+            try {
+                await api(`/api/agenda/${id}`, 'PUT', { type: nextType });
+                await syncClassroomData();
+                renderAgendaList();
+                toast('Categoria Aggiornata', getAgendaMeta(nextType).label, 'success');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+        async function reclassifyAgendaNow() {
+            try {
+                const res = await api('/api/agenda/reclassify', 'POST', { class_name: currentClass });
+                await syncClassroomData();
+                renderAgendaList();
+                toast('Agenda Riclassificata', `${res.updated} voci aggiornate (${res.ai_used ? 'AI LLM' : 'Classificatore Smart'})`, 'success', 4500);
+            } catch (e) { toast('Errore', e.message, 'error'); }
         }
         async function saveAgendaEntry() {
-            if (!pendingAgendaType) return toast('Tipo Richiesto', 'Seleziona Compito o Verifica.', 'error');
+            if (!pendingAgendaType) return toast('Tipo Richiesto', 'Seleziona una categoria.', 'error');
             const dateInput = document.getElementById('agenda-date').value;
             if (!dateInput) return toast('Data Mancante', 'Inserisci una data.', 'error');
             const d = new Date(dateInput);
@@ -4979,13 +5477,52 @@
             } catch (e) { toast('Errore', e.message, 'error'); }
         }
 
-        // ================= 10. MODALITÀ LIM / AMBIENT KIOSK + FULLSCREEN EVACUATION =================
+        // ================= 10. MODALITÀ LIM / AMBIENT KIOSK + SLIDER + FULLSCREEN EVACUATION =================
+        const LIM_AGENDA_PER_PAGE = 4;
+        const LIM_NOTICES_PER_PAGE = 4;
+
+        function startLimAutoSlideTimer() {
+            if (limSlideTimer) clearInterval(limSlideTimer);
+            limSlideTimer = setInterval(() => {
+                const ov = document.getElementById('overlay-lim-kiosk');
+                if (!limAutoSlide || !ov || ov.classList.contains('hidden') || emergencyState?.active) return;
+                const agPages = Math.max(1, Math.ceil((onlineAgenda || []).length / LIM_AGENDA_PER_PAGE));
+                const ntPages = Math.max(1, Math.ceil((onlineNotices || []).length / LIM_NOTICES_PER_PAGE));
+                if (agPages > 1) limAgendaPage = (limAgendaPage + 1) % agPages;
+                if (ntPages > 1) limNoticesPage = (limNoticesPage + 1) % ntPages;
+                renderLimContent();
+            }, 9000);
+        }
+        function toggleLimAutoSlide() {
+            limAutoSlide = !limAutoSlide;
+            const btn = document.getElementById('btn-lim-autoslide');
+            if (btn) {
+                btn.innerHTML = limAutoSlide
+                    ? '<i class="fa-solid fa-play text-[10px] t-accent"></i> <span>AUTO-SLIDE ON</span>'
+                    : '<i class="fa-solid fa-pause text-[10px] t-muted"></i> <span>AUTO-SLIDE OFF</span>';
+            }
+        }
+        function stepLimAgendaPage(delta) {
+            const pages = Math.max(1, Math.ceil((onlineAgenda || []).length / LIM_AGENDA_PER_PAGE));
+            limAgendaPage = (limAgendaPage + delta + pages) % pages;
+            renderLimContent();
+        }
+        function stepLimNoticesPage(delta) {
+            const pages = Math.max(1, Math.ceil((onlineNotices || []).length / LIM_NOTICES_PER_PAGE));
+            limNoticesPage = (limNoticesPage + delta + pages) % pages;
+            renderLimContent();
+        }
+
         function openLimKiosk() {
+            limAgendaPage = 0;
+            limNoticesPage = 0;
             document.getElementById('overlay-lim-kiosk')?.classList.remove('hidden');
             renderLimContent();
             updateClockDisplay();
+            startLimAutoSlideTimer();
         }
         function closeLimKiosk() {
+            if (limSlideTimer) { clearInterval(limSlideTimer); limSlideTimer = null; }
             const ov = document.getElementById('overlay-lim-kiosk');
             ov?.classList.add('hidden');
             ov?.classList.remove('lim-emergency-real', 'lim-emergency-drill');
@@ -5043,6 +5580,60 @@
             if (hdrLed) hdrLed.className = 'led led-lime';
             if (hdrKick) hdrKick.textContent = 'SMARTCHECK // LIM AMBIENT DECK';
 
+            // Timeline 5 Ore
+            const tlBox = document.getElementById('lim-hours-timeline');
+            if (tlBox) {
+                const now = new Date();
+                const curM = now.getHours() * 60 + now.getMinutes();
+                const hoursDef = [
+                    { n: 1, lbl: '1ª', range: '08:25', a: 505, b: 585 },
+                    { n: 2, lbl: '2ª', range: '09:45', a: 585, b: 645 },
+                    { n: 3, lbl: '3ª', range: '10:45', a: 645, b: 705 },
+                    { n: 4, lbl: '4ª', range: '11:45', a: 705, b: 765 },
+                    { n: 5, lbl: '5ª', range: '12:45', a: 765, b: 810 }
+                ];
+                tlBox.innerHTML = hoursDef.map(h => {
+                    const isCur = curM >= h.a && curM < h.b;
+                    const isPast = curM >= h.b;
+                    const sig = (onlineSignatures || []).find(s => Number(s.hour) === h.n);
+                    const stStyle = isCur
+                        ? 'background:var(--accent);color:var(--accent-fg);border-color:var(--accent);'
+                        : (isPast ? 'opacity:0.45;' : '');
+                    return `
+                        <div class="p-2 rounded-xl hw-inset border flex flex-col items-center justify-center" style="${stStyle}">
+                            <div class="text-xs font-extrabold">${h.lbl}</div>
+                            <div class="text-[9px] opacity-80">${h.range}</div>
+                            ${sig ? `<div class="w-1.5 h-1.5 rounded-full mt-1" style="background:${isCur ? 'var(--accent-fg)' : 'var(--signal-emerald)'};"></div>` : ''}
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Lezione / Firma in corso + Turno Lab oggi
+            const lastSig = (onlineSignatures || []).length ? onlineSignatures[onlineSignatures.length - 1] : null;
+            const lhEl = document.getElementById('lim-lesson-hour');
+            const lsEl = document.getElementById('lim-lesson-subject');
+            const ltEl = document.getElementById('lim-lesson-topic');
+            if (lastSig) {
+                if (lhEl) lhEl.textContent = `${lastSig.hour}ª ORA · ${lastSig.teacher}`;
+                if (lsEl) lsEl.textContent = lastSig.subject;
+                if (ltEl) ltEl.textContent = lastSig.topic;
+            } else {
+                if (lhEl) lhEl.textContent = 'OGGI';
+                if (lsEl) lsEl.textContent = 'Nessuna firma registrata';
+                if (ltEl) ltEl.textContent = 'Quando un docente firma sul registro di classe, materia e argomento compaiono qui.';
+            }
+            const labPill = document.getElementById('lim-lab-today-pill');
+            if (labPill) {
+                if ((todayLabBookings || []).length > 0) {
+                    const b = todayLabBookings[0];
+                    labPill.classList.remove('hidden');
+                    labPill.innerHTML = `<i class="fa-solid fa-flask mr-1"></i>LAB OGGI (${b.hour}ªh): <strong>${esc(b.lab_name)}</strong>${b.activity ? ` · ${esc(b.activity)}` : ''}`;
+                } else {
+                    labPill.classList.add('hidden');
+                }
+            }
+
             const present = presentList.length;
             const outSeat = real.find(v => v.status === 'bagno');
             const totalPhones = Array.from({length: 24}, (_, i) => i + 1).filter(phoneStudent);
@@ -5054,7 +5645,10 @@
                 wcEl.style.color = outSeat ? 'var(--signal-cyan)' : 'var(--signal-emerald)';
             }
             const wcq = document.getElementById('lim-wc-queue');
-            if (wcq) wcq.textContent = `${bathroomQueue.length} in coda`;
+            if (wcq) {
+                const nextInQ = bathroomQueue[0]?.student_name;
+                wcq.textContent = bathroomQueue.length ? `${bathroomQueue.length} in coda (${nextInQ})` : '0 in coda';
+            }
             const pc = document.getElementById('lim-present-count');
             if (pc) pc.textContent = `${present}/${real.length}`;
             const phc = document.getElementById('lim-phones-count');
@@ -5066,23 +5660,60 @@
                 if (examModeState?.active) document.getElementById('lim-exam-title').textContent = examModeState.title || 'Verifica';
             }
 
+            // AGENDA EXPANDED 2-COL SLIDER
+            const agAll = onlineAgenda || [];
+            const agPages = Math.max(1, Math.ceil(agAll.length / LIM_AGENDA_PER_PAGE));
+            if (limAgendaPage >= agPages) limAgendaPage = 0;
+            const agSlice = agAll.slice(limAgendaPage * LIM_AGENDA_PER_PAGE, (limAgendaPage + 1) * LIM_AGENDA_PER_PAGE);
+            const agCnt = document.getElementById('lim-agenda-count');
+            const agPgr = document.getElementById('lim-agenda-pager');
+            if (agCnt) agCnt.textContent = `${agAll.length} voci`;
+            if (agPgr) agPgr.textContent = `${limAgendaPage + 1}/${agPages}`;
             const agBox = document.getElementById('lim-agenda-list');
             if (agBox) {
-                agBox.innerHTML = (onlineAgenda || []).slice(0, 6).map(a => {
-                    const col = a.type === 'verifica' ? 'var(--signal-red)' : 'var(--signal-emerald)';
-                    const cv = a.source === 'classeviva' ? `<span class="ml-1 px-1 rounded text-[9px] font-black" style="background:rgba(0,229,255,0.18);color:var(--signal-cyan);">CV</span>` : '';
-                    return `<div class="p-3 rounded-xl hw-inset" style="border-left: 3px solid ${col};"><div class="font-mono text-[11px] font-extrabold uppercase" style="color:${col};">${esc(a.date)} · ${esc(a.subject)} (${esc(a.type)})${cv}</div><div class="text-sm t-main mt-0.5">${esc(a.description)}</div></div>`;
-                }).join('') || `<div class="p-4 text-center font-mono text-xs t-muted">Nessun impegno in agenda</div>`;
+                agBox.innerHTML = agSlice.map(a => {
+                    const m = getAgendaMeta(a.type);
+                    const cv = a.source === 'classeviva' ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-black" style="background:rgba(0,229,255,0.18);color:var(--signal-cyan);">CV</span>` : '';
+                    return `
+                        <div class="p-4 rounded-2xl hw-inset flex flex-col justify-between gap-2 fade-in" style="border-left: 4px solid ${m.col};">
+                            <div class="flex items-center justify-between gap-2 font-mono text-[11px] font-extrabold">
+                                <span class="uppercase truncate" style="color:${m.col};">${esc(a.date)} · ${esc(a.subject)}</span>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-black" style="background:${m.bg};color:${m.col};">${m.label}</span>
+                                    ${cv}
+                                </div>
+                            </div>
+                            <div class="text-sm sm:text-[15px] t-main leading-snug break-words">${esc(a.description)}</div>
+                        </div>
+                    `;
+                }).join('') || `<div class="col-span-full p-8 text-center font-mono text-xs t-muted">Nessun impegno in agenda</div>`;
             }
 
-            const ntBox = document.getElementById('lim-notices-list');
+            // CIRCOLARI EXPANDED 2-COL SLIDER
+            const ntAll = onlineNotices || [];
+            const ntPages = Math.max(1, Math.ceil(ntAll.length / LIM_NOTICES_PER_PAGE));
+            if (limNoticesPage >= ntPages) limNoticesPage = 0;
+            const ntSlice = ntAll.slice(limNoticesPage * LIM_NOTICES_PER_PAGE, (limNoticesPage + 1) * LIM_NOTICES_PER_PAGE);
             const cvTag = document.getElementById('lim-cv-sync-tag');
+            const ntPgr = document.getElementById('lim-notices-pager');
             if (cvTag) cvTag.textContent = cvLastSync ? `SYNC CV: ${cvLastSync}` : 'BACHECA LOCALE';
+            if (ntPgr) ntPgr.textContent = `${limNoticesPage + 1}/${ntPages}`;
+            const ntBox = document.getElementById('lim-notices-list');
             if (ntBox) {
-                ntBox.innerHTML = (onlineNotices || []).slice(0, 5).map(n => {
+                ntBox.innerHTML = ntSlice.map(n => {
                     const isCv = n.source === 'classeviva';
-                    return `<div class="p-3 rounded-xl hw-inset" style="border-left: 3px solid ${isCv ? 'var(--signal-cyan)' : 'var(--accent)'};"><div class="font-mono text-[10px] font-bold t-muted">${esc(n.category)} · ${esc(n.date)} ${isCv ? '· CLASSEVIVA' : ''}</div><div class="font-display font-bold text-sm t-main mt-0.5">${esc(n.title)}</div></div>`;
-                }).join('') || `<div class="p-4 text-center font-mono text-xs t-muted">Nessuna circolare recente</div>`;
+                    const col = isCv ? 'var(--signal-cyan)' : 'var(--accent)';
+                    return `
+                        <div class="p-4 rounded-2xl hw-inset flex flex-col justify-between gap-1.5 fade-in" style="border-left: 4px solid ${col};">
+                            <div class="flex items-center justify-between gap-2 font-mono text-[10px] font-bold t-muted">
+                                <span class="truncate uppercase" style="color:${col};">${esc(n.category)}</span>
+                                <span class="shrink-0">${esc(n.date)} ${isCv ? '· CV' : ''}</span>
+                            </div>
+                            <div class="font-display font-bold text-sm sm:text-base t-main leading-snug">${esc(n.title)}</div>
+                            <div class="text-xs t-sub line-clamp-2">${esc(n.body)}</div>
+                        </div>
+                    `;
+                }).join('') || `<div class="col-span-full p-8 text-center font-mono text-xs t-muted">Nessuna circolare recente</div>`;
             }
         }
 
@@ -5330,7 +5961,7 @@
         document.addEventListener('keydown', e => {
             if (e.key === 'Escape') {
                 closeLimKiosk();
-                ['modal-add-notice', 'modal-analytics', 'modal-lab-bookings', 'modal-lab-tickets', 'modal-emergency', 'modal-exam-mode', 'modal-admin-edit-user', 'modal-lab-bench-assign', 'modal-seating', 'modal-forgot-password', 'modal-change-password', 'modal-admin-console', 'modal-bathroom-queue', 'modal-add-agenda', 'modal-agenda', 'modal-notices', 'modal-sign', 'modal-grades', 'modal-student-detail', 'modal-class-list'].forEach(id => {
+                ['modal-admin-class-manager', 'modal-add-notice', 'modal-analytics', 'modal-lab-bookings', 'modal-lab-tickets', 'modal-emergency', 'modal-exam-mode', 'modal-admin-edit-user', 'modal-lab-bench-assign', 'modal-seating', 'modal-forgot-password', 'modal-change-password', 'modal-admin-console', 'modal-bathroom-queue', 'modal-add-agenda', 'modal-agenda', 'modal-notices', 'modal-sign', 'modal-grades', 'modal-student-detail', 'modal-class-list'].forEach(id => {
                     document.getElementById(id)?.classList.add('hidden');
                 });
             }
