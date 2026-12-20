@@ -1012,6 +1012,16 @@ async function ensureDb() {
     try { await db.execute("ALTER TABLE agenda ADD COLUMN source TEXT NOT NULL DEFAULT 'local'"); } catch (e) {}
     try { await db.execute("ALTER TABLE agenda ADD COLUMN external_id TEXT"); } catch (e) {}
     try { await db.execute("ALTER TABLE lab_inventory ADD COLUMN broken_qty INTEGER NOT NULL DEFAULT 0"); } catch (e) {}
+    try { await db.execute("ALTER TABLE lab_inventory ADD COLUMN model TEXT"); } catch (e) {}
+    try {
+        await db.execute("INSERT OR IGNORE INTO lab_inventory (item_code, name, model, shelf_position, total_qty, available_qty) VALUES ('OSC-01', 'Oscilloscopio Digitale', 'SIGLENT SDS1202X-E', 'Ripiano A0', 6, 6)");
+        await db.execute("UPDATE lab_inventory SET model = 'UNI-T UT890C' WHERE item_code = 'DMM-01' AND (model IS NULL OR model = '')");
+        await db.execute("UPDATE lab_inventory SET model = 'SIGLENT SDS1202X-E' WHERE item_code = 'OSC-01' AND (model IS NULL OR model = '')");
+        await db.execute("UPDATE lab_inventory SET model = 'PP510 · 1X/10X 100MHz' WHERE item_code = 'OSC-PROBE' AND (model IS NULL OR model = '')");
+        await db.execute("UPDATE lab_inventory SET model = 'ESP32-WROOM-32D DevKit' WHERE item_code = 'ESP32-KIT' AND (model IS NULL OR model = '')");
+        await db.execute("UPDATE lab_inventory SET model = 'MB-102 · 830 Punti' WHERE item_code = 'BREAD-830' AND (model IS NULL OR model = '')");
+        await db.execute("UPDATE lab_inventory SET model = 'Banana 4mm / Coccodrillo' WHERE item_code = 'PSU-CAV' AND (model IS NULL OR model = '')");
+    } catch (e) {}
     try {
         const nc = await db.execute("SELECT COUNT(*) as c FROM notices");
         if (Number(nc.rows[0].c) === 0) {
@@ -2760,6 +2770,29 @@ app.post('/api/lab/checkin', async (req, res) => {
     });
 
     res.json({ ok: true, unitLabel: loan.unit_label });
+});
+
+app.post('/api/lab/inventory', requireStaff, async (req, res) => {
+    const name = String(req.body.name || '').trim();
+    const model = String(req.body.model || '').trim() || null;
+    const shelf = String(req.body.shelf_position || 'Ripiano A1').trim();
+    const total = Math.max(1, Math.min(200, Number(req.body.total_qty) || 1));
+    let code = String(req.body.item_code || '').trim().toUpperCase();
+    if (!name || name.length < 2) return res.status(400).json({ error: 'Inserisci il nome dello strumento/componente' });
+    if (!code) {
+        const clean = name.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 5) || 'ITEM';
+        code = `${clean}-${String(Date.now()).slice(-3)}`;
+    }
+    try {
+        await db.execute({
+            sql: 'INSERT INTO lab_inventory (item_code, name, model, shelf_position, total_qty, available_qty) VALUES (?, ?, ?, ?, ?, ?)',
+            args: [code, name, model, shelf, total, total]
+        });
+        await logAudit(req, 'LAB_INVENTORY_ADDED', code, `${name}${model ? ' (' + model + ')' : ''} x${total}`);
+        res.json({ ok: true, item_code: code });
+    } catch (e) {
+        return res.status(409).json({ error: `Codice ${code} già presente in inventario` });
+    }
 });
 
 // ================= ROTTE FIRME, AGENDA, VOTI, NOTE & ESP32 =================
