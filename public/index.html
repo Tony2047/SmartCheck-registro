@@ -469,6 +469,55 @@
             background: rgba(200,255,0,0.12) !important;
             box-shadow: 0 0 0 1px var(--accent);
         }
+        /* AGENDA MONTHLY CALENDAR (CLASSEVIVA STYLE) */
+        .ag-cal-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 4px;
+        }
+        .ag-cal-cell {
+            min-height: 92px;
+            background: var(--bg-inset);
+            border: 1px solid var(--border-hair);
+            border-radius: 10px;
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            cursor: pointer;
+            transition: border-color 0.14s ease, background 0.14s ease;
+        }
+        .ag-cal-cell:hover { border-color: var(--border-strong); }
+        .ag-cal-cell.is-today {
+            border-color: var(--accent) !important;
+            background: linear-gradient(180deg, rgba(200,255,0,0.09), var(--bg-inset)) !important;
+        }
+        .ag-cal-cell.is-selected {
+            box-shadow: 0 0 0 2px var(--signal-cyan);
+            border-color: var(--signal-cyan) !important;
+        }
+        .ag-cal-cell.is-other-month { opacity: 0.35; }
+        .ag-cal-pill {
+            font-size: 10px;
+            line-height: 1.25;
+            padding: 2px 5px;
+            border-radius: 5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-weight: 700;
+        }
+        @media (max-width: 767px) {
+            .ag-cal-cell { min-height: 58px; padding: 4px; }
+            .ag-cal-pill { font-size: 8.5px; padding: 1px 3px; }
+        }
+        /* MOBILE NATIVE BOTTOM TAB BAR */
+        .mobile-tab-active {
+            color: var(--accent) !important;
+        }
+        .mobile-tab-active i {
+            transform: scale(1.1);
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -788,7 +837,34 @@
 
         <!-- TOP COMMAND RIBBON -->
         <header class="sticky top-0 z-40 border-b px-3 sm:px-5 lg:px-8 xl:px-10 py-2" style="background: var(--bg-surface); border-color: var(--border-hair);">
-            <div class="w-full mx-auto grid grid-cols-2 gap-y-2 items-center md:flex md:flex-nowrap md:justify-between md:items-center md:gap-2.5">
+            <!-- MOBILE CLEAN 1-ROW APP BAR (< 768px) -->
+            <div class="flex md:hidden items-center justify-between gap-2 w-full">
+                <div class="flex items-center gap-2 min-w-0">
+                    <button id="mob-back-btn" onclick="backToHub()" title="Torna all'Hub" class="hw-key w-9 h-9 rounded-xl flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-arrow-left text-xs"></i>
+                    </button>
+                    <div class="px-2.5 py-1.5 rounded-xl hw-inset flex items-center gap-1.5 min-w-0">
+                        <span class="led led-lime"></span>
+                        <span id="mob-class-name" class="font-mono text-sm font-extrabold t-main tracking-tight truncate">--</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="openNativeDatePicker()" class="hw-key h-9 px-2.5 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5">
+                        <i class="fa-regular fa-calendar t-accent text-xs"></i>
+                        <span id="mob-date-display">OGGI</span>
+                    </button>
+                    <button type="button" onclick="openBathroomQueueModal()" class="hw-key relative h-9 px-2.5 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1" title="Coda Bagno">
+                        <i class="fa-solid fa-restroom text-xs" style="color:var(--signal-cyan);"></i>
+                        <span id="mob-wc-badge" class="hidden text-[10px] font-black" style="color:var(--signal-cyan);">0</span>
+                    </button>
+                    <button type="button" onclick="openMobileMenuSheet()" class="hw-key-accent w-9 h-9 rounded-xl flex items-center justify-center" title="Menu & Strumenti">
+                        <i class="fa-solid fa-bars text-sm"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- DESKTOP COMMAND RIBBON (>= 768px) -->
+            <div class="hidden md:flex md:flex-nowrap md:justify-between md:items-center md:gap-2.5 w-full mx-auto">
 
                 <!-- LEFT: BACK + CLASS ID + ROLE -->
                 <div class="col-start-1 row-start-1 flex items-center gap-2 shrink-0">
@@ -874,7 +950,7 @@
             <div class="w-full mb-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
                 <div id="aula-telemetry-stats" class="flex items-center gap-1.5 sm:gap-2 flex-wrap font-mono text-[10px] sm:text-[11px] font-bold"></div>
 
-                <div class="flex items-center gap-1.5 sm:gap-2 ml-auto flex-wrap justify-end">
+                <div class="hidden md:flex items-center gap-1.5 sm:gap-2 ml-auto flex-wrap justify-end">
                     <button id="btn-open-exam" type="button" onclick="openExamModal()" class="hidden hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Modalità Verifica + Controllo Telefoni">
                         <i class="fa-solid fa-stopwatch" style="color:var(--signal-amber);"></i>
                         <span id="btn-exam-label">VERIFICA</span>
@@ -1067,8 +1143,97 @@
             </div>
         </section>
 
-        <!-- BOTTOM MECHANICAL TOOL DOCK + INTERACTIVE STATUS FILTER -->
-        <div class="fixed bottom-2.5 left-1/2 -translate-x-1/2 w-[calc(100%-20px)] sm:w-auto max-w-6xl hw-panel px-2.5 sm:px-4 py-1.5 rounded-2xl flex items-center justify-between sm:justify-center gap-2.5 sm:gap-4 z-50">
+        <!-- MOBILE NATIVE 5-TAB BOTTOM NAVIGATION BAR (< 768px) -->
+        <nav class="md:hidden fixed bottom-0 inset-x-0 z-50 border-t px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-5 items-center text-center" style="background: var(--bg-surface); border-color: var(--border-strong);">
+            <button type="button" id="mob-nav-aula" onclick="switchMainMode('aula')" class="flex flex-col items-center gap-0.5 py-1 font-mono text-[10px] font-bold t-sub mobile-tab-active">
+                <i class="fa-solid fa-chalkboard-user text-base"></i>
+                <span>Aula</span>
+            </button>
+            <button type="button" id="mob-nav-agenda" onclick="openAgendaModal()" class="flex flex-col items-center gap-0.5 py-1 font-mono text-[10px] font-bold t-sub">
+                <i class="fa-solid fa-calendar-days text-base" style="color:#EC4899;"></i>
+                <span>Agenda</span>
+            </button>
+            <button type="button" id="mob-nav-lab" onclick="switchMainMode(currentMainMode==='lab' ? 'cabinet' : 'lab')" class="flex flex-col items-center gap-0.5 py-1 font-mono text-[10px] font-bold t-sub">
+                <i class="fa-solid fa-screwdriver-wrench text-base" style="color:var(--signal-amber);"></i>
+                <span id="mob-nav-lab-lbl">Lab</span>
+            </button>
+            <button type="button" id="mob-nav-phones" onclick="switchMainMode('phones')" class="flex flex-col items-center gap-0.5 py-1 font-mono text-[10px] font-bold t-sub">
+                <i class="fa-solid fa-mobile-screen-button text-base" style="color:var(--signal-emerald);"></i>
+                <span>Telefoni</span>
+            </button>
+            <button type="button" id="mob-nav-more" onclick="openMobileMenuSheet()" class="flex flex-col items-center gap-0.5 py-1 font-mono text-[10px] font-bold t-sub">
+                <i class="fa-solid fa-grid-2 text-base fa-ellipsis"></i>
+                <span>Altro</span>
+            </button>
+        </nav>
+
+        <!-- MOBILE ACTION SHEET (TUTTI GLI STRUMENTI ORDINATI E SPAZIOSI) -->
+        <div id="modal-mobile-sheet" class="hidden md:hidden fixed inset-0 z-[138] flex items-end justify-center hw-modal-backdrop" onclick="if(event.target===this) closeMobileMenuSheet()">
+            <div class="hw-panel w-full max-w-lg rounded-t-3xl p-5 pb-7 space-y-4 max-h-[85vh] overflow-y-auto">
+                <div class="w-10 h-1 rounded-full mx-auto" style="background:var(--border-strong);"></div>
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest t-accent">MENU RAPIDO</div>
+                        <div id="mob-sheet-user" class="font-display text-lg font-bold t-main">--</div>
+                    </div>
+                    <button type="button" onclick="closeMobileMenuSheet()" class="hw-key w-9 h-9 rounded-xl text-xs">✕</button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 font-mono text-xs font-bold">
+                    <button type="button" id="mob-act-sign" onclick="closeMobileMenuSheet(); openSignModal();" class="hw-key-accent p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
+                        <i class="fa-solid fa-pen-nib text-sm"></i><span>Registro / Firme</span>
+                    </button>
+                    <button type="button" onclick="closeMobileMenuSheet(); toggleNoticeModal();" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
+                        <i class="fa-solid fa-bullhorn text-sm" style="color:var(--signal-amber);"></i><span>Circolari</span>
+                    </button>
+                    <button type="button" onclick="closeMobileMenuSheet(); openListModal();" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
+                        <i class="fa-solid fa-list-ul text-sm t-accent"></i><span>Elenco Alunni</span>
+                    </button>
+                    <button type="button" onclick="closeMobileMenuSheet(); openBathroomQueueModal();" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
+                        <i class="fa-solid fa-restroom text-sm" style="color:var(--signal-cyan);"></i><span>Coda Bagno</span>
+                    </button>
+                    <button type="button" onclick="closeMobileMenuSheet(); switchMainMode('cabinet');" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
+                        <i class="fa-solid fa-boxes-stacked text-sm" style="color:var(--signal-amber);"></i><span>Armadio Lab</span>
+                    </button>
+                    <button type="button" onclick="closeMobileMenuSheet(); openLimKiosk();" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
+                        <i class="fa-solid fa-tv text-sm t-accent"></i><span>Schermo LIM</span>
+                    </button>
+                </div>
+
+                <div id="mob-sheet-staff-box" class="hidden pt-2 border-t space-y-2" style="border-color:var(--border-hair);">
+                    <div class="text-[10px] font-mono uppercase font-extrabold t-muted">STRUMENTI DOCENTE / ADMIN</div>
+                    <div class="grid grid-cols-2 gap-2.5 font-mono text-xs font-bold">
+                        <button type="button" onclick="closeMobileMenuSheet(); openSeatingModal();" class="hw-key p-3 rounded-2xl flex items-center gap-2 text-left">
+                            <i class="fa-solid fa-chair t-accent"></i><span>Posti Aula</span>
+                        </button>
+                        <button type="button" onclick="closeMobileMenuSheet(); openExamModal();" class="hw-key p-3 rounded-2xl flex items-center gap-2 text-left">
+                            <i class="fa-solid fa-stopwatch" style="color:var(--signal-amber);"></i><span>Verifica</span>
+                        </button>
+                        <button type="button" onclick="closeMobileMenuSheet(); openAnalyticsModal();" class="hw-key p-3 rounded-2xl flex items-center gap-2 text-left">
+                            <i class="fa-solid fa-chart-column" style="color:var(--signal-cyan);"></i><span>Report CSV</span>
+                        </button>
+                        <button type="button" onclick="closeMobileMenuSheet(); openEmergencyModal();" class="p-3 rounded-2xl flex items-center gap-2 text-left font-black" style="background:#DC2626; color:#fff;">
+                            <i class="fa-solid fa-triangle-exclamation"></i><span>Emergenza</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t grid grid-cols-3 gap-2 font-mono text-[11px] font-bold" style="border-color:var(--border-hair);">
+                    <button type="button" onclick="toggleTheme()" class="hw-key py-2.5 rounded-xl flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-circle-half-stroke t-accent"></i><span>Tema</span>
+                    </button>
+                    <button type="button" onclick="closeMobileMenuSheet(); openChangePasswordModal();" class="hw-key py-2.5 rounded-xl flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-user-gear" style="color:var(--signal-cyan);"></i><span>Account</span>
+                    </button>
+                    <button type="button" onclick="logout()" class="hw-key py-2.5 rounded-xl flex items-center justify-center gap-1.5" style="color:var(--signal-red);">
+                        <i class="fa-solid fa-power-off"></i><span>Esci</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTTOM MECHANICAL TOOL DOCK + INTERACTIVE STATUS FILTER (DESKTOP >= 768px) -->
+        <div class="hidden md:flex fixed bottom-2.5 left-1/2 -translate-x-1/2 w-[calc(100%-20px)] sm:w-auto max-w-6xl hw-panel px-2.5 sm:px-4 py-1.5 rounded-2xl items-center justify-between sm:justify-center gap-2.5 sm:gap-4 z-50">
             <div class="flex items-center gap-1.5 shrink-0">
                 <button onclick="openAgendaModal()" class="hw-key px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 font-mono text-[10px] font-bold">
                     <i class="fa-solid fa-calendar-check" style="color: #EC4899;"></i><span class="hidden sm:inline">AGENDA</span>
@@ -1607,8 +1772,10 @@
                 </div>
                 <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                     <div class="hw-inset p-1 rounded-xl flex items-center gap-1 font-mono text-[10px] font-bold">
+                        <button type="button" id="btn-agenda-view-calendar" onclick="setAgendaViewMode('calendar')" class="px-2.5 py-1 rounded-lg transition">MESE</button>
+                        <button type="button" id="btn-agenda-view-upcoming" onclick="setAgendaViewMode('upcoming')" class="px-2.5 py-1 rounded-lg transition">PROSSIMI</button>
                         <button type="button" id="btn-agenda-view-board" onclick="setAgendaViewMode('board')" class="px-2.5 py-1 rounded-lg transition">COLONNE</button>
-                        <button type="button" id="btn-agenda-view-grid" onclick="setAgendaViewMode('grid')" class="px-2.5 py-1 rounded-lg transition">GRIGLIA</button>
+                        <button type="button" id="btn-agenda-view-grid" onclick="setAgendaViewMode('grid')" class="px-2.5 py-1 rounded-lg transition">LISTA</button>
                     </div>
                     <button id="btn-reclassify-agenda" type="button" onclick="reclassifyAgendaNow()" class="hidden hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold flex items-center gap-1.5" style="color:var(--signal-violet);" title="Riclassifica automaticamente tutti gli impegni in Verifiche, Orali, Compiti e Avvisi">
                         <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i> RICALCOLA
@@ -2520,8 +2687,12 @@
         let cvLastSync = null;
         let cvAutoSyncInFlight = false;
         let lastAnalyticsData = null;
-        let agendaViewMode = 'board';
+        let agendaViewMode = 'calendar';
         let agendaFilterType = 'all';
+        let agendaCalYear = new Date().getFullYear();
+        let agendaCalMonth = new Date().getMonth();
+        let agendaSelectedIso = null;
+        let agendaShowPastInUpcoming = false;
         let limAgendaPage = 0;
         let limNoticesPage = 0;
         let limAutoSlide = true;
@@ -2732,7 +2903,10 @@
             selectedDate = val;
             const isToday = (selectedDate === getTodayStr());
             const disp = document.getElementById('date-display');
+            const mobDisp = document.getElementById('mob-date-display');
+            const labelTxt = isToday ? "OGGI" : new Date(val + "T12:00:00").toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' });
             if (disp) disp.innerText = isToday ? "OGGI" : new Date(val + "T12:00:00").toLocaleDateString('it-IT');
+            if (mobDisp) mobDisp.innerText = labelTxt;
             const picker = document.getElementById('date-picker');
             if (picker) picker.value = selectedDate;
 
@@ -3168,10 +3342,17 @@
             document.getElementById('view-hub')?.classList.add('hidden');
             document.getElementById('view-classroom')?.classList.remove('hidden');
             document.getElementById('class-header-name').innerText = cls;
+            const mobCls = document.getElementById('mob-class-name');
+            if (mobCls) mobCls.innerText = cls;
 
             const isStud = currentUser?.role === 'studente';
             document.getElementById('back-btn')?.classList.toggle('hidden', isStud);
+            document.getElementById('mob-back-btn')?.classList.toggle('hidden', isStud);
             document.getElementById('sign-btn')?.classList.toggle('hidden', isStud);
+            document.getElementById('mob-act-sign')?.classList.toggle('hidden', isStud);
+            document.getElementById('mob-sheet-staff-box')?.classList.toggle('hidden', isStud);
+            const mobUser = document.getElementById('mob-sheet-user');
+            if (mobUser) mobUser.innerText = currentUser?.name || '--';
 
             const badge = document.getElementById('role-badge');
             if (badge) {
@@ -3392,7 +3573,21 @@
                     btn.style.color = 'var(--text-secondary)';
                 }
             });
+            ['aula', 'lab', 'phones'].forEach(k => {
+                const el = document.getElementById(`mob-nav-${k}`);
+                if (!el) return;
+                const on = (k === mode) || (k === 'lab' && mode === 'cabinet');
+                el.classList.toggle('mobile-tab-active', on);
+            });
+            const mlbl = document.getElementById('mob-nav-lab-lbl');
+            if (mlbl) mlbl.textContent = mode === 'cabinet' ? 'Armadio' : 'Lab';
             if (mode === 'lab' || mode === 'cabinet') syncLabData();
+        }
+        function openMobileMenuSheet() {
+            document.getElementById('modal-mobile-sheet')?.classList.remove('hidden');
+        }
+        function closeMobileMenuSheet() {
+            document.getElementById('modal-mobile-sheet')?.classList.add('hidden');
         }
 
         async function syncLabData() {
@@ -3673,6 +3868,8 @@
         function updateQueueBadges() {
             const badge = document.getElementById('queue-badge-count');
             if (badge) { badge.innerText = bathroomQueue.length; badge.classList.toggle('hidden', bathroomQueue.length === 0); }
+            const mb = document.getElementById('mob-wc-badge');
+            if (mb) { mb.innerText = bathroomQueue.length; mb.classList.toggle('hidden', bathroomQueue.length === 0); }
         }
 
         function renderBathroomQueueUI() {
@@ -5688,9 +5885,43 @@
         };
         function getAgendaMeta(type) { return AGENDA_META[type] || AGENDA_META.compito; }
 
+        function parseAgendaDateIso(dateStr) {
+            const raw = String(dateStr || '').trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+            const m = raw.match(/^(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?$/);
+            if (!m) return null;
+            const dd = String(Number(m[1])).padStart(2, '0');
+            const mm = Number(m[2]);
+            const mmStr = String(mm).padStart(2, '0');
+            let yyyy;
+            if (m[3]) {
+                yyyy = m[3].length === 2 ? `20${m[3]}` : m[3];
+            } else {
+                const sy = String(CFG.schoolYear || '2026/2027').match(/^(\d{4})\/(\d{4})$/);
+                const y1 = sy ? Number(sy[1]) : new Date().getFullYear();
+                const y2 = sy ? Number(sy[2]) : (y1 + 1);
+                yyyy = String(mm >= 9 ? y1 : y2);
+            }
+            return `${yyyy}-${mmStr}-${dd}`;
+        }
+
+        function sortAgendaUpcomingFirst(items) {
+            const todayIso = getTodayStr();
+            return [...(items || [])].sort((a, b) => {
+                const ia = parseAgendaDateIso(a.date) || '0000-00-00';
+                const ib = parseAgendaDateIso(b.date) || '0000-00-00';
+                const aFut = ia >= todayIso;
+                const bFut = ib >= todayIso;
+                if (aFut && !bFut) return -1;
+                if (!aFut && bFut) return 1;
+                // Futuri: dal più vicino al più lontano; Passati: dal più recente al più vecchio
+                return aFut ? ia.localeCompare(ib) : ib.localeCompare(ia);
+            });
+        }
+
         function setAgendaViewMode(mode) {
             agendaViewMode = mode;
-            ['board', 'grid'].forEach(m => {
+            ['calendar', 'upcoming', 'board', 'grid'].forEach(m => {
                 const b = document.getElementById(`btn-agenda-view-${m}`);
                 if (b) {
                     b.style.background = m === mode ? 'var(--accent)' : 'transparent';
@@ -5700,6 +5931,27 @@
             renderAgendaList();
         }
         function setAgendaFilterType(t) { agendaFilterType = t; renderAgendaList(); }
+        function stepAgendaMonth(delta) {
+            agendaCalMonth += delta;
+            if (agendaCalMonth < 0) { agendaCalMonth = 11; agendaCalYear--; }
+            if (agendaCalMonth > 11) { agendaCalMonth = 0; agendaCalYear++; }
+            renderAgendaList();
+        }
+        function jumpAgendaToday() {
+            const now = new Date();
+            agendaCalYear = now.getFullYear();
+            agendaCalMonth = now.getMonth();
+            agendaSelectedIso = getTodayStr();
+            renderAgendaList();
+        }
+        function selectAgendaCalDay(iso) {
+            agendaSelectedIso = (agendaSelectedIso === iso) ? null : iso;
+            renderAgendaList();
+        }
+        function toggleAgendaPastInUpcoming() {
+            agendaShowPastInUpcoming = !agendaShowPastInUpcoming;
+            renderAgendaList();
+        }
 
         function openAgendaModal() {
             document.getElementById('modal-agenda').classList.remove('hidden');
@@ -5707,10 +5959,13 @@
             document.getElementById('btn-add-agenda')?.classList.toggle('hidden', !isStaff);
             document.getElementById('btn-sync-cv-agenda')?.classList.toggle('hidden', !isStaff);
             document.getElementById('btn-reclassify-agenda')?.classList.toggle('hidden', !isStaff);
-            setAgendaViewMode(agendaViewMode || 'board');
+            if (!agendaSelectedIso) agendaSelectedIso = getTodayStr();
+            setAgendaViewMode(agendaViewMode || 'calendar');
         }
-        function openAddAgendaModal() {
+        function openAddAgendaModal(prefillIso = null) {
             document.getElementById('modal-add-agenda').classList.remove('hidden');
+            const dEl = document.getElementById('agenda-date');
+            if (dEl) dEl.value = prefillIso || agendaSelectedIso || getTodayStr();
             const sel = document.getElementById('agenda-subject'); sel.innerHTML = "";
             (CFG.subjects || []).forEach(s => sel.innerHTML += `<option>${s}</option>`);
             selectAgendaType('compito');
@@ -5724,6 +5979,12 @@
         }
         function buildAgendaCardHtml(item, canEdit) {
             const m = getAgendaMeta(item.type);
+            const iso = parseAgendaDateIso(item.date);
+            const todayIso = getTodayStr();
+            const isFuture = iso && iso >= todayIso;
+            const futBadge = isFuture
+                ? `<span class="px-1.5 py-0.5 rounded text-[8px] font-black" style="background:rgba(200,255,0,0.18);color:var(--accent);">${iso === todayIso ? 'OGGI' : 'PROSSIMO'}</span>`
+                : '';
             const cvTag = item.source === 'classeviva' ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-black" style="background:rgba(0,229,255,0.16);color:var(--signal-cyan);">CV</span>` : '';
             const typeControl = canEdit
                 ? `<select onchange="changeAgendaItemType('${item.id}', this.value)" class="hw-input px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase" title="Cambia categoria">
@@ -5739,6 +6000,7 @@
                         <div class="flex items-center gap-1.5 flex-wrap font-mono text-[10px] font-extrabold">
                             <span class="px-2 py-0.5 rounded hw-surface-2 t-main">${esc(item.date)}</span>
                             <span class="uppercase truncate max-w-[160px]" style="color:${m.col};">${esc(item.subject)}</span>
+                            ${futBadge}
                             ${cvTag}
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
@@ -5750,12 +6012,97 @@
                 </div>
             `;
         }
+
+        function renderAgendaCalendarView(filtered, canEdit) {
+            const monthNames = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+            const todayIso = getTodayStr();
+
+            // Mappa iso -> eventi
+            const byDate = {};
+            filtered.forEach(ev => {
+                const iso = parseAgendaDateIso(ev.date);
+                if (!iso) return;
+                if (!byDate[iso]) byDate[iso] = [];
+                byDate[iso].push(ev);
+            });
+
+            const firstOfMonth = new Date(agendaCalYear, agendaCalMonth, 1);
+            const startDow = (firstOfMonth.getDay() + 6) % 7; // 0 = Lun ... 6 = Dom
+            const gridStart = new Date(agendaCalYear, agendaCalMonth, 1 - startDow);
+
+            const cellsHtml = [];
+            for (let i = 0; i < 42; i++) {
+                const d = new Date(gridStart);
+                d.setDate(gridStart.getDate() + i);
+                const iso = isoLocal(d);
+                const inMonth = d.getMonth() === agendaCalMonth;
+                const isToday = iso === todayIso;
+                const isSel = iso === agendaSelectedIso;
+                const evs = byDate[iso] || [];
+                const maxPills = window.innerWidth < 768 ? 2 : 3;
+                const pills = evs.slice(0, maxPills).map(ev => {
+                    const m = getAgendaMeta(ev.type);
+                    return `<div class="ag-cal-pill" style="background:${m.bg}; color:${m.col}; border-left:2px solid ${m.col};">${esc(ev.subject)}: ${esc(ev.description)}</div>`;
+                }).join('');
+                const more = evs.length > maxPills ? `<div class="text-[9px] font-mono font-bold t-muted px-1">+altri ${evs.length - maxPills}</div>` : '';
+
+                cellsHtml.push(`
+                    <div onclick="selectAgendaCalDay('${iso}')" class="ag-cal-cell ${inMonth ? '' : 'is-other-month'} ${isToday ? 'is-today' : ''} ${isSel ? 'is-selected' : ''}">
+                        <div class="flex items-center justify-between font-mono text-[10px] font-extrabold">
+                            <span class="${isToday ? 'px-1.5 py-0.5 rounded' : 't-sub'}" style="${isToday ? 'background:var(--accent);color:var(--accent-fg);' : ''}">${d.getDate()}</span>
+                            ${evs.length ? `<span class="text-[9px] t-muted">${evs.length}</span>` : ''}
+                        </div>
+                        <div class="space-y-0.5 overflow-hidden">${pills}${more}</div>
+                    </div>
+                `);
+            }
+
+            const selEvents = agendaSelectedIso ? (byDate[agendaSelectedIso] || []) : [];
+            const selLabel = agendaSelectedIso ? new Date(`${agendaSelectedIso}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }) : '';
+            const dayPanel = agendaSelectedIso ? `
+                <div class="mt-3 p-4 rounded-2xl hw-surface-2 border space-y-2.5" style="border-color:var(--border-strong);">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b" style="border-color:var(--border-hair);">
+                        <div class="font-mono text-xs font-extrabold uppercase t-accent"><i class="fa-regular fa-calendar-check mr-1.5"></i>${esc(selLabel)} (${selEvents.length})</div>
+                        ${canEdit ? `<button type="button" onclick="openAddAgendaModal('${agendaSelectedIso}')" class="hw-key-accent px-2.5 py-1 rounded-lg font-mono text-[10px] uppercase">+ AGGIUNGI QUI</button>` : ''}
+                    </div>
+                    ${selEvents.length
+                        ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">${selEvents.map(it => buildAgendaCardHtml(it, canEdit)).join('')}</div>`
+                        : `<div class="p-4 text-center font-mono text-xs t-muted">Nessun impegno registrato per questo giorno.</div>`}
+                </div>
+            ` : '';
+
+            return `
+                <div class="space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                        <div class="flex items-center gap-1.5 font-mono">
+                            <button type="button" onclick="stepAgendaMonth(-1)" class="hw-key w-8 h-8 rounded-lg flex items-center justify-center text-xs">‹</button>
+                            <button type="button" onclick="jumpAgendaToday()" class="hw-key px-3 h-8 rounded-lg text-[10px] font-extrabold uppercase t-accent">Oggi</button>
+                            <button type="button" onclick="stepAgendaMonth(1)" class="hw-key w-8 h-8 rounded-lg flex items-center justify-center text-xs">›</button>
+                        </div>
+                        <h3 class="font-display text-lg sm:text-xl font-bold t-main">${monthNames[agendaCalMonth]} ${agendaCalYear}</h3>
+                        <div class="hidden sm:flex items-center gap-2 font-mono text-[10px] t-sub">
+                            <span><span class="led led-red mr-1"></span>Verifica</span>
+                            <span><span class="led led-amber mr-1"></span>Orale</span>
+                            <span><span class="led led-emerald mr-1"></span>Compito</span>
+                            <span><span class="led led-cyan mr-1"></span>Avviso</span>
+                        </div>
+                    </div>
+
+                    <div class="ag-cal-grid text-center font-mono text-[10px] font-extrabold uppercase t-muted pb-0.5">
+                        <div>Lun</div><div>Mar</div><div>Mer</div><div>Gio</div><div>Ven</div><div>Sab</div><div>Dom</div>
+                    </div>
+                    <div class="ag-cal-grid">${cellsHtml.join('')}</div>
+                    ${dayPanel}
+                </div>
+            `;
+        }
+
         function renderAgendaList() {
             const list = document.getElementById('agenda-list');
             const chips = document.getElementById('agenda-filter-chips');
             if (!list) return;
 
-            const all = onlineAgenda || [];
+            const all = sortAgendaUpcomingFirst(onlineAgenda || []);
             const q = (document.getElementById('agenda-search-input')?.value || '').trim().toLowerCase();
             const counts = { all: all.length, verifica: 0, orale: 0, compito: 0, nota: 0 };
             all.forEach(a => { const k = AGENDA_META[a.type] ? a.type : 'compito'; counts[k]++; });
@@ -5781,11 +6128,40 @@
                 return true;
             });
 
+            const canEdit = currentUser?.role !== 'studente';
+
+            if (agendaViewMode === 'calendar') {
+                list.innerHTML = renderAgendaCalendarView(filtered, canEdit);
+                return;
+            }
+
+            if (agendaViewMode === 'upcoming') {
+                const todayIso = getTodayStr();
+                const upcoming = filtered.filter(i => (parseAgendaDateIso(i.date) || '0000-00-00') >= todayIso);
+                const past = filtered.filter(i => (parseAgendaDateIso(i.date) || '0000-00-00') < todayIso);
+                list.innerHTML = `
+                    <div class="space-y-4">
+                        <div>
+                            <div class="font-mono text-[11px] font-extrabold uppercase t-accent mb-2"><i class="fa-solid fa-forward mr-1.5"></i>IN PROGRAMMA DA OGGI IN POI (${upcoming.length})</div>
+                            ${upcoming.length
+                                ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">${upcoming.map(it => buildAgendaCardHtml(it, canEdit)).join('')}</div>`
+                                : `<div class="p-6 text-center font-mono text-xs t-muted hw-inset rounded-xl">Nessun impegno futuro trovato. Se hai appena aggiunto eventi su ClasseViva, sincronizza col bridge!</div>`}
+                        </div>
+                        <div class="pt-2 border-t" style="border-color:var(--border-hair);">
+                            <button type="button" onclick="toggleAgendaPastInUpcoming()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold uppercase mb-2.5">
+                                ${agendaShowPastInUpcoming ? 'NASCONDI PASSATI' : `MOSTRA EVENTI PASSATI (${past.length})`}
+                            </button>
+                            ${agendaShowPastInUpcoming ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 opacity-80">${past.map(it => buildAgendaCardHtml(it, canEdit)).join('')}</div>` : ''}
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
             if (!filtered.length) {
                 list.innerHTML = '<div class="p-10 text-center t-muted font-mono text-xs hw-inset rounded-xl">Nessun impegno trovato con questo filtro.</div>';
                 return;
             }
-            const canEdit = currentUser?.role !== 'studente';
 
             if (agendaViewMode === 'board' && agendaFilterType === 'all') {
                 const exams = filtered.filter(i => i.type === 'verifica' || i.type === 'orale');
@@ -5808,7 +6184,7 @@
                     </div>
                 `;
             } else {
-                list.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">${filtered.map(it => buildAgendaCardHtml(it, canEdit)).join('')}</div>`;
+                list.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">${filtered.map(it => buildAgendaCardHtml(it, canEdit)).join('')}</div>`;
             }
         }
         async function changeAgendaItemType(id, nextType) {
@@ -6491,7 +6867,7 @@
             }
 
             // AGENDA EXPANDED 3x2 SLIDER (ZERO FLICKER: ridisegna SOLO se cambia pagina o contenuto)
-            const agAll = onlineAgenda || [];
+            const agAll = sortAgendaUpcomingFirst(onlineAgenda || []);
             const agPages = Math.max(1, Math.ceil(agAll.length / LIM_AGENDA_PER_PAGE));
             if (limAgendaPage >= agPages) limAgendaPage = 0;
             const agSlice = agAll.slice(limAgendaPage * LIM_AGENDA_PER_PAGE, (limAgendaPage + 1) * LIM_AGENDA_PER_PAGE);
