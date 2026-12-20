@@ -51,5 +51,11 @@
   ],
   "regions": [
     "fra1"
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/classeviva",
+      "schedule": "0 6 * * *"
+    }
   ]
 }
