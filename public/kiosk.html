@@ -802,6 +802,26 @@
         .k-fp-table-slot .fp-tile {
             height: 100%;
         }
+        .k-fp-quad {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 5px;
+            padding: 4px;
+            border-radius: 10px;
+            border: 1px dashed var(--border-hi);
+            background: rgba(255, 255, 255, 0.02);
+        }
+        .k-fp-gap {
+            height: 14px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .k-blueprint-lg .k-fp-gap { height: 28px; }
+        .k-blueprint-lg .k-fp-quad { gap: 8px; padding: 7px; }
         .k-blueprint-lg {
             flex: none;
             min-height: auto;
@@ -1670,7 +1690,7 @@
         var selectedBenchId = 'lab_banco_01';
 
         var KIOSK_LABS = [
-            { id: 'misure',  name: 'Lab. Misure',  shortName: 'MISURE',  sub: '5 Banchi Misure · 3 Tavoli · 6 PC', color: 'var(--cyan)',    hasMap: true  },
+            { id: 'misure',  name: 'Lab. Misure',  shortName: 'MISURE',  sub: '5 Banchi Misure · 5 Tavoli · 6 PC', color: 'var(--cyan)',    hasMap: true  },
             { id: 'sistemi', name: 'Lab. Sistemi', shortName: 'SISTEMI', sub: 'Sistemi Automatici & PLC',          color: 'var(--amber)',   hasMap: false },
             { id: 'tpsee',   name: 'Lab. TPSEE',   shortName: 'TPSEE',   sub: 'Tecnologie e Progettazione',        color: 'var(--emerald)', hasMap: false }
         ];
@@ -2539,9 +2559,8 @@
             var s = String(id || '');
             if (s.indexOf('lab_banco_') === 0) return 'BANCO #' + s.replace('lab_banco_', '');
             if (s.indexOf('mis_pc_') === 0) return 'PC #' + s.replace('mis_pc_', '');
-            if (s === 'mis_tavolo_01') return 'TAV. CENTRALE';
-            if (s === 'mis_tavolo_02') return 'TAV. LATO LIM';
-            if (s === 'mis_tavolo_03') return 'TAV. SUP.';
+            if (s === 'mis_tavolo_sup') return 'TAV. SUP.';
+            if (s.indexOf('mis_tavolo_') === 0) return 'TAVOLO #' + s.replace('mis_tavolo_', '');
             var wbs = labState.workbenches || [];
             for (var i = 0; i < wbs.length; i++) {
                 if (wbs[i].id === s && wbs[i].name) return String(wbs[i].name).toUpperCase();
@@ -2552,9 +2571,8 @@
             var s = String(id || '');
             if (s.indexOf('lab_banco_') === 0) return 'B#' + s.replace('lab_banco_', '');
             if (s.indexOf('mis_pc_') === 0) return 'PC' + parseInt(s.replace('mis_pc_', ''), 10);
-            if (s === 'mis_tavolo_01') return 'TAV1';
-            if (s === 'mis_tavolo_02') return 'TAV2';
-            if (s === 'mis_tavolo_03') return 'TAVS';
+            if (s === 'mis_tavolo_sup') return 'TAVS';
+            if (s.indexOf('mis_tavolo_') === 0) return 'TAV' + parseInt(s.replace('mis_tavolo_', ''), 10);
             return s;
         }
 
@@ -2939,13 +2957,10 @@
             var hBench = isLarge ? 74 : 44;
             var hPcTop = isLarge ? 56 : 36;
             var hPcPair = isLarge ? 74 : 48;
-            var hTavSup = isLarge ? 78 : 48;
-            var hTavCen = isLarge ? 185 : 108;
-            var hTavLim = isLarge ? 124 : 74;
+            var hTavSup = isLarge ? 76 : 48;
+            var hTavQuad = isLarge ? 106 : 64;
 
             var chairs4 = '<div class="k-fp-chairs-v"><span class="k-fp-chair-v"></span><span class="k-fp-chair-v"></span><span class="k-fp-chair-v"></span><span class="k-fp-chair-v"></span></div>';
-            var chairs5 = '<div class="k-fp-chairs-v"><span class="k-fp-chair-v"></span><span class="k-fp-chair-v"></span><span class="k-fp-chair-v"></span><span class="k-fp-chair-v"></span><span class="k-fp-chair-v"></span></div>';
-            var chairs3 = '<div class="k-fp-chairs-v"><span class="k-fp-chair-v"></span><span class="k-fp-chair-v"></span><span class="k-fp-chair-v"></span></div>';
 
             var benchesHtml = '' +
                 buildKioskStationTile('lab_banco_05', 'BANCO 5', hBench, isLarge) +
@@ -2979,18 +2994,23 @@
                         '</div>' +
                     '</div>' +
 
-                    /* CORPO CENTRALE: SX 5 BANCHI | DX 3 TAVOLI (SI ESTENDE SU TUTTA L ALTEZZA) */
+                    /* CORPO CENTRALE: SX 5 BANCHI | DX TAVOLO SUP. + SPAZIO + QUADRATO 4 TAVOLI VICINO LIM */
                     '<div class="k-fp-mid">' +
                         '<div class="k-fp-benches">' + benchesHtml + '</div>' +
                         '<div class="k-fp-tables">' +
-                            '<div class="k-fp-table-slot" style="flex:0.9; width:82%; margin:0 auto;">' +
-                                buildKioskStationTile('mis_tavolo_03', 'TAVOLO SUP.', hTavSup, isLarge) +
+                            '<div class="k-fp-table-slot" style="flex:0.85; width:82%; margin:0 auto;">' +
+                                buildKioskStationTile('mis_tavolo_sup', 'TAVOLO SUP.', hTavSup, isLarge) +
                             '</div>' +
-                            '<div class="k-fp-table-slot k-fp-chair-row" style="flex:1.9; width:74%; margin:0 auto;">' +
-                                chairs4 + '<div style="flex:1; display:flex;">' + buildKioskStationTile('mis_tavolo_01', 'TAVOLO CENTRALE', hTavCen, isLarge) + '</div>' + chairs5 +
-                            '</div>' +
-                            '<div class="k-fp-table-slot k-fp-chair-row" style="flex:1.25; width:68%; margin-left:auto;">' +
-                                chairs3 + '<div style="flex:1; display:flex;">' + buildKioskStationTile('mis_tavolo_02', 'TAVOLO LATO LIM', hTavLim, isLarge) + '</div>' + chairs3 +
+                            '<div class="k-fp-gap"></div>' +
+                            '<div class="k-fp-table-slot k-fp-chair-row" style="flex:2.35; width:92%; margin-left:auto;">' +
+                                chairs4 +
+                                '<div class="k-fp-quad">' +
+                                    buildKioskStationTile('mis_tavolo_01', 'TAV. 1', hTavQuad, isLarge) +
+                                    buildKioskStationTile('mis_tavolo_02', 'TAV. 2', hTavQuad, isLarge) +
+                                    buildKioskStationTile('mis_tavolo_03', 'TAV. 3', hTavQuad, isLarge) +
+                                    buildKioskStationTile('mis_tavolo_04', 'TAV. 4', hTavQuad, isLarge) +
+                                '</div>' +
+                                chairs4 +
                             '</div>' +
                         '</div>' +
                     '</div>' +
