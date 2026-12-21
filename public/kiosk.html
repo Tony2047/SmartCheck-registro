@@ -825,10 +825,10 @@
         /* SISTEMI FLOORPLAN SPECIFIC LAYOUT */
         .k-sis-top {
             flex-shrink: 0;
-            display: flex;
+            display: grid;
+            grid-template-columns: 0.95fr 1fr 1fr 1fr 1fr;
+            gap: 6px;
             align-items: center;
-            justify-content: space-between;
-            gap: 8px;
             padding-bottom: 6px;
             border-bottom: 1px dashed var(--border-hi);
         }
@@ -3104,14 +3104,14 @@
             }
             return '' +
                 '<div class="k-blueprint' + (isLarge ? ' k-blueprint-lg' : '') + '">' +
-                    /* TOP: TAVOLO COMPATTO · LIM + CATTEDRA VICINE */
+                    /* TOP: TAVOLO CENTRATO TRA 7-8 E 11-12 · LIM + CATTEDRA VICINISSIME */
                     '<div class="k-sis-top">' +
-                        '<div style="width:' + (isLarge ? '260px' : '38%') + '; margin-left:' + (isLarge ? '15%' : '14%') + ';">' +
+                        '<div style="grid-column: 2 / 4; width:' + (isLarge ? '240px' : '82%') + '; justify-self:center;">' +
                             buildKioskStationTile('sis_tavolo_01', 'TAVOLO', hTav, isLarge) +
                         '</div>' +
-                        '<div style="display:flex; align-items:center; gap:' + (isLarge ? '16px' : '7px') + '; margin-left:auto;">' +
+                        '<div style="grid-column: 4 / 6; display:flex; align-items:center; justify-content:flex-end; gap:' + (isLarge ? '8px' : '4px') + ';">' +
                             '<div class="k-fp-lim" style="transform:rotate(18deg); -webkit-transform:rotate(18deg);">LIM</div>' +
-                            '<div class="k-fp-prop" style="color:var(--accent); padding:' + (isLarge ? '16px 24px' : '11px 12px') + '; min-width:' + (isLarge ? '150px' : '78px') + ';">CATTEDRA</div>' +
+                            '<div class="k-fp-prop" style="color:var(--accent); padding:' + (isLarge ? '15px 22px' : '10px 10px') + '; min-width:' + (isLarge ? '140px' : '72px') + ';">CATTEDRA</div>' +
                         '</div>' +
                     '</div>' +
 
