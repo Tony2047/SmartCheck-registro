@@ -717,28 +717,34 @@
             .lab-pick-grid { grid-template-columns: 1fr; }
         }
 
-        /* KIOSK INTERACTIVE MISURE FLOORPLAN (COMPACT LEFT PANE + FULLSCREEN MODAL) */
+        /* KIOSK INTERACTIVE MISURE FLOORPLAN (FULL-HEIGHT LEFT PANE + FULLSCREEN MODAL) */
         .k-map-scroll {
             flex: 1;
             min-height: 0;
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
-            padding: 8px;
+            padding: 7px;
+            display: flex;
+            flex-direction: column;
         }
         .k-blueprint {
+            flex: 1;
+            min-height: 100%;
             background: var(--inset);
             border: 1.5px solid var(--border-hi);
             border-radius: 13px;
             padding: 8px;
             display: flex;
             flex-direction: column;
-            gap: 7px;
+            justify-content: space-between;
+            gap: 8px;
         }
         .k-fp-pcs {
+            flex-shrink: 0;
             display: grid;
-            grid-template-columns: 1.05fr 1.25fr 1.25fr;
+            grid-template-columns: 0.95fr 1.15fr 1.15fr;
             gap: 6px;
-            padding-bottom: 6px;
+            padding-bottom: 7px;
             border-bottom: 1px dashed var(--border-hi);
         }
         .k-fp-pc-grp {
@@ -761,23 +767,44 @@
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 4px;
+            flex: 1;
         }
         .k-fp-mid {
+            flex: 1;
+            min-height: 220px;
             display: grid;
-            grid-template-columns: 0.95fr 1.35fr;
+            grid-template-columns: 0.92fr 1.38fr;
             gap: 8px;
             align-items: stretch;
         }
         .k-fp-benches {
             display: flex;
             flex-direction: column;
-            gap: 5px;
+            justify-content: space-between;
+            gap: 6px;
+            height: 100%;
+        }
+        .k-fp-benches .fp-tile {
+            flex: 1;
         }
         .k-fp-tables {
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            gap: 6px;
+            gap: 8px;
+            height: 100%;
+        }
+        .k-fp-table-slot {
+            display: flex;
+            align-items: stretch;
+            min-height: 0;
+        }
+        .k-fp-table-slot .fp-tile {
+            height: 100%;
+        }
+        .k-blueprint-lg {
+            flex: none;
+            min-height: auto;
         }
         .k-fp-chair-row {
             display: flex;
@@ -800,11 +827,12 @@
             border: 1px solid var(--border-hi);
         }
         .k-fp-bot {
+            flex-shrink: 0;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 6px;
-            padding-top: 6px;
+            padding-top: 7px;
             border-top: 1px dashed var(--border-hi);
         }
         .k-fp-prop {
@@ -2908,12 +2936,12 @@
         }
 
         function buildMisureBlueprintHtml(isLarge) {
-            var hBench = isLarge ? 68 : 42;
-            var hPcTop = isLarge ? 52 : 34;
-            var hPcPair = isLarge ? 58 : 38;
-            var hTavSup = isLarge ? 66 : 44;
-            var hTavCen = isLarge ? 148 : 96;
-            var hTavLim = isLarge ? 98 : 66;
+            var hBench = isLarge ? 74 : 44;
+            var hPcTop = isLarge ? 56 : 36;
+            var hPcPair = isLarge ? 74 : 48;
+            var hTavSup = isLarge ? 78 : 48;
+            var hTavCen = isLarge ? 185 : 108;
+            var hTavLim = isLarge ? 124 : 74;
 
             var chairs4 = '<div class="k-fp-chairs-v"><span class="k-fp-chair-v"></span><span class="k-fp-chair-v"></span><span class="k-fp-chair-v"></span><span class="k-fp-chair-v"></span></div>';
             var chairs5 = '<div class="k-fp-chairs-v"><span class="k-fp-chair-v"></span><span class="k-fp-chair-v"></span><span class="k-fp-chair-v"></span><span class="k-fp-chair-v"></span><span class="k-fp-chair-v"></span></div>';
@@ -2951,13 +2979,19 @@
                         '</div>' +
                     '</div>' +
 
-                    /* CORPO CENTRALE: SX 5 BANCHI | DX 3 TAVOLI */
+                    /* CORPO CENTRALE: SX 5 BANCHI | DX 3 TAVOLI (SI ESTENDE SU TUTTA L ALTEZZA) */
                     '<div class="k-fp-mid">' +
                         '<div class="k-fp-benches">' + benchesHtml + '</div>' +
                         '<div class="k-fp-tables">' +
-                            buildKioskStationTile('mis_tavolo_03', 'TAVOLO SUP.', hTavSup, isLarge) +
-                            '<div class="k-fp-chair-row">' + chairs4 + '<div style="flex:1;">' + buildKioskStationTile('mis_tavolo_01', 'TAVOLO CENTRALE', hTavCen, isLarge) + '</div>' + chairs5 + '</div>' +
-                            '<div class="k-fp-chair-row" style="width:82%; margin-left:auto;">' + chairs3 + '<div style="flex:1;">' + buildKioskStationTile('mis_tavolo_02', 'TAVOLO LATO LIM', hTavLim, isLarge) + '</div>' + chairs3 + '</div>' +
+                            '<div class="k-fp-table-slot" style="flex:0.9; width:82%; margin:0 auto;">' +
+                                buildKioskStationTile('mis_tavolo_03', 'TAVOLO SUP.', hTavSup, isLarge) +
+                            '</div>' +
+                            '<div class="k-fp-table-slot k-fp-chair-row" style="flex:1.9; width:74%; margin:0 auto;">' +
+                                chairs4 + '<div style="flex:1; display:flex;">' + buildKioskStationTile('mis_tavolo_01', 'TAVOLO CENTRALE', hTavCen, isLarge) + '</div>' + chairs5 +
+                            '</div>' +
+                            '<div class="k-fp-table-slot k-fp-chair-row" style="flex:1.25; width:68%; margin-left:auto;">' +
+                                chairs3 + '<div style="flex:1; display:flex;">' + buildKioskStationTile('mis_tavolo_02', 'TAVOLO LATO LIM', hTavLim, isLarge) + '</div>' + chairs3 +
+                            '</div>' +
                         '</div>' +
                     '</div>' +
 
