@@ -21,6 +21,30 @@ const SEED_CONFIG = {
     'layout:5AEE': {"wings": [{"name": "ALA SINISTRA", "rows": [[7], [15, 23], [10, 1], [12, 21]]}, {"name": "FILA CENTRALE", "rows": [[9, 8], [2, 14], [22, 4], [3, 18]]}, {"name": "ALA DESTRA", "rows": [[5, 6], [20, 11], [17, 13], [19, 16]]}]}
 };
 
+// Catalogo laboratori d'istituto e postazioni reali del Laboratorio di Misure
+const LAB_CATALOG = [
+    { id: 'misure',  name: 'Lab. Misure',  short_name: 'Misure',  subtitle: 'Misure Elettriche, Oscilloscopi & Postazioni PC', icon: 'fa-wave-square', accent: 'cyan',   has_map: true  },
+    { id: 'sistemi', name: 'Lab. Sistemi', short_name: 'Sistemi', subtitle: 'Sistemi Automatici, PLC & Microcontrollori',       icon: 'fa-microchip',   accent: 'amber',  has_map: false },
+    { id: 'tpsee',   name: 'Lab. TPSEE',   short_name: 'TPSEE',   subtitle: 'Tecnologie e Progettazione Elettrica/Elettronica', icon: 'fa-bolt',        accent: 'violet', has_map: false }
+];
+
+const MISURE_STATIONS = [
+    ['lab_banco_01',  'Banco Misure #01', 'Lab. Misure', 'misure', 'bench'],
+    ['lab_banco_02',  'Banco Misure #02', 'Lab. Misure', 'misure', 'bench'],
+    ['lab_banco_03',  'Banco Misure #03', 'Lab. Misure', 'misure', 'bench'],
+    ['lab_banco_04',  'Banco Misure #04', 'Lab. Misure', 'misure', 'bench'],
+    ['lab_banco_05',  'Banco Misure #05', 'Lab. Misure', 'misure', 'bench'],
+    ['mis_tavolo_01', 'Tavolo Centrale',  'Lab. Misure', 'misure', 'table'],
+    ['mis_tavolo_02', 'Tavolo Lato LIM',  'Lab. Misure', 'misure', 'table'],
+    ['mis_tavolo_03', 'Tavolo Superiore', 'Lab. Misure', 'misure', 'table'],
+    ['mis_pc_01',     'PC #01',           'Lab. Misure', 'misure', 'pc'],
+    ['mis_pc_02',     'PC #02',           'Lab. Misure', 'misure', 'pc'],
+    ['mis_pc_03',     'PC #03',           'Lab. Misure', 'misure', 'pc'],
+    ['mis_pc_04',     'PC #04',           'Lab. Misure', 'misure', 'pc'],
+    ['mis_pc_05',     'PC #05',           'Lab. Misure', 'misure', 'pc'],
+    ['mis_pc_06',     'PC #06',           'Lab. Misure', 'misure', 'pc']
+];
+
 function buildDefaultLayout(deskCount = 24) {
     const n = Math.max(6, Math.min(36, Number(deskCount) || 24));
     const pairs = [];
@@ -847,7 +871,9 @@ async function ensureDb() {
         `CREATE TABLE IF NOT EXISTS lab_workbenches (
             id TEXT PRIMARY KEY,
             name TEXT NOT NULL,
-            lab_location TEXT NOT NULL
+            lab_location TEXT NOT NULL,
+            lab_id TEXT NOT NULL DEFAULT 'misure',
+            station_type TEXT NOT NULL DEFAULT 'bench'
         )`,
         `CREATE TABLE IF NOT EXISTS lab_inventory (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1021,6 +1047,25 @@ async function ensureDb() {
     try { await db.execute("ALTER TABLE agenda ADD COLUMN external_id TEXT"); } catch (e) {}
     try { await db.execute("ALTER TABLE lab_inventory ADD COLUMN broken_qty INTEGER NOT NULL DEFAULT 0"); } catch (e) {}
     try { await db.execute("ALTER TABLE lab_inventory ADD COLUMN model TEXT"); } catch (e) {}
+    try { await db.execute("ALTER TABLE lab_workbenches ADD COLUMN lab_id TEXT NOT NULL DEFAULT 'misure'"); } catch (e) {}
+    try { await db.execute("ALTER TABLE lab_workbenches ADD COLUMN station_type TEXT NOT NULL DEFAULT 'bench'"); } catch (e) {}
+    try {
+        const wbMigr = MISURE_STATIONS.map(([id, name, loc, labId, stType]) => ({
+            sql: `INSERT INTO lab_workbenches (id, name, lab_location, lab_id, station_type)
+                  VALUES (?, ?, ?, ?, ?)
+                  ON CONFLICT(id) DO UPDATE SET
+                    name = excluded.name,
+                    lab_location = excluded.lab_location,
+                    lab_id = excluded.lab_id,
+                    station_type = excluded.station_type`,
+            args: [id, name, loc, labId, stType]
+        }));
+        wbMigr.push({
+            sql: "UPDATE lab_workbenches SET lab_id = 'legacy' WHERE id IN ('lab_banco_06', 'lab_banco_07', 'lab_banco_08')",
+            args: []
+        });
+        await db.batch(wbMigr, 'write');
+    } catch (e) {}
     try {
         await db.execute("INSERT OR IGNORE INTO lab_inventory (item_code, name, model, shelf_position, total_qty, available_qty) VALUES ('OSC-01', 'Oscilloscopio Digitale', 'SIGLENT SDS1202X-E', 'Ripiano A0', 6, 6)");
         await db.execute("INSERT OR IGNORE INTO lab_inventory (item_code, name, model, shelf_position, total_qty, available_qty) VALUES ('CLAMP-01', 'Pinza Amperometrica', 'UNI-T UT202', 'Ripiano A1', 6, 6)");
@@ -1105,20 +1150,19 @@ async function ensureDb() {
 
         students5AEE.forEach(([uname, fname], idx) => {
             const deskId = `banco_${String(idx + 1).padStart(2, '0')}`;
-            const benchId = `lab_banco_${String((idx % 8) + 1).padStart(2, '0')}`;
+            const benchId = `lab_banco_${String((idx % 5) + 1).padStart(2, '0')}`;
             seedQueries.push({
                 sql: 'INSERT INTO users (username, password_hash, full_name, role, class_name, desk_id, workbench_id, must_change_password) VALUES (?, ?, ?, ?, ?, ?, ?, 1)',
                 args: [uname, hashPassword('1234'), fname, 'studente', '5AEE', deskId, benchId]
             });
         });
 
-        for (let i = 1; i <= 8; i++) {
-            const num = String(i).padStart(2, '0');
+        MISURE_STATIONS.forEach(st => {
             seedQueries.push({
-                sql: 'INSERT INTO lab_workbenches (id, name, lab_location) VALUES (?, ?, ?)',
-                args: [`lab_banco_${num}`, `Banco Lab #${num}`, 'Lab. Elettronica e Sistemi']
+                sql: 'INSERT OR IGNORE INTO lab_workbenches (id, name, lab_location, lab_id, station_type) VALUES (?, ?, ?, ?, ?)',
+                args: st
             });
-        }
+        });
 
         const invItems = [
             ['DMM-01', 'Multimetro Digitale', 'Ripiano A1', 8, 8],
@@ -2941,7 +2985,7 @@ app.get('/api/lab/state/:cls', async (req, res) => {
     if (req.user && req.user.role === 'studente' && req.user.class_name !== cls) return res.status(403).json({ error: 'Accesso negato' });
     const today = romeDate();
     const [workbenches, students, inventory, activeLoans, historyLoans, benchLogs, labNodes, ticketsRes, bookingsRes] = await Promise.all([
-        db.execute("SELECT * FROM lab_workbenches ORDER BY id ASC"),
+        db.execute("SELECT * FROM lab_workbenches WHERE COALESCE(lab_id, 'misure') != 'legacy' ORDER BY CASE station_type WHEN 'bench' THEN 1 WHEN 'table' THEN 2 WHEN 'pc' THEN 3 ELSE 4 END, id ASC"),
         db.execute({ sql: "SELECT id, full_name, workbench_id, desk_id FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0 ORDER BY full_name ASC", args: [cls] }),
         db.execute("SELECT * FROM lab_inventory ORDER BY id ASC"),
         db.execute({
@@ -2958,6 +3002,7 @@ app.get('/api/lab/state/:cls', async (req, res) => {
     ]);
 
     res.json({
+        labs: LAB_CATALOG,
         workbenches: workbenches.rows,
         students: students.rows,
         inventory: inventory.rows,
@@ -3623,7 +3668,7 @@ app.post('/api/lab/bookings', requireStaff, async (req, res) => {
     const date = String(req.body.date || '').trim();
     const hour = Number(req.body.hour);
     const cls = String(req.body.class_name || '').trim().toUpperCase();
-    const labName = String(req.body.lab_name || 'Lab. Elettronica e Sistemi').trim();
+    const labName = String(req.body.lab_name || 'Lab. Misure').trim();
     const activity = String(req.body.activity || '').trim();
     if (!date || !(hour >= 1 && hour <= 5) || !cls) {
         return res.status(400).json({ error: 'Data, ora (1-5) e classe sono obbligatori' });
