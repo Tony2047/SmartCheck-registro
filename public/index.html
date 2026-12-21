@@ -4040,12 +4040,12 @@
                 .map((id, i) => buildFloorplanStationCard(id, { label: `BANCO ${5 - i}`, className: 'min-h-[86px] lg:min-h-[96px]', maxNames: 4 }))
                 .join('');
 
-            const pc2 = buildFloorplanStationCard('mis_pc_02', { label: 'PC 2', compact: true, className: 'min-h-[58px]' });
-            const pc1 = buildFloorplanStationCard('mis_pc_01', { label: 'PC 1', compact: true, className: 'min-h-[58px]' });
-            const pc3 = buildFloorplanStationCard('mis_pc_03', { label: 'PC 3', compact: true, className: 'min-h-[78px]' });
-            const pc4 = buildFloorplanStationCard('mis_pc_04', { label: 'PC 4', compact: true, className: 'min-h-[78px]' });
-            const pc5 = buildFloorplanStationCard('mis_pc_05', { label: 'PC 5', compact: true, className: 'min-h-[78px]' });
-            const pc6 = buildFloorplanStationCard('mis_pc_06', { label: 'PC 6', compact: true, className: 'min-h-[78px]' });
+            const pc2 = buildFloorplanStationCard('mis_pc_02', { label: 'PC 2', compact: true, className: 'min-h-[68px] lg:min-h-[74px]' });
+            const pc1 = buildFloorplanStationCard('mis_pc_01', { label: 'PC 1', compact: true, className: 'min-h-[68px] lg:min-h-[74px]' });
+            const pc3 = buildFloorplanStationCard('mis_pc_03', { label: 'PC 3', compact: true, className: 'min-h-[96px] lg:min-h-[112px]' });
+            const pc4 = buildFloorplanStationCard('mis_pc_04', { label: 'PC 4', compact: true, className: 'min-h-[96px] lg:min-h-[112px]' });
+            const pc5 = buildFloorplanStationCard('mis_pc_05', { label: 'PC 5', compact: true, className: 'min-h-[96px] lg:min-h-[112px]' });
+            const pc6 = buildFloorplanStationCard('mis_pc_06', { label: 'PC 6', compact: true, className: 'min-h-[96px] lg:min-h-[112px]' });
 
             const tavoloSup = buildFloorplanStationCard('mis_tavolo_03', { label: 'TAVOLO SUP.', className: 'min-h-[84px] lg:min-h-[94px]', maxNames: 6 });
             const tavoloCentrale = buildFloorplanStationCard('mis_tavolo_01', { label: 'TAVOLO CENTRALE', className: 'min-h-[195px] lg:min-h-[220px] h-full', maxNames: 8 });
@@ -4063,10 +4063,10 @@
                             <span class="t-muted">Clicca qualsiasi Banco, Tavolo o PC per gestire studenti, strumenti o guasti</span>
                         </div>
 
-                        <!-- PARETE SUPERIORE: 6 POSTAZIONI PC A COPPIE A PIENA LARGHEZZA -->
-                        <div class="grid grid-cols-12 gap-4 lg:gap-6 items-start pb-4 border-b border-dashed" style="border-color: var(--border-hair);">
+                        <!-- PARETE SUPERIORE: 6 POSTAZIONI PC A COPPIE COMPATTE E PROPORZIONATE -->
+                        <div class="flex items-start justify-between gap-6 lg:gap-10 pb-4 pr-0 lg:pr-[6%] border-b border-dashed" style="border-color: var(--border-hair);">
                             <!-- Coppia angolare sinistra: PC2 sopra PC1 -->
-                            <div class="col-span-3 p-2.5 rounded-xl hw-surface-2 border space-y-2" style="border-color: var(--border-hair);">
+                            <div class="w-[170px] sm:w-[195px] lg:w-[215px] shrink-0 p-2.5 rounded-xl hw-surface-2 border space-y-2" style="border-color: var(--border-hair);">
                                 <div class="font-mono text-[10px] font-bold uppercase t-muted flex items-center justify-between">
                                     <span><i class="fa-solid fa-desktop mr-1.5" style="color:var(--signal-cyan);"></i>ZONA PC 1–2</span>
                                 </div>
@@ -4075,7 +4075,7 @@
                             </div>
 
                             <!-- Coppia centrale: PC3 | PC4 -->
-                            <div class="col-span-4 p-2.5 rounded-xl hw-surface-2 border space-y-2" style="border-color: var(--border-hair);">
+                            <div class="w-[235px] sm:w-[270px] lg:w-[310px] shrink-0 p-2.5 rounded-xl hw-surface-2 border space-y-2" style="border-color: var(--border-hair);">
                                 <div class="font-mono text-[10px] font-bold uppercase t-muted">
                                     <i class="fa-solid fa-desktop mr-1.5" style="color:var(--signal-cyan);"></i>ZONA PC 3–4
                                 </div>
@@ -4083,7 +4083,7 @@
                             </div>
 
                             <!-- Coppia destra: PC5 | PC6 -->
-                            <div class="col-span-5 p-2.5 rounded-xl hw-surface-2 border space-y-2" style="border-color: var(--border-hair);">
+                            <div class="w-[235px] sm:w-[270px] lg:w-[310px] shrink-0 p-2.5 rounded-xl hw-surface-2 border space-y-2" style="border-color: var(--border-hair);">
                                 <div class="font-mono text-[10px] font-bold uppercase t-muted">
                                     <i class="fa-solid fa-desktop mr-1.5" style="color:var(--signal-cyan);"></i>ZONA PC 5–6
                                 </div>
