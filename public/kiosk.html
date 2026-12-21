@@ -822,6 +822,67 @@
         }
         .k-blueprint-lg .k-fp-gap { height: 28px; }
         .k-blueprint-lg .k-fp-quad { gap: 8px; padding: 7px; }
+        /* SISTEMI FLOORPLAN SPECIFIC LAYOUT */
+        .k-sis-top {
+            flex-shrink: 0;
+            display: grid;
+            grid-template-columns: 0.7fr 1.6fr 0.75fr 0.85fr;
+            gap: 6px;
+            align-items: center;
+            padding-bottom: 6px;
+            border-bottom: 1px dashed var(--border-hi);
+        }
+        .k-sis-body {
+            flex: 1;
+            min-height: 220px;
+            display: grid;
+            grid-template-columns: 0.95fr 1fr 1fr 1fr 1fr;
+            gap: 6px;
+            align-items: stretch;
+        }
+        .k-sis-col {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 6px;
+            height: 100%;
+        }
+        .k-sis-pair {
+            flex: 1;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 4px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .k-sis-pair .fp-tile { flex: 1; }
+        .k-sis-left-top {
+            flex: 3;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 4px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .k-sis-left-top .fp-tile { flex: 1; }
+        .k-sis-left-bot {
+            flex: 1;
+            border-top: 1px dashed var(--border-hi);
+            padding-top: 5px;
+            display: flex;
+        }
+        .k-sis-left-bot .fp-tile { flex: 1; }
+        .k-sis-right-side {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            height: 100%;
+        }
+        .k-sis-right-side .k-sis-pair { flex: 0 0 54%; }
         .k-blueprint-lg {
             flex: none;
             min-height: auto;
@@ -1691,7 +1752,7 @@
 
         var KIOSK_LABS = [
             { id: 'misure',  name: 'Lab. Misure',  shortName: 'MISURE',  sub: '5 Banchi Misure · 5 Tavoli · 6 PC', color: 'var(--cyan)',    hasMap: true  },
-            { id: 'sistemi', name: 'Lab. Sistemi', shortName: 'SISTEMI', sub: 'Sistemi Automatici & PLC',          color: 'var(--amber)',   hasMap: false },
+            { id: 'sistemi', name: 'Lab. Sistemi', shortName: 'SISTEMI', sub: '18 Postazioni PC · 1 Tavolo',       color: 'var(--amber)',   hasMap: true  },
             { id: 'tpsee',   name: 'Lab. TPSEE',   shortName: 'TPSEE',   sub: 'Tecnologie e Progettazione',        color: 'var(--emerald)', hasMap: false }
         ];
 
@@ -2561,6 +2622,8 @@
             if (s.indexOf('mis_pc_') === 0) return 'PC #' + s.replace('mis_pc_', '');
             if (s === 'mis_tavolo_sup') return 'TAV. SUP.';
             if (s.indexOf('mis_tavolo_') === 0) return 'TAVOLO #' + s.replace('mis_tavolo_', '');
+            if (s === 'sis_tavolo_01') return 'TAV. SISTEMI';
+            if (s.indexOf('sis_pc_') === 0) return 'PC #' + s.replace('sis_pc_', '');
             var wbs = labState.workbenches || [];
             for (var i = 0; i < wbs.length; i++) {
                 if (wbs[i].id === s && wbs[i].name) return String(wbs[i].name).toUpperCase();
@@ -2573,6 +2636,8 @@
             if (s.indexOf('mis_pc_') === 0) return 'PC' + parseInt(s.replace('mis_pc_', ''), 10);
             if (s === 'mis_tavolo_sup') return 'TAVS';
             if (s.indexOf('mis_tavolo_') === 0) return 'TAV' + parseInt(s.replace('mis_tavolo_', ''), 10);
+            if (s === 'sis_tavolo_01') return 'TAV-S';
+            if (s.indexOf('sis_pc_') === 0) return 'PC' + parseInt(s.replace('sis_pc_', ''), 10);
             return s;
         }
 
@@ -2672,6 +2737,7 @@
         function selectKioskLab(labId) {
             currentLabId = labId;
             localStorage.setItem('SC_KIOSK_LAB', labId);
+            selectedBenchId = (labId === 'sistemi') ? 'sis_pc_01' : 'lab_banco_01';
             renderLabPickerCards();
         }
 
@@ -2859,8 +2925,10 @@
                 });
                 labState = data;
                 if (labState.workbenches && labState.workbenches.length) {
-                    var found = labState.workbenches.some(function(b) { return b.id === selectedBenchId; });
-                    if (!found) selectedBenchId = labState.workbenches[0].id;
+                    var labWbs = labState.workbenches.filter(function(b) { return (b.lab_id || 'misure') === currentLabId; });
+                    var pool = labWbs.length ? labWbs : labState.workbenches;
+                    var found = pool.some(function(b) { return b.id === selectedBenchId; });
+                    if (!found) selectedBenchId = pool[0].id;
                 }
                 if (forceRender || hash !== lastStateHash) {
                     lastStateHash = hash;
@@ -3024,6 +3092,52 @@
                 '</div>';
         }
 
+        function buildSistemiBlueprintHtml(isLarge) {
+            var hPc = isLarge ? 60 : 34;
+            var hTav = isLarge ? 64 : 40;
+            function kPc(n) {
+                var pad = (n < 10 ? '0' : '') + n;
+                return buildKioskStationTile('sis_pc_' + pad, 'PC ' + n, hPc, isLarge);
+            }
+            function kPair(a, b) {
+                return '<div class="k-sis-pair">' + kPc(a) + kPc(b) + '</div>';
+            }
+            return '' +
+                '<div class="k-blueprint' + (isLarge ? ' k-blueprint-lg' : '') + '">' +
+                    /* TOP: TAVOLO · LIM · CATTEDRA */
+                    '<div class="k-sis-top">' +
+                        '<div></div>' +
+                        buildKioskStationTile('sis_tavolo_01', 'TAVOLO', hTav, isLarge) +
+                        '<div style="display:flex; justify-content:center;"><div class="k-fp-lim" style="transform:rotate(18deg); -webkit-transform:rotate(18deg);">LIM</div></div>' +
+                        '<div class="k-fp-prop" style="color:var(--accent); padding:10px 6px;">CATT.</div>' +
+                    '</div>' +
+
+                    /* BODY: SX (4,3,2 | 1) · 3 COLONNE CENTRALI (8-5, 12-9, 16-13) + LATERALE (18-17) */
+                    '<div class="k-sis-body">' +
+                        '<div class="k-sis-col">' +
+                            '<div class="k-sis-left-top">' + kPc(4) + kPc(3) + kPc(2) + '</div>' +
+                            '<div class="k-sis-left-bot">' + kPc(1) + '</div>' +
+                        '</div>' +
+                        '<div class="k-sis-col">' + kPair(8, 7) + kPair(6, 5) + '</div>' +
+                        '<div class="k-sis-col">' + kPair(12, 11) + kPair(10, 9) + '</div>' +
+                        '<div class="k-sis-col">' + kPair(16, 15) + kPair(14, 13) + '</div>' +
+                        '<div class="k-sis-right-side">' + kPair(18, 17) + '</div>' +
+                    '</div>' +
+
+                    /* BOTTOM: PORTA A SINISTRA */
+                    '<div class="k-fp-bot">' +
+                        '<div style="width:16%;"></div>' +
+                        '<div class="k-fp-prop">PORTA</div>' +
+                        '<div style="flex:1; text-align:right;" class="mono"><span style="font-size:9px; color:var(--muted);">18 PC · 1 TAVOLO</span></div>' +
+                    '</div>' +
+                '</div>';
+        }
+
+        function buildActiveLabBlueprintHtml(isLarge) {
+            if (currentLabId === 'sistemi') return buildSistemiBlueprintHtml(isLarge);
+            return buildMisureBlueprintHtml(isLarge);
+        }
+
         function openFullMapModal() {
             var labObj = getLabObj(currentLabId);
             if (!labObj.hasMap) {
@@ -3042,7 +3156,7 @@
             document.getElementById('fmap-title').textContent = labObj.name + ' · Classe ' + currentClass;
             document.getElementById('fmap-selected-lbl').textContent = 'DEST: ' + benchShort(selectedBenchId);
             document.getElementById('fmap-btn-group').classList.toggle('hidden', !isStaff);
-            body.innerHTML = buildMisureBlueprintHtml(true);
+            body.innerHTML = buildActiveLabBlueprintHtml(true);
         }
 
         function renderBenches() {
@@ -3059,7 +3173,9 @@
             if (btnList) btnList.className = 'btn mini-btn' + (leftViewMode === 'list' ? ' btn-accent' : '');
             if (btnExp) btnExp.classList.toggle('hidden', !labObj.hasMap);
 
-            var benches = labState.workbenches || [];
+            var allWbs = labState.workbenches || [];
+            var labFiltered = allWbs.filter(function(b) { return (b.lab_id || 'misure') === currentLabId; });
+            var benches = labFiltered.length ? labFiltered : allWbs;
             var studs = labState.students || [];
             var loans = labState.activeLoans || [];
 
@@ -3067,7 +3183,7 @@
                 mapWrap.classList.remove('hidden');
                 gridBox.classList.add('hidden');
                 if (labObj.hasMap) {
-                    mapWrap.innerHTML = buildMisureBlueprintHtml(false);
+                    mapWrap.innerHTML = buildActiveLabBlueprintHtml(false);
                 } else {
                     mapWrap.innerHTML = '' +
                         '<div class="empty-state" style="margin-top:12px; display:flex; flex-direction:column; gap:10px; align-items:center;">' +
