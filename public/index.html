@@ -3883,9 +3883,8 @@
             if (found && found.name) return found.name;
             if (stationId.startsWith('lab_banco_')) return 'Banco #' + stationId.replace('lab_banco_', '');
             if (stationId.startsWith('mis_pc_')) return 'PC #' + stationId.replace('mis_pc_', '');
-            if (stationId === 'mis_tavolo_01') return 'Tavolo Centrale';
-            if (stationId === 'mis_tavolo_02') return 'Tavolo Lato LIM';
-            if (stationId === 'mis_tavolo_03') return 'Tavolo Superiore';
+            if (stationId === 'mis_tavolo_sup') return 'Tavolo Superiore';
+            if (stationId.startsWith('mis_tavolo_')) return 'Tavolo #' + stationId.replace('mis_tavolo_', '');
             return stationId;
         }
 
@@ -3893,9 +3892,8 @@
             if (!stationId) return '--';
             if (stationId.startsWith('lab_banco_')) return 'B#' + stationId.replace('lab_banco_', '');
             if (stationId.startsWith('mis_pc_')) return 'PC' + parseInt(stationId.replace('mis_pc_', ''), 10);
-            if (stationId === 'mis_tavolo_01') return 'TAV 1';
-            if (stationId === 'mis_tavolo_02') return 'TAV 2';
-            if (stationId === 'mis_tavolo_03') return 'TAV SUP';
+            if (stationId === 'mis_tavolo_sup') return 'TAV SUP';
+            if (stationId.startsWith('mis_tavolo_')) return 'TAV ' + parseInt(stationId.replace('mis_tavolo_', ''), 10);
             return stationId;
         }
 
@@ -4047,9 +4045,11 @@
             const pc5 = buildFloorplanStationCard('mis_pc_05', { label: 'PC 5', compact: true, className: 'min-h-[96px] lg:min-h-[112px]' });
             const pc6 = buildFloorplanStationCard('mis_pc_06', { label: 'PC 6', compact: true, className: 'min-h-[96px] lg:min-h-[112px]' });
 
-            const tavoloSup = buildFloorplanStationCard('mis_tavolo_03', { label: 'TAVOLO SUP.', className: 'min-h-[100px] lg:min-h-[116px]', maxNames: 6 });
-            const tavoloCentrale = buildFloorplanStationCard('mis_tavolo_01', { label: 'TAVOLO CENTRALE', className: 'min-h-[235px] lg:min-h-[268px] h-full', maxNames: 8 });
-            const tavoloLim = buildFloorplanStationCard('mis_tavolo_02', { label: 'TAVOLO LATO LIM', className: 'min-h-[158px] lg:min-h-[180px] h-full', maxNames: 6 });
+            const tavoloSup = buildFloorplanStationCard('mis_tavolo_sup', { label: 'TAVOLO SUP.', className: 'min-h-[92px] lg:min-h-[108px]', maxNames: 6 });
+            const tav1 = buildFloorplanStationCard('mis_tavolo_01', { label: 'TAVOLO 1', className: 'min-h-[132px] lg:min-h-[152px] h-full', maxNames: 4 });
+            const tav2 = buildFloorplanStationCard('mis_tavolo_02', { label: 'TAVOLO 2', className: 'min-h-[132px] lg:min-h-[152px] h-full', maxNames: 4 });
+            const tav3 = buildFloorplanStationCard('mis_tavolo_03', { label: 'TAVOLO 3', className: 'min-h-[132px] lg:min-h-[152px] h-full', maxNames: 4 });
+            const tav4 = buildFloorplanStationCard('mis_tavolo_04', { label: 'TAVOLO 4', className: 'min-h-[132px] lg:min-h-[152px] h-full', maxNames: 4 });
 
             const chairTicksV = n => `<div class="flex flex-col justify-around py-3 gap-2 shrink-0">${'<span class="fp-chair-v"></span>'.repeat(n)}</div>`;
 
@@ -4099,28 +4099,34 @@
                                 ${benchesCol}
                             </div>
 
-                            <!-- ZONA CENTRO-DESTRA: TAVOLO SUP., TAVOLO CENTRALE (con sedie), TAVOLO LATO LIM (con sedie) -->
-                            <div class="col-span-7 xl:col-span-8 flex flex-col justify-between gap-5 px-2 lg:px-4">
-                                <!-- Tavolo Superiore (più corto in orizzontale e più largo/spesso) -->
-                                <div class="w-full max-w-[430px] lg:max-w-[500px] mx-auto">
+                            <!-- ZONA CENTRO-DESTRA: TAVOLO SUP. + SPAZIO CORRIDOIO + 4 TAVOLI A QUADRATO VICINI ALLA LIM -->
+                            <div class="col-span-7 xl:col-span-8 flex flex-col justify-between px-2 lg:px-4">
+                                <!-- Tavolo Superiore in alto -->
+                                <div class="w-full max-w-[400px] lg:max-w-[460px] mx-auto">
                                     ${tavoloSup}
                                 </div>
 
-                                <!-- Tavolo Centrale (proporzionato per 4 sedie SX, 5 DX, 1 sotto) -->
-                                <div class="w-full max-w-[330px] lg:max-w-[390px] mx-auto flex flex-col items-center gap-2">
-                                    <div class="w-full flex items-stretch gap-2">
-                                        ${chairTicksV(4)}
-                                        <div class="flex-1">${tavoloCentrale}</div>
-                                        ${chairTicksV(5)}
-                                    </div>
-                                    <span class="fp-chair-h"></span>
+                                <!-- Spazio corridoio tra Tavolo Superiore e blocco 4 tavoli a quadrato -->
+                                <div class="h-10 lg:h-16 flex items-center justify-center">
+                                    <div class="w-1/2 border-t border-dashed opacity-25" style="border-color: var(--border-strong);"></div>
                                 </div>
 
-                                <!-- Tavolo Lato LIM (in basso a destra, proporzionato per 3 sedie SX e 3 DX) -->
-                                <div class="w-full max-w-[290px] lg:max-w-[340px] ml-auto mr-1 lg:mr-3 flex items-stretch gap-2">
-                                    ${chairTicksV(3)}
-                                    <div class="flex-1">${tavoloLim}</div>
-                                    ${chairTicksV(3)}
+                                <!-- Blocco 4 Tavoli disposti a quadrato (2x2) spostati verso la LIM -->
+                                <div class="w-full max-w-[460px] lg:max-w-[540px] ml-auto mr-1 lg:mr-4 flex flex-col items-center gap-2">
+                                    <div class="w-full flex items-stretch gap-2.5">
+                                        ${chairTicksV(4)}
+                                        <div class="flex-1 grid grid-cols-2 gap-2.5 p-2 rounded-2xl border border-dashed" style="border-color: var(--border-hair); background: rgba(255,255,255,0.015);">
+                                            ${tav1}
+                                            ${tav2}
+                                            ${tav3}
+                                            ${tav4}
+                                        </div>
+                                        ${chairTicksV(4)}
+                                    </div>
+                                    <div class="flex items-center justify-around w-3/4">
+                                        <span class="fp-chair-h"></span>
+                                        <span class="fp-chair-h"></span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -4161,7 +4167,7 @@
                                 <span class="inline-flex items-center gap-1.5"><span class="led led-cyan" style="width:7px;height:7px;"></span>Tag NFC letto</span>
                                 <span class="inline-flex items-center gap-1.5"><span class="led led-red" style="width:7px;height:7px;"></span>Guasto aperto</span>
                             </div>
-                            <span>5 Banchi · 3 Tavoli · 6 PC</span>
+                            <span>5 Banchi · 5 Tavoli · 6 PC</span>
                         </div>
                     </div>
                 </div>
