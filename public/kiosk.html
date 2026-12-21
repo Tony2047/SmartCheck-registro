@@ -281,7 +281,7 @@
             min-height: 0;
             overflow: hidden;
         }
-        .pane-left { flex: 0 0 36%; }
+        .pane-left { flex: 0 0 41%; }
         .pane-right { flex: 1; min-width: 0; }
 
         .pane-head {
@@ -656,6 +656,252 @@
         @media (max-width: 600px) {
             .cs-dept-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
+
+        /* KIOSK LAB SELECTOR CARDS (STEP 01) */
+        .lab-pick-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .lab-pick-card {
+            background: var(--surface-2);
+            border: 1.5px solid var(--border-hi);
+            border-left: 4px solid var(--border-hi);
+            border-radius: 14px;
+            padding: 13px 14px;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 7px;
+            transition: transform 0.08s ease, border-color 0.12s ease, background-color 0.12s ease;
+        }
+        .lab-pick-card:active { transform: scale(0.97); }
+        .lab-pick-card.selected {
+            border-color: var(--accent);
+            border-left-color: var(--accent);
+            background: rgba(200, 255, 0, 0.10);
+        }
+        [data-theme="paper"] .lab-pick-card.selected {
+            background: rgba(255, 77, 0, 0.08);
+        }
+        .lab-pick-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .lab-pick-name {
+            font-family: var(--font-mono);
+            font-size: 16px;
+            font-weight: 900;
+            letter-spacing: 0.03em;
+        }
+        .lab-pick-badge {
+            font-family: var(--font-mono);
+            font-size: 9px;
+            font-weight: 900;
+            padding: 2px 6px;
+            border-radius: 5px;
+        }
+        .lab-pick-badge-live { background: rgba(16, 233, 136, 0.18); color: var(--emerald); }
+        .lab-pick-badge-soon { background: var(--inset); color: var(--muted); }
+        .lab-pick-sub {
+            font-family: var(--font-mono);
+            font-size: 10.5px;
+            color: var(--sub);
+            line-height: 1.3;
+        }
+        @media (max-width: 720px) {
+            .lab-pick-grid { grid-template-columns: 1fr; }
+        }
+
+        /* KIOSK INTERACTIVE MISURE FLOORPLAN (COMPACT LEFT PANE + FULLSCREEN MODAL) */
+        .k-map-scroll {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 8px;
+        }
+        .k-blueprint {
+            background: var(--inset);
+            border: 1.5px solid var(--border-hi);
+            border-radius: 13px;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+        .k-fp-pcs {
+            display: grid;
+            grid-template-columns: 1.05fr 1.25fr 1.25fr;
+            gap: 6px;
+            padding-bottom: 6px;
+            border-bottom: 1px dashed var(--border-hi);
+        }
+        .k-fp-pc-grp {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 5px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .k-fp-pc-lbl {
+            font-family: var(--font-mono);
+            font-size: 8.5px;
+            font-weight: 800;
+            color: var(--cyan);
+            letter-spacing: 0.06em;
+        }
+        .k-fp-pc-pair {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+        }
+        .k-fp-mid {
+            display: grid;
+            grid-template-columns: 0.95fr 1.35fr;
+            gap: 8px;
+            align-items: stretch;
+        }
+        .k-fp-benches {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .k-fp-tables {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .k-fp-chair-row {
+            display: flex;
+            align-items: stretch;
+            gap: 4px;
+        }
+        .k-fp-chairs-v {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            padding: 4px 0;
+            gap: 3px;
+            flex-shrink: 0;
+        }
+        .k-fp-chair-v {
+            width: 5px;
+            height: 11px;
+            border-radius: 2px;
+            background: var(--surface-2);
+            border: 1px solid var(--border-hi);
+        }
+        .k-fp-bot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding-top: 6px;
+            border-top: 1px dashed var(--border-hi);
+        }
+        .k-fp-prop {
+            padding: 5px 8px;
+            border-radius: 7px;
+            background: var(--surface-2);
+            border: 1px solid var(--border-hi);
+            font-family: var(--font-mono);
+            font-size: 9px;
+            font-weight: 800;
+            color: var(--sub);
+            text-align: center;
+        }
+        .k-fp-lim {
+            padding: 5px 10px;
+            border-radius: 7px;
+            background: var(--surface-2);
+            border: 1.5px solid var(--cyan);
+            font-family: var(--font-mono);
+            font-size: 9px;
+            font-weight: 900;
+            color: var(--cyan);
+            transform: rotate(-16deg);
+            -webkit-transform: rotate(-16deg);
+        }
+        .fp-tile {
+            width: 100%;
+            background: var(--surface-2);
+            border: 1.5px solid var(--border-hi);
+            border-radius: 8px;
+            padding: 5px 6px;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 3px;
+            transition: transform 0.08s ease, border-color 0.12s ease, background-color 0.12s ease;
+        }
+        .fp-tile:active { transform: scale(0.96); }
+        .fp-tile.has-studs { border-color: var(--emerald); }
+        .fp-tile.has-loans { border-color: var(--amber); background: rgba(255, 159, 10, 0.10); }
+        .fp-tile.selected {
+            border-color: var(--accent) !important;
+            background: rgba(200, 255, 0, 0.14) !important;
+        }
+        [data-theme="paper"] .fp-tile.selected {
+            background: rgba(255, 77, 0, 0.12) !important;
+        }
+        .fp-tile-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 3px;
+            width: 100%;
+        }
+        .fp-tile-lbl {
+            font-family: var(--font-mono);
+            font-size: 9.5px;
+            font-weight: 900;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .fp-tile-out {
+            font-family: var(--font-mono);
+            font-size: 8px;
+            font-weight: 900;
+            padding: 1px 4px;
+            border-radius: 4px;
+            background: rgba(255, 159, 10, 0.22);
+            color: var(--amber);
+            flex-shrink: 0;
+        }
+        .fp-tile-names {
+            font-size: 9.5px;
+            font-weight: 700;
+            color: var(--sub);
+            line-height: 1.2;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+        .fp-tile-empty {
+            font-family: var(--font-mono);
+            font-size: 8.5px;
+            color: var(--muted);
+        }
+        /* Larger typography inside the fullscreen map modal */
+        .k-blueprint-lg { padding: 14px; gap: 12px; }
+        .k-blueprint-lg .fp-tile { padding: 9px 10px; min-height: 64px; border-radius: 10px; }
+        .k-blueprint-lg .fp-tile-lbl { font-size: 12px; }
+        .k-blueprint-lg .fp-tile-names { font-size: 11.5px; color: var(--text); }
+        .k-blueprint-lg .k-fp-pc-lbl { font-size: 10px; }
+        .k-blueprint-lg .k-fp-prop, .k-blueprint-lg .k-fp-lim { font-size: 11px; padding: 8px 14px; }
 
         /* STAGE 3D: ZERO perspective on outer container so WebGL model-viewer never glitches! */
         .stage-3d {
@@ -1156,11 +1402,24 @@
         </header>
 
         <div class="cs-body anim-fade">
+            <!-- STEP 01: SCELTA LABORATORIO (MISURE / SISTEMI / TPSEE) -->
+            <div class="cs-dept-sec">
+                <div class="cs-dept-head">
+                    <div>
+                        <div class="cs-kicker">STEP 01 // LABORATORIO ATTIVO</div>
+                        <div style="font-size:18px; font-weight:900; margin-top:2px;">In quale laboratorio stai lavorando?</div>
+                    </div>
+                    <span class="mono" id="cs-lab-active-lbl" style="font-size:11px; font-weight:800; color:var(--accent);">LAB. MISURE</span>
+                </div>
+                <div id="cs-lab-grid" class="lab-pick-grid"></div>
+            </div>
+
+            <!-- STEP 02: SCELTA CLASSE DI APPARTENENZA -->
             <div class="cs-hero">
                 <div>
-                    <div class="cs-kicker">STEP 01 // ACCESSO LABORATORIO</div>
-                    <h1 class="cs-title">Seleziona la Classe</h1>
-                    <p class="cs-sub" id="cs-subtitle">Scegli la classe di appartenenza per accedere ai banchi e ai componenti dell'armadio</p>
+                    <div class="cs-kicker">STEP 02 // CLASSE IN LABORATORIO</div>
+                    <h1 class="cs-title" style="font-size:22px;">Seleziona la Classe</h1>
+                    <p class="cs-sub" id="cs-subtitle">Tocca la classe per aprire la pianta postazioni e l'armadio componenti</p>
                 </div>
                 <div id="cs-dept-chips" class="cs-chips"></div>
             </div>
@@ -1172,14 +1431,19 @@
     <div id="view-kiosk" class="hidden">
         <header class="topbar">
             <div class="tb-left">
-                <button type="button" id="btn-back-classes" class="btn" style="padding:6px 11px; font-size:12px;" onclick="showClassSelectScreen()" title="Torna alla scelta classe">
+                <button type="button" id="btn-back-classes" class="btn" style="padding:6px 10px; font-size:11.5px;" onclick="showClassSelectScreen()" title="Cambia laboratorio o classe">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="15 18 9 12 15 6"/></svg>
-                    <span>CLASSI</span>
+                    <span>LAB / CLASSI</span>
                 </button>
                 <div class="brand-pill" style="border-color: var(--accent);">
                     <span class="led led-lime led-pulse" id="sync-led"></span>
+                    <span id="hdr-lab" style="color:var(--cyan); font-size:11.5px;">MISURE</span>
+                    <span style="color:var(--muted);">·</span>
                     <span id="hdr-class" style="color:var(--accent); font-size:13px;">5AEE</span>
                 </div>
+                <button type="button" id="btn-hdr-fullmap" class="btn" style="padding:6px 10px; font-size:11px; color:var(--cyan);" onclick="openFullMapModal()" title="Apri mappa postazioni a tutto schermo">
+                    <span>MAPPA</span>
+                </button>
                 <button type="button" id="hdr-status-chip" class="status-chip" onclick="switchTab('returns')">
                     <span class="led led-emerald" id="hdr-status-led"></span>
                     <span id="hdr-status-txt">ARMADIO OK</span>
@@ -1205,13 +1469,21 @@
         </header>
 
         <main class="workspace">
-            <!-- COLONNA SINISTRA: BANCHI & GRUPPI -->
+            <!-- COLONNA SINISTRA: PIANTA LABORATORIO / ELENCO POSTAZIONI -->
             <section class="pane pane-left">
                 <div class="pane-head">
-                    <span class="pane-title">1. BANCO DESTINAZIONE</span>
-                    <span class="mono" id="selected-bench-pill" style="font-size:11px; font-weight:800; color:var(--accent);">BANCO #01</span>
+                    <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+                        <span class="pane-title" id="left-pane-title">1. POSTAZIONE</span>
+                        <span class="mono" id="selected-bench-pill" style="font-size:11px; font-weight:800; color:var(--accent); white-space:nowrap;">BANCO #01</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+                        <button type="button" id="btn-left-map" class="btn mini-btn btn-accent" onclick="setLeftViewMode('map')">PIANTA</button>
+                        <button type="button" id="btn-left-list" class="btn mini-btn" onclick="setLeftViewMode('list')">LISTA</button>
+                        <button type="button" id="btn-left-expand" class="btn mini-btn" onclick="openFullMapModal()" title="Espandi pianta a tutto schermo" style="color:var(--cyan);">&#x2922;</button>
+                    </div>
                 </div>
-                <div id="bench-grid" class="bench-grid"></div>
+                <div id="bench-map-wrap" class="k-map-scroll"></div>
+                <div id="bench-grid" class="bench-grid hidden"></div>
                 <div class="pane-foot" id="bench-staff-foot">
                     <button type="button" class="btn btn-accent" style="flex:1;" onclick="openGroupModal()">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
@@ -1246,6 +1518,24 @@
                 </div>
             </section>
         </main>
+    </div>
+
+    <!-- ================= MODALE PIANTA LABORATORIO FULL-SCREEN ================= -->
+    <div id="modal-lab-map" class="modal-bg hidden" onclick="if(event.target===this) closeModal('modal-lab-map')">
+        <div class="modal-box anim-pop" style="max-width:980px;">
+            <div class="modal-head">
+                <div>
+                    <div class="mono" style="font-size:10px; font-weight:800; color:var(--cyan); letter-spacing:0.12em;">PLANIMETRIA LIVE POSTAZIONI</div>
+                    <div id="fmap-title" style="font-size:18px; font-weight:900;">Lab. Misure · Classe 5AEE</div>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <span class="mono" id="fmap-selected-lbl" style="font-size:11.5px; font-weight:800; color:var(--accent);">BANCO #01</span>
+                    <button type="button" id="fmap-btn-group" class="btn btn-accent" style="padding:8px 12px; font-size:11px;" onclick="closeModal('modal-lab-map'); openGroupModal();">GRUPPO</button>
+                    <button type="button" class="btn" style="padding:8px 14px; font-size:12px;" onclick="closeModal('modal-lab-map')">CHIUDI ✕</button>
+                </div>
+            </div>
+            <div class="modal-body" id="fmap-body"></div>
+        </div>
     </div>
 
     <!-- ================= MODALE GRUPPO BANCO (ZERO TASTIERA!) ================= -->
@@ -1346,8 +1636,24 @@
 
     <script>
         var currentUser = null;
+        var currentLabId = localStorage.getItem('SC_KIOSK_LAB') || 'misure';
+        var leftViewMode = localStorage.getItem('SC_KIOSK_LEFT_VIEW') || 'map'; /* 'map' | 'list' */
         var currentClass = localStorage.getItem('SC_KIOSK_CLASS') || '5AEE';
         var selectedBenchId = 'lab_banco_01';
+
+        var KIOSK_LABS = [
+            { id: 'misure',  name: 'Lab. Misure',  shortName: 'MISURE',  sub: '5 Banchi Misure · 3 Tavoli · 6 PC', color: 'var(--cyan)',    hasMap: true  },
+            { id: 'sistemi', name: 'Lab. Sistemi', shortName: 'SISTEMI', sub: 'Sistemi Automatici & PLC',          color: 'var(--amber)',   hasMap: false },
+            { id: 'tpsee',   name: 'Lab. TPSEE',   shortName: 'TPSEE',   sub: 'Tecnologie e Progettazione',        color: 'var(--emerald)', hasMap: false }
+        ];
+
+        function getLabObj(id) {
+            var i;
+            for (i = 0; i < KIOSK_LABS.length; i++) {
+                if (KIOSK_LABS[i].id === id) return KIOSK_LABS[i];
+            }
+            return KIOSK_LABS[0];
+        }
         var activeTab = 'checkout';
         var checkoutViewMode = '3d'; /* '3d' | 'grid' */
         var carouselIndex = 0;
@@ -2201,7 +2507,28 @@
                 return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#039;' }[c];
             });
         }
-        function benchShort(id) { return String(id || '').replace('lab_banco_', '#'); }
+        function benchShort(id) {
+            var s = String(id || '');
+            if (s.indexOf('lab_banco_') === 0) return 'BANCO #' + s.replace('lab_banco_', '');
+            if (s.indexOf('mis_pc_') === 0) return 'PC #' + s.replace('mis_pc_', '');
+            if (s === 'mis_tavolo_01') return 'TAV. CENTRALE';
+            if (s === 'mis_tavolo_02') return 'TAV. LATO LIM';
+            if (s === 'mis_tavolo_03') return 'TAV. SUP.';
+            var wbs = labState.workbenches || [];
+            for (var i = 0; i < wbs.length; i++) {
+                if (wbs[i].id === s && wbs[i].name) return String(wbs[i].name).toUpperCase();
+            }
+            return s || 'BANCO #01';
+        }
+        function benchTagShort(id) {
+            var s = String(id || '');
+            if (s.indexOf('lab_banco_') === 0) return 'B#' + s.replace('lab_banco_', '');
+            if (s.indexOf('mis_pc_') === 0) return 'PC' + parseInt(s.replace('mis_pc_', ''), 10);
+            if (s === 'mis_tavolo_01') return 'TAV1';
+            if (s === 'mis_tavolo_02') return 'TAV2';
+            if (s === 'mis_tavolo_03') return 'TAVS';
+            return s;
+        }
 
         function toast(msg, kind) {
             var wrap = document.getElementById('toasts');
@@ -2296,7 +2623,36 @@
             renderClassSelectScreen();
         }
 
+        function selectKioskLab(labId) {
+            currentLabId = labId;
+            localStorage.setItem('SC_KIOSK_LAB', labId);
+            renderLabPickerCards();
+        }
+
+        function renderLabPickerCards() {
+            var grid = document.getElementById('cs-lab-grid');
+            var activeLbl = document.getElementById('cs-lab-active-lbl');
+            if (!grid) return;
+            var cur = getLabObj(currentLabId);
+            if (activeLbl) activeLbl.textContent = cur.name.toUpperCase();
+            grid.innerHTML = KIOSK_LABS.map(function(lab, idx) {
+                var isSel = (lab.id === currentLabId);
+                var badge = lab.hasMap
+                    ? '<span class="lab-pick-badge lab-pick-badge-live">PIANTA LIVE</span>'
+                    : '<span class="lab-pick-badge lab-pick-badge-soon">IN ARRIVO</span>';
+                return '' +
+                    '<button type="button" class="lab-pick-card' + (isSel ? ' selected' : '') + '" style="' + (isSel ? '' : ('border-left-color:' + lab.color + ';')) + '" onclick="selectKioskLab(\'' + esc(lab.id) + '\')">' +
+                        '<div class="lab-pick-top">' +
+                            '<span class="lab-pick-name" style="color:' + (isSel ? 'var(--accent)' : 'var(--text)') + ';">0' + (idx + 1) + ' ' + esc(lab.shortName) + '</span>' +
+                            badge +
+                        '</div>' +
+                        '<div class="lab-pick-sub">' + esc(lab.sub) + '</div>' +
+                    '</button>';
+            }).join('');
+        }
+
         function renderClassSelectScreen() {
+            renderLabPickerCards();
             var chipsEl = document.getElementById('cs-dept-chips');
             var contEl = document.getElementById('cs-depts-container');
             if (!contEl) return;
@@ -2511,37 +2867,191 @@
                 }
             }
             var shortNum = benchShort(selectedBenchId);
-            document.getElementById('selected-bench-pill').textContent = 'BANCO ' + shortNum;
-            document.getElementById('btn-group-lbl').textContent = 'GRUPPO BANCO ' + shortNum;
+            var labObj = getLabObj(currentLabId);
+            document.getElementById('selected-bench-pill').textContent = shortNum;
+            document.getElementById('btn-group-lbl').textContent = 'GRUPPO ' + shortNum;
             document.getElementById('hdr-class').textContent = currentClass;
+            var hdrLab = document.getElementById('hdr-lab');
+            if (hdrLab) hdrLab.textContent = labObj.shortName;
+            var fullBtn = document.getElementById('btn-hdr-fullmap');
+            if (fullBtn) fullBtn.classList.toggle('hidden', !labObj.hasMap);
+        }
+
+        function setLeftViewMode(mode) {
+            leftViewMode = (mode === 'list') ? 'list' : 'map';
+            localStorage.setItem('SC_KIOSK_LEFT_VIEW', leftViewMode);
+            renderBenches();
+        }
+
+        function buildKioskStationTile(stationId, label, minH, isLarge) {
+            var studs = (labState.students || []).filter(function(s) { return s.workbench_id === stationId; });
+            var loans = (labState.activeLoans || []).filter(function(l) { return l.workbench_id === stationId; });
+            var isSel = (stationId === selectedBenchId);
+            var cls = 'fp-tile' + (isSel ? ' selected' : '') + (loans.length ? ' has-loans' : (studs.length ? ' has-studs' : ''));
+            var namesHtml = studs.length
+                ? '<div class="fp-tile-names">' + studs.map(function(s) { return esc(s.full_name.split(' ')[0]); }).join(' · ') + '</div>'
+                : '<div class="fp-tile-empty">' + (isLarge ? 'Postazione libera' : 'Libero') + '</div>';
+            var outHtml = loans.length
+                ? '<span class="fp-tile-out">' + loans.length + ' OUT</span>'
+                : (studs.length ? '<span class="fp-tile-out" style="background:rgba(16,233,136,0.18);color:var(--emerald);">' + studs.length + '</span>' : '');
+            var clickAction = isLarge
+                ? ('selectBench(\'' + esc(stationId) + '\'); renderFullMapModal();')
+                : ('selectBench(\'' + esc(stationId) + '\');');
+            return '' +
+                '<button type="button" class="' + cls + '" style="' + (minH ? ('min-height:' + minH + 'px;') : '') + '" onclick="' + clickAction + '">' +
+                    '<div class="fp-tile-top">' +
+                        '<span class="fp-tile-lbl">' + esc(label) + '</span>' +
+                        outHtml +
+                    '</div>' +
+                    namesHtml +
+                '</button>';
+        }
+
+        function buildMisureBlueprintHtml(isLarge) {
+            var hBench = isLarge ? 68 : 42;
+            var hPcTop = isLarge ? 52 : 34;
+            var hPcPair = isLarge ? 58 : 38;
+            var hTavSup = isLarge ? 66 : 44;
+            var hTavCen = isLarge ? 148 : 96;
+            var hTavLim = isLarge ? 98 : 66;
+
+            var chairs4 = '<div class="k-fp-chairs-v"><span class="k-fp-chair-v"></span><span class="k-fp-chair-v"></span><span class="k-fp-chair-v"></span><span class="k-fp-chair-v"></span></div>';
+            var chairs5 = '<div class="k-fp-chairs-v"><span class="k-fp-chair-v"></span><span class="k-fp-chair-v"></span><span class="k-fp-chair-v"></span><span class="k-fp-chair-v"></span><span class="k-fp-chair-v"></span></div>';
+            var chairs3 = '<div class="k-fp-chairs-v"><span class="k-fp-chair-v"></span><span class="k-fp-chair-v"></span><span class="k-fp-chair-v"></span></div>';
+
+            var benchesHtml = '' +
+                buildKioskStationTile('lab_banco_05', 'BANCO 5', hBench, isLarge) +
+                buildKioskStationTile('lab_banco_04', 'BANCO 4', hBench, isLarge) +
+                buildKioskStationTile('lab_banco_03', 'BANCO 3', hBench, isLarge) +
+                buildKioskStationTile('lab_banco_02', 'BANCO 2', hBench, isLarge) +
+                buildKioskStationTile('lab_banco_01', 'BANCO 1', hBench, isLarge);
+
+            return '' +
+                '<div class="k-blueprint' + (isLarge ? ' k-blueprint-lg' : '') + '">' +
+                    /* PARETE SUPERIORE: 6 PC A COPPIE */
+                    '<div class="k-fp-pcs">' +
+                        '<div class="k-fp-pc-grp">' +
+                            '<div class="k-fp-pc-lbl">PC 1–2</div>' +
+                            buildKioskStationTile('mis_pc_02', 'PC 2', hPcTop, isLarge) +
+                            buildKioskStationTile('mis_pc_01', 'PC 1', hPcTop, isLarge) +
+                        '</div>' +
+                        '<div class="k-fp-pc-grp">' +
+                            '<div class="k-fp-pc-lbl">PC 3–4</div>' +
+                            '<div class="k-fp-pc-pair">' +
+                                buildKioskStationTile('mis_pc_03', 'PC 3', hPcPair, isLarge) +
+                                buildKioskStationTile('mis_pc_04', 'PC 4', hPcPair, isLarge) +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="k-fp-pc-grp">' +
+                            '<div class="k-fp-pc-lbl">PC 5–6</div>' +
+                            '<div class="k-fp-pc-pair">' +
+                                buildKioskStationTile('mis_pc_05', 'PC 5', hPcPair, isLarge) +
+                                buildKioskStationTile('mis_pc_06', 'PC 6', hPcPair, isLarge) +
+                            '</div>' +
+                        '</div>' +
+                    '</div>' +
+
+                    /* CORPO CENTRALE: SX 5 BANCHI | DX 3 TAVOLI */
+                    '<div class="k-fp-mid">' +
+                        '<div class="k-fp-benches">' + benchesHtml + '</div>' +
+                        '<div class="k-fp-tables">' +
+                            buildKioskStationTile('mis_tavolo_03', 'TAVOLO SUP.', hTavSup, isLarge) +
+                            '<div class="k-fp-chair-row">' + chairs4 + '<div style="flex:1;">' + buildKioskStationTile('mis_tavolo_01', 'TAVOLO CENTRALE', hTavCen, isLarge) + '</div>' + chairs5 + '</div>' +
+                            '<div class="k-fp-chair-row" style="width:82%; margin-left:auto;">' + chairs3 + '<div style="flex:1;">' + buildKioskStationTile('mis_tavolo_02', 'TAVOLO LATO LIM', hTavLim, isLarge) + '</div>' + chairs3 + '</div>' +
+                        '</div>' +
+                    '</div>' +
+
+                    /* PARETE INFERIORE: PORTA · CATTEDRA · LIM */
+                    '<div class="k-fp-bot">' +
+                        '<div class="k-fp-prop">PORTA</div>' +
+                        '<div class="k-fp-prop" style="flex:1; max-width:220px; color:var(--accent);">CATTEDRA</div>' +
+                        '<div class="k-fp-lim">LIM</div>' +
+                    '</div>' +
+                '</div>';
+        }
+
+        function openFullMapModal() {
+            var labObj = getLabObj(currentLabId);
+            if (!labObj.hasMap) {
+                toast('Pianta in allestimento per ' + labObj.name, 'err');
+                return;
+            }
+            renderFullMapModal();
+            document.getElementById('modal-lab-map').classList.remove('hidden');
+        }
+
+        function renderFullMapModal() {
+            var body = document.getElementById('fmap-body');
+            if (!body) return;
+            var labObj = getLabObj(currentLabId);
+            var isStaff = currentUser && currentUser.role !== 'studente';
+            document.getElementById('fmap-title').textContent = labObj.name + ' · Classe ' + currentClass;
+            document.getElementById('fmap-selected-lbl').textContent = 'DEST: ' + benchShort(selectedBenchId);
+            document.getElementById('fmap-btn-group').classList.toggle('hidden', !isStaff);
+            body.innerHTML = buildMisureBlueprintHtml(true);
         }
 
         function renderBenches() {
-            var box = document.getElementById('bench-grid');
-            if (!box) return;
+            var mapWrap = document.getElementById('bench-map-wrap');
+            var gridBox = document.getElementById('bench-grid');
+            if (!mapWrap || !gridBox) return;
+
+            var labObj = getLabObj(currentLabId);
+            var btnMap = document.getElementById('btn-left-map');
+            var btnList = document.getElementById('btn-left-list');
+            var btnExp = document.getElementById('btn-left-expand');
+
+            if (btnMap) btnMap.className = 'btn mini-btn' + (leftViewMode === 'map' ? ' btn-accent' : '');
+            if (btnList) btnList.className = 'btn mini-btn' + (leftViewMode === 'list' ? ' btn-accent' : '');
+            if (btnExp) btnExp.classList.toggle('hidden', !labObj.hasMap);
+
             var benches = labState.workbenches || [];
             var studs = labState.students || [];
             var loans = labState.activeLoans || [];
 
-            box.innerHTML = benches.map(function(b) {
-                var isSel = b.id === selectedBenchId;
-                var bStuds = studs.filter(function(s) { return s.workbench_id === b.id; });
-                var bLoans = loans.filter(function(l) { return l.workbench_id === b.id; });
-                var namesTxt = bStuds.length
-                    ? bStuds.map(function(s) { return esc(s.full_name.split(' ')[0]); }).join(' · ')
-                    : '<span class="bench-empty">Nessun gruppo</span>';
-                var badgeHtml = bLoans.length
-                    ? '<span class="bench-badge">' + bLoans.length + ' OUT</span>'
-                    : '<span class="bench-badge bench-badge-ok">' + bStuds.length + ' AL.</span>';
-                return '' +
-                    '<button type="button" class="bench-tile' + (isSel ? ' selected' : '') + (bLoans.length ? ' has-loans' : '') + '" onclick="selectBench(\'' + esc(b.id) + '\')">' +
-                        '<div class="bench-top">' +
-                            '<span class="bench-code">BANCO ' + esc(benchShort(b.id)) + '</span>' +
-                            badgeHtml +
-                        '</div>' +
-                        '<div class="bench-names">' + namesTxt + '</div>' +
-                    '</button>';
-            }).join('');
+            if (leftViewMode === 'map') {
+                mapWrap.classList.remove('hidden');
+                gridBox.classList.add('hidden');
+                if (labObj.hasMap) {
+                    mapWrap.innerHTML = buildMisureBlueprintHtml(false);
+                } else {
+                    mapWrap.innerHTML = '' +
+                        '<div class="empty-state" style="margin-top:12px; display:flex; flex-direction:column; gap:10px; align-items:center;">' +
+                            '<div style="font-size:15px; color:var(--text);">' + esc(labObj.name) + '</div>' +
+                            '<div style="font-size:11.5px; color:var(--sub);">Mappa postazioni in allestimento per questo laboratorio.</div>' +
+                            '<div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:4px;">' +
+                                '<button type="button" class="btn btn-accent" style="padding:9px 14px; font-size:11px;" onclick="selectKioskLab(\'misure\'); renderAll();">PASSA A MISURE</button>' +
+                                '<button type="button" class="btn" style="padding:9px 14px; font-size:11px;" onclick="setLeftViewMode(\'list\')">APRI LISTA</button>' +
+                            '</div>' +
+                        '</div>';
+                }
+            } else {
+                mapWrap.classList.add('hidden');
+                gridBox.classList.remove('hidden');
+                gridBox.innerHTML = benches.map(function(b) {
+                    var isSel = b.id === selectedBenchId;
+                    var bStuds = studs.filter(function(s) { return s.workbench_id === b.id; });
+                    var bLoans = loans.filter(function(l) { return l.workbench_id === b.id; });
+                    var namesTxt = bStuds.length
+                        ? bStuds.map(function(s) { return esc(s.full_name.split(' ')[0]); }).join(' · ')
+                        : '<span class="bench-empty">Nessun gruppo</span>';
+                    var badgeHtml = bLoans.length
+                        ? '<span class="bench-badge">' + bLoans.length + ' OUT</span>'
+                        : '<span class="bench-badge bench-badge-ok">' + bStuds.length + ' AL.</span>';
+                    return '' +
+                        '<button type="button" class="bench-tile' + (isSel ? ' selected' : '') + (bLoans.length ? ' has-loans' : '') + '" onclick="selectBench(\'' + esc(b.id) + '\')">' +
+                            '<div class="bench-top">' +
+                                '<span class="bench-code">' + esc(benchShort(b.id)) + '</span>' +
+                                badgeHtml +
+                            '</div>' +
+                            '<div class="bench-names">' + namesTxt + '</div>' +
+                        '</button>';
+                }).join('');
+            }
+
+            if (!document.getElementById('modal-lab-map').classList.contains('hidden')) {
+                renderFullMapModal();
+            }
         }
 
         function selectBench(benchId) {
@@ -2627,7 +3137,7 @@
             if (btn) {
                 btn.disabled = isZero;
                 btn.className = 'btn ' + (isZero ? '' : 'btn-accent') + ' btn-checkout';
-                btn.textContent = isZero ? 'STRUMENTO ESAURITO' : ('+ PRELEVA → BANCO ' + targetShort);
+                btn.textContent = isZero ? 'STRUMENTO ESAURITO' : ('+ PRELEVA → ' + targetShort);
             }
         }
 
@@ -2767,7 +3277,7 @@
 
                 '<div class="sc-actions">' +
                     '<button type="button" id="sc-btn-checkout" class="btn ' + (isZero ? '' : 'btn-accent') + ' btn-checkout" ' + (isZero ? 'disabled' : '') + ' onclick="doCheckout(' + Number(item.id) + ')">' +
-                        (isZero ? 'STRUMENTO ESAURITO' : '+ PRELEVA → BANCO ' + esc(targetShort)) +
+                        (isZero ? 'STRUMENTO ESAURITO' : '+ PRELEVA → ' + esc(targetShort)) +
                     '</button>' +
                     '<button type="button" class="btn btn-amber btn-fault" title="Segnala guasto" onclick="openFaultModal(' + Number(item.id) + ', \'' + esc(item.name).replace(/'/g, '') + '\')">!</button>' +
                 '</div>' +
@@ -2817,13 +3327,13 @@
                 '<div class="filter-row">' +
                     '<div style="display:flex; gap:6px;">' +
                         '<button type="button" class="btn ' + (returnsScope === 'all' ? 'btn-accent' : '') + '" style="padding:8px 12px; font-size:11px;" onclick="setReturnsScope(\'all\')">TUTTI (' + all.length + ')</button>' +
-                        '<button type="button" class="btn ' + (returnsScope === 'bench' ? 'btn-accent' : '') + '" style="padding:8px 12px; font-size:11px;" onclick="setReturnsScope(\'bench\')">BANCO ' + esc(bShort) + ' (' + mine.length + ')</button>' +
+                        '<button type="button" class="btn ' + (returnsScope === 'bench' ? 'btn-accent' : '') + '" style="padding:8px 12px; font-size:11px;" onclick="setReturnsScope(\'bench\')">' + esc(bShort) + ' (' + mine.length + ')</button>' +
                     '</div>' +
                     '<span class="mono" style="font-size:11px; color:var(--sub);">Tocca RIPONI a rientro</span>' +
                 '</div>';
 
             if (!list.length) {
-                el.innerHTML = topBar + '<div class="empty-state">Nessuno strumento fuori ' + (returnsScope === 'bench' ? ('sul Banco ' + esc(bShort)) : 'dall\'armadio') + '.</div>';
+                el.innerHTML = topBar + '<div class="empty-state">Nessuno strumento fuori ' + (returnsScope === 'bench' ? ('su ' + esc(bShort)) : 'dall\'armadio') + '.</div>';
                 return;
             }
             el.innerHTML = topBar + '<div class="loan-list">' + list.map(function(l) {
@@ -2926,7 +3436,7 @@
         function openGroupModal() {
             if (!currentUser || currentUser.role === 'studente') return;
             groupFilter = 'all';
-            document.getElementById('mg-title').textContent = 'Gruppo Banco Lab ' + benchShort(selectedBenchId) + ' (' + currentClass + ')';
+            document.getElementById('mg-title').textContent = 'Gruppo ' + benchShort(selectedBenchId) + ' (' + getLabObj(currentLabId).shortName + ' · ' + currentClass + ')';
             document.getElementById('modal-group').classList.remove('hidden');
             setGroupFilter('all');
         }
