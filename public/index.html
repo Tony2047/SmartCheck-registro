@@ -3007,7 +3007,7 @@
 
         const DEFAULT_LABS_META = [
             { id: 'misure',  name: 'Lab. Misure',  short_name: 'Misure',  subtitle: 'Misure Elettriche, Oscilloscopi & Postazioni PC', icon: 'fa-wave-square', accent: 'cyan',   has_map: true  },
-            { id: 'sistemi', name: 'Lab. Sistemi', short_name: 'Sistemi', subtitle: 'Sistemi Automatici, PLC & Microcontrollori',       icon: 'fa-microchip',   accent: 'amber',  has_map: false },
+            { id: 'sistemi', name: 'Lab. Sistemi', short_name: 'Sistemi', subtitle: 'Sistemi Automatici, PLC & 18 Postazioni PC',       icon: 'fa-microchip',   accent: 'amber',  has_map: true  },
             { id: 'tpsee',   name: 'Lab. TPSEE',   short_name: 'TPSEE',   subtitle: 'Tecnologie e Progettazione Elettrica/Elettronica', icon: 'fa-bolt',        accent: 'violet', has_map: false }
         ];
 
@@ -3885,6 +3885,8 @@
             if (stationId.startsWith('mis_pc_')) return 'PC #' + stationId.replace('mis_pc_', '');
             if (stationId === 'mis_tavolo_sup') return 'Tavolo Superiore';
             if (stationId.startsWith('mis_tavolo_')) return 'Tavolo #' + stationId.replace('mis_tavolo_', '');
+            if (stationId === 'sis_tavolo_01') return 'Tavolo Sistemi';
+            if (stationId.startsWith('sis_pc_')) return 'PC Sistemi #' + stationId.replace('sis_pc_', '');
             return stationId;
         }
 
@@ -3894,6 +3896,8 @@
             if (stationId.startsWith('mis_pc_')) return 'PC' + parseInt(stationId.replace('mis_pc_', ''), 10);
             if (stationId === 'mis_tavolo_sup') return 'TAV SUP';
             if (stationId.startsWith('mis_tavolo_')) return 'TAV ' + parseInt(stationId.replace('mis_tavolo_', ''), 10);
+            if (stationId === 'sis_tavolo_01') return 'TAV SIS';
+            if (stationId.startsWith('sis_pc_')) return 'S-PC' + parseInt(stationId.replace('sis_pc_', ''), 10);
             return stationId;
         }
 
@@ -3916,7 +3920,8 @@
 
         function getStationMeta(stationId) {
             const benches = labState.workbenches || [];
-            const bench = benches.find(b => b.id === stationId) || { id: stationId, name: formatLabStationName(stationId), lab_location: 'Lab. Misure', lab_id: 'misure', station_type: stationId.startsWith('mis_pc_') ? 'pc' : (stationId.startsWith('mis_tavolo_') ? 'table' : 'bench') };
+            const isSis = String(stationId || '').startsWith('sis_');
+            const bench = benches.find(b => b.id === stationId) || { id: stationId, name: formatLabStationName(stationId), lab_location: isSis ? 'Lab. Sistemi' : 'Lab. Misure', lab_id: isSis ? 'sistemi' : 'misure', station_type: (stationId.startsWith('mis_pc_') || stationId.startsWith('sis_pc_')) ? 'pc' : ((stationId.startsWith('mis_tavolo_') || stationId.startsWith('sis_tavolo_')) ? 'table' : 'bench') };
             const students = (labState.students || []).filter(s => s.workbench_id === stationId);
             const loans = (labState.activeLoans || []).filter(l => l.workbench_id === stationId);
             const tickets = (labState.tickets || []).filter(t => t.status === 'open' && t.target_type === 'bench' && t.target_id === stationId);
@@ -3942,19 +3947,19 @@
 
             const colorVar = acc => acc === 'amber' ? 'var(--signal-amber)' : (acc === 'violet' ? 'var(--signal-violet)' : 'var(--signal-cyan)');
 
-            const misureStations = (labState.workbenches || []).filter(w => (w.lab_id || 'misure') === 'misure');
-            const misureIds = new Set(misureStations.map(w => w.id));
-            const misureStudCnt = (labState.students || []).filter(s => s.workbench_id && misureIds.has(s.workbench_id)).length;
-            const misureLoanCnt = (labState.activeLoans || []).filter(l => misureIds.has(l.workbench_id)).length;
-
             box.innerHTML = labs.map((lab, idx) => {
                 const isActive = lab.id === selectedLabId;
                 const col = colorVar(lab.accent);
+                const labSts = (labState.workbenches || []).filter(w => (w.lab_id || 'misure') === lab.id);
+                const labIds = new Set(labSts.map(w => w.id));
+                const studCnt = (labState.students || []).filter(s => s.workbench_id && labIds.has(s.workbench_id)).length;
+                const loanCnt = (labState.activeLoans || []).filter(l => labIds.has(l.workbench_id)).length;
+                const summaryDesc = lab.id === 'misure' ? '5 banchi · 5 tavoli · 6 PC' : (lab.id === 'sistemi' ? '18 PC · 1 tavolo' : '');
                 const statusBadge = lab.has_map
                     ? `<span class="px-2 py-0.5 rounded font-mono text-[9px] font-black" style="background:rgba(16,233,136,0.16); color:var(--signal-emerald);">PIANTA LIVE</span>`
                     : `<span class="px-2 py-0.5 rounded font-mono text-[9px] font-bold hw-inset t-muted">IN ARRIVO</span>`;
                 const subMetrics = lab.has_map
-                    ? `<span style="color:var(--signal-emerald);">${misureStudCnt} alunni</span> · <span style="color:${misureLoanCnt ? 'var(--signal-amber)' : 'var(--text-muted)'};">${misureLoanCnt} strum.</span> · 5 banchi + 6 PC`
+                    ? `<span style="color:var(--signal-emerald);">${studCnt} alunni</span> · <span style="color:${loanCnt ? 'var(--signal-amber)' : 'var(--text-muted)'};">${loanCnt} strum.</span> · ${summaryDesc}`
                     : `Mappa postazioni in allestimento`;
 
                 return `
@@ -4174,25 +4179,143 @@
             `;
         }
 
+        function renderSistemiFloorplan() {
+            const wrap = document.getElementById('lab-misure-floorplan');
+            if (!wrap) return;
+
+            const pcCard = (n, cls = 'min-h-[78px] lg:min-h-[88px]') => {
+                const pad = String(n).padStart(2, '0');
+                return buildFloorplanStationCard(`sis_pc_${pad}`, { label: `PC ${n}`, compact: true, className: cls, maxNames: 2 });
+            };
+            const pcPairBox = (topNum, botNum, tag = '') => `
+                <div class="p-2 rounded-xl hw-surface-2 border space-y-1.5" style="border-color: var(--border-hair);">
+                    ${tag ? `<div class="font-mono text-[9px] font-bold uppercase t-muted flex items-center justify-between"><span><i class="fa-solid fa-desktop mr-1" style="color:var(--signal-amber);"></i>${tag}</span></div>` : ''}
+                    ${pcCard(topNum)}
+                    ${pcCard(botNum)}
+                </div>
+            `;
+
+            const tavoloTop = buildFloorplanStationCard('sis_tavolo_01', { label: 'TAVOLO', className: 'min-h-[78px] lg:min-h-[88px]', maxNames: 6 });
+
+            wrap.innerHTML = `
+                <div class="lab-blueprint p-4 sm:p-6 lg:p-7 overflow-x-auto w-full">
+                    <div class="w-full min-w-[720px] flex flex-col gap-5">
+
+                        <!-- INTESTAZIONE PLANIMETRIA -->
+                        <div class="flex items-center justify-between gap-3 pb-2.5 border-b font-mono text-[11px]" style="border-color: var(--border-hair);">
+                            <span class="font-extrabold uppercase tracking-[0.2em]" style="color:var(--signal-amber);"><i class="fa-solid fa-microchip mr-1.5"></i>PLANIMETRIA LIVE // LABORATORIO DI SISTEMI · CLASSE ${esc(currentClass || '--')}</span>
+                            <span class="t-muted">18 postazioni PC indipendenti (a coppie) + Tavolo centrale</span>
+                        </div>
+
+                        <!-- PARETE SUPERIORE: TAVOLO (CENTRO) · LIM INCLINATA · CATTEDRA (ANGOLO DX) -->
+                        <div class="grid grid-cols-12 gap-4 items-center pb-3 border-b border-dashed" style="border-color: var(--border-hair);">
+                            <div class="col-span-3"></div>
+                            <div class="col-span-5">
+                                ${tavoloTop}
+                            </div>
+                            <div class="col-span-2 flex justify-center">
+                                <button type="button" onclick="openLimKiosk()" class="fp-lim-corner px-5 py-3 rounded-xl hw-panel border font-mono text-xs sm:text-sm font-extrabold uppercase tracking-widest flex items-center gap-2" style="border-color: var(--signal-cyan); color: var(--signal-cyan); transform: rotate(22deg);" title="Apri Modalità LIM a tutto schermo">
+                                    <i class="fa-solid fa-tv"></i>
+                                    <span>LIM</span>
+                                </button>
+                            </div>
+                            <div class="col-span-2 flex justify-end">
+                                <button type="button" onclick="openSignModal()" class="w-full max-w-[130px] min-h-[84px] px-3 py-3 rounded-xl hw-panel hover:border-[var(--accent)] border flex flex-col items-center justify-center gap-1.5 font-mono text-xs font-extrabold uppercase tracking-widest t-main transition" title="Apri Giornale del Professore">
+                                    <i class="fa-solid fa-chalkboard-user text-base t-accent"></i>
+                                    <span>CATT.</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- CORPO PRINCIPALE: SX (4,3,2 | 1) · 3 COLONNE CENTRALI (8-5, 12-9, 16-13) + COPPIA LATERALE (18-17) -->
+                        <div class="grid grid-cols-12 gap-4 lg:gap-6 items-stretch">
+
+                            <!-- PARETE SINISTRA: PC 4, PC 3, PC 2 + STACCO + PC 1 -->
+                            <div class="col-span-2 flex flex-col justify-between gap-3">
+                                <div class="p-2 rounded-xl hw-surface-2 border space-y-1.5 flex-1 flex flex-col justify-between" style="border-color: var(--border-hair);">
+                                    <div class="font-mono text-[9px] font-bold uppercase t-muted"><i class="fa-solid fa-desktop mr-1" style="color:var(--signal-amber);"></i>PARETE SX</div>
+                                    ${pcCard(4, 'min-h-[84px] lg:min-h-[96px] flex-1')}
+                                    ${pcCard(3, 'min-h-[84px] lg:min-h-[96px] flex-1')}
+                                    ${pcCard(2, 'min-h-[84px] lg:min-h-[96px] flex-1')}
+                                </div>
+                                <div class="border-t border-dashed pt-2.5" style="border-color: var(--border-strong);">
+                                    ${pcCard(1, 'min-h-[72px] lg:min-h-[80px]')}
+                                </div>
+                            </div>
+
+                            <!-- ZONA CENTRALE + DESTRA: 3 COLONNE DA 4 PC (A COPPIE) + PC 18/17 AFFIANCATI A 15/14 -->
+                            <div class="col-span-10 pl-2 lg:pl-6 grid grid-cols-12 gap-4 lg:gap-5 items-stretch">
+                                <!-- COLONNA 1: PC 8-7 / PC 6-5 -->
+                                <div class="col-span-3 flex flex-col justify-between gap-3">
+                                    ${pcPairBox(8, 7, 'PC 7–8')}
+                                    ${pcPairBox(6, 5, 'PC 5–6')}
+                                </div>
+
+                                <!-- COLONNA 2: PC 12-11 / PC 10-9 -->
+                                <div class="col-span-3 flex flex-col justify-between gap-3">
+                                    ${pcPairBox(12, 11, 'PC 11–12')}
+                                    ${pcPairBox(10, 9, 'PC 9–10')}
+                                </div>
+
+                                <!-- COLONNA 3 (PC 16-13) + BLOCCO AFFIANCATO DESTRO (PC 18-17 all'altezza di 15-14) -->
+                                <div class="col-span-6 grid grid-cols-2 gap-3 lg:gap-4 items-center">
+                                    <div class="flex flex-col justify-between gap-3 h-full">
+                                        ${pcPairBox(16, 15, 'PC 15–16')}
+                                        ${pcPairBox(14, 13, 'PC 13–14')}
+                                    </div>
+                                    <div class="flex flex-col justify-center">
+                                        ${pcPairBox(18, 17, 'PC 17–18')}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- PARETE INFERIORE: PORTA IN BASSO A SINISTRA -->
+                        <div class="grid grid-cols-12 gap-4 items-end pt-3 border-t border-dashed" style="border-color: var(--border-hair);">
+                            <div class="col-span-2"></div>
+                            <div class="col-span-3 flex items-center">
+                                <div class="px-4 py-2.5 rounded-xl hw-surface-2 border border-dashed flex items-center gap-2.5 font-mono text-xs font-extrabold t-sub" style="border-color: var(--border-strong);">
+                                    <i class="fa-solid fa-door-open t-accent"></i>
+                                    <span>PORTA</span>
+                                </div>
+                            </div>
+                            <div class="col-span-7"></div>
+                        </div>
+
+                        <!-- LEGENDA COMPATTA -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t font-mono text-[10.5px] t-muted" style="border-color: var(--border-hair);">
+                            <div class="flex items-center gap-4 flex-wrap">
+                                <span class="inline-flex items-center gap-1.5"><span class="led led-off" style="width:7px;height:7px;"></span>Libera</span>
+                                <span class="inline-flex items-center gap-1.5"><span class="led led-emerald" style="width:7px;height:7px;"></span>Alunni presenti</span>
+                                <span class="inline-flex items-center gap-1.5"><span class="led led-amber" style="width:7px;height:7px;"></span>Strumenti in uso</span>
+                                <span class="inline-flex items-center gap-1.5"><span class="led led-cyan" style="width:7px;height:7px;"></span>Tag NFC letto</span>
+                                <span class="inline-flex items-center gap-1.5"><span class="led led-red" style="width:7px;height:7px;"></span>Guasto aperto</span>
+                            </div>
+                            <span>18 PC (a coppie) · 1 Tavolo</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
         function renderLabCardsGrid() {
             const filterBar = document.getElementById('lab-cards-filter-bar');
             const grid = document.getElementById('lab-workbenches-grid');
             if (!grid) return;
 
-            const misureStations = (labState.workbenches || []).filter(w => (w.lab_id || 'misure') === 'misure');
+            const activeStations = (labState.workbenches || []).filter(w => (w.lab_id || 'misure') === selectedLabId);
             if (filterBar) {
                 const counts = {
-                    all: misureStations.length,
-                    bench: misureStations.filter(w => w.station_type === 'bench').length,
-                    table: misureStations.filter(w => w.station_type === 'table').length,
-                    pc: misureStations.filter(w => w.station_type === 'pc').length
+                    all: activeStations.length,
+                    bench: activeStations.filter(w => w.station_type === 'bench').length,
+                    table: activeStations.filter(w => w.station_type === 'table').length,
+                    pc: activeStations.filter(w => w.station_type === 'pc').length
                 };
-                const chips = [
-                    ['all', `TUTTE (${counts.all})`],
-                    ['bench', `BANCHI (${counts.bench})`],
-                    ['table', `TAVOLI (${counts.table})`],
-                    ['pc', `PC (${counts.pc})`]
-                ];
+                const chips = [['all', `TUTTE (${counts.all})`]];
+                if (counts.bench) chips.push(['bench', `BANCHI (${counts.bench})`]);
+                if (counts.table) chips.push(['table', `TAVOLI (${counts.table})`]);
+                if (counts.pc) chips.push(['pc', `PC (${counts.pc})`]);
+                if (!chips.some(([k]) => k === labCardsTypeFilter)) labCardsTypeFilter = 'all';
                 filterBar.innerHTML = chips.map(([k, lbl]) => {
                     const on = labCardsTypeFilter === k;
                     return `<button type="button" onclick="setLabCardsTypeFilter('${k}')" class="px-3 py-1.5 rounded-lg border transition" style="${on ? 'background:var(--accent);color:var(--accent-fg);border-color:var(--accent);' : 'background:var(--bg-surface);color:var(--text-secondary);border-color:var(--border-hair);'}">${lbl}</button>`;
@@ -4201,7 +4324,7 @@
 
             const query = (document.getElementById('lab-search-input')?.value || '').trim().toLowerCase();
             const isStaff = currentUser && currentUser.role !== 'studente';
-            const visible = misureStations.filter(b => labCardsTypeFilter === 'all' || (b.station_type || 'bench') === labCardsTypeFilter);
+            const visible = activeStations.filter(b => labCardsTypeFilter === 'all' || (b.station_type || 'bench') === labCardsTypeFilter);
 
             grid.innerHTML = '';
             visible.forEach(bench => {
@@ -4341,21 +4464,25 @@
                 btn.style.color = (labViewMode === m) ? 'var(--accent-fg)' : 'var(--text-secondary)';
             });
 
-            // Stats live nella barra del laboratorio di Misure
+            // Stats live nella barra del laboratorio attivo
             const statsBox = document.getElementById('lab-station-stats');
             if (statsBox) {
-                const misureStations = (labState.workbenches || []).filter(w => (w.lab_id || 'misure') === 'misure');
-                const mIds = new Set(misureStations.map(w => w.id));
-                const occStations = misureStations.filter(w => (labState.students || []).some(s => s.workbench_id === w.id)).length;
-                const totStuds = (labState.students || []).filter(s => s.workbench_id && mIds.has(s.workbench_id)).length;
+                const labStations = (labState.workbenches || []).filter(w => (w.lab_id || 'misure') === selectedLabId);
+                const lIds = new Set(labStations.map(w => w.id));
+                const occStations = labStations.filter(w => (labState.students || []).some(s => s.workbench_id === w.id)).length;
+                const totStuds = (labState.students || []).filter(s => s.workbench_id && lIds.has(s.workbench_id)).length;
                 statsBox.innerHTML = `
-                    <span class="px-2.5 py-1 rounded-lg hw-inset flex items-center gap-1.5"><span class="led led-emerald"></span><span class="t-sub">ATTIVE</span><strong class="t-main">${occStations}/${misureStations.length}</strong></span>
+                    <span class="px-2.5 py-1 rounded-lg hw-inset flex items-center gap-1.5"><span class="led led-emerald"></span><span class="t-sub">ATTIVE</span><strong class="t-main">${occStations}/${labStations.length}</strong></span>
                     <span class="px-2.5 py-1 rounded-lg hw-inset flex items-center gap-1.5"><span class="led led-cyan"></span><span class="t-sub">STUDENTI</span><strong class="t-main">${totStuds}</strong></span>
                 `;
             }
 
-            if (labViewMode === 'map') renderMisureFloorplan();
-            else renderLabCardsGrid();
+            if (labViewMode === 'map') {
+                if (selectedLabId === 'sistemi') renderSistemiFloorplan();
+                else renderMisureFloorplan();
+            } else {
+                renderLabCardsGrid();
+            }
 
             if (activeLabStationId && !document.getElementById('modal-lab-station')?.classList.contains('hidden')) {
                 renderLabStationModal();
@@ -4453,13 +4580,15 @@
             if (benchSelect && (labState.workbenches || []).length > 0) {
                 const prevSel = benchSelect.value || currentUser?.workbench_id || 'lab_banco_01';
                 const wbs = labState.workbenches || [];
-                const grpB = wbs.filter(b => (b.station_type || 'bench') === 'bench');
-                const grpT = wbs.filter(b => b.station_type === 'table');
-                const grpP = wbs.filter(b => b.station_type === 'pc');
+                const mB = wbs.filter(b => (b.lab_id || 'misure') === 'misure' && (b.station_type || 'bench') === 'bench');
+                const mT = wbs.filter(b => (b.lab_id || 'misure') === 'misure' && b.station_type === 'table');
+                const mP = wbs.filter(b => (b.lab_id || 'misure') === 'misure' && b.station_type === 'pc');
+                const sAll = wbs.filter(b => b.lab_id === 'sistemi');
                 let optsHtml = '';
-                if (grpB.length) optsHtml += `<optgroup label="Banchi Misure">${grpB.map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</optgroup>`;
-                if (grpT.length) optsHtml += `<optgroup label="Tavoli Lab">${grpT.map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</optgroup>`;
-                if (grpP.length) optsHtml += `<optgroup label="Postazioni PC">${grpP.map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</optgroup>`;
+                if (mB.length) optsHtml += `<optgroup label="Misure · Banchi">${mB.map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</optgroup>`;
+                if (mT.length) optsHtml += `<optgroup label="Misure · Tavoli">${mT.map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</optgroup>`;
+                if (mP.length) optsHtml += `<optgroup label="Misure · PC">${mP.map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</optgroup>`;
+                if (sAll.length) optsHtml += `<optgroup label="Lab. Sistemi · PC & Tavolo">${sAll.map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</optgroup>`;
                 benchSelect.innerHTML = optsHtml;
                 if ([...benchSelect.options].some(o => o.value === prevSel)) benchSelect.value = prevSel;
             }
