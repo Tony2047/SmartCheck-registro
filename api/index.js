@@ -984,6 +984,14 @@ async function ensureDb() {
             event_type TEXT NOT NULL,
             class_name TEXT,
             payload TEXT
+        )`,
+        `CREATE TABLE IF NOT EXISTS nfc_unknown_scans (
+            nfc_uid TEXT PRIMARY KEY,
+            device_code TEXT,
+            class_name TEXT,
+            last_seen_at TEXT NOT NULL,
+            last_seen_ts INTEGER NOT NULL,
+            scan_count INTEGER NOT NULL DEFAULT 1
         )`
     ], 'write');
 
@@ -2147,6 +2155,298 @@ app.post('/api/admin/users/:id/reset-password', requireAdmin, async (req, res) =
     });
 });
 
+// ================= GESTIONE COMPLETA TAG NFC & PAIRING REMOTO (ZERO PULSANTI) =================
+function normalizeNfcUid(raw) {
+    return String(raw || '').trim().toUpperCase().replace(/[^0-9A-F]/g, '');
+}
+
+async function getActiveNfcPairing() {
+    const p = await getAppConfigJson('nfc_pairing', null);
+    if (!p || !p.active) return null;
+    if (p.expires_at && Date.now() > Number(p.expires_at)) {
+        const expired = { ...p, active: false };
+        await setAppConfigJson('nfc_pairing', expired);
+        return null;
+    }
+    return p;
+}
+
+async function recordUnknownNfcScan(uidUpper, deviceCode, className) {
+    if (!uidUpper) return;
+    await db.execute({
+        sql: `INSERT INTO nfc_unknown_scans (nfc_uid, device_code, class_name, last_seen_at, last_seen_ts, scan_count)
+              VALUES (?, ?, ?, ?, ?, 1)
+              ON CONFLICT(nfc_uid) DO UPDATE SET
+                device_code = excluded.device_code,
+                class_name = excluded.class_name,
+                last_seen_at = excluded.last_seen_at,
+                last_seen_ts = excluded.last_seen_ts,
+                scan_count = nfc_unknown_scans.scan_count + 1`,
+        args: [uidUpper, deviceCode || 'ESP32', className || '5AEE', romeDateTime(), Date.now()]
+    });
+}
+
+async function tryHandlePairingScan(req, uidUpper, deviceCode, className) {
+    if (!uidUpper) return null;
+    const pairing = await getActiveNfcPairing();
+    if (!pairing || !pairing.user_id) return null;
+    if (pairing.device_code && deviceCode && String(pairing.device_code).toUpperCase() !== String(deviceCode).toUpperCase()) {
+        return null;
+    }
+
+    const target = (await db.execute({
+        sql: 'SELECT id, username, full_name, role, class_name FROM users WHERE id = ? AND COALESCE(archived, 0) = 0',
+        args: [Number(pairing.user_id)]
+    })).rows[0];
+    if (!target) {
+        await setAppConfigJson('nfc_pairing', { ...pairing, active: false });
+        return null;
+    }
+
+    // Anti-doppio passaggio sulla stessa tessera appena associata nello stesso secondo (evita che in sequenza assegni lo stesso tag a 2 alunni)
+    if (pairing.last_paired && pairing.last_paired.uid === uidUpper && (Date.now() - Number(pairing.last_paired.ts || 0)) < 4500) {
+        return {
+            status: 200,
+            body: { ok: true, ignored: 'duplicate_pair', paired: true, nfc_uid: uidUpper, student: pairing.last_paired.full_name }
+        };
+    }
+
+    const dup = (await db.execute({
+        sql: 'SELECT id, full_name, class_name FROM users WHERE UPPER(nfc_uid) = ? AND id != ? AND COALESCE(archived, 0) = 0',
+        args: [uidUpper, target.id]
+    })).rows[0];
+
+    if (dup && !pairing.overwrite) {
+        return {
+            status: 409,
+            body: {
+                error: `Tag ${uidUpper} già associato a ${dup.full_name} (${dup.class_name || '-'})`,
+                already_assigned_to: dup.full_name,
+                nfc_uid: uidUpper
+            }
+        };
+    }
+    if (dup && pairing.overwrite) {
+        await db.execute({ sql: 'UPDATE users SET nfc_uid = NULL WHERE id = ?', args: [dup.id] });
+    }
+
+    await db.batch([
+        { sql: 'UPDATE users SET nfc_uid = ? WHERE id = ?', args: [uidUpper, target.id] },
+        { sql: 'DELETE FROM nfc_unknown_scans WHERE UPPER(nfc_uid) = ?', args: [uidUpper] }
+    ], 'write');
+
+    await logAudit(req, 'NFC_TAG_PAIRED', target.username, `UID ${uidUpper} associato via lettore ${deviceCode || 'ESP32'} a ${target.full_name}`);
+
+    const lastPaired = {
+        uid: uidUpper,
+        user_id: Number(target.id),
+        full_name: target.full_name,
+        class_name: target.class_name,
+        at: romeTime(),
+        ts: Date.now()
+    };
+
+    let nextTarget = null;
+    if (pairing.auto_next) {
+        const clsFilter = pairing.class_name || target.class_name || '';
+        const nextRes = clsFilter
+            ? await db.execute({
+                sql: "SELECT id, full_name, class_name FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0 AND (nfc_uid IS NULL OR nfc_uid = '') ORDER BY full_name ASC LIMIT 1",
+                args: [clsFilter]
+            })
+            : await db.execute("SELECT id, full_name, class_name FROM users WHERE role = 'studente' AND COALESCE(archived, 0) = 0 AND (nfc_uid IS NULL OR nfc_uid = '') ORDER BY class_name ASC, full_name ASC LIMIT 1");
+        nextTarget = nextRes.rows[0] || null;
+    }
+
+    if (nextTarget) {
+        await setAppConfigJson('nfc_pairing', {
+            ...pairing,
+            active: true,
+            user_id: Number(nextTarget.id),
+            target_name: nextTarget.full_name,
+            target_class: nextTarget.class_name,
+            expires_at: Date.now() + 90 * 1000,
+            last_paired: lastPaired
+        });
+    } else {
+        await setAppConfigJson('nfc_pairing', {
+            ...pairing,
+            active: false,
+            completed: true,
+            last_paired: lastPaired
+        });
+    }
+
+    return {
+        status: 200,
+        body: {
+            ok: true,
+            paired: true,
+            nfc_uid: uidUpper,
+            student: target.full_name,
+            class_name: target.class_name,
+            status: 'paired',
+            next_student: nextTarget ? nextTarget.full_name : null
+        }
+    };
+}
+
+app.get('/api/admin/nfc/overview', requireAdmin, async (req, res) => {
+    const [usersRes, unkRes, pairingRaw] = await Promise.all([
+        db.execute(`
+            SELECT id, username, full_name, role, class_name, desk_id, nfc_uid
+            FROM users
+            WHERE COALESCE(archived, 0) = 0
+            ORDER BY CASE role WHEN 'studente' THEN 1 WHEN 'docente' THEN 2 ELSE 3 END, class_name ASC, full_name ASC
+        `),
+        db.execute('SELECT * FROM nfc_unknown_scans ORDER BY last_seen_ts DESC LIMIT 30'),
+        getAppConfigJson('nfc_pairing', { active: false })
+    ]);
+
+    let pairing = pairingRaw || { active: false };
+    if (pairing.active && pairing.expires_at && Date.now() > Number(pairing.expires_at)) {
+        pairing = { ...pairing, active: false };
+        await setAppConfigJson('nfc_pairing', pairing);
+    }
+
+    const users = usersRes.rows.map(u => ({
+        id: Number(u.id),
+        username: u.username,
+        full_name: u.full_name,
+        role: u.role,
+        class_name: u.class_name || '',
+        desk_id: u.desk_id || null,
+        nfc_uid: u.nfc_uid || null
+    }));
+
+    const students = users.filter(u => u.role === 'studente');
+    const withTag = users.filter(u => Boolean(u.nfc_uid)).length;
+    const studentsWithoutTag = students.filter(u => !u.nfc_uid).length;
+
+    res.json({
+        users,
+        unknown_scans: unkRes.rows.map(x => ({
+            nfc_uid: x.nfc_uid,
+            device_code: x.device_code || 'ESP32',
+            class_name: x.class_name || '',
+            last_seen_at: x.last_seen_at,
+            last_seen_ts: Number(x.last_seen_ts || 0),
+            scan_count: Number(x.scan_count || 1)
+        })),
+        pairing: {
+            ...pairing,
+            remaining_sec: pairing.active && pairing.expires_at ? Math.max(0, Math.ceil((Number(pairing.expires_at) - Date.now()) / 1000)) : 0
+        },
+        stats: {
+            total_users: users.length,
+            with_tag: withTag,
+            without_tag: users.length - withTag,
+            students_without_tag: studentsWithoutTag,
+            unknown_count: unkRes.rows.length
+        }
+    });
+});
+
+app.post('/api/admin/nfc/pairing', requireAdmin, async (req, res) => {
+    const active = Boolean(req.body.active);
+    if (!active) {
+        const cur = await getAppConfigJson('nfc_pairing', {});
+        const next = { ...cur, active: false };
+        await setAppConfigJson('nfc_pairing', next);
+        await logAudit(req, 'NFC_PAIRING_STOP', 'NFC', 'Modalità associazione fermata');
+        return res.json({ ok: true, pairing: { ...next, remaining_sec: 0 } });
+    }
+
+    const autoNext = Boolean(req.body.auto_next);
+    const classFilter = String(req.body.class_name || '').trim().toUpperCase();
+    const deviceCode = String(req.body.device_code || '').trim().toUpperCase();
+    const overwrite = Boolean(req.body.overwrite);
+    const durationSec = Math.max(20, Math.min(300, Number(req.body.duration_sec) || 90));
+
+    let target = null;
+    if (req.body.user_id) {
+        target = (await db.execute({
+            sql: 'SELECT id, username, full_name, class_name FROM users WHERE id = ? AND COALESCE(archived, 0) = 0',
+            args: [Number(req.body.user_id)]
+        })).rows[0];
+    } else {
+        const q = classFilter
+            ? { sql: "SELECT id, username, full_name, class_name FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0 AND (nfc_uid IS NULL OR nfc_uid = '') ORDER BY full_name ASC LIMIT 1", args: [classFilter] }
+            : { sql: "SELECT id, username, full_name, class_name FROM users WHERE role = 'studente' AND COALESCE(archived, 0) = 0 AND (nfc_uid IS NULL OR nfc_uid = '') ORDER BY class_name ASC, full_name ASC LIMIT 1", args: [] };
+        target = (await db.execute(q)).rows[0];
+    }
+
+    if (!target) {
+        return res.status(404).json({ error: classFilter ? `Tutti gli alunni di ${classFilter} hanno già un tag NFC!` : 'Nessun utente selezionato o disponibile senza tag' });
+    }
+
+    const pairing = {
+        active: true,
+        user_id: Number(target.id),
+        target_name: target.full_name,
+        target_class: target.class_name || '',
+        class_name: classFilter || '',
+        device_code: deviceCode || '',
+        auto_next: autoNext,
+        overwrite,
+        started_at: romeDateTime(),
+        expires_at: Date.now() + durationSec * 1000,
+        last_paired: null
+    };
+    await setAppConfigJson('nfc_pairing', pairing);
+    await logAudit(req, 'NFC_PAIRING_START', target.username, `Pairing attivo per ${target.full_name} (sequenza=${autoNext}, ${durationSec}s)`);
+    res.json({ ok: true, pairing: { ...pairing, remaining_sec: durationSec } });
+});
+
+app.post('/api/admin/nfc/assign', requireAdmin, async (req, res) => {
+    const userId = Number(req.body.user_id);
+    const overwrite = Boolean(req.body.overwrite);
+    const rawUid = req.body.nfc_uid;
+    const uidUpper = rawUid ? normalizeNfcUid(rawUid) : null;
+
+    if (!userId) return res.status(400).json({ error: 'Seleziona un utente valido' });
+    if (rawUid && (!uidUpper || uidUpper.length < 4 || uidUpper.length > 32)) {
+        return res.status(400).json({ error: 'Codice UID NFC non valido (usa solo caratteri HEX es. 04A1B2C3)' });
+    }
+
+    const target = (await db.execute({
+        sql: 'SELECT id, username, full_name, class_name FROM users WHERE id = ? AND COALESCE(archived, 0) = 0',
+        args: [userId]
+    })).rows[0];
+    if (!target) return res.status(404).json({ error: 'Utente non trovato' });
+
+    if (uidUpper) {
+        const dup = (await db.execute({
+            sql: 'SELECT id, full_name, class_name FROM users WHERE UPPER(nfc_uid) = ? AND id != ? AND COALESCE(archived, 0) = 0',
+            args: [uidUpper, userId]
+        })).rows[0];
+        if (dup && !overwrite) {
+            return res.status(409).json({ error: `UID ${uidUpper} già associato a ${dup.full_name} (${dup.class_name || '-'})` });
+        }
+        if (dup && overwrite) {
+            await db.execute({ sql: 'UPDATE users SET nfc_uid = NULL WHERE id = ?', args: [dup.id] });
+        }
+    }
+
+    const queries = [{ sql: 'UPDATE users SET nfc_uid = ? WHERE id = ?', args: [uidUpper, userId] }];
+    if (uidUpper) {
+        queries.push({ sql: 'DELETE FROM nfc_unknown_scans WHERE UPPER(nfc_uid) = ?', args: [uidUpper] });
+    }
+    await db.batch(queries, 'write');
+    await logAudit(req, uidUpper ? 'NFC_TAG_ASSIGNED' : 'NFC_TAG_REMOVED', target.username, uidUpper ? `UID ${uidUpper} -> ${target.full_name}` : `Tag rimosso da ${target.full_name}`);
+    res.json({ ok: true, user_id: userId, nfc_uid: uidUpper, full_name: target.full_name });
+});
+
+app.delete('/api/admin/nfc/unknown/:uid', requireAdmin, async (req, res) => {
+    const uidParam = decodeURIComponent(req.params.uid || '').trim().toUpperCase();
+    if (uidParam === 'ALL') {
+        await db.execute('DELETE FROM nfc_unknown_scans');
+    } else {
+        await db.execute({ sql: 'DELETE FROM nfc_unknown_scans WHERE UPPER(nfc_uid) = ?', args: [uidParam] });
+    }
+    res.json({ ok: true });
+});
+
 app.get('/api/admin/audit-log', requireAdmin, async (req, res) => {
     const r = await db.execute('SELECT * FROM audit_log ORDER BY id DESC LIMIT 100');
     res.json({ logs: r.rows });
@@ -2412,10 +2712,21 @@ app.post('/api/attendance', requireStaff, async (req, res) => {
 app.post('/api/reader/scan', async (req, res) => {
     if (!isDevice(req)) return res.status(401).json({ error: 'Chiave dispositivo non valida' });
     const { nfc_uid, student_id, desk_id, class_name, hold = false, device_code } = req.body;
+    const uidUpper = nfc_uid ? normalizeNfcUid(nfc_uid) : '';
+
+    if (device_code) {
+        await db.execute({ sql: "UPDATE esp_devices SET last_seen = ?, status = CASE WHEN is_tampered = 1 THEN 'tamper' ELSE 'online' END, is_dummy = 0 WHERE device_code = ?", args: [Date.now(), String(device_code).trim().toUpperCase()] }).catch(() => {});
+    }
+
+    // 1. Se la Modalità Associazione (Pairing remoto dal sito) è attiva, associa subito questo tag!
+    if (uidUpper) {
+        const pairOutcome = await tryHandlePairingScan(req, uidUpper, device_code, class_name);
+        if (pairOutcome) return res.status(pairOutcome.status).json(pairOutcome.body);
+    }
 
     let stuQuery;
-    if (nfc_uid) {
-        stuQuery = { sql: "SELECT id, full_name, class_name, desk_id FROM users WHERE UPPER(nfc_uid) = UPPER(?) AND role = 'studente' AND COALESCE(archived, 0) = 0", args: [String(nfc_uid).trim()] };
+    if (uidUpper) {
+        stuQuery = { sql: "SELECT id, full_name, class_name, desk_id FROM users WHERE UPPER(nfc_uid) = ? AND role = 'studente' AND COALESCE(archived, 0) = 0", args: [uidUpper] };
     } else if (student_id) {
         stuQuery = { sql: "SELECT id, full_name, class_name, desk_id FROM users WHERE id = ? AND role = 'studente' AND COALESCE(archived, 0) = 0", args: [student_id] };
     } else {
@@ -2423,7 +2734,13 @@ app.post('/api/reader/scan', async (req, res) => {
     }
 
     const stu = (await db.execute(stuQuery)).rows[0];
-    if (!stu) return res.status(404).json({ error: 'Alunno / tessera NFC non registrata' });
+    if (!stu) {
+        if (uidUpper) {
+            await recordUnknownNfcScan(uidUpper, device_code, class_name);
+            return res.status(404).json({ error: 'Tessera NFC sconosciuta salvata in Console Admin', captured: true, nfc_uid: uidUpper });
+        }
+        return res.status(404).json({ error: 'Alunno / tessera NFC non registrata' });
+    }
 
     const cls = class_name || stu.class_name || '5AEE';
     const now = Date.now();
@@ -2682,13 +2999,24 @@ app.post('/api/lab/clear-benches', requireStaff, async (req, res) => {
 app.post('/api/lab/bench-scan', async (req, res) => {
     if (!isDevice(req)) return res.status(401).json({ error: 'Chiave dispositivo non valida' });
     const { nfc_uid, student_id, workbench_id, device_code, action = 'toggle' } = req.body;
+    const uidUpper = nfc_uid ? normalizeNfcUid(nfc_uid) : '';
+    if (uidUpper) {
+        const pairOutcome = await tryHandlePairingScan(req, uidUpper, device_code, 'LAB');
+        if (pairOutcome) return res.status(pairOutcome.status).json(pairOutcome.body);
+    }
     if (!workbench_id) return res.status(400).json({ error: 'workbench_id richiesto (es. lab_banco_01)' });
 
-    const q = nfc_uid
-        ? { sql: "SELECT id, full_name, class_name, workbench_id FROM users WHERE UPPER(nfc_uid) = UPPER(?) AND role = 'studente' AND COALESCE(archived, 0) = 0", args: [String(nfc_uid).trim()] }
+    const q = uidUpper
+        ? { sql: "SELECT id, full_name, class_name, workbench_id FROM users WHERE UPPER(nfc_uid) = ? AND role = 'studente' AND COALESCE(archived, 0) = 0", args: [uidUpper] }
         : { sql: "SELECT id, full_name, class_name, workbench_id FROM users WHERE id = ? AND role = 'studente' AND COALESCE(archived, 0) = 0", args: [Number(student_id)] };
     const stu = (await db.execute(q)).rows[0];
-    if (!stu) return res.status(404).json({ error: 'Studente / UID NFC non trovato' });
+    if (!stu) {
+        if (uidUpper) {
+            await recordUnknownNfcScan(uidUpper, device_code, 'LAB');
+            return res.status(404).json({ error: 'Tessera NFC sconosciuta salvata in Console Admin', captured: true, nfc_uid: uidUpper });
+        }
+        return res.status(404).json({ error: 'Studente / UID NFC non trovato' });
+    }
 
     const nextBench = (action === 'checkout' || (action === 'toggle' && stu.workbench_id === workbench_id)) ? null : workbench_id;
     await db.execute({ sql: 'UPDATE users SET workbench_id = ? WHERE id = ?', args: [nextBench, stu.id] });
@@ -3038,18 +3366,24 @@ app.post('/api/devices/heartbeat', async (req, res) => {
     // Feedback fisico live da mostrare su LED RGB / OLED / Buzzer dell'ESP32
     const today = romeDate();
     const targetCls = clsName || '5AEE';
-    const [exMode, emMode, wcOcc, wcQ, labOut] = await Promise.all([
+    const [exMode, emMode, wcOcc, wcQ, labOut, nfcPair] = await Promise.all([
         getAppConfigJson(`exam_mode:${targetCls}`, { active: false }),
         getAppConfigJson(`emergency_mode:${targetCls}`, { active: false }),
         db.execute({ sql: "SELECT u.full_name FROM attendance a JOIN users u ON a.student_id = u.id WHERE a.class_name = ? AND a.date = ? AND a.status = 'bagno' LIMIT 1", args: [targetCls, today] }),
         db.execute({ sql: "SELECT COUNT(*) as c FROM bathroom_queue WHERE class_name = ?", args: [targetCls] }),
-        db.execute({ sql: "SELECT COUNT(*) as c FROM lab_loans WHERE class_name = ? AND status = 'out'", args: [targetCls] })
+        db.execute({ sql: "SELECT COUNT(*) as c FROM lab_loans WHERE class_name = ? AND status = 'out'", args: [targetCls] }),
+        getActiveNfcPairing()
     ]);
     const wcBusy = wcOcc.rows.length > 0;
     const emKind = emMode?.active ? (emMode.mode === 'drill' ? 'drill' : 'real') : null;
+    const pairingForThis = Boolean(nfcPair && (!nfcPair.device_code || String(nfcPair.device_code).toUpperCase() === code));
     const ledMode = emKind === 'real'
         ? 'RED_BLINK'
-        : (emKind === 'drill' ? 'AMBER_BLINK' : (exMode?.active ? 'AMBER_SOLID' : (wcBusy ? 'CYAN_PULSE' : 'GREEN_READY')));
+        : (emKind === 'drill'
+            ? 'AMBER_BLINK'
+            : (pairingForThis
+                ? 'PAIRING_BLUE'
+                : (exMode?.active ? 'AMBER_SOLID' : (wcBusy ? 'CYAN_PULSE' : 'GREEN_READY'))));
 
     res.json({
         ok: true,
@@ -3058,6 +3392,8 @@ app.post('/api/devices/heartbeat', async (req, res) => {
         feedback: {
             class_name: targetCls,
             led_mode: ledMode,
+            pairing_active: pairingForThis,
+            pairing_target: pairingForThis ? (nfcPair.target_name || '') : null,
             wc_occupied: wcBusy,
             wc_student: wcBusy ? wcOcc.rows[0].full_name : null,
             wc_queue_len: Number(wcQ.rows[0]?.c || 0),
