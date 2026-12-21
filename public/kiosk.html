@@ -3110,7 +3110,7 @@
                             buildKioskStationTile('sis_tavolo_01', 'TAVOLO', hTav, isLarge) +
                         '</div>' +
                         '<div style="grid-column: 4 / 6; display:flex; align-items:center; justify-content:flex-end; gap:' + (isLarge ? '8px' : '4px') + ';">' +
-                            '<div class="k-fp-lim" style="transform:rotate(18deg); -webkit-transform:rotate(18deg);">LIM</div>' +
+                            '<div class="k-fp-lim" style="transform:none; -webkit-transform:none; min-width:' + (isLarge ? '96px' : '46px') + '; text-align:center;">LIM</div>' +
                             '<div class="k-fp-prop" style="color:var(--accent); padding:' + (isLarge ? '15px 22px' : '10px 10px') + '; min-width:' + (isLarge ? '140px' : '72px') + ';">CATTEDRA</div>' +
                         '</div>' +
                     '</div>' +
