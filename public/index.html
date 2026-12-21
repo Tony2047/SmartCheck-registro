@@ -4183,24 +4183,26 @@
             const wrap = document.getElementById('lab-misure-floorplan');
             if (!wrap) return;
 
-            const pcCard = (n, cls = 'min-h-[80px] lg:min-h-[88px]') => {
+            const pcCard = (n, cls = 'min-h-[84px] lg:min-h-[94px]') => {
                 const pad = String(n).padStart(2, '0');
                 return buildFloorplanStationCard(`sis_pc_${pad}`, { label: `PC ${n}`, compact: true, className: cls, maxNames: 2 });
             };
             const pcPairBox = (topNum, botNum, tag = '') => `
-                <div class="p-2 rounded-xl hw-surface-2 border space-y-1.5" style="border-color: var(--border-hair);">
-                    ${tag ? `<div class="font-mono text-[9px] font-bold uppercase t-muted flex items-center justify-between"><span><i class="fa-solid fa-desktop mr-1" style="color:var(--signal-amber);"></i>${tag}</span></div>` : ''}
+                <div class="p-2.5 rounded-xl hw-surface-2 border space-y-2" style="border-color: var(--border-hair);">
+                    ${tag ? `<div class="font-mono text-[9.5px] font-bold uppercase t-muted flex items-center justify-between"><span><i class="fa-solid fa-desktop mr-1" style="color:var(--signal-amber);"></i>${tag}</span></div>` : ''}
                     ${pcCard(topNum)}
                     ${pcCard(botNum)}
                 </div>
             `;
 
-            const tavoloTop = buildFloorplanStationCard('sis_tavolo_01', { label: 'TAVOLO', className: 'min-h-[82px] lg:min-h-[90px]', maxNames: 6 });
-            const sisGridCols = '168px 64px 195px 195px 195px 185px';
+            const tavoloTop = buildFloorplanStationCard('sis_tavolo_01', { label: 'TAVOLO', className: 'min-h-[86px] lg:min-h-[94px]', maxNames: 6 });
+            // 8 tracce proporzionali a piena larghezza:
+            // [1: Parete SX] [2: Corridoio ingresso] [3: Fila 7-8/5-6] [4: Corridoio] [5: Fila 11-12/9-10] [6: Corridoio] [7: Fila 15-16/13-14] [8: Coppia 17-18]
+            const sisGridCols = 'minmax(155px, 0.96fr) minmax(56px, 0.78fr) minmax(185px, 1.12fr) minmax(38px, 0.34fr) minmax(185px, 1.12fr) minmax(38px, 0.34fr) minmax(185px, 1.12fr) minmax(175px, 1.06fr)';
 
             wrap.innerHTML = `
-                <div class="lab-blueprint p-4 sm:p-6 lg:p-7 overflow-x-auto w-full">
-                    <div class="w-full min-w-[1120px] flex flex-col gap-5">
+                <div class="lab-blueprint p-4 sm:p-6 lg:px-10 lg:py-7 overflow-x-auto w-full">
+                    <div class="w-full min-w-[980px] flex flex-col gap-5">
 
                         <!-- INTESTAZIONE PLANIMETRIA -->
                         <div class="flex items-center justify-between gap-3 pb-2.5 border-b font-mono text-[11px]" style="border-color: var(--border-hair);">
@@ -4208,76 +4210,82 @@
                             <span class="t-muted">18 postazioni PC indipendenti (a coppie) + Tavolo centrale</span>
                         </div>
 
-                        <!-- GRIGLIA UNIFICATA E CENTRATA: ALLINEA PERFETTAMENTE TAVOLO SU 7-8 / 11-12 E LIM + CATTEDRA VICINE -->
-                        <div class="mx-auto flex flex-col gap-5">
+                        <!-- GRIGLIA UNIFICATA A PIENA LARGHEZZA (ZERO SPAZI VUOTI AI LATI, CORRIDOI EQUILIBRATI) -->
+                        <div class="w-full flex flex-col gap-5">
 
                             <!-- PARETE SUPERIORE -->
-                            <div class="grid items-center gap-x-6 pb-4 border-b border-dashed" style="grid-template-columns: ${sisGridCols}; border-color: var(--border-hair);">
-                                <!-- TAVOLO ESATTAMENTE AL CENTRO TRA LE FILE 7-8 (col 3) E 11-12 (col 4) -->
-                                <div style="grid-column: 3 / 5;" class="w-[275px] justify-self-center">
+                            <div class="grid items-center pb-4 border-b border-dashed" style="grid-template-columns: ${sisGridCols}; border-color: var(--border-hair);">
+                                <!-- TAVOLO ESATTAMENTE AL CENTRO TRA LE FILE 7-8 (col 3) E 11-12 (col 5) -->
+                                <div style="grid-column: 3 / 6;" class="w-[clamp(260px,54%,340px)] justify-self-center">
                                     ${tavoloTop}
                                 </div>
 
-                                <!-- LIM + CATTEDRA ATTACCATE TRA LORO SOPRA LE FILE 15-16 (col 5) E 17-18 (col 6) -->
-                                <div style="grid-column: 5 / 7;" class="flex items-center justify-end gap-2.5 pr-1">
-                                    <button type="button" onclick="openLimKiosk()" class="fp-lim-corner px-5 py-3.5 rounded-xl hw-panel border font-mono text-xs sm:text-sm font-extrabold uppercase tracking-widest flex items-center gap-2 shrink-0" style="border-color: var(--signal-cyan); color: var(--signal-cyan); transform: rotate(22deg);" title="Apri Modalità LIM a tutto schermo">
+                                <!-- LIM ORIZZONTALE + CATTEDRA AFFIANCATE SOPRA LE FILE 15-18 -->
+                                <div style="grid-column: 6 / 9;" class="flex items-center justify-end gap-3">
+                                    <button type="button" onclick="openLimKiosk()" class="w-[140px] lg:w-[170px] h-[54px] lg:h-[60px] px-4 rounded-xl hw-panel border hover:scale-[1.03] font-mono text-xs sm:text-sm font-extrabold uppercase tracking-widest flex items-center justify-center gap-2 shrink-0 transition" style="border-color: var(--signal-cyan); color: var(--signal-cyan);" title="Apri Modalità LIM a tutto schermo">
                                         <i class="fa-solid fa-tv"></i>
                                         <span>LIM</span>
                                     </button>
-                                    <button type="button" onclick="openSignModal()" class="w-[205px] min-h-[96px] px-4 py-3.5 rounded-xl hw-panel hover:border-[var(--accent)] border flex flex-col items-center justify-center gap-2 font-mono text-xs sm:text-sm font-extrabold uppercase tracking-widest t-main transition shrink-0" title="Apri Giornale del Professore">
+                                    <button type="button" onclick="openSignModal()" class="w-[190px] lg:w-[235px] min-h-[90px] lg:min-h-[98px] px-4 py-3 rounded-xl hw-panel hover:border-[var(--accent)] border flex flex-col items-center justify-center gap-2 font-mono text-xs sm:text-sm font-extrabold uppercase tracking-widest t-main transition shrink-0" title="Apri Giornale del Professore">
                                         <i class="fa-solid fa-chalkboard-user text-lg t-accent"></i>
                                         <span>CATTEDRA</span>
                                     </button>
                                 </div>
                             </div>
 
-                            <!-- CORPO PRINCIPALE: FILE PC RAVVICINATE CON LA GIUSTA SPAZIATURA -->
-                            <div class="grid items-stretch gap-x-6 py-1" style="grid-template-columns: ${sisGridCols};">
+                            <!-- CORPO PRINCIPALE: PARETE SX ANCORATA A SINISTRA, 3 FILE CENTRALI EQUIDISTANTI, 17-18 AFFIANCATO A DESTRA -->
+                            <div class="grid items-stretch py-1" style="grid-template-columns: ${sisGridCols};">
 
                                 <!-- COL 1: PARETE SINISTRA (PC 4, 3, 2 + STACCO + PC 1) -->
-                                <div style="grid-column: 1;" class="flex flex-col justify-between gap-3">
-                                    <div class="p-2 rounded-xl hw-surface-2 border space-y-1.5 flex-1 flex flex-col justify-between" style="border-color: var(--border-hair);">
-                                        <div class="font-mono text-[9px] font-bold uppercase t-muted"><i class="fa-solid fa-desktop mr-1" style="color:var(--signal-amber);"></i>PARETE SX</div>
-                                        ${pcCard(4, 'min-h-[82px] flex-1')}
-                                        ${pcCard(3, 'min-h-[82px] flex-1')}
-                                        ${pcCard(2, 'min-h-[82px] flex-1')}
+                                <div style="grid-column: 1;" class="flex flex-col justify-between gap-3.5">
+                                    <div class="p-2.5 rounded-xl hw-surface-2 border space-y-2 flex-1 flex flex-col justify-between" style="border-color: var(--border-hair);">
+                                        <div class="font-mono text-[9.5px] font-bold uppercase t-muted"><i class="fa-solid fa-desktop mr-1" style="color:var(--signal-amber);"></i>PARETE SX</div>
+                                        ${pcCard(4, 'min-h-[84px] lg:min-h-[92px] flex-1')}
+                                        ${pcCard(3, 'min-h-[84px] lg:min-h-[92px] flex-1')}
+                                        ${pcCard(2, 'min-h-[84px] lg:min-h-[92px] flex-1')}
                                     </div>
-                                    <div class="border-t border-dashed pt-2.5" style="border-color: var(--border-strong);">
-                                        ${pcCard(1, 'min-h-[76px]')}
+                                    <div class="border-t border-dashed pt-3" style="border-color: var(--border-strong);">
+                                        ${pcCard(1, 'min-h-[78px] lg:min-h-[86px]')}
                                     </div>
                                 </div>
 
-                                <!-- COL 2: CORRIDOIO SINISTRO -->
+                                <!-- COL 2: CORRIDOIO INGRESSO SINISTRO -->
                                 <div style="grid-column: 2;"></div>
 
                                 <!-- COL 3: FILA PC 7–8 / 5–6 -->
-                                <div style="grid-column: 3;" class="flex flex-col justify-between gap-3">
+                                <div style="grid-column: 3;" class="flex flex-col justify-between gap-4">
                                     ${pcPairBox(8, 7, 'PC 7–8')}
                                     ${pcPairBox(6, 5, 'PC 5–6')}
                                 </div>
 
-                                <!-- COL 4: FILA PC 11–12 / 9–10 -->
-                                <div style="grid-column: 4;" class="flex flex-col justify-between gap-3">
+                                <!-- COL 4: CORRIDOIO CENTRALE 1 -->
+                                <div style="grid-column: 4;"></div>
+
+                                <!-- COL 5: FILA PC 11–12 / 9–10 -->
+                                <div style="grid-column: 5;" class="flex flex-col justify-between gap-4">
                                     ${pcPairBox(12, 11, 'PC 11–12')}
                                     ${pcPairBox(10, 9, 'PC 9–10')}
                                 </div>
 
-                                <!-- COL 5: FILA PC 15–16 / 13–14 -->
-                                <div style="grid-column: 5;" class="flex flex-col justify-between gap-3">
+                                <!-- COL 6: CORRIDOIO CENTRALE 2 -->
+                                <div style="grid-column: 6;"></div>
+
+                                <!-- COL 7: FILA PC 15–16 / 13–14 -->
+                                <div style="grid-column: 7;" class="flex flex-col justify-between gap-4">
                                     ${pcPairBox(16, 15, 'PC 15–16')}
                                     ${pcPairBox(14, 13, 'PC 13–14')}
                                 </div>
 
-                                <!-- COL 6: COPPIA LATERALE PC 17–18 (ATTACCATA A 14–15) -->
-                                <div style="grid-column: 6;" class="flex flex-col justify-center -ml-3">
+                                <!-- COL 8: COPPIA LATERALE PC 17–18 (AFFIANCATA A 14–15) -->
+                                <div style="grid-column: 8;" class="flex flex-col justify-center pl-3.5">
                                     ${pcPairBox(18, 17, 'PC 17–18')}
                                 </div>
                             </div>
 
                             <!-- PARETE INFERIORE: PORTA IN BASSO A SINISTRA -->
-                            <div class="grid items-center gap-x-6 pt-3 border-t border-dashed" style="grid-template-columns: ${sisGridCols}; border-color: var(--border-hair);">
+                            <div class="grid items-center pt-3 border-t border-dashed" style="grid-template-columns: ${sisGridCols}; border-color: var(--border-hair);">
                                 <div style="grid-column: 2 / 4;" class="flex items-center">
-                                    <div class="px-4 py-2.5 rounded-xl hw-surface-2 border border-dashed flex items-center gap-2.5 font-mono text-xs font-extrabold t-sub" style="border-color: var(--border-strong);">
+                                    <div class="px-5 py-2.5 rounded-xl hw-surface-2 border border-dashed flex items-center gap-2.5 font-mono text-xs font-extrabold t-sub" style="border-color: var(--border-strong);">
                                         <i class="fa-solid fa-door-open t-accent"></i>
                                         <span>PORTA</span>
                                     </div>
