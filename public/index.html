@@ -4037,7 +4037,7 @@
             if (!wrap) return;
 
             const benchesCol = ['lab_banco_05', 'lab_banco_04', 'lab_banco_03', 'lab_banco_02', 'lab_banco_01']
-                .map((id, i) => buildFloorplanStationCard(id, { label: `BANCO ${5 - i}`, className: 'min-h-[86px] lg:min-h-[96px]', maxNames: 4 }))
+                .map((id, i) => buildFloorplanStationCard(id, { label: `BANCO ${5 - i}`, className: 'min-h-[96px] lg:min-h-[106px]', maxNames: 4 }))
                 .join('');
 
             const pc2 = buildFloorplanStationCard('mis_pc_02', { label: 'PC 2', compact: true, className: 'min-h-[68px] lg:min-h-[74px]' });
@@ -4047,9 +4047,9 @@
             const pc5 = buildFloorplanStationCard('mis_pc_05', { label: 'PC 5', compact: true, className: 'min-h-[96px] lg:min-h-[112px]' });
             const pc6 = buildFloorplanStationCard('mis_pc_06', { label: 'PC 6', compact: true, className: 'min-h-[96px] lg:min-h-[112px]' });
 
-            const tavoloSup = buildFloorplanStationCard('mis_tavolo_03', { label: 'TAVOLO SUP.', className: 'min-h-[84px] lg:min-h-[94px]', maxNames: 6 });
-            const tavoloCentrale = buildFloorplanStationCard('mis_tavolo_01', { label: 'TAVOLO CENTRALE', className: 'min-h-[195px] lg:min-h-[220px] h-full', maxNames: 8 });
-            const tavoloLim = buildFloorplanStationCard('mis_tavolo_02', { label: 'TAVOLO LATO LIM', className: 'min-h-[126px] lg:min-h-[140px] h-full', maxNames: 6 });
+            const tavoloSup = buildFloorplanStationCard('mis_tavolo_03', { label: 'TAVOLO SUP.', className: 'min-h-[100px] lg:min-h-[116px]', maxNames: 6 });
+            const tavoloCentrale = buildFloorplanStationCard('mis_tavolo_01', { label: 'TAVOLO CENTRALE', className: 'min-h-[235px] lg:min-h-[268px] h-full', maxNames: 8 });
+            const tavoloLim = buildFloorplanStationCard('mis_tavolo_02', { label: 'TAVOLO LATO LIM', className: 'min-h-[158px] lg:min-h-[180px] h-full', maxNames: 6 });
 
             const chairTicksV = n => `<div class="flex flex-col justify-around py-3 gap-2 shrink-0">${'<span class="fp-chair-v"></span>'.repeat(n)}</div>`;
 
@@ -4100,14 +4100,14 @@
                             </div>
 
                             <!-- ZONA CENTRO-DESTRA: TAVOLO SUP., TAVOLO CENTRALE (con sedie), TAVOLO LATO LIM (con sedie) -->
-                            <div class="col-span-7 xl:col-span-8 flex flex-col justify-between gap-5">
-                                <!-- Tavolo Superiore (orizzontale, di fronte a Banco 5) -->
-                                <div class="w-full">
+                            <div class="col-span-7 xl:col-span-8 flex flex-col justify-between gap-5 px-2 lg:px-4">
+                                <!-- Tavolo Superiore (più corto in orizzontale e più largo/spesso) -->
+                                <div class="w-full max-w-[430px] lg:max-w-[500px] mx-auto">
                                     ${tavoloSup}
                                 </div>
 
-                                <!-- Tavolo Centrale grande (con 4 sedie a SX, 5 a DX, 1 sotto come da schizzo) -->
-                                <div class="w-11/12 lg:w-5/6 mx-auto flex flex-col items-center gap-2">
+                                <!-- Tavolo Centrale (proporzionato per 4 sedie SX, 5 DX, 1 sotto) -->
+                                <div class="w-full max-w-[330px] lg:max-w-[390px] mx-auto flex flex-col items-center gap-2">
                                     <div class="w-full flex items-stretch gap-2">
                                         ${chairTicksV(4)}
                                         <div class="flex-1">${tavoloCentrale}</div>
@@ -4116,8 +4116,8 @@
                                     <span class="fp-chair-h"></span>
                                 </div>
 
-                                <!-- Tavolo Lato LIM (in basso a destra, con 3 sedie SX e 3 sedie DX) -->
-                                <div class="w-3/4 lg:w-2/3 ml-auto mr-1 flex items-stretch gap-2">
+                                <!-- Tavolo Lato LIM (in basso a destra, proporzionato per 3 sedie SX e 3 DX) -->
+                                <div class="w-full max-w-[290px] lg:max-w-[340px] ml-auto mr-1 lg:mr-3 flex items-stretch gap-2">
                                     ${chairTicksV(3)}
                                     <div class="flex-1">${tavoloLim}</div>
                                     ${chairTicksV(3)}
