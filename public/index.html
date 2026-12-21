@@ -511,6 +511,99 @@
             .ag-cal-cell { min-height: 58px; padding: 4px; }
             .ag-cal-pill { font-size: 8.5px; padding: 1px 3px; }
         }
+        /* ================= LAB SELECTOR & MISURE FLOORPLAN BLUEPRINT ================= */
+        .lab-selector-card {
+            background: var(--bg-surface);
+            border: 1.5px solid var(--border-hair);
+            border-radius: 16px;
+            transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+        }
+        .lab-selector-card:hover {
+            border-color: var(--border-strong);
+            transform: translateY(-1px);
+        }
+        .lab-selector-card.is-active {
+            border-color: var(--accent) !important;
+            background: linear-gradient(125deg, rgba(200, 255, 0, 0.10) 0%, var(--bg-surface) 60%);
+            box-shadow: 0 0 0 1px var(--accent), 0 16px 32px -18px var(--accent-glow);
+        }
+        [data-theme="paper"] .lab-selector-card.is-active {
+            background: linear-gradient(125deg, rgba(255, 77, 0, 0.10) 0%, var(--bg-surface) 60%);
+        }
+
+        .lab-blueprint {
+            background-color: var(--bg-inset);
+            background-image:
+                linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 26px 26px;
+            border: 2px solid var(--border-strong);
+            border-radius: 20px;
+            position: relative;
+        }
+        [data-theme="paper"] .lab-blueprint {
+            background-image:
+                linear-gradient(to right, rgba(17,19,24,0.055) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(17,19,24,0.055) 1px, transparent 1px);
+        }
+
+        .fp-station {
+            background: var(--bg-surface);
+            border: 1.5px solid var(--border-strong);
+            border-radius: 12px;
+            transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+            cursor: pointer;
+            text-align: left;
+            position: relative;
+        }
+        .fp-station:hover {
+            border-color: var(--accent);
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px -14px rgba(0, 0, 0, 0.65);
+        }
+        .fp-station.fp-occupied {
+            border-color: var(--signal-emerald);
+            background: linear-gradient(135deg, rgba(16, 233, 136, 0.11) 0%, var(--bg-surface) 65%);
+        }
+        .fp-station.fp-has-loans {
+            border-color: var(--signal-amber);
+            background: linear-gradient(135deg, rgba(255, 159, 10, 0.14) 0%, var(--bg-surface) 70%);
+        }
+        .fp-station.fp-has-fault {
+            border-color: var(--signal-red) !important;
+        }
+        .fp-station.fp-mine {
+            box-shadow: 0 0 0 2px var(--accent);
+        }
+        .fp-station.fp-match {
+            border-color: var(--accent) !important;
+            box-shadow: 0 0 0 2px var(--accent), 0 0 28px -4px var(--accent-glow) !important;
+        }
+
+        .fp-chair-v {
+            width: 8px;
+            height: 18px;
+            border-radius: 3px;
+            background: var(--bg-surface-2);
+            border: 1px solid var(--border-strong);
+        }
+        .fp-chair-h {
+            width: 20px;
+            height: 8px;
+            border-radius: 3px;
+            background: var(--bg-surface-2);
+            border: 1px solid var(--border-strong);
+        }
+        .fp-lim-corner {
+            transform: rotate(-28deg);
+            transform-origin: center;
+            transition: transform 0.15s ease, border-color 0.15s ease;
+        }
+        .fp-lim-corner:hover {
+            transform: rotate(-28deg) scale(1.05);
+            border-color: var(--accent);
+        }
+
         /* MOBILE NATIVE BOTTOM TAB BAR */
         .mobile-tab-active {
             color: var(--accent) !important;
@@ -1065,40 +1158,68 @@
             <div id="phone-summary" class="grid md:grid-cols-2 gap-4 mt-5"></div>
         </main>
 
-        <!-- ================= 3C. VISTA BANCHI LABORATORIO ================= -->
-        <section id="section-mode-lab" class="hidden flex-grow flex flex-col w-full px-4 sm:px-6 lg:px-10 xl:px-12 pt-5 pb-24 mx-auto">
-            <div class="hw-panel hw-reticle p-4 sm:p-5 rounded-2xl mb-6 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
-                <div>
+        <!-- ================= 3C. VISTA LABORATORI & PIANTA POSTAZIONI ================= -->
+        <section id="section-mode-lab" class="hidden flex-grow flex flex-col w-full px-3 sm:px-6 lg:px-10 xl:px-12 pt-4 pb-24 mx-auto space-y-4">
+
+            <!-- MENU DI SELEZIONE LABORATORIO (MISURE / SISTEMI / TPSEE) -->
+            <div class="hw-panel hw-reticle p-3.5 sm:p-4 rounded-2xl">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <div class="flex items-center gap-2 flex-wrap">
-                        <span class="font-mono text-[10px] font-extrabold uppercase tracking-[0.2em] px-2 py-0.5 rounded" style="background: var(--bg-inset); color: var(--signal-amber);">LAB TELEMETRY</span>
+                        <span class="font-mono text-[10px] font-extrabold uppercase tracking-[0.2em] px-2 py-0.5 rounded" style="background: var(--bg-inset); color: var(--accent);">SELEZIONE LABORATORIO</span>
                         <span id="lab-missing-alert-pill" class="hidden font-mono text-[10px] font-extrabold uppercase px-2 py-0.5 rounded animate-pulse" style="background: rgba(255,59,48,0.16); color: var(--signal-red);"></span>
                     </div>
-                    <h2 class="font-display text-2xl font-bold t-main mt-1">Banchi di Lavoro & Strumentazione</h2>
-                    <p class="text-xs font-mono t-sub">Tracciamento in tempo reale di studenti e strumenti prelevati dall'armadio.</p>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <button onclick="openLabTicketsModal()" class="hw-key relative px-3 py-1.5 rounded-xl font-mono text-[11px] font-bold flex items-center justify-center gap-1.5 shrink-0" title="Segnalazioni guasti banchi e strumenti">
+                            <i class="fa-solid fa-wrench text-[10px]" style="color:var(--signal-amber);"></i> <span>Guasti</span>
+                            <span id="badge-lab-tickets" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:var(--signal-red);color:#fff;">0</span>
+                        </button>
+                        <button onclick="openLabBookingsModal()" class="hw-key px-3 py-1.5 rounded-xl font-mono text-[11px] font-bold flex items-center justify-center gap-1.5 shrink-0" title="Calendario prenotazioni e turni laboratorio">
+                            <i class="fa-solid fa-calendar-days text-[10px]" style="color:var(--signal-cyan);"></i> <span>Turni Lab</span>
+                        </button>
+                        <button id="btn-clear-lab-benches" onclick="clearAllLabBenches()" class="hidden hw-key px-3 py-1.5 rounded-xl font-mono text-[11px] font-bold flex items-center justify-center gap-1.5 shrink-0" style="color: var(--signal-red);" title="Svuota tutte le assegnazioni dei banchi Lab">
+                            <i class="fa-solid fa-rotate-left text-[10px]"></i> <span class="hidden sm:inline">Svuota</span>
+                        </button>
+                        <button onclick="switchMainMode('cabinet')" class="hw-key-accent px-3.5 py-1.5 rounded-xl font-mono text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 shrink-0">
+                            <i class="fa-solid fa-boxes-stacked text-[10px]"></i> <span>Armadio</span>
+                        </button>
+                    </div>
                 </div>
 
-                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto lg:min-w-[27rem]">
-                    <div class="relative flex-grow">
-                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 t-muted text-xs"></i>
-                        <input type="text" id="lab-search-input" oninput="renderLabView()" placeholder="Cerca strumento (Multimetro, Sonda...) o studente..." class="hw-input w-full rounded-xl pl-9 pr-4 py-2.5 font-mono text-xs">
+                <!-- 3 CARD LABORATORIO: MISURE · SISTEMI · TPSEE -->
+                <div id="lab-selector-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3"></div>
+            </div>
+
+            <!-- BARRA CONTROLLI DEL LABORATORIO ATTIVO (MISURE) -->
+            <div id="lab-active-toolbar" class="hw-panel p-3 sm:p-3.5 rounded-2xl flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2.5 flex-wrap">
+                    <div class="hw-inset p-1 rounded-xl flex items-center gap-1 font-mono text-[11px] font-bold shrink-0">
+                        <button type="button" id="btn-lab-view-map" onclick="setLabViewMode('map')" class="px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-map text-[10px]"></i><span>PIANTA LIVE</span>
+                        </button>
+                        <button type="button" id="btn-lab-view-cards" onclick="setLabViewMode('cards')" class="px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-grip text-[10px]"></i><span>SCHEDE</span>
+                        </button>
                     </div>
-                    <button onclick="openLabTicketsModal()" class="hw-key relative px-3.5 py-2.5 rounded-xl font-mono text-xs font-bold flex items-center justify-center gap-1.5 shrink-0" title="Segnalazioni guasti banchi e strumenti">
-                        <i class="fa-solid fa-wrench" style="color:var(--signal-amber);"></i> <span>Guasti</span>
-                        <span id="badge-lab-tickets" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:var(--signal-red);color:#fff;">0</span>
-                    </button>
-                    <button onclick="openLabBookingsModal()" class="hw-key px-3.5 py-2.5 rounded-xl font-mono text-xs font-bold flex items-center justify-center gap-1.5 shrink-0" title="Calendario prenotazioni e turni laboratorio">
-                        <i class="fa-solid fa-calendar-days" style="color:var(--signal-cyan);"></i> <span>Turni Lab</span>
-                    </button>
-                    <button id="btn-clear-lab-benches" onclick="clearAllLabBenches()" class="hidden hw-key px-3.5 py-2.5 rounded-xl font-mono text-xs font-bold flex items-center justify-center gap-1.5 shrink-0" style="color: var(--signal-red);" title="Svuota tutte le assegnazioni dei banchi Lab">
-                        <i class="fa-solid fa-rotate-left"></i> <span>Svuota Banchi</span>
-                    </button>
-                    <button onclick="switchMainMode('cabinet')" class="hw-key-accent px-4 py-2.5 rounded-xl font-mono text-xs uppercase tracking-wider flex items-center justify-center gap-2 shrink-0">
-                        <i class="fa-solid fa-boxes-stacked"></i> <span>Armadio</span>
-                    </button>
+                    <div id="lab-station-stats" class="flex items-center gap-1.5 flex-wrap font-mono text-[10px] font-bold"></div>
+                </div>
+
+                <div class="relative w-full md:w-80">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 t-muted text-xs"></i>
+                    <input type="text" id="lab-search-input" oninput="renderLabView()" placeholder="Cerca banco, PC, studente o strumento..." class="hw-input w-full rounded-xl pl-9 pr-4 py-2 font-mono text-xs">
                 </div>
             </div>
 
-            <div id="lab-workbenches-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 my-auto"></div>
+            <!-- VISTA 1: PIANTA INTERATTIVA LABORATORIO DI MISURE -->
+            <div id="lab-misure-floorplan" class="flex-grow"></div>
+
+            <!-- VISTA 2: GRIGLIA SCHEDE POSTAZIONI -->
+            <div id="lab-cards-wrapper" class="hidden space-y-3">
+                <div id="lab-cards-filter-bar" class="flex items-center gap-1.5 flex-wrap font-mono text-[10px] font-bold"></div>
+                <div id="lab-workbenches-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5"></div>
+            </div>
+
+            <!-- VISTA 3: LABORATORI IN ALLESTIMENTO (SISTEMI / TPSEE) -->
+            <div id="lab-coming-soon" class="hidden flex-grow"></div>
         </section>
 
         <!-- ================= 3D. VISTA ARMADIO COMPONENTI ================= -->
@@ -2111,6 +2232,60 @@
         </div>
     </div>
 
+    <!-- ================= MODALE DETTAGLIO POSTAZIONE LABORATORIO (CLICK SU PIANTA) ================= -->
+    <div id="modal-lab-station" class="hidden fixed inset-0 z-[95] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4" onclick="if(event.target===this) closeLabStationModal()">
+        <div class="hw-panel hw-reticle w-full max-w-xl max-h-[90vh] p-5 sm:p-6 rounded-2xl flex flex-col overflow-hidden gap-4">
+            <div class="flex justify-between items-start gap-3 pb-3 border-b" style="border-color: var(--border-hair);">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div id="ls-modal-icon" class="w-11 h-11 rounded-xl hw-inset flex items-center justify-center font-mono font-black text-base t-accent shrink-0">
+                        <i class="fa-solid fa-wave-square"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span id="ls-modal-type" class="font-mono text-[10px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded hw-inset t-accent">POSTAZIONE</span>
+                            <span id="ls-modal-code" class="font-mono text-[10px] t-muted">lab_banco_01</span>
+                        </div>
+                        <h2 id="ls-modal-title" class="font-display text-xl font-bold t-main truncate mt-0.5">Banco Misure #01</h2>
+                    </div>
+                </div>
+                <button type="button" onclick="closeLabStationModal()" class="hw-key w-8 h-8 rounded-lg text-xs shrink-0">✕</button>
+            </div>
+
+            <div class="flex-grow overflow-y-auto space-y-4 pr-1">
+                <!-- OPERATORI PRESENTI -->
+                <div class="hw-inset p-4 rounded-xl space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-mono text-[10px] font-extrabold uppercase tracking-wider t-sub">STUDENTI SULLA POSTAZIONE (<span id="ls-modal-stu-cnt">0</span>)</span>
+                        <button type="button" id="ls-btn-manage-group" onclick="openGroupFromStationModal()" class="hidden hw-key-accent px-3 py-1 rounded-lg font-mono text-[10px] uppercase">+ GESTISCI GRUPPO</button>
+                    </div>
+                    <div id="ls-modal-students" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <!-- STRUMENTI DELL'ARMADIO SU QUESTA POSTAZIONE -->
+                <div class="hw-inset p-4 rounded-xl space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-mono text-[10px] font-extrabold uppercase tracking-wider" style="color:var(--signal-amber);">STRUMENTI IN USO (<span id="ls-modal-loan-cnt">0</span>)</span>
+                        <button type="button" onclick="checkoutFromStationModal()" class="hw-key px-3 py-1 rounded-lg font-mono text-[10px] font-bold t-accent">+ PRELEVA DALL'ARMADIO</button>
+                    </div>
+                    <div id="ls-modal-loans" class="space-y-2"></div>
+                </div>
+
+                <!-- TICKET GUASTI APERTI -->
+                <div id="ls-modal-faults-wrap" class="hidden hw-inset p-4 rounded-xl space-y-2" style="border-left: 3px solid var(--signal-red);">
+                    <div class="font-mono text-[10px] font-extrabold uppercase" style="color:var(--signal-red);">SEGNALAZIONI GUASTO APERTE</div>
+                    <div id="ls-modal-faults" class="space-y-1.5"></div>
+                </div>
+            </div>
+
+            <div class="pt-3 border-t flex flex-wrap items-center justify-between gap-2" style="border-color: var(--border-hair);">
+                <button type="button" onclick="reportFaultFromStationModal()" class="hw-key px-3.5 py-2 rounded-xl font-mono text-xs font-bold flex items-center gap-1.5" style="color:var(--signal-amber);">
+                    <i class="fa-solid fa-wrench text-[10px]"></i> SEGNALA GUASTO
+                </button>
+                <button type="button" onclick="closeLabStationModal()" class="hw-key px-4 py-2 rounded-xl font-mono text-xs font-bold">CHIUDI</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ================= MODALE ASSEGNAZIONE GRUPPO BANCO LAB (SOLO DOCENTI & ADMIN) ================= -->
     <div id="modal-lab-bench-assign" class="hidden fixed inset-0 z-[96] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4">
         <div class="hw-panel hw-reticle w-full max-w-xl max-h-[88vh] p-5 sm:p-7 rounded-2xl flex flex-col overflow-hidden">
@@ -2489,7 +2664,11 @@
                         <option value="1">1ª Ora</option><option value="2">2ª Ora</option><option value="3">3ª Ora</option><option value="4">4ª Ora</option><option value="5">5ª Ora</option>
                     </select>
                     <input type="text" id="book-class" placeholder="Classe (es. 5AEE)" class="hw-input px-3 py-2 rounded-xl font-mono text-xs uppercase">
-                    <input type="text" id="book-lab" value="Lab. Elettronica e Sistemi" class="hw-input px-3 py-2 rounded-xl font-mono text-xs">
+                    <select id="book-lab" class="hw-input px-3 py-2 rounded-xl font-mono text-xs font-bold">
+                        <option value="Lab. Misure">Lab. Misure</option>
+                        <option value="Lab. Sistemi">Lab. Sistemi</option>
+                        <option value="Lab. TPSEE">Lab. TPSEE</option>
+                    </select>
                 </div>
                 <div class="flex gap-2">
                     <input type="text" id="book-activity" placeholder="Esperienza prevista (es. Misure oscilloscopio / ESP32)..." class="hw-input flex-grow px-3 py-2 rounded-xl font-mono text-xs">
@@ -2820,7 +2999,17 @@
         let localUsersDB = {};
         let bathroomQueue = [];
         let schoolDevices = [];
-        let labState = { workbenches: [], students: [], inventory: [], activeLoans: [], historyLoans: [] };
+        let labState = { labs: [], workbenches: [], students: [], inventory: [], activeLoans: [], historyLoans: [] };
+        let selectedLabId = localStorage.getItem('SC_ACTIVE_LAB') || 'misure';
+        let labViewMode = localStorage.getItem('SC_LAB_VIEW') || 'map'; // 'map' | 'cards'
+        let labCardsTypeFilter = 'all'; // 'all' | 'bench' | 'table' | 'pc'
+        let activeLabStationId = null;
+
+        const DEFAULT_LABS_META = [
+            { id: 'misure',  name: 'Lab. Misure',  short_name: 'Misure',  subtitle: 'Misure Elettriche, Oscilloscopi & Postazioni PC', icon: 'fa-wave-square', accent: 'cyan',   has_map: true  },
+            { id: 'sistemi', name: 'Lab. Sistemi', short_name: 'Sistemi', subtitle: 'Sistemi Automatici, PLC & Microcontrollori',       icon: 'fa-microchip',   accent: 'amber',  has_map: false },
+            { id: 'tpsee',   name: 'Lab. TPSEE',   short_name: 'TPSEE',   subtitle: 'Tecnologie e Progettazione Elettrica/Elettronica', icon: 'fa-bolt',        accent: 'violet', has_map: false }
+        ];
 
         // ================= THEME ENGINE (OBSIDIAN CARBON / BRAUN PAPER LAB) =================
         function applyTheme(theme) {
@@ -3684,49 +3873,356 @@
             } catch (e) { console.error("Errore sync lab:", e); }
         }
 
-        function renderLabView() {
+        function getLabsList() {
+            return (labState.labs && labState.labs.length) ? labState.labs : DEFAULT_LABS_META;
+        }
+
+        function formatLabStationName(stationId) {
+            if (!stationId) return '--';
+            const found = (labState.workbenches || []).find(w => w.id === stationId);
+            if (found && found.name) return found.name;
+            if (stationId.startsWith('lab_banco_')) return 'Banco #' + stationId.replace('lab_banco_', '');
+            if (stationId.startsWith('mis_pc_')) return 'PC #' + stationId.replace('mis_pc_', '');
+            if (stationId === 'mis_tavolo_01') return 'Tavolo Centrale';
+            if (stationId === 'mis_tavolo_02') return 'Tavolo Lato LIM';
+            if (stationId === 'mis_tavolo_03') return 'Tavolo Superiore';
+            return stationId;
+        }
+
+        function formatLabStationShort(stationId) {
+            if (!stationId) return '--';
+            if (stationId.startsWith('lab_banco_')) return 'B#' + stationId.replace('lab_banco_', '');
+            if (stationId.startsWith('mis_pc_')) return 'PC' + parseInt(stationId.replace('mis_pc_', ''), 10);
+            if (stationId === 'mis_tavolo_01') return 'TAV 1';
+            if (stationId === 'mis_tavolo_02') return 'TAV 2';
+            if (stationId === 'mis_tavolo_03') return 'TAV SUP';
+            return stationId;
+        }
+
+        function selectLaboratory(labId) {
+            selectedLabId = labId;
+            localStorage.setItem('SC_ACTIVE_LAB', labId);
+            renderLabView();
+        }
+
+        function setLabViewMode(mode) {
+            labViewMode = (mode === 'cards') ? 'cards' : 'map';
+            localStorage.setItem('SC_LAB_VIEW', labViewMode);
+            renderLabView();
+        }
+
+        function setLabCardsTypeFilter(typeFlt) {
+            labCardsTypeFilter = typeFlt;
+            renderLabCardsGrid();
+        }
+
+        function getStationMeta(stationId) {
+            const benches = labState.workbenches || [];
+            const bench = benches.find(b => b.id === stationId) || { id: stationId, name: formatLabStationName(stationId), lab_location: 'Lab. Misure', lab_id: 'misure', station_type: stationId.startsWith('mis_pc_') ? 'pc' : (stationId.startsWith('mis_tavolo_') ? 'table' : 'bench') };
+            const students = (labState.students || []).filter(s => s.workbench_id === stationId);
+            const loans = (labState.activeLoans || []).filter(l => l.workbench_id === stationId);
+            const tickets = (labState.tickets || []).filter(t => t.status === 'open' && t.target_type === 'bench' && t.target_id === stationId);
+            const logs = (labState.benchLogs || []).filter(bl => bl.workbench_id === stationId);
+            const lastLogByStu = {};
+            logs.forEach(bl => { if (!lastLogByStu[bl.student_id]) lastLogByStu[bl.student_id] = bl; });
+            return { bench, students, loans, tickets, lastLogByStu };
+        }
+
+        function stationMatchesQuery(meta, query) {
+            if (!query) return false;
+            return meta.bench.name.toLowerCase().includes(query) ||
+                meta.bench.id.toLowerCase().includes(query) ||
+                meta.students.some(s => String(s.full_name || '').toLowerCase().includes(query)) ||
+                meta.loans.some(l => String(l.unit_label || '').toLowerCase().includes(query) || String(l.item_name || '').toLowerCase().includes(query));
+        }
+
+        function renderLabSelectorMenu() {
+            const box = document.getElementById('lab-selector-grid');
+            if (!box) return;
+            const labs = getLabsList();
+            if (!labs.some(l => l.id === selectedLabId)) selectedLabId = 'misure';
+
+            const colorVar = acc => acc === 'amber' ? 'var(--signal-amber)' : (acc === 'violet' ? 'var(--signal-violet)' : 'var(--signal-cyan)');
+
+            const misureStations = (labState.workbenches || []).filter(w => (w.lab_id || 'misure') === 'misure');
+            const misureIds = new Set(misureStations.map(w => w.id));
+            const misureStudCnt = (labState.students || []).filter(s => s.workbench_id && misureIds.has(s.workbench_id)).length;
+            const misureLoanCnt = (labState.activeLoans || []).filter(l => misureIds.has(l.workbench_id)).length;
+
+            box.innerHTML = labs.map((lab, idx) => {
+                const isActive = lab.id === selectedLabId;
+                const col = colorVar(lab.accent);
+                const statusBadge = lab.has_map
+                    ? `<span class="px-2 py-0.5 rounded font-mono text-[9px] font-black" style="background:rgba(16,233,136,0.16); color:var(--signal-emerald);">PIANTA LIVE</span>`
+                    : `<span class="px-2 py-0.5 rounded font-mono text-[9px] font-bold hw-inset t-muted">IN ARRIVO</span>`;
+                const subMetrics = lab.has_map
+                    ? `<span style="color:var(--signal-emerald);">${misureStudCnt} alunni</span> · <span style="color:${misureLoanCnt ? 'var(--signal-amber)' : 'var(--text-muted)'};">${misureLoanCnt} strum.</span> · 5 banchi + 6 PC`
+                    : `Mappa postazioni in allestimento`;
+
+                return `
+                    <button type="button" onclick="selectLaboratory('${esc(lab.id)}')" class="lab-selector-card ${isActive ? 'is-active' : ''} p-3.5 flex items-center gap-3.5 text-left">
+                        <div class="w-12 h-12 rounded-xl hw-inset flex items-center justify-center shrink-0 text-xl" style="color:${isActive ? 'var(--accent)' : col}; border-color:${isActive ? 'var(--accent)' : 'var(--border-hair)'};">
+                            <i class="fa-solid ${esc(lab.icon)}"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                    <span class="font-mono text-[10px] font-extrabold t-muted">0${idx + 1}</span>
+                                    <span class="font-display text-base sm:text-lg font-bold t-main truncate">${esc(lab.short_name)}</span>
+                                </div>
+                                ${statusBadge}
+                            </div>
+                            <div class="text-[10px] font-mono t-sub truncate mt-0.5">${esc(lab.subtitle)}</div>
+                            <div class="text-[10px] font-mono t-muted mt-1 truncate">${subMetrics}</div>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function buildFloorplanStationCard(stationId, opts = {}) {
+            const meta = getStationMeta(stationId);
+            const query = (document.getElementById('lab-search-input')?.value || '').trim().toLowerCase();
+            const isMatch = stationMatchesQuery(meta, query);
+            const isMine = currentUser && meta.students.some(s => Number(s.id) === Number(currentUser.id));
+            const hasLoans = meta.loans.length > 0;
+            const hasFault = meta.tickets.length > 0;
+            const hasStuds = meta.students.length > 0;
+
+            let stateCls = '';
+            if (hasFault) stateCls += ' fp-has-fault';
+            if (hasLoans) stateCls += ' fp-has-loans';
+            else if (hasStuds) stateCls += ' fp-occupied';
+            if (isMine) stateCls += ' fp-mine';
+            if (isMatch) stateCls += ' fp-match';
+
+            const ledCls = hasFault ? 'led-red' : (hasLoans ? 'led-amber' : (hasStuds ? 'led-emerald' : 'led-off'));
+            const compact = Boolean(opts.compact);
+            const titleText = opts.label || meta.bench.name;
+            const extraCls = opts.className || '';
+            const maxNames = opts.maxNames || (compact ? 2 : 4);
+
+            const namesHtml = meta.students.length === 0
+                ? `<span class="text-[9px] font-mono t-muted">${compact ? 'Libero' : 'Postazione libera'}</span>`
+                : meta.students.slice(0, maxNames).map(s => {
+                    const lg = meta.lastLogByStu[s.id];
+                    const isNfc = lg && String(lg.source || '').startsWith('nfc:');
+                    const shortName = compact ? s.full_name.split(' ')[0] : s.full_name;
+                    return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hw-inset font-mono text-[9.5px] font-bold t-main max-w-full truncate">${isNfc ? '<span class="led led-cyan" style="width:5px;height:5px;"></span>' : ''}<span class="truncate">${esc(shortName)}</span></span>`;
+                }).join('') + (meta.students.length > maxNames ? `<span class="px-1.5 py-0.5 rounded hw-inset font-mono text-[9px] font-extrabold t-accent">+${meta.students.length - maxNames}</span>` : '');
+
+            const loanPill = hasLoans
+                ? `<span class="px-1.5 py-0.5 rounded font-mono text-[8.5px] font-black shrink-0" style="background:rgba(255,159,10,0.20); color:var(--signal-amber);">${meta.loans.length} STR.</span>`
+                : '';
+            const faultPill = hasFault
+                ? `<span class="px-1.5 py-0.5 rounded font-mono text-[8.5px] font-black shrink-0" style="background:rgba(255,59,48,0.20); color:var(--signal-red);">!</span>`
+                : '';
+
+            return `
+                <button type="button" onclick="openLabStationModal('${esc(stationId)}')" class="fp-station ${stateCls} ${extraCls} p-2 sm:p-2.5 flex flex-col justify-between gap-1.5 w-full">
+                    <div class="flex items-center justify-between gap-1.5 w-full">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="led ${ledCls}" style="width:7px;height:7px;"></span>
+                            <span class="font-mono ${compact ? 'text-[10.5px]' : 'text-xs'} font-extrabold t-main truncate">${esc(titleText)}</span>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">${faultPill}${loanPill}</div>
+                    </div>
+                    <div class="flex flex-wrap gap-1 items-center content-start w-full min-w-0">${namesHtml}</div>
+                </button>
+            `;
+        }
+
+        function renderMisureFloorplan() {
+            const wrap = document.getElementById('lab-misure-floorplan');
+            if (!wrap) return;
+
+            const benchesCol = ['lab_banco_05', 'lab_banco_04', 'lab_banco_03', 'lab_banco_02', 'lab_banco_01']
+                .map((id, i) => buildFloorplanStationCard(id, { label: `BANCO ${5 - i}`, className: 'min-h-[76px] sm:min-h-[88px]', maxNames: 3 }))
+                .join('');
+
+            const pc2 = buildFloorplanStationCard('mis_pc_02', { label: 'PC 2', compact: true, className: 'min-h-[54px]' });
+            const pc1 = buildFloorplanStationCard('mis_pc_01', { label: 'PC 1', compact: true, className: 'min-h-[54px]' });
+            const pc3 = buildFloorplanStationCard('mis_pc_03', { label: 'PC 3', compact: true, className: 'min-h-[66px]' });
+            const pc4 = buildFloorplanStationCard('mis_pc_04', { label: 'PC 4', compact: true, className: 'min-h-[66px]' });
+            const pc5 = buildFloorplanStationCard('mis_pc_05', { label: 'PC 5', compact: true, className: 'min-h-[66px]' });
+            const pc6 = buildFloorplanStationCard('mis_pc_06', { label: 'PC 6', compact: true, className: 'min-h-[66px]' });
+
+            const tavoloSup = buildFloorplanStationCard('mis_tavolo_03', { label: 'TAVOLO SUP.', className: 'min-h-[74px] sm:min-h-[82px]', maxNames: 4 });
+            const tavoloCentrale = buildFloorplanStationCard('mis_tavolo_01', { label: 'TAVOLO CENTRALE', className: 'min-h-[175px] sm:min-h-[205px] h-full', maxNames: 6 });
+            const tavoloLim = buildFloorplanStationCard('mis_tavolo_02', { label: 'TAVOLO LATO LIM', className: 'min-h-[118px] sm:min-h-[130px] h-full', maxNames: 4 });
+
+            const chairTicksV = n => `<div class="flex flex-col justify-around py-3 gap-1.5 shrink-0">${'<span class="fp-chair-v"></span>'.repeat(n)}</div>`;
+
+            wrap.innerHTML = `
+                <div class="lab-blueprint p-3.5 sm:p-5 lg:p-6 overflow-x-auto">
+                    <div class="min-w-[600px] max-w-5xl mx-auto flex flex-col gap-4">
+
+                        <!-- INTESTAZIONE PLANIMETRIA -->
+                        <div class="flex items-center justify-between gap-2 pb-2 border-b font-mono text-[10px]" style="border-color: var(--border-hair);">
+                            <span class="font-extrabold uppercase tracking-[0.2em] t-accent"><i class="fa-solid fa-wave-square mr-1.5"></i>PLANIMETRIA LIVE // LABORATORIO DI MISURE</span>
+                            <span class="t-muted">Clicca qualsiasi Banco, Tavolo o PC per gestire studenti, strumenti o guasti</span>
+                        </div>
+
+                        <!-- PARETE SUPERIORE: 6 POSTAZIONI PC A COPPIE (PC2/PC1, PC3|PC4, PC5|PC6) -->
+                        <div class="grid grid-cols-12 gap-3 items-start pb-3 border-b border-dashed" style="border-color: var(--border-hair);">
+                            <!-- Coppia angolare sinistra: PC2 sopra PC1 -->
+                            <div class="col-span-3 p-2 rounded-xl hw-surface-2 border space-y-1.5" style="border-color: var(--border-hair);">
+                                <div class="font-mono text-[9px] font-bold uppercase t-muted flex items-center justify-between">
+                                    <span><i class="fa-solid fa-desktop mr-1" style="color:var(--signal-cyan);"></i>ZONA PC 1–2</span>
+                                </div>
+                                ${pc2}
+                                ${pc1}
+                            </div>
+
+                            <!-- Coppia centrale: PC3 | PC4 -->
+                            <div class="col-span-4 p-2 rounded-xl hw-surface-2 border space-y-1.5" style="border-color: var(--border-hair);">
+                                <div class="font-mono text-[9px] font-bold uppercase t-muted">
+                                    <i class="fa-solid fa-desktop mr-1" style="color:var(--signal-cyan);"></i>ZONA PC 3–4
+                                </div>
+                                <div class="grid grid-cols-2 gap-1.5">${pc3}${pc4}</div>
+                            </div>
+
+                            <!-- Spazio corridoio + Coppia destra: PC5 | PC6 -->
+                            <div class="col-span-5 pl-2">
+                                <div class="p-2 rounded-xl hw-surface-2 border space-y-1.5" style="border-color: var(--border-hair);">
+                                    <div class="font-mono text-[9px] font-bold uppercase t-muted">
+                                        <i class="fa-solid fa-desktop mr-1" style="color:var(--signal-cyan);"></i>ZONA PC 5–6
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-1.5">${pc5}${pc6}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CORPO CENTRALE: SINISTRA 5 BANCHI (5->1) | CENTRO-DESTRA TAVOLI -->
+                        <div class="grid grid-cols-12 gap-5 items-stretch">
+                            <!-- PARETE SINISTRA: 5 BANCHI MISURE (5 in alto -> 1 in basso) -->
+                            <div class="col-span-4 flex flex-col justify-between gap-2.5">
+                                <div class="font-mono text-[9px] font-extrabold uppercase tracking-widest t-muted px-1">// PARETE BANCHI MISURE (5 → 1)</div>
+                                ${benchesCol}
+                            </div>
+
+                            <!-- ZONA CENTRO-DESTRA: TAVOLO SUP., TAVOLO CENTRALE (con sedie), TAVOLO LATO LIM (con sedie) -->
+                            <div class="col-span-8 flex flex-col justify-between gap-4 pl-2">
+                                <!-- Tavolo Superiore (orizzontale, di fronte a Banco 5) -->
+                                <div class="w-11/12 ml-auto">
+                                    ${tavoloSup}
+                                </div>
+
+                                <!-- Tavolo Centrale grande (con 4 sedie a SX, 5 a DX, 1 sotto come da schizzo) -->
+                                <div class="w-4/5 mx-auto flex flex-col items-center gap-1.5">
+                                    <div class="w-full flex items-stretch gap-1.5">
+                                        ${chairTicksV(4)}
+                                        <div class="flex-1">${tavoloCentrale}</div>
+                                        ${chairTicksV(5)}
+                                    </div>
+                                    <span class="fp-chair-h"></span>
+                                </div>
+
+                                <!-- Tavolo Lato LIM (in basso a destra, con 3 sedie SX e 3 sedie DX) -->
+                                <div class="w-3/5 ml-auto mr-2 flex items-stretch gap-1.5">
+                                    ${chairTicksV(3)}
+                                    <div class="flex-1">${tavoloLim}</div>
+                                    ${chairTicksV(3)}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- PARETE INFERIORE: PORTA (SX) · CATTEDRA (CENTRO) · LIM INCLINATA (DX) -->
+                        <div class="grid grid-cols-12 gap-3 items-end pt-3 mt-1 border-t border-dashed" style="border-color: var(--border-hair);">
+                            <!-- PORTA INGRESSO -->
+                            <div class="col-span-3 flex items-end">
+                                <div class="px-3 py-2.5 rounded-xl hw-surface-2 border border-dashed flex items-center gap-2 font-mono text-[11px] font-extrabold t-sub" style="border-color: var(--border-strong);">
+                                    <i class="fa-solid fa-door-open t-accent"></i>
+                                    <span>PORTA</span>
+                                </div>
+                            </div>
+
+                            <!-- CATTEDRA (CLICCABILE -> REGISTRO FIRME) -->
+                            <div class="col-span-6 flex justify-center">
+                                <button type="button" onclick="openSignModal()" class="w-full max-w-xs px-4 py-3 rounded-xl hw-panel hover:border-[var(--accent)] border flex items-center justify-center gap-2.5 font-mono text-xs font-extrabold uppercase tracking-widest t-main transition" title="Apri Giornale del Professore">
+                                    <i class="fa-solid fa-chalkboard-user t-accent"></i>
+                                    <span>CATTEDRA</span>
+                                </button>
+                            </div>
+
+                            <!-- LIM INCLINATA NELL'ANGOLO DESTRO (CLICCABILE -> LIM KIOSK) -->
+                            <div class="col-span-3 flex justify-end pr-2 pb-1">
+                                <button type="button" onclick="openLimKiosk()" class="fp-lim-corner px-5 py-3 rounded-xl hw-panel border font-mono text-xs font-extrabold uppercase tracking-widest flex items-center gap-2" style="border-color: var(--signal-cyan); color: var(--signal-cyan);" title="Apri Modalità LIM a tutto schermo">
+                                    <i class="fa-solid fa-tv"></i>
+                                    <span>LIM</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- LEGENDA COMPATTA -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t font-mono text-[10px] t-muted" style="border-color: var(--border-hair);">
+                            <div class="flex items-center gap-3 flex-wrap">
+                                <span class="inline-flex items-center gap-1.5"><span class="led led-off" style="width:7px;height:7px;"></span>Libera</span>
+                                <span class="inline-flex items-center gap-1.5"><span class="led led-emerald" style="width:7px;height:7px;"></span>Alunni presenti</span>
+                                <span class="inline-flex items-center gap-1.5"><span class="led led-amber" style="width:7px;height:7px;"></span>Strumenti in uso</span>
+                                <span class="inline-flex items-center gap-1.5"><span class="led led-cyan" style="width:7px;height:7px;"></span>Tag NFC letto</span>
+                                <span class="inline-flex items-center gap-1.5"><span class="led led-red" style="width:7px;height:7px;"></span>Guasto aperto</span>
+                            </div>
+                            <span>5 Banchi · 3 Tavoli · 6 PC</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderLabCardsGrid() {
+            const filterBar = document.getElementById('lab-cards-filter-bar');
             const grid = document.getElementById('lab-workbenches-grid');
-            const alertPill = document.getElementById('lab-missing-alert-pill');
             if (!grid) return;
 
+            const misureStations = (labState.workbenches || []).filter(w => (w.lab_id || 'misure') === 'misure');
+            if (filterBar) {
+                const counts = {
+                    all: misureStations.length,
+                    bench: misureStations.filter(w => w.station_type === 'bench').length,
+                    table: misureStations.filter(w => w.station_type === 'table').length,
+                    pc: misureStations.filter(w => w.station_type === 'pc').length
+                };
+                const chips = [
+                    ['all', `TUTTE (${counts.all})`],
+                    ['bench', `BANCHI (${counts.bench})`],
+                    ['table', `TAVOLI (${counts.table})`],
+                    ['pc', `PC (${counts.pc})`]
+                ];
+                filterBar.innerHTML = chips.map(([k, lbl]) => {
+                    const on = labCardsTypeFilter === k;
+                    return `<button type="button" onclick="setLabCardsTypeFilter('${k}')" class="px-3 py-1.5 rounded-lg border transition" style="${on ? 'background:var(--accent);color:var(--accent-fg);border-color:var(--accent);' : 'background:var(--bg-surface);color:var(--text-secondary);border-color:var(--border-hair);'}">${lbl}</button>`;
+                }).join('');
+            }
+
             const query = (document.getElementById('lab-search-input')?.value || '').trim().toLowerCase();
-            const inUseCount = (labState.activeLoans || []).length;
-            if (alertPill) { alertPill.classList.toggle('hidden', inUseCount === 0); alertPill.innerText = `${inUseCount} STRUMENTI FUORI`; }
+            const isStaff = currentUser && currentUser.role !== 'studente';
+            const visible = misureStations.filter(b => labCardsTypeFilter === 'all' || (b.station_type || 'bench') === labCardsTypeFilter);
 
             grid.innerHTML = '';
-            (labState.workbenches || []).forEach(bench => {
-                const benchStudents = (labState.students || []).filter(s => s.workbench_id === bench.id);
-                const benchLoans = (labState.activeLoans || []).filter(l => l.workbench_id === bench.id);
-                const matchesSearch = query && (
-                    bench.name.toLowerCase().includes(query) ||
-                    benchStudents.some(s => s.full_name.toLowerCase().includes(query)) ||
-                    benchLoans.some(l => l.unit_label.toLowerCase().includes(query) || l.item_name.toLowerCase().includes(query))
-                );
-                const isMyBench = currentUser && benchStudents.some(s => s.id === currentUser.id);
+            visible.forEach(bench => {
+                const meta = getStationMeta(bench.id);
+                const matchesSearch = stationMatchesQuery(meta, query);
+                const isMyBench = currentUser && meta.students.some(s => Number(s.id) === Number(currentUser.id));
+                const faultPill = meta.tickets.length ? `<span class="px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:rgba(255,59,48,0.18);color:var(--signal-red);" title="${esc(meta.tickets[0].issue)}">GUASTO (${meta.tickets.length})</span>` : '';
 
-                const benchTickets = (labState.tickets || []).filter(t => t.status === 'open' && t.target_type === 'bench' && t.target_id === bench.id);
-                const faultPill = benchTickets.length ? `<span class="px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:rgba(255,59,48,0.18);color:var(--signal-red);" title="${esc(benchTickets[0].issue)}">GUASTO (${benchTickets.length})</span>` : '';
+                const iconCls = bench.station_type === 'pc' ? 'fa-desktop' : (bench.station_type === 'table' ? 'fa-table' : 'fa-wave-square');
                 const card = document.createElement('div');
                 card.className = `hw-panel p-4 rounded-2xl flex flex-col justify-between transition-all ${matchesSearch ? 'bench-highlight' : ''}`;
                 if (isMyBench && !matchesSearch) card.style.borderColor = 'var(--accent)';
 
-                const isStaff = currentUser && currentUser.role !== 'studente';
-                const benchLogs = (labState.benchLogs || []).filter(bl => bl.workbench_id === bench.id);
-                const lastLogByStu = {};
-                benchLogs.forEach(bl => { if (!lastLogByStu[bl.student_id]) lastLogByStu[bl.student_id] = bl; });
-
-                const studentsHtml = benchStudents.length
-                    ? benchStudents.map(s => {
-                        const lg = lastLogByStu[s.id];
+                const studentsHtml = meta.students.length
+                    ? meta.students.map(s => {
+                        const lg = meta.lastLogByStu[s.id];
                         const isNfc = lg && String(lg.source || '').startsWith('nfc:');
                         const srcTag = isNfc ? `<span class="text-[9px] font-mono font-extrabold px-1 rounded" style="background:rgba(0,229,255,0.16);color:var(--signal-cyan);" title="Rilevato via NFC alle ${esc(lg.scanned_at)}">NFC</span>` : '';
-                        const rmBtn = isStaff ? `<button type="button" onclick="staffAssignStudentToBench(${s.id}, null)" title="Rimuovi dal banco" class="ml-1 t-muted hover:text-red-400 text-[10px]">✕</button>` : '';
+                        const rmBtn = isStaff ? `<button type="button" onclick="staffAssignStudentToBench(${s.id}, null)" title="Rimuovi dalla postazione" class="ml-1 t-muted hover:text-red-400 text-[10px]">✕</button>` : '';
                         return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg hw-inset text-xs font-semibold t-main"><span class="led ${isNfc ? 'led-cyan' : 'led-emerald'}" style="width:6px;height:6px;"></span>${esc(s.full_name)}${srcTag}${rmBtn}</span>`;
                     }).join('')
                     : `<span class="text-[11px] font-mono t-muted">Nessuno studente assegnato</span>`;
 
-                const loansHtml = benchLoans.length
-                    ? benchLoans.map(l => `
+                const loansHtml = meta.loans.length
+                    ? meta.loans.map(l => `
                         <div class="p-2.5 rounded-xl hazard-bg border flex items-center justify-between gap-2" style="border-color: rgba(255,159,10,0.45);">
                             <div class="min-w-0">
                                 <div class="text-xs font-mono font-extrabold truncate" style="color:var(--signal-amber);">${esc(l.unit_label)}</div>
@@ -3735,46 +4231,210 @@
                             <button onclick="checkinLabComponent('${l.id}')" class="hw-key px-2.5 py-1 rounded-lg font-mono text-[10px] font-bold shrink-0" style="color:var(--signal-emerald);">RIPONI</button>
                         </div>
                     `).join('')
-                    : `<div class="p-3 rounded-xl hw-inset text-center text-[11px] font-mono t-muted">Nessuno strumento assegnato</div>`;
+                    : `<div class="p-2.5 rounded-xl hw-inset text-center text-[11px] font-mono t-muted">Nessuno strumento in uso</div>`;
 
                 const joinBtn = isStaff
                     ? `<button type="button" onclick="openLabBenchAssignModal('${bench.id}', '${esc(bench.name)}')" class="hw-key px-2.5 py-1 rounded-lg font-mono text-[10px] font-bold flex items-center gap-1"><i class="fa-solid fa-user-plus t-accent text-[9px]"></i> GRUPPO</button>`
-                    : (isMyBench ? `<span class="px-2 py-0.5 rounded font-mono text-[10px] font-extrabold" style="background:var(--accent);color:var(--accent-fg);">TUO BANCO</span>` : '');
+                    : (isMyBench ? `<span class="px-2 py-0.5 rounded font-mono text-[10px] font-extrabold" style="background:var(--accent);color:var(--accent-fg);">TUA POST.</span>` : '');
 
                 card.innerHTML = `
                     <div>
                         <div class="flex items-center justify-between pb-3 mb-3 border-b" style="border-color:var(--border-hair);">
-                            <div class="flex items-center gap-2.5">
-                                <div class="w-9 h-9 rounded-lg hw-inset flex items-center justify-center font-mono font-extrabold text-xs t-accent">S${bench.id.slice(-2)}</div>
-                                <div>
-                                    <div class="flex items-center gap-1.5"><h3 class="font-display font-bold t-main text-base leading-none">${esc(bench.name)}</h3>${faultPill}</div>
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="w-9 h-9 rounded-lg hw-inset flex items-center justify-center font-mono font-extrabold text-xs t-accent shrink-0"><i class="fa-solid ${iconCls}"></i></div>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5"><h3 class="font-display font-bold t-main text-sm sm:text-base leading-none truncate">${esc(bench.name)}</h3>${faultPill}</div>
                                     <span class="text-[10px] font-mono t-muted">${esc(bench.lab_location)}</span>
                                 </div>
                             </div>
                             ${joinBtn}
                         </div>
-                        <div class="mb-3.5">
-                            <div class="text-[10px] font-mono uppercase font-bold t-muted mb-1.5">OPERATORI (${benchStudents.length})</div>
+                        <div class="mb-3">
+                            <div class="text-[10px] font-mono uppercase font-bold t-muted mb-1.5">OPERATORI (${meta.students.length})</div>
                             <div class="flex flex-wrap gap-1.5">${studentsHtml}</div>
                         </div>
                         <div>
                             <div class="flex items-center justify-between text-[10px] font-mono uppercase font-bold mb-1.5" style="color:var(--signal-amber);">
-                                <span>STRUMENTI IN USO</span><span>${benchLoans.length}</span>
+                                <span>STRUMENTI IN USO</span><span>${meta.loans.length}</span>
                             </div>
                             <div class="space-y-2">${loansHtml}</div>
                         </div>
                     </div>
-                    <div class="mt-4 flex gap-1.5">
+                    <div class="mt-3.5 flex gap-1.5">
                         <button onclick="openQuickCabinetForBench('${bench.id}')" class="hw-key flex-1 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center justify-center gap-1.5">
                             <i class="fa-solid fa-plus t-accent text-[10px]"></i> PRELEVA
                         </button>
-                        <button onclick="openLabTicketsModal('bench', '${bench.id}')" class="hw-key px-2.5 py-2 rounded-xl font-mono text-[11px]" style="color:var(--signal-amber);" title="Segnala guasto su questo banco">
+                        <button onclick="openLabTicketsModal('bench', '${bench.id}')" class="hw-key px-2.5 py-2 rounded-xl font-mono text-[11px]" style="color:var(--signal-amber);" title="Segnala guasto">
                             <i class="fa-solid fa-wrench text-[10px]"></i>
                         </button>
                     </div>
                 `;
                 grid.appendChild(card);
             });
+        }
+
+        function renderComingSoonLab(labObj) {
+            const box = document.getElementById('lab-coming-soon');
+            if (!box || !labObj) return;
+            const col = labObj.accent === 'amber' ? 'var(--signal-amber)' : (labObj.accent === 'violet' ? 'var(--signal-violet)' : 'var(--signal-cyan)');
+            const labBookings = (labState.bookings || []).filter(b => String(b.lab_name || '').toLowerCase().includes(labObj.short_name.toLowerCase()));
+            const bookingsHtml = labBookings.length
+                ? labBookings.slice(0, 4).map(b => `<div class="p-2.5 rounded-xl hw-inset flex items-center justify-between gap-2 font-mono text-xs"><span class="t-main font-bold">${esc(b.date)} · ${b.hour}ª ora · ${esc(b.class_name)}</span><span class="t-sub truncate">${esc(b.activity || b.teacher)}</span></div>`).join('')
+                : `<div class="text-xs font-mono t-muted">Nessun turno prenotato al momento per ${esc(labObj.name)}.</div>`;
+
+            box.innerHTML = `
+                <div class="hw-panel hw-reticle rounded-3xl p-7 sm:p-10 max-w-2xl mx-auto text-center space-y-5 my-4">
+                    <div class="w-20 h-20 rounded-2xl hw-inset mx-auto flex items-center justify-center text-4xl" style="color:${col}; border-color:${col};">
+                        <i class="fa-solid ${esc(labObj.icon)}"></i>
+                    </div>
+                    <div>
+                        <span class="px-2.5 py-1 rounded-lg hw-inset font-mono text-[10px] font-extrabold uppercase tracking-widest" style="color:${col};">PIANTA POSTAZIONI IN PREPARAZIONE</span>
+                        <h3 class="font-display text-2xl sm:text-3xl font-bold t-main mt-2.5">${esc(labObj.name)}</h3>
+                        <p class="text-xs sm:text-sm font-mono t-sub mt-1.5">${esc(labObj.subtitle)}</p>
+                    </div>
+                    <div class="p-4 rounded-2xl hw-surface-2 text-left space-y-2">
+                        <div class="font-mono text-[10px] font-extrabold uppercase t-muted">PROSSIMI TURNI PRENOTATI</div>
+                        ${bookingsHtml}
+                    </div>
+                    <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                        <button type="button" onclick="openLabBookingsModal('${esc(labObj.name)}')" class="hw-key px-4 py-2.5 rounded-xl font-mono text-xs font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-calendar-plus" style="color:${col};"></i> PRENOTA TURNO
+                        </button>
+                        <button type="button" onclick="selectLaboratory('misure')" class="hw-key-accent px-5 py-2.5 rounded-xl font-mono text-xs uppercase tracking-wider flex items-center gap-2">
+                            <i class="fa-solid fa-wave-square"></i> VAI A LAB. MISURE
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderLabView() {
+            renderLabSelectorMenu();
+
+            const alertPill = document.getElementById('lab-missing-alert-pill');
+            const inUseCount = (labState.activeLoans || []).length;
+            if (alertPill) { alertPill.classList.toggle('hidden', inUseCount === 0); alertPill.innerText = `${inUseCount} STRUMENTI FUORI`; }
+
+            const labs = getLabsList();
+            const curLab = labs.find(l => l.id === selectedLabId) || labs[0];
+            const isMapLab = Boolean(curLab && curLab.has_map);
+
+            document.getElementById('lab-active-toolbar')?.classList.toggle('hidden', !isMapLab);
+            document.getElementById('lab-misure-floorplan')?.classList.toggle('hidden', !(isMapLab && labViewMode === 'map'));
+            document.getElementById('lab-cards-wrapper')?.classList.toggle('hidden', !(isMapLab && labViewMode === 'cards'));
+            document.getElementById('lab-coming-soon')?.classList.toggle('hidden', isMapLab);
+
+            if (!isMapLab) {
+                renderComingSoonLab(curLab);
+                return;
+            }
+
+            // Aggiorna stato pulsanti PIANTA / SCHEDE
+            ['map', 'cards'].forEach(m => {
+                const btn = document.getElementById(`btn-lab-view-${m}`);
+                if (!btn) return;
+                btn.style.background = (labViewMode === m) ? 'var(--accent)' : 'transparent';
+                btn.style.color = (labViewMode === m) ? 'var(--accent-fg)' : 'var(--text-secondary)';
+            });
+
+            // Stats live nella barra del laboratorio di Misure
+            const statsBox = document.getElementById('lab-station-stats');
+            if (statsBox) {
+                const misureStations = (labState.workbenches || []).filter(w => (w.lab_id || 'misure') === 'misure');
+                const mIds = new Set(misureStations.map(w => w.id));
+                const occStations = misureStations.filter(w => (labState.students || []).some(s => s.workbench_id === w.id)).length;
+                const totStuds = (labState.students || []).filter(s => s.workbench_id && mIds.has(s.workbench_id)).length;
+                statsBox.innerHTML = `
+                    <span class="px-2.5 py-1 rounded-lg hw-inset flex items-center gap-1.5"><span class="led led-emerald"></span><span class="t-sub">ATTIVE</span><strong class="t-main">${occStations}/${misureStations.length}</strong></span>
+                    <span class="px-2.5 py-1 rounded-lg hw-inset flex items-center gap-1.5"><span class="led led-cyan"></span><span class="t-sub">STUDENTI</span><strong class="t-main">${totStuds}</strong></span>
+                `;
+            }
+
+            if (labViewMode === 'map') renderMisureFloorplan();
+            else renderLabCardsGrid();
+
+            if (activeLabStationId && !document.getElementById('modal-lab-station')?.classList.contains('hidden')) {
+                renderLabStationModal();
+            }
+        }
+
+        function openLabStationModal(stationId) {
+            activeLabStationId = stationId;
+            renderLabStationModal();
+            document.getElementById('modal-lab-station')?.classList.remove('hidden');
+        }
+        function closeLabStationModal() {
+            activeLabStationId = null;
+            document.getElementById('modal-lab-station')?.classList.add('hidden');
+        }
+        function renderLabStationModal() {
+            if (!activeLabStationId) return;
+            const meta = getStationMeta(activeLabStationId);
+            const isStaff = currentUser && currentUser.role !== 'studente';
+            const stType = meta.bench.station_type || 'bench';
+            const typeLabel = stType === 'pc' ? 'POSTAZIONE PC' : (stType === 'table' ? 'TAVOLO LAB' : 'BANCO MISURE');
+            const iconCls = stType === 'pc' ? 'fa-desktop' : (stType === 'table' ? 'fa-table' : 'fa-wave-square');
+
+            document.getElementById('ls-modal-icon').innerHTML = `<i class="fa-solid ${iconCls}"></i>`;
+            document.getElementById('ls-modal-type').textContent = typeLabel;
+            document.getElementById('ls-modal-code').textContent = meta.bench.id;
+            document.getElementById('ls-modal-title').textContent = meta.bench.name;
+            document.getElementById('ls-modal-stu-cnt').textContent = String(meta.students.length);
+            document.getElementById('ls-modal-loan-cnt').textContent = String(meta.loans.length);
+            document.getElementById('ls-btn-manage-group')?.classList.toggle('hidden', !isStaff);
+
+            const stuBox = document.getElementById('ls-modal-students');
+            if (stuBox) {
+                stuBox.innerHTML = meta.students.length === 0
+                    ? `<span class="text-xs font-mono t-muted">Nessuno studente attualmente assegnato a questa postazione.</span>`
+                    : meta.students.map(s => {
+                        const lg = meta.lastLogByStu[s.id];
+                        const isNfc = lg && String(lg.source || '').startsWith('nfc:');
+                        const srcBadge = isNfc ? `<span class="text-[9px] font-mono font-extrabold px-1 rounded" style="background:rgba(0,229,255,0.16);color:var(--signal-cyan);">NFC ${esc(lg.scanned_at)}</span>` : '';
+                        const rmBtn = isStaff ? `<button type="button" onclick="staffAssignStudentToBench(${s.id}, null)" class="ml-1 t-muted hover:text-red-400 text-xs" title="Rimuovi dalla postazione">✕</button>` : '';
+                        return `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl hw-surface-2 text-xs font-bold t-main"><span class="led ${isNfc ? 'led-cyan' : 'led-emerald'}" style="width:6px;height:6px;"></span>${esc(s.full_name)}${srcBadge}${rmBtn}</span>`;
+                    }).join('');
+            }
+
+            const loanBox = document.getElementById('ls-modal-loans');
+            if (loanBox) {
+                loanBox.innerHTML = meta.loans.length === 0
+                    ? `<div class="text-xs font-mono t-muted">Nessuno strumento dell'armadio prelevato su questa postazione.</div>`
+                    : meta.loans.map(l => `
+                        <div class="p-3 rounded-xl hw-surface-2 border flex items-center justify-between gap-2" style="border-left: 3px solid var(--signal-amber);">
+                            <div class="min-w-0">
+                                <div class="font-mono text-xs font-extrabold truncate" style="color:var(--signal-amber);">${esc(l.unit_label)}</div>
+                                <div class="text-[10px] font-mono t-sub truncate">${esc(l.student_name)} · Prelevato alle ${esc(l.taken_at)}</div>
+                            </div>
+                            <button type="button" onclick="checkinLabComponent('${l.id}')" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold shrink-0" style="color:var(--signal-emerald);">RIPONI</button>
+                        </div>
+                    `).join('');
+            }
+
+            const faultsWrap = document.getElementById('ls-modal-faults-wrap');
+            const faultsBox = document.getElementById('ls-modal-faults');
+            if (faultsWrap && faultsBox) {
+                faultsWrap.classList.toggle('hidden', meta.tickets.length === 0);
+                faultsBox.innerHTML = meta.tickets.map(t => `<div class="text-xs font-mono t-main">• ${esc(t.issue)} <span class="t-muted">(${esc(t.reported_by)})</span></div>`).join('');
+            }
+        }
+        function openGroupFromStationModal() {
+            if (!activeLabStationId) return;
+            const id = activeLabStationId;
+            const name = formatLabStationName(id);
+            openLabBenchAssignModal(id, name);
+        }
+        function checkoutFromStationModal() {
+            if (!activeLabStationId) return;
+            const id = activeLabStationId;
+            closeLabStationModal();
+            openQuickCabinetForBench(id);
+        }
+        function reportFaultFromStationModal() {
+            if (!activeLabStationId) return;
+            const id = activeLabStationId;
+            closeLabStationModal();
+            openLabTicketsModal('bench', id);
         }
 
         function renderCabinetView() {
@@ -3786,13 +4446,18 @@
             const outCountEl = document.getElementById('cabinet-out-count');
             if (!invList || !activeList) return;
 
-            if (benchSelect && benchSelect.children.length === 0 && (labState.workbenches || []).length > 0) {
-                labState.workbenches.forEach(b => {
-                    const opt = document.createElement('option');
-                    opt.value = b.id; opt.textContent = b.name;
-                    if (currentUser?.workbench_id === b.id) opt.selected = true;
-                    benchSelect.appendChild(opt);
-                });
+            if (benchSelect && (labState.workbenches || []).length > 0) {
+                const prevSel = benchSelect.value || currentUser?.workbench_id || 'lab_banco_01';
+                const wbs = labState.workbenches || [];
+                const grpB = wbs.filter(b => (b.station_type || 'bench') === 'bench');
+                const grpT = wbs.filter(b => b.station_type === 'table');
+                const grpP = wbs.filter(b => b.station_type === 'pc');
+                let optsHtml = '';
+                if (grpB.length) optsHtml += `<optgroup label="Banchi Misure">${grpB.map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</optgroup>`;
+                if (grpT.length) optsHtml += `<optgroup label="Tavoli Lab">${grpT.map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</optgroup>`;
+                if (grpP.length) optsHtml += `<optgroup label="Postazioni PC">${grpP.map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</optgroup>`;
+                benchSelect.innerHTML = optsHtml;
+                if ([...benchSelect.options].some(o => o.value === prevSel)) benchSelect.value = prevSel;
             }
 
             const activeLoans = labState.activeLoans || [];
@@ -3806,7 +4471,7 @@
                 } else {
                     banner.className = "mb-5 p-4 rounded-2xl hw-panel hazard-bg flex items-center gap-3.5";
                     banner.style.borderLeft = "4px solid var(--signal-amber)";
-                    banner.innerHTML = `<span class="led led-amber"></span><div><div class="text-[10px] font-mono font-extrabold uppercase" style="color:var(--signal-amber);">ATTENZIONE · CHECKOUT ATTIVI</div><div class="font-display font-bold t-main text-base">${activeLoans.length} strumenti attualmente fuori dall'armadio sui banchi.</div></div>`;
+                    banner.innerHTML = `<span class="led led-amber"></span><div><div class="text-[10px] font-mono font-extrabold uppercase" style="color:var(--signal-amber);">ATTENZIONE · CHECKOUT ATTIVI</div><div class="font-display font-bold t-main text-base">${activeLoans.length} strumenti attualmente fuori dall'armadio sulle postazioni.</div></div>`;
                 }
             }
 
@@ -3850,7 +4515,7 @@
                     <div class="p-3.5 rounded-xl hw-inset flex items-center justify-between gap-3" style="border-left: 3px solid var(--signal-amber);">
                         <div class="min-w-0">
                             <div class="flex items-center gap-2 flex-wrap">
-                                <span class="px-1.5 py-0.5 rounded hw-surface-2 font-mono text-[10px] font-extrabold t-accent">${esc(l.workbench_id.replace('lab_banco_', 'B#'))}</span>
+                                <span class="px-1.5 py-0.5 rounded hw-surface-2 font-mono text-[10px] font-extrabold t-accent">${esc(formatLabStationShort(l.workbench_id))}</span>
                                 <span class="font-display font-bold t-main text-xs sm:text-sm truncate">${esc(l.unit_label)}</span>
                             </div>
                             <div class="text-[11px] font-mono t-sub mt-1">${esc(l.student_name)} · ${esc(l.taken_at)}</div>
@@ -3862,7 +4527,7 @@
             if (historyList) {
                 historyList.innerHTML = (labState.historyLoans || []).map(h => {
                     const isRet = h.status === 'returned';
-                    return `<div class="p-2.5 rounded-lg hw-inset flex items-center justify-between gap-2"><div class="truncate"><strong class="t-main">${esc(h.unit_label)}</strong> <span class="t-muted">· ${esc(h.student_name)}</span></div><div class="shrink-0"><span style="color:var(--signal-cyan);">${esc(h.taken_at)}</span> → <span style="color:${isRet ? 'var(--signal-emerald)' : 'var(--signal-amber)'};">${isRet ? esc(h.returned_at) : 'OUT'}</span></div></div>`;
+                    return `<div class="p-2.5 rounded-lg hw-inset flex items-center justify-between gap-2"><div class="truncate"><strong class="t-main">${esc(h.unit_label)}</strong> <span class="t-muted">· ${esc(h.student_name)} (${esc(formatLabStationShort(h.workbench_id))})</span></div><div class="shrink-0"><span style="color:var(--signal-cyan);">${esc(h.taken_at)}</span> → <span style="color:${isRet ? 'var(--signal-emerald)' : 'var(--signal-amber)'};">${isRet ? esc(h.returned_at) : 'OUT'}</span></div></div>`;
                 }).join('');
             }
         }
@@ -3887,7 +4552,7 @@
             const list = (labState.students || []).filter(s => !q || String(s.full_name || '').toLowerCase().includes(q));
             box.innerHTML = list.map(s => {
                 const onThis = s.workbench_id === activeLabAssignBenchId;
-                const otherBench = s.workbench_id && !onThis ? s.workbench_id.replace('lab_banco_', 'Banco #') : null;
+                const otherBench = s.workbench_id && !onThis ? formatLabStationName(s.workbench_id) : null;
                 return `
                     <div class="p-3 hw-inset rounded-xl flex items-center justify-between gap-3" style="${onThis ? 'border-left: 3px solid var(--accent);' : ''}">
                         <div class="min-w-0">
@@ -3908,7 +4573,7 @@
                 if (!document.getElementById('modal-lab-bench-assign')?.classList.contains('hidden')) {
                     renderLabBenchAssignList();
                 }
-                toast('Laboratorio Aggiornato', workbenchId ? `Assegnato a ${workbenchId.replace('lab_banco_', 'Banco #')}` : 'Rimosso dal banco', 'success');
+                toast('Laboratorio Aggiornato', workbenchId ? `Assegnato a ${formatLabStationName(workbenchId)}` : 'Rimosso dalla postazione', 'success');
             } catch (e) { toast('Errore', e.message, 'error'); }
         }
         async function clearAllLabBenches() {
@@ -3929,7 +4594,7 @@
             try {
                 const res = await api('/api/lab/checkout', 'POST', { item_id: itemId, workbench_id: benchId, class_name: currentClass });
                 await syncLabData();
-                toast('Prelievo Registrato', `${res.unitLabel} → ${res.benchId.replace('lab_banco_', 'Banco #')}`, 'success');
+                toast('Prelievo Registrato', `${res.unitLabel} → ${formatLabStationName(res.benchId)}`, 'success');
             } catch (e) { toast('Impossibile Prelevare', e.message, 'error'); }
         }
         async function checkinLabComponent(loanId) {
@@ -7365,13 +8030,19 @@
             } catch (e) { toast('Errore', e.message, 'error'); }
         }
 
-        async function openLabBookingsModal() {
+        async function openLabBookingsModal(preselectLabName = null) {
             const isStaff = currentUser && currentUser.role !== 'studente';
             document.getElementById('lab-booking-form')?.classList.toggle('hidden', !isStaff);
             const bd = document.getElementById('book-date');
             if (bd && !bd.value) bd.value = getTodayStr();
             const bc = document.getElementById('book-class');
             if (bc && !bc.value) bc.value = currentClass || '5AEE';
+            const bl = document.getElementById('book-lab');
+            if (bl) {
+                const activeLabObj = getLabsList().find(l => l.id === selectedLabId);
+                const want = preselectLabName || (activeLabObj ? activeLabObj.name : 'Lab. Misure');
+                if ([...bl.options].some(o => o.value === want)) bl.value = want;
+            }
             document.getElementById('modal-lab-bookings')?.classList.remove('hidden');
             await loadLabBookings();
         }
