@@ -4183,7 +4183,7 @@
             const wrap = document.getElementById('lab-misure-floorplan');
             if (!wrap) return;
 
-            const pcCard = (n, cls = 'min-h-[78px] lg:min-h-[88px]') => {
+            const pcCard = (n, cls = 'min-h-[82px] lg:min-h-[90px]') => {
                 const pad = String(n).padStart(2, '0');
                 return buildFloorplanStationCard(`sis_pc_${pad}`, { label: `PC ${n}`, compact: true, className: cls, maxNames: 2 });
             };
@@ -4195,11 +4195,11 @@
                 </div>
             `;
 
-            const tavoloTop = buildFloorplanStationCard('sis_tavolo_01', { label: 'TAVOLO', className: 'min-h-[78px] lg:min-h-[88px]', maxNames: 6 });
+            const tavoloTop = buildFloorplanStationCard('sis_tavolo_01', { label: 'TAVOLO', className: 'min-h-[84px] lg:min-h-[94px]', maxNames: 6 });
 
             wrap.innerHTML = `
                 <div class="lab-blueprint p-4 sm:p-6 lg:p-7 overflow-x-auto w-full">
-                    <div class="w-full min-w-[720px] flex flex-col gap-5">
+                    <div class="w-full min-w-[820px] flex flex-col gap-5">
 
                         <!-- INTESTAZIONE PLANIMETRIA -->
                         <div class="flex items-center justify-between gap-3 pb-2.5 border-b font-mono text-[11px]" style="border-color: var(--border-hair);">
@@ -4207,63 +4207,65 @@
                             <span class="t-muted">18 postazioni PC indipendenti (a coppie) + Tavolo centrale</span>
                         </div>
 
-                        <!-- PARETE SUPERIORE: TAVOLO (CENTRO) · LIM INCLINATA · CATTEDRA (ANGOLO DX) -->
-                        <div class="grid grid-cols-12 gap-4 items-center pb-3 border-b border-dashed" style="border-color: var(--border-hair);">
-                            <div class="col-span-3"></div>
-                            <div class="col-span-5">
+                        <!-- PARETE SUPERIORE: TAVOLO COMPATTO (CENTRO-SX) · LIM + CATTEDRA AMPIA AFFIANCATE (DESTRA) -->
+                        <div class="flex items-center justify-between gap-6 pb-4 border-b border-dashed" style="border-color: var(--border-hair);">
+                            <div class="w-[155px] lg:w-[175px] shrink-0"></div>
+
+                            <!-- TAVOLO CENTRALE PIÙ CORTO E PROPORZIONATO -->
+                            <div class="w-[260px] lg:w-[330px] shrink-0">
                                 ${tavoloTop}
                             </div>
-                            <div class="col-span-2 flex justify-center">
-                                <button type="button" onclick="openLimKiosk()" class="fp-lim-corner px-5 py-3 rounded-xl hw-panel border font-mono text-xs sm:text-sm font-extrabold uppercase tracking-widest flex items-center gap-2" style="border-color: var(--signal-cyan); color: var(--signal-cyan); transform: rotate(22deg);" title="Apri Modalità LIM a tutto schermo">
+
+                            <!-- BLOCCO LIM + CATTEDRA VICINE TRA LORO E CATTEDRA PIÙ GRANDE -->
+                            <div class="flex items-center gap-5 lg:gap-7 ml-auto pr-2 lg:pr-6">
+                                <button type="button" onclick="openLimKiosk()" class="fp-lim-corner px-5 py-3.5 rounded-xl hw-panel border font-mono text-xs sm:text-sm font-extrabold uppercase tracking-widest flex items-center gap-2 shrink-0" style="border-color: var(--signal-cyan); color: var(--signal-cyan); transform: rotate(22deg);" title="Apri Modalità LIM a tutto schermo">
                                     <i class="fa-solid fa-tv"></i>
                                     <span>LIM</span>
                                 </button>
-                            </div>
-                            <div class="col-span-2 flex justify-end">
-                                <button type="button" onclick="openSignModal()" class="w-full max-w-[130px] min-h-[84px] px-3 py-3 rounded-xl hw-panel hover:border-[var(--accent)] border flex flex-col items-center justify-center gap-1.5 font-mono text-xs font-extrabold uppercase tracking-widest t-main transition" title="Apri Giornale del Professore">
-                                    <i class="fa-solid fa-chalkboard-user text-base t-accent"></i>
-                                    <span>CATT.</span>
+                                <button type="button" onclick="openSignModal()" class="w-[180px] lg:w-[225px] min-h-[96px] lg:min-h-[108px] px-4 py-3.5 rounded-xl hw-panel hover:border-[var(--accent)] border flex flex-col items-center justify-center gap-2 font-mono text-xs sm:text-sm font-extrabold uppercase tracking-widest t-main transition shrink-0" title="Apri Giornale del Professore">
+                                    <i class="fa-solid fa-chalkboard-user text-lg t-accent"></i>
+                                    <span>CATTEDRA</span>
                                 </button>
                             </div>
                         </div>
 
-                        <!-- CORPO PRINCIPALE: SX (4,3,2 | 1) · 3 COLONNE CENTRALI (8-5, 12-9, 16-13) + COPPIA LATERALE (18-17) -->
-                        <div class="grid grid-cols-12 gap-4 lg:gap-6 items-stretch">
+                        <!-- CORPO PRINCIPALE: COLONNE PC COMPATTE E NON ALLUNGATE CON CORRIDOI REALISTICI -->
+                        <div class="flex items-stretch justify-between gap-6 lg:gap-10 py-1">
 
                             <!-- PARETE SINISTRA: PC 4, PC 3, PC 2 + STACCO + PC 1 -->
-                            <div class="col-span-2 flex flex-col justify-between gap-3">
+                            <div class="w-[155px] lg:w-[175px] shrink-0 flex flex-col justify-between gap-3">
                                 <div class="p-2 rounded-xl hw-surface-2 border space-y-1.5 flex-1 flex flex-col justify-between" style="border-color: var(--border-hair);">
                                     <div class="font-mono text-[9px] font-bold uppercase t-muted"><i class="fa-solid fa-desktop mr-1" style="color:var(--signal-amber);"></i>PARETE SX</div>
-                                    ${pcCard(4, 'min-h-[84px] lg:min-h-[96px] flex-1')}
-                                    ${pcCard(3, 'min-h-[84px] lg:min-h-[96px] flex-1')}
-                                    ${pcCard(2, 'min-h-[84px] lg:min-h-[96px] flex-1')}
+                                    ${pcCard(4, 'min-h-[82px] lg:min-h-[92px] flex-1')}
+                                    ${pcCard(3, 'min-h-[82px] lg:min-h-[92px] flex-1')}
+                                    ${pcCard(2, 'min-h-[82px] lg:min-h-[92px] flex-1')}
                                 </div>
                                 <div class="border-t border-dashed pt-2.5" style="border-color: var(--border-strong);">
-                                    ${pcCard(1, 'min-h-[72px] lg:min-h-[80px]')}
+                                    ${pcCard(1, 'min-h-[76px] lg:min-h-[84px]')}
                                 </div>
                             </div>
 
-                            <!-- ZONA CENTRALE + DESTRA: 3 COLONNE DA 4 PC (A COPPIE) + PC 18/17 AFFIANCATI A 15/14 -->
-                            <div class="col-span-10 pl-2 lg:pl-6 grid grid-cols-12 gap-4 lg:gap-5 items-stretch">
+                            <!-- ZONA CENTRALE + DESTRA: 3 COLONNE COMPATTE + PC 17–18 AFFIANCATI A 14–15 -->
+                            <div class="flex-1 flex items-stretch justify-around gap-5 lg:gap-8 pl-2 lg:pl-6">
                                 <!-- COLONNA 1: PC 8-7 / PC 6-5 -->
-                                <div class="col-span-3 flex flex-col justify-between gap-3">
+                                <div class="w-[170px] lg:w-[205px] shrink-0 flex flex-col justify-between gap-3">
                                     ${pcPairBox(8, 7, 'PC 7–8')}
                                     ${pcPairBox(6, 5, 'PC 5–6')}
                                 </div>
 
                                 <!-- COLONNA 2: PC 12-11 / PC 10-9 -->
-                                <div class="col-span-3 flex flex-col justify-between gap-3">
+                                <div class="w-[170px] lg:w-[205px] shrink-0 flex flex-col justify-between gap-3">
                                     ${pcPairBox(12, 11, 'PC 11–12')}
                                     ${pcPairBox(10, 9, 'PC 9–10')}
                                 </div>
 
                                 <!-- COLONNA 3 (PC 16-13) + BLOCCO AFFIANCATO DESTRO (PC 18-17 all'altezza di 15-14) -->
-                                <div class="col-span-6 grid grid-cols-2 gap-3 lg:gap-4 items-center">
-                                    <div class="flex flex-col justify-between gap-3 h-full">
+                                <div class="flex items-center gap-2.5 lg:gap-3 shrink-0">
+                                    <div class="w-[170px] lg:w-[205px] flex flex-col justify-between gap-3 h-full">
                                         ${pcPairBox(16, 15, 'PC 15–16')}
                                         ${pcPairBox(14, 13, 'PC 13–14')}
                                     </div>
-                                    <div class="flex flex-col justify-center">
+                                    <div class="w-[170px] lg:w-[205px] flex flex-col justify-center">
                                         ${pcPairBox(18, 17, 'PC 17–18')}
                                     </div>
                                 </div>
@@ -4271,15 +4273,12 @@
                         </div>
 
                         <!-- PARETE INFERIORE: PORTA IN BASSO A SINISTRA -->
-                        <div class="grid grid-cols-12 gap-4 items-end pt-3 border-t border-dashed" style="border-color: var(--border-hair);">
-                            <div class="col-span-2"></div>
-                            <div class="col-span-3 flex items-center">
-                                <div class="px-4 py-2.5 rounded-xl hw-surface-2 border border-dashed flex items-center gap-2.5 font-mono text-xs font-extrabold t-sub" style="border-color: var(--border-strong);">
-                                    <i class="fa-solid fa-door-open t-accent"></i>
-                                    <span>PORTA</span>
-                                </div>
+                        <div class="flex items-center pt-3 border-t border-dashed" style="border-color: var(--border-hair);">
+                            <div class="w-[180px] lg:w-[215px] shrink-0"></div>
+                            <div class="px-4 py-2.5 rounded-xl hw-surface-2 border border-dashed flex items-center gap-2.5 font-mono text-xs font-extrabold t-sub" style="border-color: var(--border-strong);">
+                                <i class="fa-solid fa-door-open t-accent"></i>
+                                <span>PORTA</span>
                             </div>
-                            <div class="col-span-7"></div>
                         </div>
 
                         <!-- LEGENDA COMPATTA -->
