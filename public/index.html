@@ -1402,7 +1402,8 @@
                         <button onclick="switchAdminTab('fleet')" id="tab-admin-fleet" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">FLOTTE ESP</button>
                         <button onclick="switchAdminTab('school')" id="tab-admin-school" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">CLASSI & ANNI</button>
                         <button onclick="switchAdminTab('cv')" id="tab-admin-cv" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">CLASSEVIVA</button>
-                        <button onclick="switchAdminTab('users')" id="tab-admin-users" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">UTENTI & NFC</button>
+                        <button onclick="switchAdminTab('nfc')" id="tab-admin-nfc" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-1.5"><span>TAG NFC</span><span id="badge-admin-nfc-unk" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:var(--signal-cyan);color:#08090C;">0</span></button>
+                        <button onclick="switchAdminTab('users')" id="tab-admin-users" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">UTENTI</button>
                         <button onclick="switchAdminTab('audit')" id="tab-admin-audit" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">AUDIT</button>
                         <button onclick="switchAdminTab('ai')" id="tab-admin-ai" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">AI LAB</button>
                     </div>
@@ -1684,6 +1685,84 @@
                     <div class="text-xs font-mono t-sub" id="admin-users-stats">-- utenti</div>
                 </div>
                 <div class="flex-grow overflow-y-auto pr-1 space-y-2" id="admin-users-list"></div>
+            </div>
+
+            <!-- TAB 2B: GESTIONE COMPLETA TAG NFC & PAIRING REMOTO (ZERO PULSANTI) -->
+            <div id="content-admin-nfc" class="hidden flex-grow flex flex-col overflow-hidden pt-4 gap-3">
+
+                <!-- KPI RAPIDI TAG NFC -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0 font-mono">
+                    <div class="hw-inset p-3 rounded-xl"><div class="text-[10px] uppercase font-bold t-muted">UTENTI ATTIVI</div><div id="nfc-kpi-total" class="text-xl sm:text-2xl font-extrabold t-main mt-0.5">0</div></div>
+                    <div class="hw-inset p-3 rounded-xl"><div class="text-[10px] uppercase font-bold" style="color:var(--signal-emerald);">CON TAG NFC</div><div id="nfc-kpi-with" class="text-xl sm:text-2xl font-extrabold mt-0.5" style="color:var(--signal-emerald);">0</div></div>
+                    <div class="hw-inset p-3 rounded-xl"><div class="text-[10px] uppercase font-bold" style="color:var(--signal-amber);">SENZA TAG</div><div id="nfc-kpi-without" class="text-xl sm:text-2xl font-extrabold mt-0.5" style="color:var(--signal-amber);">0</div></div>
+                    <div class="hw-inset p-3 rounded-xl"><div class="text-[10px] uppercase font-bold" style="color:var(--signal-cyan);">SCONOSCIUTI INBOX</div><div id="nfc-kpi-unknown" class="text-xl sm:text-2xl font-extrabold mt-0.5" style="color:var(--signal-cyan);">0</div></div>
+                </div>
+
+                <!-- DECK PAIRING LIVE (CONTROLLO REMOTO LETTORE ESP32 SENZA PULSANTI) -->
+                <div id="nfc-pairing-deck" class="hw-inset p-3.5 sm:p-4 rounded-2xl shrink-0 space-y-2.5" style="border-left: 4px solid var(--signal-cyan);">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span id="nfc-pair-led" class="led led-off"></span>
+                            <div>
+                                <div class="font-mono text-[10px] font-extrabold uppercase tracking-wider" style="color:var(--signal-cyan);">MODALITÀ ASSOCIAZIONE LIVE (ZERO PULSANTI SULL'ESP32)</div>
+                                <div id="nfc-pair-status-text" class="text-xs font-mono t-sub">Seleziona un utente e premi AVVIA: il LED del lettore diventerà BLU lampeggiante pronto a leggere la tessera.</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span id="nfc-pair-countdown" class="hidden px-2.5 py-1 rounded-lg hw-surface-2 font-mono text-xs font-extrabold" style="color:var(--signal-cyan);">90s</span>
+                            <button type="button" id="btn-nfc-pair-start" onclick="startNfcPairing()" class="hw-key-accent px-3.5 py-2 rounded-xl font-mono text-[11px] uppercase">AVVIA ASSOCIAZIONE</button>
+                            <button type="button" id="btn-nfc-pair-stop" onclick="stopNfcPairing()" class="hidden hw-key px-3.5 py-2 rounded-xl font-mono text-[11px] font-bold" style="color:var(--signal-red);">FERMA</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                        <select id="nfc-pair-class" onchange="populateNfcPairingSelect()" class="hw-input sm:col-span-3 px-3 py-2 rounded-xl font-mono text-xs font-bold">
+                            <option value="">Tutte le classi</option>
+                        </select>
+                        <select id="nfc-pair-user" class="hw-input sm:col-span-5 px-3 py-2 rounded-xl font-mono text-xs"></select>
+                        <div class="sm:col-span-4 flex flex-wrap items-center gap-3 font-mono text-[11px] t-sub px-1">
+                            <label class="flex items-center gap-1.5 cursor-pointer">
+                                <input type="checkbox" id="nfc-pair-autonext" checked class="accent-[var(--accent)]">
+                                <span>Sequenza auto</span>
+                            </label>
+                            <label class="flex items-center gap-1.5 cursor-pointer">
+                                <input type="checkbox" id="nfc-pair-overwrite" class="accent-[var(--signal-amber)]">
+                                <span>Sovrascrivi</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SPLIT INFERIORE: SX INBOX SCONOSCIUTI | DX TUTTI I TAG ASSOCIATI -->
+                <div class="flex-grow min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 overflow-hidden">
+                    <!-- INBOX TAG SCONOSCIUTI CATTURATI AUTOMATICAMENTE -->
+                    <div class="lg:col-span-5 hw-inset rounded-2xl p-3.5 flex flex-col min-h-[160px] overflow-hidden">
+                        <div class="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b shrink-0" style="border-color:var(--border-hair);">
+                            <div>
+                                <div class="font-mono text-[11px] font-extrabold uppercase" style="color:var(--signal-cyan);">TAG SCONOSCIUTI RILEVATI</div>
+                                <div class="text-[10px] font-mono t-muted">Passa una tessera vergine sull'ESP32: appare qui subito</div>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="loadAdminNfcOverview(false)" class="hw-key px-2 py-1 rounded-lg font-mono text-[10px]" title="Aggiorna"><i class="fa-solid fa-rotate"></i></button>
+                                <button type="button" onclick="clearUnknownNfc('ALL')" class="hw-key px-2 py-1 rounded-lg font-mono text-[10px]" style="color:var(--signal-red);" title="Svuota inbox">SVUOTA</button>
+                            </div>
+                        </div>
+                        <div id="nfc-unknown-list" class="flex-grow overflow-y-auto space-y-2 pr-1"></div>
+                    </div>
+
+                    <!-- GESTIONE TUTTI I TAG UTENTI -->
+                    <div class="lg:col-span-7 hw-inset rounded-2xl p-3.5 flex flex-col min-h-[200px] overflow-hidden">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b shrink-0" style="border-color:var(--border-hair);">
+                            <div class="flex items-center gap-1 font-mono text-[10px] font-bold">
+                                <button type="button" id="nfc-flt-all" onclick="setNfcListFilter('all')" class="px-2.5 py-1 rounded-lg transition">TUTTI</button>
+                                <button type="button" id="nfc-flt-with" onclick="setNfcListFilter('with')" class="px-2.5 py-1 rounded-lg transition">CON TAG</button>
+                                <button type="button" id="nfc-flt-without" onclick="setNfcListFilter('without')" class="px-2.5 py-1 rounded-lg transition">SENZA TAG</button>
+                            </div>
+                            <input type="text" id="nfc-users-search" oninput="renderAdminNfcUsers()" placeholder="Cerca nome, classe o UID HEX..." class="hw-input flex-grow sm:max-w-[230px] px-3 py-1.5 rounded-xl font-mono text-xs">
+                        </div>
+                        <div id="nfc-users-list" class="flex-grow overflow-y-auto space-y-1.5 pr-1"></div>
+                    </div>
+                </div>
             </div>
 
             <!-- TAB 3: AUDIT LOG SICUREZZA -->
@@ -5574,9 +5653,282 @@
             switchAdminTab('fleet');
             loadDevicesData();
             loadAdminUsers();
+            loadAdminNfcOverview(true);
             syncLabData();
         }
-        function closeAdminConsoleModal() { document.getElementById('modal-admin-console')?.classList.add('hidden'); }
+        let nfcOverviewData = { users: [], unknown_scans: [], pairing: { active: false }, stats: {} };
+        let nfcListFilter = 'all';
+        let nfcPollTimer = null;
+        let lastNotifiedPairTs = 0;
+
+        function stopNfcPolling() {
+            if (nfcPollTimer) { clearInterval(nfcPollTimer); nfcPollTimer = null; }
+        }
+        function startNfcPolling() {
+            stopNfcPolling();
+            nfcPollTimer = setInterval(() => {
+                const modal = document.getElementById('modal-admin-console');
+                const tabEl = document.getElementById('content-admin-nfc');
+                if (!modal || modal.classList.contains('hidden') || !tabEl || tabEl.classList.contains('hidden')) {
+                    stopNfcPolling();
+                    return;
+                }
+                loadAdminNfcOverview(true);
+            }, 1800);
+        }
+
+        function closeAdminConsoleModal() {
+            stopNfcPolling();
+            document.getElementById('modal-admin-console')?.classList.add('hidden');
+        }
+
+        async function loadAdminNfcOverview(silent = false) {
+            try {
+                const data = await api('/api/admin/nfc/overview');
+                nfcOverviewData = data;
+                const lp = data.pairing?.last_paired;
+                if (lp && Number(lp.ts || 0) > lastNotifiedPairTs) {
+                    if (lastNotifiedPairTs > 0) {
+                        toast('Tag NFC Associato!', `${lp.full_name} → ${lp.uid}`, 'success', 4000);
+                    }
+                    lastNotifiedPairTs = Number(lp.ts);
+                }
+                renderAdminNfcPanel();
+            } catch (e) {
+                if (!silent) toast('Errore Tag NFC', e.message, 'error');
+            }
+        }
+
+        function renderAdminNfcPanel() {
+            const st = nfcOverviewData.stats || {};
+            const setTx = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = String(v ?? 0); };
+            setTx('nfc-kpi-total', st.total_users || 0);
+            setTx('nfc-kpi-with', st.with_tag || 0);
+            setTx('nfc-kpi-without', st.without_tag || 0);
+            setTx('nfc-kpi-unknown', st.unknown_count || 0);
+
+            const bUnk = document.getElementById('badge-admin-nfc-unk');
+            if (bUnk) {
+                bUnk.innerText = st.unknown_count || 0;
+                bUnk.classList.toggle('hidden', !(st.unknown_count > 0));
+            }
+
+            // Class dropdown for pairing
+            const clsSel = document.getElementById('nfc-pair-class');
+            if (clsSel) {
+                const prevCls = clsSel.value;
+                const classes = [...new Set((nfcOverviewData.users || []).map(u => u.class_name).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'it', { numeric: true }));
+                clsSel.innerHTML = '<option value="">Tutte le classi</option>' + classes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+                if (prevCls && classes.includes(prevCls)) clsSel.value = prevCls;
+                else if (!prevCls && currentClass && classes.includes(currentClass)) clsSel.value = currentClass;
+            }
+            populateNfcPairingSelect();
+
+            // Pairing deck UI
+            const pair = nfcOverviewData.pairing || { active: false };
+            const deck = document.getElementById('nfc-pairing-deck');
+            const led = document.getElementById('nfc-pair-led');
+            const statusTx = document.getElementById('nfc-pair-status-text');
+            const cdEl = document.getElementById('nfc-pair-countdown');
+            const btnStart = document.getElementById('btn-nfc-pair-start');
+            const btnStop = document.getElementById('btn-nfc-pair-stop');
+
+            if (pair.active) {
+                if (deck) deck.style.borderLeftColor = 'var(--accent)';
+                if (led) led.className = 'led led-cyan animate-pulse';
+                if (statusTx) {
+                    statusTx.innerHTML = `<strong class="t-main">IN ATTESA TESSERA PER: ${esc(pair.target_name || '--')}</strong> (${esc(pair.target_class || '-')}) — Avvicina ora il tag al lettore ESP32!${pair.auto_next ? ' <span class="t-accent">[SEQUENZA AUTO]</span>' : ''}`;
+                }
+                if (cdEl) { cdEl.innerText = `${pair.remaining_sec || 0}s`; cdEl.classList.remove('hidden'); }
+                btnStart?.classList.add('hidden');
+                btnStop?.classList.remove('hidden');
+            } else {
+                if (deck) deck.style.borderLeftColor = 'var(--signal-cyan)';
+                if (led) led.className = 'led led-off';
+                if (statusTx) {
+                    const lastTxt = pair.last_paired ? ` · Ultimo associato: ${esc(pair.last_paired.full_name)} (${esc(pair.last_paired.uid)} alle ${esc(pair.last_paired.at)})` : '';
+                    statusTx.textContent = 'Seleziona un utente e premi AVVIA: il LED del lettore diventerà BLU lampeggiante pronto a leggere la tessera.' + lastTxt;
+                }
+                cdEl?.classList.add('hidden');
+                btnStart?.classList.remove('hidden');
+                btnStop?.classList.add('hidden');
+            }
+
+            renderAdminNfcUnknowns();
+            renderAdminNfcUsers();
+        }
+
+        function populateNfcPairingSelect() {
+            const sel = document.getElementById('nfc-pair-user');
+            if (!sel) return;
+            const prev = sel.value;
+            const clsFlt = document.getElementById('nfc-pair-class')?.value || '';
+            const users = (nfcOverviewData.users || []).filter(u => !clsFlt || u.class_name === clsFlt);
+            const ordered = [...users.filter(u => !u.nfc_uid), ...users.filter(u => Boolean(u.nfc_uid))];
+            sel.innerHTML = '<option value="">-- 1° studente senza tag (Auto) --</option>' + ordered.map(u =>
+                `<option value="${u.id}">${esc(u.full_name)} (${esc(u.class_name || u.role)})${u.nfc_uid ? ' · [TAG: ' + esc(u.nfc_uid) + ']' : ' · SENZA TAG'}</option>`
+            ).join('');
+            if (prev && ordered.some(u => String(u.id) === String(prev))) sel.value = prev;
+        }
+
+        function setNfcListFilter(f) {
+            nfcListFilter = f;
+            renderAdminNfcUsers();
+        }
+
+        function renderAdminNfcUnknowns() {
+            const box = document.getElementById('nfc-unknown-list');
+            if (!box) return;
+            const list = nfcOverviewData.unknown_scans || [];
+            const users = nfcOverviewData.users || [];
+            const orderedUsers = [...users.filter(u => !u.nfc_uid), ...users.filter(u => Boolean(u.nfc_uid))];
+            const userOpts = '<option value="">Scegli utente...</option>' + orderedUsers.map(u =>
+                `<option value="${u.id}">${esc(u.full_name)} (${esc(u.class_name || u.role)})${u.nfc_uid ? ' [Ha tag]' : ''}</option>`
+            ).join('');
+
+            if (list.length === 0) {
+                box.innerHTML = `<div class="p-6 text-center text-xs font-mono t-muted hw-surface-2 rounded-xl">Nessun tag sconosciuto in attesa.<br>Avvicina una tessera vergine al lettore ESP32 e apparirà qui automaticamente.</div>`;
+                return;
+            }
+
+            box.innerHTML = list.map((x, i) => `
+                <div class="p-3 rounded-xl hw-surface-2 space-y-2" style="border-left: 3px solid var(--signal-cyan);">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="font-mono text-sm font-extrabold t-accent tracking-wider select-all">${esc(x.nfc_uid)}</div>
+                            <div class="text-[10px] font-mono t-muted">${esc(x.device_code)} · ${esc(x.last_seen_at)} (${x.scan_count}x)</div>
+                        </div>
+                        <button type="button" onclick="clearUnknownNfc('${esc(x.nfc_uid)}')" class="hw-key w-7 h-7 rounded-lg text-[10px]" style="color:var(--signal-red);" title="Scarta">✕</button>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <select id="unk-sel-${i}" class="hw-input flex-grow min-w-0 px-2.5 py-1.5 rounded-lg font-mono text-[11px]">${userOpts}</select>
+                        <button type="button" onclick="assignUnknownNfc('${esc(x.nfc_uid)}', 'unk-sel-${i}')" class="hw-key-accent px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase shrink-0">ASSOCIA</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderAdminNfcUsers() {
+            const box = document.getElementById('nfc-users-list');
+            if (!box) return;
+            ['all', 'with', 'without'].forEach(k => {
+                const b = document.getElementById(`nfc-flt-${k}`);
+                if (!b) return;
+                const on = nfcListFilter === k;
+                b.style.background = on ? 'var(--accent)' : 'var(--bg-surface-2)';
+                b.style.color = on ? 'var(--accent-fg)' : 'var(--text-secondary)';
+            });
+
+            const q = (document.getElementById('nfc-users-search')?.value || '').trim().toLowerCase();
+            const clsFlt = document.getElementById('nfc-pair-class')?.value || '';
+            const pair = nfcOverviewData.pairing || {};
+
+            const filtered = (nfcOverviewData.users || []).filter(u => {
+                if (clsFlt && u.class_name !== clsFlt) return false;
+                if (nfcListFilter === 'with' && !u.nfc_uid) return false;
+                if (nfcListFilter === 'without' && u.nfc_uid) return false;
+                if (q && !`${u.full_name} ${u.username} ${u.class_name} ${u.nfc_uid || ''}`.toLowerCase().includes(q)) return false;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                box.innerHTML = `<div class="p-6 text-center text-xs font-mono t-muted hw-surface-2 rounded-xl">Nessun utente trovato in questo filtro.</div>`;
+                return;
+            }
+
+            box.innerHTML = filtered.map(u => {
+                const isTarget = pair.active && Number(pair.user_id) === Number(u.id);
+                const tagPill = u.nfc_uid
+                    ? `<span class="px-2 py-0.5 rounded font-mono text-[10px] font-extrabold select-all" style="background:rgba(16,233,136,0.16);color:var(--signal-emerald);">${esc(u.nfc_uid)}</span>`
+                    : `<span class="px-2 py-0.5 rounded font-mono text-[10px] font-bold" style="background:rgba(255,159,10,0.15);color:var(--signal-amber);">NESSUN TAG</span>`;
+                return `
+                    <div class="p-2.5 rounded-xl hw-surface-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2" style="${isTarget ? 'border:1.5px solid var(--accent);' : ''}">
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="font-display font-bold t-main text-xs sm:text-sm">${esc(u.full_name)}</span>
+                                <span class="text-[10px] font-mono t-muted">${esc(u.class_name || u.role)}</span>
+                                ${tagPill}
+                                ${isTarget ? '<span class="px-1.5 py-0.5 rounded font-mono text-[9px] font-black animate-pulse" style="background:var(--accent);color:var(--accent-fg);">PASSA TESSERA</span>' : ''}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="startNfcPairing(${u.id})" class="hw-key-accent px-2.5 py-1 rounded-lg font-mono text-[10px] uppercase" title="Arma il lettore ESP32 per associare subito la tessera a questo utente">ASSOCIA LIVE</button>
+                            <button type="button" onclick="promptManualNfcUid(${u.id}, '${esc(u.full_name).replace(/'/g, '')}', '${esc(u.nfc_uid || '')}')" class="hw-key px-2 py-1 rounded-lg font-mono text-[10px] font-bold" title="Inserisci o modifica codice HEX manualmente">HEX</button>
+                            ${u.nfc_uid ? `<button type="button" onclick="removeUserNfcTag(${u.id}, '${esc(u.full_name).replace(/'/g, '')}')" class="hw-key px-2 py-1 rounded-lg font-mono text-[10px]" style="color:var(--signal-red);" title="Dissocia tag NFC">✕</button>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function startNfcPairing(explicitUserId = null) {
+            const userId = explicitUserId || (document.getElementById('nfc-pair-user')?.value ? Number(document.getElementById('nfc-pair-user').value) : null);
+            const className = document.getElementById('nfc-pair-class')?.value || '';
+            const autoNext = explicitUserId ? false : Boolean(document.getElementById('nfc-pair-autonext')?.checked);
+            const overwrite = Boolean(document.getElementById('nfc-pair-overwrite')?.checked);
+            try {
+                const res = await api('/api/admin/nfc/pairing', 'POST', {
+                    active: true,
+                    user_id: userId,
+                    class_name: className,
+                    auto_next: autoNext,
+                    overwrite,
+                    duration_sec: 90
+                });
+                toast('Lettore Armato!', `Passa la tessera per ${res.pairing.target_name}`, 'info', 4000);
+                await loadAdminNfcOverview(false);
+                startNfcPolling();
+            } catch (e) { toast('Impossibile Avviare', e.message, 'error'); }
+        }
+
+        async function stopNfcPairing() {
+            try {
+                await api('/api/admin/nfc/pairing', 'POST', { active: false });
+                toast('Associazione Fermata', 'Il lettore è tornato in modalità normale', 'info');
+                await loadAdminNfcOverview(false);
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        async function assignUnknownNfc(uid, selectId) {
+            const userId = Number(document.getElementById(selectId)?.value || 0);
+            if (!userId) return toast('Seleziona Utente', 'Scegli a chi assegnare questo tag NFC', 'error');
+            const overwrite = Boolean(document.getElementById('nfc-pair-overwrite')?.checked);
+            try {
+                const res = await api('/api/admin/nfc/assign', 'POST', { user_id: userId, nfc_uid: uid, overwrite });
+                toast('Tag Associato!', `${res.full_name} → ${res.nfc_uid}`, 'success');
+                await loadAdminNfcOverview(false);
+                await loadAdminUsers();
+            } catch (e) { toast('Errore Associazione', e.message, 'error'); }
+        }
+
+        async function promptManualNfcUid(userId, fullName, curUid) {
+            const raw = prompt(`Codice UID NFC (HEX) per ${fullName}\n(Lascia vuoto per rimuovere il tag):`, curUid || '');
+            if (raw === null) return;
+            const cleaned = raw.trim().toUpperCase();
+            try {
+                await api('/api/admin/nfc/assign', 'POST', { user_id: userId, nfc_uid: cleaned || null, overwrite: false });
+                toast(cleaned ? 'Tag Salvato' : 'Tag Rimosso', `${fullName}${cleaned ? ' → ' + cleaned : ''}`, 'success');
+                await loadAdminNfcOverview(false);
+                await loadAdminUsers();
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        async function removeUserNfcTag(userId, fullName) {
+            if (!confirm(`Dissociare il tag NFC da ${fullName}?`)) return;
+            try {
+                await api('/api/admin/nfc/assign', 'POST', { user_id: userId, nfc_uid: null });
+                toast('Tag Rimosso', fullName, 'info');
+                await loadAdminNfcOverview(false);
+                await loadAdminUsers();
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        async function clearUnknownNfc(uid) {
+            try {
+                await api(`/api/admin/nfc/unknown/${encodeURIComponent(uid)}`, 'DELETE');
+                await loadAdminNfcOverview(false);
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
 
         async function loadAdminAuditLog() {
             const box = document.getElementById('admin-audit-list');
@@ -5611,7 +5963,7 @@
         }
 
         function switchAdminTab(tab) {
-            ['fleet', 'school', 'cv', 'users', 'audit', 'ai'].forEach(t => {
+            ['fleet', 'school', 'cv', 'nfc', 'users', 'audit', 'ai'].forEach(t => {
                 document.getElementById(`content-admin-${t}`)?.classList.toggle('hidden', t !== tab);
                 const btn = document.getElementById(`tab-admin-${t}`);
                 if (btn) {
@@ -5619,6 +5971,12 @@
                     btn.style.color = t === tab ? 'var(--accent-fg)' : 'var(--text-secondary)';
                 }
             });
+            if (tab === 'nfc') {
+                loadAdminNfcOverview(false);
+                startNfcPolling();
+            } else {
+                stopNfcPolling();
+            }
             if (tab === 'fleet') loadDevicesData();
             if (tab === 'school') loadAdminSchoolPanel();
             if (tab === 'cv') loadClasseVivaStatus();
