@@ -4003,31 +4003,31 @@
             const maxNames = opts.maxNames || (compact ? 2 : 4);
 
             const namesHtml = meta.students.length === 0
-                ? `<span class="text-[9px] font-mono t-muted">${compact ? 'Libero' : 'Postazione libera'}</span>`
+                ? `<span class="text-[10px] sm:text-[11px] font-mono t-muted">${compact ? 'Libero' : 'Postazione libera'}</span>`
                 : meta.students.slice(0, maxNames).map(s => {
                     const lg = meta.lastLogByStu[s.id];
                     const isNfc = lg && String(lg.source || '').startsWith('nfc:');
                     const shortName = compact ? s.full_name.split(' ')[0] : s.full_name;
-                    return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hw-inset font-mono text-[9.5px] font-bold t-main max-w-full truncate">${isNfc ? '<span class="led led-cyan" style="width:5px;height:5px;"></span>' : ''}<span class="truncate">${esc(shortName)}</span></span>`;
-                }).join('') + (meta.students.length > maxNames ? `<span class="px-1.5 py-0.5 rounded hw-inset font-mono text-[9px] font-extrabold t-accent">+${meta.students.length - maxNames}</span>` : '');
+                    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md hw-inset font-mono text-[10px] sm:text-[11px] font-bold t-main max-w-full truncate">${isNfc ? '<span class="led led-cyan" style="width:6px;height:6px;"></span>' : ''}<span class="truncate">${esc(shortName)}</span></span>`;
+                }).join('') + (meta.students.length > maxNames ? `<span class="px-2 py-0.5 rounded-md hw-inset font-mono text-[10px] font-extrabold t-accent">+${meta.students.length - maxNames}</span>` : '');
 
             const loanPill = hasLoans
-                ? `<span class="px-1.5 py-0.5 rounded font-mono text-[8.5px] font-black shrink-0" style="background:rgba(255,159,10,0.20); color:var(--signal-amber);">${meta.loans.length} STR.</span>`
+                ? `<span class="px-2 py-0.5 rounded font-mono text-[9.5px] font-black shrink-0" style="background:rgba(255,159,10,0.20); color:var(--signal-amber);">${meta.loans.length} STR.</span>`
                 : '';
             const faultPill = hasFault
-                ? `<span class="px-1.5 py-0.5 rounded font-mono text-[8.5px] font-black shrink-0" style="background:rgba(255,59,48,0.20); color:var(--signal-red);">!</span>`
+                ? `<span class="px-2 py-0.5 rounded font-mono text-[9.5px] font-black shrink-0" style="background:rgba(255,59,48,0.20); color:var(--signal-red);">GUASTO</span>`
                 : '';
 
             return `
-                <button type="button" onclick="openLabStationModal('${esc(stationId)}')" class="fp-station ${stateCls} ${extraCls} p-2 sm:p-2.5 flex flex-col justify-between gap-1.5 w-full">
-                    <div class="flex items-center justify-between gap-1.5 w-full">
-                        <div class="flex items-center gap-1.5 min-w-0">
-                            <span class="led ${ledCls}" style="width:7px;height:7px;"></span>
-                            <span class="font-mono ${compact ? 'text-[10.5px]' : 'text-xs'} font-extrabold t-main truncate">${esc(titleText)}</span>
+                <button type="button" onclick="openLabStationModal('${esc(stationId)}')" class="fp-station ${stateCls} ${extraCls} p-2.5 sm:p-3.5 flex flex-col justify-between gap-2 w-full">
+                    <div class="flex items-center justify-between gap-2 w-full">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="led ${ledCls}" style="width:8px;height:8px;"></span>
+                            <span class="font-mono ${compact ? 'text-xs' : 'text-xs sm:text-sm'} font-extrabold t-main truncate">${esc(titleText)}</span>
                         </div>
-                        <div class="flex items-center gap-1 shrink-0">${faultPill}${loanPill}</div>
+                        <div class="flex items-center gap-1.5 shrink-0">${faultPill}${loanPill}</div>
                     </div>
-                    <div class="flex flex-wrap gap-1 items-center content-start w-full min-w-0">${namesHtml}</div>
+                    <div class="flex flex-wrap gap-1.5 items-center content-start w-full min-w-0">${namesHtml}</div>
                 </button>
             `;
         }
@@ -4037,80 +4037,78 @@
             if (!wrap) return;
 
             const benchesCol = ['lab_banco_05', 'lab_banco_04', 'lab_banco_03', 'lab_banco_02', 'lab_banco_01']
-                .map((id, i) => buildFloorplanStationCard(id, { label: `BANCO ${5 - i}`, className: 'min-h-[76px] sm:min-h-[88px]', maxNames: 3 }))
+                .map((id, i) => buildFloorplanStationCard(id, { label: `BANCO ${5 - i}`, className: 'min-h-[86px] lg:min-h-[96px]', maxNames: 4 }))
                 .join('');
 
-            const pc2 = buildFloorplanStationCard('mis_pc_02', { label: 'PC 2', compact: true, className: 'min-h-[54px]' });
-            const pc1 = buildFloorplanStationCard('mis_pc_01', { label: 'PC 1', compact: true, className: 'min-h-[54px]' });
-            const pc3 = buildFloorplanStationCard('mis_pc_03', { label: 'PC 3', compact: true, className: 'min-h-[66px]' });
-            const pc4 = buildFloorplanStationCard('mis_pc_04', { label: 'PC 4', compact: true, className: 'min-h-[66px]' });
-            const pc5 = buildFloorplanStationCard('mis_pc_05', { label: 'PC 5', compact: true, className: 'min-h-[66px]' });
-            const pc6 = buildFloorplanStationCard('mis_pc_06', { label: 'PC 6', compact: true, className: 'min-h-[66px]' });
+            const pc2 = buildFloorplanStationCard('mis_pc_02', { label: 'PC 2', compact: true, className: 'min-h-[58px]' });
+            const pc1 = buildFloorplanStationCard('mis_pc_01', { label: 'PC 1', compact: true, className: 'min-h-[58px]' });
+            const pc3 = buildFloorplanStationCard('mis_pc_03', { label: 'PC 3', compact: true, className: 'min-h-[78px]' });
+            const pc4 = buildFloorplanStationCard('mis_pc_04', { label: 'PC 4', compact: true, className: 'min-h-[78px]' });
+            const pc5 = buildFloorplanStationCard('mis_pc_05', { label: 'PC 5', compact: true, className: 'min-h-[78px]' });
+            const pc6 = buildFloorplanStationCard('mis_pc_06', { label: 'PC 6', compact: true, className: 'min-h-[78px]' });
 
-            const tavoloSup = buildFloorplanStationCard('mis_tavolo_03', { label: 'TAVOLO SUP.', className: 'min-h-[74px] sm:min-h-[82px]', maxNames: 4 });
-            const tavoloCentrale = buildFloorplanStationCard('mis_tavolo_01', { label: 'TAVOLO CENTRALE', className: 'min-h-[175px] sm:min-h-[205px] h-full', maxNames: 6 });
-            const tavoloLim = buildFloorplanStationCard('mis_tavolo_02', { label: 'TAVOLO LATO LIM', className: 'min-h-[118px] sm:min-h-[130px] h-full', maxNames: 4 });
+            const tavoloSup = buildFloorplanStationCard('mis_tavolo_03', { label: 'TAVOLO SUP.', className: 'min-h-[84px] lg:min-h-[94px]', maxNames: 6 });
+            const tavoloCentrale = buildFloorplanStationCard('mis_tavolo_01', { label: 'TAVOLO CENTRALE', className: 'min-h-[195px] lg:min-h-[220px] h-full', maxNames: 8 });
+            const tavoloLim = buildFloorplanStationCard('mis_tavolo_02', { label: 'TAVOLO LATO LIM', className: 'min-h-[126px] lg:min-h-[140px] h-full', maxNames: 6 });
 
-            const chairTicksV = n => `<div class="flex flex-col justify-around py-3 gap-1.5 shrink-0">${'<span class="fp-chair-v"></span>'.repeat(n)}</div>`;
+            const chairTicksV = n => `<div class="flex flex-col justify-around py-3 gap-2 shrink-0">${'<span class="fp-chair-v"></span>'.repeat(n)}</div>`;
 
             wrap.innerHTML = `
-                <div class="lab-blueprint p-3.5 sm:p-5 lg:p-6 overflow-x-auto">
-                    <div class="min-w-[600px] max-w-5xl mx-auto flex flex-col gap-4">
+                <div class="lab-blueprint p-4 sm:p-6 lg:p-7 overflow-x-auto w-full">
+                    <div class="w-full min-w-[680px] flex flex-col gap-5">
 
                         <!-- INTESTAZIONE PLANIMETRIA -->
-                        <div class="flex items-center justify-between gap-2 pb-2 border-b font-mono text-[10px]" style="border-color: var(--border-hair);">
-                            <span class="font-extrabold uppercase tracking-[0.2em] t-accent"><i class="fa-solid fa-wave-square mr-1.5"></i>PLANIMETRIA LIVE // LABORATORIO DI MISURE</span>
+                        <div class="flex items-center justify-between gap-3 pb-2.5 border-b font-mono text-[11px]" style="border-color: var(--border-hair);">
+                            <span class="font-extrabold uppercase tracking-[0.2em] t-accent"><i class="fa-solid fa-wave-square mr-1.5"></i>PLANIMETRIA LIVE // LABORATORIO DI MISURE · CLASSE ${esc(currentClass || '--')}</span>
                             <span class="t-muted">Clicca qualsiasi Banco, Tavolo o PC per gestire studenti, strumenti o guasti</span>
                         </div>
 
-                        <!-- PARETE SUPERIORE: 6 POSTAZIONI PC A COPPIE (PC2/PC1, PC3|PC4, PC5|PC6) -->
-                        <div class="grid grid-cols-12 gap-3 items-start pb-3 border-b border-dashed" style="border-color: var(--border-hair);">
+                        <!-- PARETE SUPERIORE: 6 POSTAZIONI PC A COPPIE A PIENA LARGHEZZA -->
+                        <div class="grid grid-cols-12 gap-4 lg:gap-6 items-start pb-4 border-b border-dashed" style="border-color: var(--border-hair);">
                             <!-- Coppia angolare sinistra: PC2 sopra PC1 -->
-                            <div class="col-span-3 p-2 rounded-xl hw-surface-2 border space-y-1.5" style="border-color: var(--border-hair);">
-                                <div class="font-mono text-[9px] font-bold uppercase t-muted flex items-center justify-between">
-                                    <span><i class="fa-solid fa-desktop mr-1" style="color:var(--signal-cyan);"></i>ZONA PC 1–2</span>
+                            <div class="col-span-3 p-2.5 rounded-xl hw-surface-2 border space-y-2" style="border-color: var(--border-hair);">
+                                <div class="font-mono text-[10px] font-bold uppercase t-muted flex items-center justify-between">
+                                    <span><i class="fa-solid fa-desktop mr-1.5" style="color:var(--signal-cyan);"></i>ZONA PC 1–2</span>
                                 </div>
                                 ${pc2}
                                 ${pc1}
                             </div>
 
                             <!-- Coppia centrale: PC3 | PC4 -->
-                            <div class="col-span-4 p-2 rounded-xl hw-surface-2 border space-y-1.5" style="border-color: var(--border-hair);">
-                                <div class="font-mono text-[9px] font-bold uppercase t-muted">
-                                    <i class="fa-solid fa-desktop mr-1" style="color:var(--signal-cyan);"></i>ZONA PC 3–4
+                            <div class="col-span-4 p-2.5 rounded-xl hw-surface-2 border space-y-2" style="border-color: var(--border-hair);">
+                                <div class="font-mono text-[10px] font-bold uppercase t-muted">
+                                    <i class="fa-solid fa-desktop mr-1.5" style="color:var(--signal-cyan);"></i>ZONA PC 3–4
                                 </div>
-                                <div class="grid grid-cols-2 gap-1.5">${pc3}${pc4}</div>
+                                <div class="grid grid-cols-2 gap-2">${pc3}${pc4}</div>
                             </div>
 
-                            <!-- Spazio corridoio + Coppia destra: PC5 | PC6 -->
-                            <div class="col-span-5 pl-2">
-                                <div class="p-2 rounded-xl hw-surface-2 border space-y-1.5" style="border-color: var(--border-hair);">
-                                    <div class="font-mono text-[9px] font-bold uppercase t-muted">
-                                        <i class="fa-solid fa-desktop mr-1" style="color:var(--signal-cyan);"></i>ZONA PC 5–6
-                                    </div>
-                                    <div class="grid grid-cols-2 gap-1.5">${pc5}${pc6}</div>
+                            <!-- Coppia destra: PC5 | PC6 -->
+                            <div class="col-span-5 p-2.5 rounded-xl hw-surface-2 border space-y-2" style="border-color: var(--border-hair);">
+                                <div class="font-mono text-[10px] font-bold uppercase t-muted">
+                                    <i class="fa-solid fa-desktop mr-1.5" style="color:var(--signal-cyan);"></i>ZONA PC 5–6
                                 </div>
+                                <div class="grid grid-cols-2 gap-2">${pc5}${pc6}</div>
                             </div>
                         </div>
 
-                        <!-- CORPO CENTRALE: SINISTRA 5 BANCHI (5->1) | CENTRO-DESTRA TAVOLI -->
-                        <div class="grid grid-cols-12 gap-5 items-stretch">
+                        <!-- CORPO CENTRALE A PIENA LARGHEZZA: SINISTRA 5 BANCHI (5->1) | CENTRO-DESTRA TAVOLI -->
+                        <div class="grid grid-cols-12 gap-6 lg:gap-10 items-stretch">
                             <!-- PARETE SINISTRA: 5 BANCHI MISURE (5 in alto -> 1 in basso) -->
-                            <div class="col-span-4 flex flex-col justify-between gap-2.5">
-                                <div class="font-mono text-[9px] font-extrabold uppercase tracking-widest t-muted px-1">// PARETE BANCHI MISURE (5 → 1)</div>
+                            <div class="col-span-5 xl:col-span-4 flex flex-col justify-between gap-3">
+                                <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest t-muted px-1">// PARETE BANCHI MISURE (5 → 1)</div>
                                 ${benchesCol}
                             </div>
 
                             <!-- ZONA CENTRO-DESTRA: TAVOLO SUP., TAVOLO CENTRALE (con sedie), TAVOLO LATO LIM (con sedie) -->
-                            <div class="col-span-8 flex flex-col justify-between gap-4 pl-2">
+                            <div class="col-span-7 xl:col-span-8 flex flex-col justify-between gap-5">
                                 <!-- Tavolo Superiore (orizzontale, di fronte a Banco 5) -->
-                                <div class="w-11/12 ml-auto">
+                                <div class="w-full">
                                     ${tavoloSup}
                                 </div>
 
                                 <!-- Tavolo Centrale grande (con 4 sedie a SX, 5 a DX, 1 sotto come da schizzo) -->
-                                <div class="w-4/5 mx-auto flex flex-col items-center gap-1.5">
-                                    <div class="w-full flex items-stretch gap-1.5">
+                                <div class="w-11/12 lg:w-5/6 mx-auto flex flex-col items-center gap-2">
+                                    <div class="w-full flex items-stretch gap-2">
                                         ${chairTicksV(4)}
                                         <div class="flex-1">${tavoloCentrale}</div>
                                         ${chairTicksV(5)}
@@ -4119,7 +4117,7 @@
                                 </div>
 
                                 <!-- Tavolo Lato LIM (in basso a destra, con 3 sedie SX e 3 sedie DX) -->
-                                <div class="w-3/5 ml-auto mr-2 flex items-stretch gap-1.5">
+                                <div class="w-3/4 lg:w-2/3 ml-auto mr-1 flex items-stretch gap-2">
                                     ${chairTicksV(3)}
                                     <div class="flex-1">${tavoloLim}</div>
                                     ${chairTicksV(3)}
@@ -4128,10 +4126,10 @@
                         </div>
 
                         <!-- PARETE INFERIORE: PORTA (SX) · CATTEDRA (CENTRO) · LIM INCLINATA (DX) -->
-                        <div class="grid grid-cols-12 gap-3 items-end pt-3 mt-1 border-t border-dashed" style="border-color: var(--border-hair);">
+                        <div class="grid grid-cols-12 gap-4 items-end pt-4 mt-1 border-t border-dashed" style="border-color: var(--border-hair);">
                             <!-- PORTA INGRESSO -->
                             <div class="col-span-3 flex items-end">
-                                <div class="px-3 py-2.5 rounded-xl hw-surface-2 border border-dashed flex items-center gap-2 font-mono text-[11px] font-extrabold t-sub" style="border-color: var(--border-strong);">
+                                <div class="px-4 py-3 rounded-xl hw-surface-2 border border-dashed flex items-center gap-2.5 font-mono text-xs font-extrabold t-sub" style="border-color: var(--border-strong);">
                                     <i class="fa-solid fa-door-open t-accent"></i>
                                     <span>PORTA</span>
                                 </div>
@@ -4139,15 +4137,15 @@
 
                             <!-- CATTEDRA (CLICCABILE -> REGISTRO FIRME) -->
                             <div class="col-span-6 flex justify-center">
-                                <button type="button" onclick="openSignModal()" class="w-full max-w-xs px-4 py-3 rounded-xl hw-panel hover:border-[var(--accent)] border flex items-center justify-center gap-2.5 font-mono text-xs font-extrabold uppercase tracking-widest t-main transition" title="Apri Giornale del Professore">
+                                <button type="button" onclick="openSignModal()" class="w-full max-w-md px-5 py-3.5 rounded-xl hw-panel hover:border-[var(--accent)] border flex items-center justify-center gap-2.5 font-mono text-xs sm:text-sm font-extrabold uppercase tracking-widest t-main transition" title="Apri Giornale del Professore">
                                     <i class="fa-solid fa-chalkboard-user t-accent"></i>
                                     <span>CATTEDRA</span>
                                 </button>
                             </div>
 
                             <!-- LIM INCLINATA NELL'ANGOLO DESTRO (CLICCABILE -> LIM KIOSK) -->
-                            <div class="col-span-3 flex justify-end pr-2 pb-1">
-                                <button type="button" onclick="openLimKiosk()" class="fp-lim-corner px-5 py-3 rounded-xl hw-panel border font-mono text-xs font-extrabold uppercase tracking-widest flex items-center gap-2" style="border-color: var(--signal-cyan); color: var(--signal-cyan);" title="Apri Modalità LIM a tutto schermo">
+                            <div class="col-span-3 flex justify-end pr-3 pb-1">
+                                <button type="button" onclick="openLimKiosk()" class="fp-lim-corner px-6 py-3.5 rounded-xl hw-panel border font-mono text-xs sm:text-sm font-extrabold uppercase tracking-widest flex items-center gap-2" style="border-color: var(--signal-cyan); color: var(--signal-cyan);" title="Apri Modalità LIM a tutto schermo">
                                     <i class="fa-solid fa-tv"></i>
                                     <span>LIM</span>
                                 </button>
@@ -4155,8 +4153,8 @@
                         </div>
 
                         <!-- LEGENDA COMPATTA -->
-                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t font-mono text-[10px] t-muted" style="border-color: var(--border-hair);">
-                            <div class="flex items-center gap-3 flex-wrap">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t font-mono text-[10.5px] t-muted" style="border-color: var(--border-hair);">
+                            <div class="flex items-center gap-4 flex-wrap">
                                 <span class="inline-flex items-center gap-1.5"><span class="led led-off" style="width:7px;height:7px;"></span>Libera</span>
                                 <span class="inline-flex items-center gap-1.5"><span class="led led-emerald" style="width:7px;height:7px;"></span>Alunni presenti</span>
                                 <span class="inline-flex items-center gap-1.5"><span class="led led-amber" style="width:7px;height:7px;"></span>Strumenti in uso</span>
