@@ -661,7 +661,7 @@
 
                     <h1 class="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[0.95] t-main">
                         SMARTCHECK<span class="t-accent">_</span><br>
-                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v27</span>
+                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v28</span>
                     </h1>
 
                     <!-- LIVE OSCILLOSCOPE / SIGNAL SUBSTRATE -->
@@ -893,8 +893,23 @@
                 </div>
 
                 <div class="flex items-center gap-2 flex-wrap">
-                    <button id="btn-open-admin-console" onclick="openAdminConsoleModal()" class="hidden hw-key-accent px-3.5 py-2 rounded-xl font-mono text-[11px] uppercase tracking-wider flex items-center gap-2">
+                    <button id="btn-open-admin-console" onclick="openAdminConsoleModal()" class="hidden relative hw-key-accent px-3.5 py-2 rounded-xl font-mono text-[11px] uppercase tracking-wider flex items-center gap-2">
                         <i class="fa-solid fa-microchip"></i> Console Admin
+                        <span id="badge-hub-pwd-req" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:#DC2626;color:#fff;">0</span>
+                    </button>
+                    <button id="btn-open-dirigente-panel" onclick="openDirigentePanelModal()" class="hidden relative hw-key-accent px-3.5 py-2 rounded-xl font-mono text-[11px] uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-user-shield"></i> Gestione Reset & Permessi
+                        <span id="badge-dir-pwd-req" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:#DC2626;color:#fff;">0</span>
+                    </button>
+                    <button id="btn-hub-chat" onclick="openStaffChatModal()" class="hidden relative hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5">
+                        <i class="fa-solid fa-comments" style="color:var(--signal-cyan);"></i> <span>Chat</span>
+                        <span id="badge-chat-unread-hub" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:var(--signal-cyan);color:#08090C;">0</span>
+                    </button>
+                    <button id="btn-hub-ai-help" onclick="openAiHelperModal()" class="hidden hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5">
+                        <i class="fa-solid fa-wand-magic-sparkles t-accent"></i> <span>AI Help</span>
+                    </button>
+                    <button id="btn-hub-remote-reboot" onclick="openRemoteRebootModal()" class="hidden hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5" style="color:var(--signal-amber);">
+                        <i class="fa-solid fa-power-off"></i> <span>Riavvio ESP</span>
                     </button>
                     <button onclick="toggleTheme()" title="Cambia tema Obsidian / Paper Lab" class="hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5">
                         <i class="fa-solid fa-circle-half-stroke t-accent"></i>
@@ -1064,6 +1079,19 @@
                     <button id="btn-open-analytics" type="button" onclick="openAnalyticsModal()" class="hidden hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Analytics & Export Report CSV">
                         <i class="fa-solid fa-chart-column" style="color:var(--signal-cyan);"></i>
                         <span class="hidden sm:inline">REPORT</span>
+                    </button>
+                    <button id="btn-aula-chat" type="button" onclick="openStaffChatModal()" class="hidden hw-key relative px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Chat interne Dirigenza / Admin / Docenti">
+                        <i class="fa-solid fa-comments" style="color:var(--signal-cyan);"></i>
+                        <span class="hidden sm:inline">CHAT</span>
+                        <span id="badge-chat-unread-aula" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:var(--signal-cyan);color:#08090C;">0</span>
+                    </button>
+                    <button id="btn-aula-ai-help" type="button" onclick="openAiHelperModal()" class="hidden hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Assistente AI Gemini per risoluzione problemi">
+                        <i class="fa-solid fa-wand-magic-sparkles t-accent"></i>
+                        <span class="hidden sm:inline">AI HELP</span>
+                    </button>
+                    <button id="btn-aula-remote-reboot" type="button" onclick="openRemoteRebootModal()" class="hidden hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" style="color:var(--signal-amber);" title="Riavvio remoto dispositivi ESP32">
+                        <i class="fa-solid fa-power-off"></i>
+                        <span class="hidden lg:inline">RIAVVIO ESP</span>
                     </button>
                     <button id="btn-open-lim" type="button" onclick="openLimKiosk()" class="hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Modalità LIM / Proiettore a tutto schermo">
                         <i class="fa-solid fa-tv t-accent"></i>
@@ -1535,6 +1563,18 @@
                         <button type="button" onclick="closeMobileMenuSheet(); openEmergencyModal();" class="p-3 rounded-2xl flex items-center gap-2 text-left font-black" style="background:#DC2626; color:#fff;">
                             <i class="fa-solid fa-triangle-exclamation"></i><span>Emergenza</span>
                         </button>
+                        <button type="button" onclick="closeMobileMenuSheet(); openStaffChatModal();" class="hw-key p-3 rounded-2xl flex items-center gap-2 text-left">
+                            <i class="fa-solid fa-comments" style="color:var(--signal-cyan);"></i><span>Chat Staff</span>
+                        </button>
+                        <button type="button" onclick="closeMobileMenuSheet(); openAiHelperModal();" class="hw-key p-3 rounded-2xl flex items-center gap-2 text-left">
+                            <i class="fa-solid fa-wand-magic-sparkles t-accent"></i><span>AI Help</span>
+                        </button>
+                        <button id="mob-act-reboot" type="button" onclick="closeMobileMenuSheet(); openRemoteRebootModal();" class="hidden hw-key p-3 rounded-2xl flex items-center gap-2 text-left" style="color:var(--signal-amber);">
+                            <i class="fa-solid fa-power-off"></i><span>Riavvio ESP</span>
+                        </button>
+                        <button id="mob-act-dirigente" type="button" onclick="closeMobileMenuSheet(); openDirigentePanelModal();" class="hidden hw-key p-3 rounded-2xl flex items-center gap-2 text-left">
+                            <i class="fa-solid fa-user-shield t-accent"></i><span>Reset Pwd</span>
+                        </button>
                     </div>
                 </div>
 
@@ -1599,16 +1639,32 @@
             </div>
 
             <div id="forgot-step-1" class="space-y-4">
+                <div class="grid grid-cols-2 gap-1.5 p-1 hw-inset rounded-xl font-mono text-[10px] font-bold">
+                    <button type="button" id="fg-mode-otp" onclick="setForgotMode('otp')" class="py-2 rounded-lg transition">VIA EMAIL OTP</button>
+                    <button type="button" id="fg-mode-manual" onclick="setForgotMode('manual')" class="py-2 rounded-lg transition">SENZA EMAIL (ADMIN)</button>
+                </div>
+
                 <div>
                     <label for="forgot-identifier" class="block text-[10px] font-mono uppercase font-bold t-sub mb-1.5">Username o Email Associata</label>
                     <input type="text" id="forgot-identifier" autocomplete="username" placeholder="cognome.nome" class="hw-input w-full px-4 py-3 rounded-xl font-mono text-sm">
                 </div>
+
+                <div id="forgot-manual-note-wrap" class="hidden">
+                    <label for="forgot-manual-note" class="block text-[10px] font-mono uppercase font-bold t-sub mb-1.5">Nota / Classe (opzionale)</label>
+                    <input type="text" id="forgot-manual-note" placeholder="es. Classe 5AEE · dimenticata password" class="hw-input w-full px-4 py-2.5 rounded-xl font-mono text-xs">
+                </div>
+
                 <p id="forgot-error-1" class="hidden text-xs font-mono font-bold text-center p-2.5 rounded-xl border" style="background: rgba(255,59,48,0.12); border-color: rgba(255,59,48,0.45); color: var(--signal-red);"></p>
+                <p id="forgot-success-1" class="hidden text-xs font-mono font-bold text-center p-3 rounded-xl border" style="background: rgba(16,233,136,0.14); border-color: rgba(16,233,136,0.45); color: var(--signal-emerald);"></p>
+
                 <button type="button" id="btn-forgot-send" onclick="requestOtpReset()" class="hw-key-accent w-full py-3 rounded-xl font-mono text-xs uppercase tracking-wider flex items-center justify-center gap-2">
                     <i class="fa-regular fa-paper-plane"></i> <span>INVIA CODICE OTP</span>
                 </button>
-                <div class="p-3 rounded-xl hw-inset text-[11px] font-mono t-sub">
-                    Senza email associata? Chiedi un codice di reset temporaneo dalla Console Admin.
+                <button type="button" id="btn-forgot-manual-send" onclick="submitManualPasswordResetRequest()" class="hidden hw-key-accent w-full py-3 rounded-xl font-mono text-xs uppercase tracking-wider flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-user-shield"></i> <span>INVIA RICHIESTA AD ADMIN / DIRIGENTE</span>
+                </button>
+                <div id="forgot-mode-hint" class="p-3 rounded-xl hw-inset text-[11px] font-mono t-sub">
+                    Non hai un'email associata? Passa a <strong>SENZA EMAIL (ADMIN)</strong> per inviare una richiesta di reset immediata all'Amministratore o alla Dirigente.
                 </div>
             </div>
 
@@ -1985,9 +2041,9 @@
                 </div>
             </div>
 
-            <!-- TAB 2: UTENTI & RESET -->
-            <div id="content-admin-users" class="hidden flex-grow flex flex-col overflow-hidden pt-4">
-                <div id="admin-temp-pass-banner" class="hidden mb-4 p-4 rounded-xl hw-inset flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="border-left: 4px solid var(--signal-emerald);">
+            <!-- TAB 2: UTENTI, DIRIGENTE, PERMESSI RIAVVIO & RESET PASSWORD -->
+            <div id="content-admin-users" class="hidden flex-grow flex flex-col overflow-hidden pt-4 gap-3">
+                <div id="admin-temp-pass-banner" class="hidden p-4 rounded-xl hw-inset flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0" style="border-left: 4px solid var(--signal-emerald);">
                     <div>
                         <div class="text-[10px] font-mono uppercase font-bold" style="color:var(--signal-emerald);">CODICE TEMPORANEO MONOUSO</div>
                         <div class="text-sm t-main mt-0.5">
@@ -2000,10 +2056,46 @@
                         <button type="button" onclick="document.getElementById('admin-temp-pass-banner').classList.add('hidden')" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
                     </div>
                 </div>
-                <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-3">
-                    <input type="text" id="admin-users-search" oninput="renderAdminUsersList()" placeholder="Cerca nome, username, email o classe..." class="hw-input flex-grow max-w-md px-3.5 py-2.5 rounded-xl font-mono text-xs">
-                    <div class="text-xs font-mono t-sub" id="admin-users-stats">-- utenti</div>
+
+                <!-- CODA RICHIESTE RESET PASSWORD DAL LOGIN -->
+                <div id="admin-pwd-reset-queue" class="hidden p-3.5 rounded-xl hw-inset space-y-2 shrink-0" style="border-left: 4px solid var(--signal-amber);"></div>
+
+                <!-- BARRA RICERCA + CREA NUOVO ACCOUNT -->
+                <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
+                    <input type="text" id="admin-users-search" oninput="renderAdminUsersList()" placeholder="Cerca nome, username, email, ruolo o classe..." class="hw-input flex-grow max-w-md px-3.5 py-2 rounded-xl font-mono text-xs">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-mono t-sub" id="admin-users-stats">-- utenti</span>
+                        <button type="button" onclick="toggleAdminCreateUserForm()" class="hw-key-accent px-3 py-2 rounded-xl font-mono text-[11px] uppercase">+ NUOVO ACCOUNT</button>
+                    </div>
                 </div>
+
+                <!-- FORM CREAZIONE ACCOUNT (ADMIN / DIRIGENTE / DOCENTE / STUDENTE) -->
+                <div id="admin-create-user-form" class="hidden p-3.5 rounded-xl hw-inset space-y-2.5 shrink-0" style="border-left: 3px solid var(--accent);">
+                    <div class="flex items-center justify-between">
+                        <span class="font-mono text-[10px] font-extrabold uppercase t-accent">Crea Nuovo Utente (Dirigente / Docente / Admin / Studente)</span>
+                        <button type="button" onclick="toggleAdminCreateUserForm()" class="text-xs t-muted hover:t-main">✕</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-6 gap-2">
+                        <input type="text" id="acu-fullname" placeholder="Cognome Nome *" class="hw-input sm:col-span-2 px-3 py-2 rounded-lg font-mono text-xs">
+                        <input type="text" id="acu-username" placeholder="Username (auto se vuoto)" class="hw-input sm:col-span-1 px-3 py-2 rounded-lg font-mono text-xs lowercase">
+                        <select id="acu-role" class="hw-input sm:col-span-1 px-3 py-2 rounded-lg font-mono text-xs font-bold">
+                            <option value="docente">Docente</option>
+                            <option value="dirigente">Dirigente</option>
+                            <option value="admin">Admin</option>
+                            <option value="studente">Studente</option>
+                        </select>
+                        <input type="text" id="acu-class" value="5AEE" placeholder="Classe" class="hw-input sm:col-span-1 px-3 py-2 rounded-lg font-mono text-xs uppercase">
+                        <input type="text" id="acu-pass" placeholder="Pwd temp (auto)" class="hw-input sm:col-span-1 px-3 py-2 rounded-lg font-mono text-xs">
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label class="flex items-center gap-2 font-mono text-[11px] t-sub cursor-pointer">
+                            <input type="checkbox" id="acu-remote-reboot" class="accent-[var(--signal-amber)]">
+                            <span>Autorizza Riavvio Remoto ESP32 (per Docenti)</span>
+                        </label>
+                        <button type="button" onclick="submitCreateAdminUser()" class="hw-key-accent px-4 py-1.5 rounded-lg font-mono text-[11px] uppercase">CREA UTENTE</button>
+                    </div>
+                </div>
+
                 <div class="flex-grow overflow-y-auto pr-1 space-y-2" id="admin-users-list"></div>
             </div>
 
@@ -2101,9 +2193,24 @@
 
             <!-- TAB 4: ASSISTENTE AI (IBRIDO: TELEMETRIA LOCALE / LLM REALE) -->
             <div id="content-admin-ai" class="hidden flex-grow flex flex-col overflow-hidden pt-4">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 px-1 font-mono text-[10px]">
-                    <span class="t-sub">MOTORE ATTIVO: <strong id="ai-engine-badge" class="px-2 py-0.5 rounded hw-surface-2 t-accent">VERIFICA...</strong></span>
-                    <span class="t-muted">Imposta <code>GEMINI_API_KEY</code> o <code>LLM_API_URL</code> su Vercel per attivare un LLM neurale reale</span>
+                <div class="hw-inset p-3 rounded-xl mb-2.5 space-y-2 shrink-0" style="border-left: 3px solid var(--accent);">
+                    <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
+                        <span class="t-sub">MOTORE GEMINI: <strong id="ai-engine-badge" class="px-2 py-0.5 rounded hw-surface-2 t-accent">VERIFICA...</strong></span>
+                        <span id="ai-key-source-tag" class="t-muted">Inserisci la tua API Key Gemini qui sotto (cifrata su Turso) o via <code>GEMINI_API_KEY</code> su Vercel</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                        <input type="password" id="ai-cfg-key" placeholder="Google Gemini API Key (es. AIzaSy...) — lascia vuoto per tenere quella salvata" class="hw-input sm:col-span-5 px-3 py-1.5 rounded-lg font-mono text-xs">
+                        <select id="ai-cfg-model" class="hw-input sm:col-span-3 px-2.5 py-1.5 rounded-lg font-mono text-xs font-bold">
+                            <option value="gemini-2.5-flash">gemini-2.5-flash (Consigliato)</option>
+                            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Velocissimo)</option>
+                            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+                        </select>
+                        <div class="sm:col-span-4 flex items-center gap-1.5">
+                            <button type="button" onclick="saveAdminGeminiConfig()" class="hw-key-accent flex-1 py-1.5 px-2.5 rounded-lg font-mono text-[10px] uppercase">SALVA API</button>
+                            <button type="button" onclick="testAdminGeminiConfig()" class="hw-key py-1.5 px-2.5 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-cyan);">TEST</button>
+                            <button type="button" onclick="clearAdminGeminiConfig()" class="hw-key py-1.5 px-2 rounded-lg font-mono text-[10px]" style="color:var(--signal-red);" title="Rimuovi chiave dal DB">✕</button>
+                        </div>
+                    </div>
                 </div>
                 <div class="flex-grow hw-inset rounded-xl p-4 overflow-y-auto space-y-3" id="ai-chat-history">
                     <div class="flex items-start gap-2.5">
@@ -2532,6 +2639,19 @@
                     <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">UID Badge NFC (es. 04A1B2C3)</label>
                     <input type="text" id="edit-user-nfc" placeholder="Scansione HEX della tessera NTAG213" class="hw-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs uppercase">
                 </div>
+                <div>
+                    <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">Ruolo Piattaforma</label>
+                    <select id="edit-user-role" class="hw-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs font-bold">
+                        <option value="studente">Studente</option>
+                        <option value="docente">Docente</option>
+                        <option value="dirigente">Dirigente Scolastico</option>
+                        <option value="admin">Amministratore</option>
+                    </select>
+                </div>
+                <label class="flex items-center gap-2 text-xs font-mono t-sub cursor-pointer">
+                    <input type="checkbox" id="edit-user-remote-reboot" class="accent-[var(--signal-amber)]">
+                    <span>Autorizzato al Riavvio Remoto ESP32</span>
+                </label>
                 <label class="flex items-center gap-2 text-xs font-mono t-sub cursor-pointer">
                     <input type="checkbox" id="edit-user-archived" class="accent-[var(--accent)]">
                     <span>Utente archiviato / diplomato</span>
@@ -3223,6 +3343,190 @@
         </div>
     </div>
 
+    <!-- ================= MODALE ASSISTENTE AI RISOLUZIONE PROBLEMI (GEMINI API) ================= -->
+    <div id="modal-ai-helper" class="hidden fixed inset-0 z-[136] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4" onclick="if(event.target===this) closeAiHelperModal()">
+        <div class="hw-panel hw-reticle w-full max-w-3xl h-[85vh] max-h-[820px] p-5 sm:p-6 rounded-2xl flex flex-col overflow-hidden gap-3">
+            <div class="flex items-center justify-between pb-3 border-b shrink-0" style="border-color:var(--border-hair);">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center font-mono font-black text-sm shrink-0" style="background:var(--accent);color:var(--accent-fg);">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    </div>
+                    <div>
+                        <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest t-accent">SMARTCHECK // GEMINI TROUBLESHOOTER</div>
+                        <h2 class="font-display text-lg sm:text-xl font-bold t-main">Assistente AI Risoluzione Problemi</h2>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="ai-helper-engine-pill" class="px-2.5 py-1 rounded-lg hw-inset font-mono text-[10px] font-bold t-accent">GEMINI</span>
+                    <button type="button" onclick="closeAiHelperModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
+                </div>
+            </div>
+
+            <div id="ai-helper-messages" class="flex-1 overflow-y-auto hw-inset rounded-xl p-4 space-y-3">
+                <div class="flex items-start gap-2.5">
+                    <div class="px-2 py-1 rounded font-mono text-[10px] font-black shrink-0" style="background:var(--accent);color:var(--accent-fg);">AI</div>
+                    <div class="hw-surface-2 p-3 rounded-xl text-xs t-main max-w-xl leading-relaxed">
+                        Ciao! Sono il piccolo assistente AI di <strong>SmartCheck</strong> (basato su <strong>Gemini</strong>). Descrivimi il problema (es. lettore ESP32 che non legge, badge NFC, coda bagno, uscita anticipata, laboratorio o reset password) e ti aiuto subito usando anche i dati live del sistema.
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 overflow-x-auto scrollbar-none text-[10px] font-mono shrink-0">
+                <button type="button" onclick="askAiHelperQuick('Il lettore ESP32 NFC non legge i badge: cosa controllo?')" class="hw-key px-2.5 py-1.5 rounded-lg whitespace-nowrap">Lettore NFC bloccato</button>
+                <button type="button" onclick="askAiHelperQuick('Controlla stato dei dispositivi ESP32 e segnalazioni guasti aperte')" class="hw-key px-2.5 py-1.5 rounded-lg whitespace-nowrap">Diagnosi ESP32 & Guasti</button>
+                <button type="button" onclick="askAiHelperQuick('Come approvo una richiesta di uscita anticipata dal lettore?')" class="hw-key px-2.5 py-1.5 rounded-lg whitespace-nowrap">Uscita anticipata</button>
+                <button type="button" onclick="askAiHelperQuick('Uno studente ha dimenticato la password e non ha email: come fare?')" class="hw-key px-2.5 py-1.5 rounded-lg whitespace-nowrap">Reset password</button>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <input type="text" id="ai-helper-input" onkeydown="if(event.key==='Enter') sendAiHelperMessage()" placeholder="Descrivi il problema da risolvere..." class="hw-input flex-1 px-4 py-2.5 rounded-xl font-mono text-xs">
+                <button type="button" id="btn-ai-helper-send" onclick="sendAiHelperMessage()" class="hw-key-accent px-5 py-2.5 rounded-xl font-mono text-xs uppercase tracking-wider">CHIEDI AI</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODALE CONTROLLO & RIAVVIO REMOTO ESP32 (ADMIN, DIRIGENTE & DOCENTI AUTORIZZATI) ================= -->
+    <div id="modal-remote-reboot" class="hidden fixed inset-0 z-[136] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4" onclick="if(event.target===this) closeRemoteRebootModal()">
+        <div class="hw-panel hw-reticle w-full max-w-3xl max-h-[88vh] p-5 sm:p-6 rounded-2xl flex flex-col overflow-hidden gap-4">
+            <div class="flex items-center justify-between pb-3 border-b shrink-0" style="border-color:var(--border-hair);">
+                <div>
+                    <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest" style="color:var(--signal-amber);">REMOTE HARDWARE CONTROL // REBOOT</div>
+                    <h2 class="font-display text-xl font-bold t-main">Riavvio da Remoto Dispositivi ESP32</h2>
+                    <p class="text-[11px] font-mono t-sub">Abilitato solo per Admin, Dirigente e Docenti autorizzati. Ogni riavvio viene registrato in Audit Log.</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="loadRemoteRebootDevices()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-xs"><i class="fa-solid fa-rotate"></i></button>
+                    <button type="button" onclick="closeRemoteRebootModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
+                </div>
+            </div>
+            <div id="remote-reboot-list" class="flex-1 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-3 pr-1"></div>
+        </div>
+    </div>
+
+    <!-- ================= MODALE DIRIGENTE: RESET PASSWORD & AUTORIZZAZIONE RIAVVIO REMOTO ================= -->
+    <div id="modal-dirigente-panel" class="hidden fixed inset-0 z-[136] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4" onclick="if(event.target===this) closeDirigentePanelModal()">
+        <div class="hw-panel hw-reticle w-full max-w-4xl max-h-[90vh] p-5 sm:p-6 rounded-2xl flex flex-col overflow-hidden gap-3.5">
+            <div class="flex items-center justify-between pb-3 border-b shrink-0" style="border-color:var(--border-hair);">
+                <div>
+                    <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest t-accent">DIRIGENZA // CREDENZIALI & PERMESSI HARDWARE</div>
+                    <h2 class="font-display text-xl font-bold t-main">Reset Password & Docenti Autorizzati al Riavvio ESP32</h2>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="loadDirigentePanelData()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-xs"><i class="fa-solid fa-rotate"></i></button>
+                    <button type="button" onclick="closeDirigentePanelModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
+                </div>
+            </div>
+
+            <div id="dir-temp-pass-banner" class="hidden p-3.5 rounded-xl hw-inset flex flex-wrap items-center justify-between gap-2 shrink-0" style="border-left: 4px solid var(--signal-emerald);">
+                <div class="text-xs font-mono">
+                    <span class="uppercase font-extrabold block text-[10px]" style="color:var(--signal-emerald);">CODICE RESET TEMPORANEO GENERATO</span>
+                    <strong id="dir-reset-target" class="t-main">--</strong> →
+                    <span id="dir-reset-code" class="ml-1 px-2.5 py-0.5 rounded hw-surface-2 font-mono text-base font-extrabold t-accent select-all">--</span>
+                </div>
+                <button type="button" onclick="copyDirResetCode()" class="hw-key-accent px-3 py-1.5 rounded-lg font-mono text-xs">COPIA CODICE</button>
+            </div>
+
+            <div id="dir-pwd-reset-queue" class="hidden p-3.5 rounded-xl hw-inset space-y-2 shrink-0" style="border-left: 4px solid var(--signal-amber);"></div>
+
+            <div class="flex items-center justify-between gap-2 shrink-0">
+                <input type="text" id="dir-users-search" oninput="renderDirigenteUsersList()" placeholder="Cerca docente o studente..." class="hw-input flex-1 max-w-md px-3.5 py-2 rounded-xl font-mono text-xs">
+                <span class="text-[11px] font-mono t-sub">Attiva "RIAVVIO ESP" sui docenti autorizzati</span>
+            </div>
+
+            <div id="dir-users-list" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+        </div>
+    </div>
+
+    <!-- ================= MODALE SISTEMA CHAT INTERNE + AI GUARD + PREFERITI/RECENTI + ARCHIVIO FINE GIORNATA ================= -->
+    <div id="modal-staff-chat" class="hidden fixed inset-0 z-[136] flex items-center justify-center hw-modal-backdrop p-2 sm:p-4" onclick="if(event.target===this) closeStaffChatModal()">
+        <div class="hw-panel hw-reticle w-full max-w-6xl h-[90vh] p-4 sm:p-5 rounded-2xl flex flex-col overflow-hidden gap-3">
+            <!-- TOP BAR CHAT -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b shrink-0" style="border-color:var(--border-hair);">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl hw-inset flex items-center justify-center text-base" style="color:var(--signal-cyan);">
+                        <i class="fa-solid fa-comments"></i>
+                    </div>
+                    <div>
+                        <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest" style="color:var(--signal-cyan);">COMUNICAZIONI INTERNE // ARCHIVIO AUTOMATICO FINE GIORNATA</div>
+                        <h2 class="font-display text-lg sm:text-xl font-bold t-main leading-tight">Chat Dirigenza, Admin & Docenti</h2>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="hw-inset p-1 rounded-xl flex items-center gap-1 font-mono text-[11px] font-bold">
+                        <button type="button" id="tab-chat-live" onclick="switchStaffChatTab('live')" class="px-3 py-1.5 rounded-lg transition">CHAT LIVE</button>
+                        <button type="button" id="tab-chat-archives" onclick="switchStaffChatTab('archives')" class="px-3 py-1.5 rounded-lg transition">ARCHIVIO GIORNATE</button>
+                    </div>
+                    <button type="button" onclick="closeStaffChatModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
+                </div>
+            </div>
+
+            <!-- VISTA 1: CHAT LIVE -->
+            <div id="chat-view-live" class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 overflow-hidden">
+                <!-- SIDEBAR SINISTRA: CONTATTI, PREFERITI & RECENTI -->
+                <div class="lg:col-span-4 hw-inset rounded-2xl p-3 flex flex-col min-h-[190px] overflow-hidden gap-2.5">
+                    <div class="flex items-center justify-between gap-1 shrink-0 font-mono text-[10px] font-bold">
+                        <button type="button" id="chat-flt-all" onclick="setChatSidebarFilter('all')" class="flex-1 py-1.5 rounded-lg transition">TUTTI</button>
+                        <button type="button" id="chat-flt-fav" onclick="setChatSidebarFilter('favorites')" class="flex-1 py-1.5 rounded-lg transition">★ PREFERITI</button>
+                        <button type="button" id="chat-flt-recent" onclick="setChatSidebarFilter('recent')" class="flex-1 py-1.5 rounded-lg transition">RECENTI</button>
+                    </div>
+                    <div class="relative shrink-0">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 t-muted text-[10px]"></i>
+                        <input type="text" id="chat-contact-search" oninput="renderChatSidebar()" placeholder="Cerca collega, Dirigente o Admin..." class="hw-input w-full pl-8 pr-3 py-1.5 rounded-xl font-mono text-xs">
+                    </div>
+                    <div id="chat-sidebar-list" class="flex-1 overflow-y-auto space-y-1.5 pr-1"></div>
+                    <div id="chat-ai-guard-footer" class="text-[9.5px] font-mono t-muted pt-2 border-t shrink-0 leading-relaxed" style="border-color:var(--border-hair);">
+                        🛡️ AI Guard attiva su <strong>Admin↔Docente</strong> e <strong>Dirigente↔Docente</strong> · 🔒 <strong>Docente↔Docente</strong> non visionate da AI (salvate a fine giornata).
+                    </div>
+                </div>
+
+                <!-- AREA DESTRA: CONVERSAZIONE ATTIVA -->
+                <div class="lg:col-span-8 hw-inset rounded-2xl p-3.5 flex flex-col min-h-[260px] overflow-hidden gap-2.5">
+                    <div id="chat-active-header" class="pb-2.5 border-b flex flex-wrap items-center justify-between gap-2 shrink-0" style="border-color:var(--border-hair);">
+                        <div class="min-w-0">
+                            <div id="chat-peer-name" class="font-display text-base sm:text-lg font-bold t-main truncate">Seleziona una conversazione</div>
+                            <div id="chat-channel-badges" class="flex items-center gap-1.5 flex-wrap mt-0.5"></div>
+                        </div>
+                        <button type="button" id="btn-chat-fav-toggle" onclick="toggleActivePeerFavorite()" class="hidden hw-key px-2.5 py-1.5 rounded-lg font-mono text-xs font-bold" title="Aggiungi o rimuovi dai Preferiti">
+                            <i class="fa-regular fa-star"></i>
+                        </button>
+                    </div>
+
+                    <div id="chat-messages-box" class="flex-1 overflow-y-auto space-y-2.5 pr-1 py-1">
+                        <div class="h-full flex flex-col items-center justify-center text-center font-mono text-xs t-muted p-6">
+                            <i class="fa-solid fa-comments text-3xl mb-2 opacity-40"></i>
+                            Seleziona un contatto a sinistra per avviare o continuare una chat di servizio.
+                        </div>
+                    </div>
+
+                    <div id="chat-composer-bar" class="hidden flex items-center gap-2 pt-2 border-t shrink-0" style="border-color:var(--border-hair);">
+                        <input type="text" id="chat-message-input" onkeydown="if(event.key==='Enter') sendChatMessage()" placeholder="Scrivi un messaggio..." class="hw-input flex-1 px-4 py-2.5 rounded-xl font-mono text-xs">
+                        <button type="button" id="btn-chat-send" onclick="sendChatMessage()" class="hw-key-accent px-4 py-2.5 rounded-xl font-mono text-xs uppercase shrink-0">INVIA</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VISTA 2: ARCHIVIO GIORNALIERO CHAT SALVATE A FINE GIORNATA -->
+            <div id="chat-view-archives" class="hidden flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
+                <div class="flex flex-wrap items-center justify-between gap-2 hw-inset p-3.5 rounded-xl shrink-0">
+                    <div>
+                        <div class="font-mono text-[10px] font-extrabold uppercase t-accent">ARCHIVIO STORICO CHAT // SALVATAGGIO AUTOMATICO FINE GIORNATA</div>
+                        <div class="text-xs font-mono t-sub">Tutte le chat del giorno (incluse Docente ↔ Docente) vengono salvate in automatico dagli ESP32 alle 13:35 (Sab 12:45) su Turso.</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="btn-chat-archive-now" onclick="archiveChatsTodayManual()" class="hidden hw-key-accent px-3.5 py-2 rounded-xl font-mono text-[11px] uppercase">SALVA ARCHIVIO CHAT OGGI</button>
+                        <button type="button" onclick="loadChatArchives()" class="hw-key px-2.5 py-2 rounded-xl font-mono text-xs"><i class="fa-solid fa-rotate"></i></button>
+                    </div>
+                </div>
+                <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 overflow-hidden">
+                    <div id="chat-archives-list" class="lg:col-span-4 overflow-y-auto space-y-2 pr-1"></div>
+                    <div id="chat-archive-detail" class="lg:col-span-8 hw-inset rounded-xl p-4 overflow-y-auto space-y-3">
+                        <div class="text-center font-mono text-xs t-muted py-10">Seleziona una giornata salvata a sinistra per visualizzare o esportare le chat archiviate.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div id="modal-class-list" class="hidden fixed inset-0 z-[70] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4">
         <div class="hw-panel hw-reticle w-full max-w-2xl max-h-[85vh] p-5 sm:p-7 rounded-2xl flex flex-col overflow-hidden">
             <div class="flex justify-between items-center mb-4 pb-3 border-b" style="border-color: var(--border-hair);">
@@ -3724,15 +4028,59 @@
             render();
             forgotCooldownTimer = setInterval(() => { wait--; render(); if (wait <= 0) { clearInterval(forgotCooldownTimer); forgotCooldownTimer = null; } }, 1000);
         }
+        let forgotActiveMode = 'otp';
+        function setForgotMode(mode) {
+            forgotActiveMode = mode === 'manual' ? 'manual' : 'otp';
+            const isMan = forgotActiveMode === 'manual';
+            document.getElementById('forgot-manual-note-wrap')?.classList.toggle('hidden', !isMan);
+            document.getElementById('btn-forgot-send')?.classList.toggle('hidden', isMan);
+            document.getElementById('btn-forgot-manual-send')?.classList.toggle('hidden', !isMan);
+            document.getElementById('forgot-error-1')?.classList.add('hidden');
+            document.getElementById('forgot-success-1')?.classList.add('hidden');
+            const bOtp = document.getElementById('fg-mode-otp');
+            const bMan = document.getElementById('fg-mode-manual');
+            if (bOtp) { bOtp.style.background = !isMan ? 'var(--accent)' : 'transparent'; bOtp.style.color = !isMan ? 'var(--accent-fg)' : 'var(--text-secondary)'; }
+            if (bMan) { bMan.style.background = isMan ? 'var(--accent)' : 'transparent'; bMan.style.color = isMan ? 'var(--accent-fg)' : 'var(--text-secondary)'; }
+            const hint = document.getElementById('forgot-mode-hint');
+            if (hint) {
+                hint.innerHTML = isMan
+                    ? 'Invia la richiesta senza bisogno di email: <strong>Amministratore</strong> o <strong>Dirigente</strong> vedranno la notifica e ti consegneranno un codice temporaneo monouso.'
+                    : 'Non hai un\'email associata? Passa a <strong>SENZA EMAIL (ADMIN)</strong> per inviare una richiesta di reset immediata all\'Amministratore o alla Dirigente.';
+            }
+        }
+        async function submitManualPasswordResetRequest() {
+            const identifier = (document.getElementById('forgot-identifier')?.value || '').trim().toLowerCase();
+            const note = (document.getElementById('forgot-manual-note')?.value || '').trim();
+            const errEl = document.getElementById('forgot-error-1');
+            const okEl = document.getElementById('forgot-success-1');
+            const btn = document.getElementById('btn-forgot-manual-send');
+            errEl?.classList.add('hidden');
+            okEl?.classList.add('hidden');
+            if (!identifier) { errEl.innerText = 'Inserisci il tuo nome utente (es. cognome.nome)'; errEl?.classList.remove('hidden'); return; }
+            if (btn) { btn.disabled = true; btn.innerHTML = '<span>INVIO RICHIESTA...</span>'; }
+            try {
+                const res = await api('/api/auth/forgot/manual-request', 'POST', { identifier, note });
+                okEl.innerText = res.message || 'Richiesta inviata ad Admin e Dirigente!';
+                okEl?.classList.remove('hidden');
+                toast('Richiesta Inviata', 'Rivolgiti ad Admin o Dirigente per il codice temporaneo', 'success', 5000);
+            } catch (e) {
+                errEl.innerText = e.message || 'Errore invio richiesta';
+                errEl?.classList.remove('hidden');
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-user-shield"></i> <span>INVIA RICHIESTA AD ADMIN / DIRIGENTE</span>'; }
+            }
+        }
         function openForgotPasswordModal() {
             clearForgotTimers();
             document.getElementById('forgot-step-1')?.classList.remove('hidden');
             document.getElementById('forgot-step-2')?.classList.add('hidden');
             document.getElementById('forgot-error-1')?.classList.add('hidden');
+            document.getElementById('forgot-success-1')?.classList.add('hidden');
             document.getElementById('forgot-error-2')?.classList.add('hidden');
+            setForgotMode('otp');
             const idInput = document.getElementById('forgot-identifier');
             if (idInput) idInput.value = verifiedUsername || (document.getElementById('input-username')?.value || '').trim();
-            ['forgot-otp', 'forgot-new-password', 'forgot-confirm-password'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+            ['forgot-otp', 'forgot-new-password', 'forgot-confirm-password', 'forgot-manual-note'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
             updateForgotPassChecks();
             document.getElementById('modal-forgot-password')?.classList.remove('hidden');
             setTimeout(() => idInput?.focus(), 80);
@@ -4023,7 +4371,14 @@
                 document.getElementById('btn-open-exam')?.classList.toggle('hidden', !isStaff);
                 document.getElementById('btn-header-emergency')?.classList.toggle('hidden', !isStaff);
                 document.getElementById('btn-open-analytics')?.classList.toggle('hidden', !isStaff);
+                document.getElementById('btn-aula-chat')?.classList.toggle('hidden', !isStaff);
+                document.getElementById('btn-aula-ai-help')?.classList.toggle('hidden', !isStaff);
+                const canRebootNow = Boolean(currentUser && (currentUser.role === 'admin' || currentUser.role === 'dirigente' || currentUser.can_remote_reboot));
+                document.getElementById('btn-aula-remote-reboot')?.classList.toggle('hidden', !canRebootNow);
+                document.getElementById('mob-act-reboot')?.classList.toggle('hidden', !canRebootNow);
+                document.getElementById('mob-act-dirigente')?.classList.toggle('hidden', !(currentUser && (currentUser.role === 'dirigente' || currentUser.role === 'admin')));
                 document.getElementById('badge-seating-auto')?.classList.toggle('hidden', !seatingAutoMode);
+                if (isStaff) pollChatUnreadCount();
                 document.getElementById('btn-clear-lab-benches')?.classList.toggle('hidden', !isStaff);
 
                 const tkBadge = document.getElementById('badge-lab-tickets');
@@ -6655,7 +7010,125 @@
             } catch(e) {}
         }
         let adminUsersList = [];
-        async function loadAdminUsers() { try { const r = await api('/api/admin/users'); adminUsersList = r.users || []; renderAdminUsersList(); } catch(e) { toast('Errore Utenti', e.message, 'error'); } }
+        let adminPwdResetRequests = [];
+
+        async function loadAdminUsers() {
+            try {
+                const [uRes, reqRes] = await Promise.all([
+                    api('/api/admin/users'),
+                    api('/api/admin/password-reset-requests').catch(() => ({ requests: [], pendingCount: 0 }))
+                ]);
+                adminUsersList = uRes.users || [];
+                adminPwdResetRequests = reqRes.requests || [];
+                renderAdminPwdResetQueue();
+                renderAdminUsersList();
+                updatePwdResetBadges(Number(reqRes.pendingCount || 0));
+            } catch(e) { toast('Errore Utenti', e.message, 'error'); }
+        }
+
+        function updatePwdResetBadges(cnt) {
+            ['badge-hub-pwd-req', 'badge-dir-pwd-req'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.textContent = String(cnt);
+                el.classList.toggle('hidden', cnt === 0);
+            });
+        }
+
+        function renderAdminPwdResetQueue() {
+            const box = document.getElementById('admin-pwd-reset-queue');
+            if (!box) return;
+            const pend = (adminPwdResetRequests || []).filter(r => r.status === 'pending');
+            if (pend.length === 0) {
+                box.classList.add('hidden');
+                box.innerHTML = '';
+                return;
+            }
+            box.classList.remove('hidden');
+            box.innerHTML = `
+                <div class="font-mono text-[10px] font-extrabold uppercase" style="color:var(--signal-amber);">
+                    <i class="fa-solid fa-key mr-1"></i>${pend.length} RICHIEST${pend.length === 1 ? 'A' : 'E'} RESET PASSWORD IN ATTESA
+                </div>
+                <div class="space-y-1.5 max-h-40 overflow-y-auto">
+                    ${pend.map(r => `
+                        <div class="p-2.5 rounded-lg hw-surface-2 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                            <div class="min-w-0">
+                                <strong class="font-sans t-main">${esc(r.full_name)}</strong>
+                                <span class="t-muted ml-1">@${esc(r.username)}</span>
+                                <span class="px-1.5 py-0.5 ml-1 rounded hw-inset text-[9px] uppercase t-accent">${esc(r.role)}${r.class_name ? ' · ' + esc(r.class_name) : ''}</span>
+                                ${r.note ? `<div class="text-[10px] t-sub mt-0.5">${esc(r.note)}</div>` : ''}
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="approvePwdResetRequest(${r.id}, false)" class="hw-key-accent px-2.5 py-1 rounded-lg text-[10px] uppercase">✓ GENERA CODICE</button>
+                                <button type="button" onclick="rejectPwdResetRequest(${r.id}, false)" class="hw-key px-2 py-1 rounded-lg text-[10px]" style="color:var(--signal-red);">✕</button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        async function approvePwdResetRequest(reqId, isDirPanel = false) {
+            try {
+                const res = await api(`/api/admin/password-reset-requests/${reqId}/approve`, 'POST', {});
+                if (isDirPanel) {
+                    document.getElementById('dir-reset-target').textContent = `${res.full_name} (@${res.username})`;
+                    document.getElementById('dir-reset-code').textContent = res.temp_password;
+                    document.getElementById('dir-temp-pass-banner')?.classList.remove('hidden');
+                    await loadDirigentePanelData();
+                } else {
+                    document.getElementById('admin-reset-target').textContent = `${res.full_name} (@${res.username})`;
+                    document.getElementById('admin-reset-code').textContent = res.temp_password;
+                    document.getElementById('admin-temp-pass-banner')?.classList.remove('hidden');
+                    await loadAdminUsers();
+                }
+                toast('Password Resettata!', `Codice temporaneo: ${res.temp_password}`, 'success', 6000);
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        async function rejectPwdResetRequest(reqId, isDirPanel = false) {
+            try {
+                await api(`/api/admin/password-reset-requests/${reqId}/reject`, 'POST', {});
+                toast('Richiesta Respinta', '', 'info');
+                if (isDirPanel) await loadDirigentePanelData();
+                else await loadAdminUsers();
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        function toggleAdminCreateUserForm() {
+            document.getElementById('admin-create-user-form')?.classList.toggle('hidden');
+        }
+
+        async function submitCreateAdminUser() {
+            const payload = {
+                full_name: (document.getElementById('acu-fullname')?.value || '').trim(),
+                username: (document.getElementById('acu-username')?.value || '').trim().toLowerCase(),
+                role: document.getElementById('acu-role')?.value || 'docente',
+                class_name: (document.getElementById('acu-class')?.value || '5AEE').trim().toUpperCase(),
+                temp_password: (document.getElementById('acu-pass')?.value || '').trim(),
+                can_remote_reboot: Boolean(document.getElementById('acu-remote-reboot')?.checked)
+            };
+            if (!payload.full_name) return toast('Inserisci Cognome e Nome', '', 'error');
+            try {
+                const res = await api('/api/admin/users', 'POST', payload);
+                ['acu-fullname', 'acu-username', 'acu-pass'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+                document.getElementById('admin-create-user-form')?.classList.add('hidden');
+                document.getElementById('admin-reset-target').textContent = `${res.full_name} (@${res.username} · ${res.role})`;
+                document.getElementById('admin-reset-code').textContent = res.temp_password;
+                document.getElementById('admin-temp-pass-banner')?.classList.remove('hidden');
+                await loadAdminUsers();
+                toast('Account Creato!', `@${res.username} · Password temp: ${res.temp_password}`, 'success', 6000);
+            } catch (e) { toast('Errore Creazione', e.message, 'error'); }
+        }
+
+        async function toggleUserRemoteReboot(userId, isDirPanel = false) {
+            try {
+                const res = await api(`/api/admin/users/${userId}/remote-reboot`, 'POST', {});
+                toast('Permesso Aggiornato', res.can_remote_reboot ? 'Docente AUTORIZZATO al riavvio remoto ESP32' : 'Permesso riavvio remoto REVOCATO', res.can_remote_reboot ? 'success' : 'info');
+                if (isDirPanel) await loadDirigentePanelData();
+                else await loadAdminUsers();
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
 
         function renderAdminUsersList() {
             const box = document.getElementById('admin-users-list'), stats = document.getElementById('admin-users-stats');
@@ -6666,23 +7139,51 @@
             if (stats) stats.innerText = `${activeCount}/${adminUsersList.length} attivi`;
             box.innerHTML = filtered.length === 0
                 ? `<div class="p-6 text-center text-xs font-mono t-muted hw-inset rounded-xl">Nessun utente trovato.</div>`
-                : filtered.map(u => `
-                    <div class="p-3.5 rounded-xl hw-inset flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${u.archived ? 'opacity-55' : ''}">
-                        <div class="min-w-0">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="font-display font-bold t-main text-sm">${esc(u.full_name)}</span>
-                                <span class="px-1.5 py-0.5 rounded hw-surface-2 font-mono text-[10px] font-bold uppercase t-accent">${esc(u.role)}</span>
-                                ${u.archived ? `<span class="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold" style="background:rgba(255,59,48,0.16);color:var(--signal-red);">ARCHIVIATO</span>` : `<span class="font-mono text-[10px] font-bold" style="color:${u.must_change_password ? 'var(--signal-amber)' : 'var(--signal-emerald)'};">${u.must_change_password ? 'PRIMO ACCESSO' : 'ATTIVO'}</span>`}
-                                ${u.nfc_uid ? `<span class="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold" style="background:rgba(0,229,255,0.14);color:var(--signal-cyan);">NFC:${esc(u.nfc_uid)}</span>` : ''}
+                : filtered.map(u => {
+                    const roleColor = u.role === 'admin' ? 'var(--accent)' : (u.role === 'dirigente' ? '#EC4899' : (u.role === 'docente' ? 'var(--signal-cyan)' : 'var(--signal-emerald)'));
+                    const rebootBtn = u.role === 'docente'
+                        ? `<button type="button" onclick="toggleUserRemoteReboot(${u.id}, false)" class="hw-key px-2 py-1.5 rounded-lg font-mono text-[10px] font-bold" style="color:${u.can_remote_reboot ? 'var(--signal-amber)' : 'var(--text-muted)'}; border-color:${u.can_remote_reboot ? 'var(--signal-amber)' : 'var(--border-hair)'};" title="Autorizza/Revoca Riavvio Remoto ESP32"><i class="fa-solid fa-power-off mr-1"></i>ESP ${u.can_remote_reboot ? 'ON' : 'OFF'}</button>`
+                        : ((u.role === 'admin' || u.role === 'dirigente') ? `<span class="px-2 py-1 rounded hw-inset font-mono text-[9px] font-bold" style="color:var(--signal-amber);">ESP AUTO</span>` : '');
+                    return `
+                        <div class="hw-inset p-3 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${u.archived ? 'opacity-50' : ''}">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="font-display font-bold t-main text-sm">${esc(u.full_name)}</span>
+                                    <span class="px-1.5 py-0.5 rounded hw-surface-2 font-mono text-[9px] font-extrabold uppercase" style="color:${roleColor};">${esc(u.role)}</span>
+                                    ${u.class_name ? `<span class="text-[10px] font-mono t-sub">${esc(u.class_name)}</span>` : ''}
+                                    ${u.desk_id ? `<span class="text-[10px] font-mono t-muted">${esc(u.desk_id)}</span>` : ''}
+                                    ${u.nfc_uid ? `<span class="px-1.5 py-0.5 rounded hw-surface-2 font-mono text-[9px]" style="color:var(--signal-cyan);">NFC:${esc(u.nfc_uid)}</span>` : ''}
+                                    ${u.must_change_password ? `<span class="px-1.5 py-0.5 rounded font-mono text-[9px] font-bold" style="background:rgba(255,159,10,0.16);color:var(--signal-amber);">PRIMO ACCESSO</span>` : ''}
+                                </div>
+                                <div class="text-[11px] font-mono t-muted truncate mt-0.5">@${esc(u.username)}${u.email ? ` · ${esc(u.email)}` : ''}</div>
                             </div>
-                            <div class="text-[11px] font-mono t-sub mt-0.5">@${esc(u.username)} · ${esc(u.class_name || '--')}${u.desk_id ? ` · #${esc(u.desk_id.split('_')[1])}` : ''} ${u.email ? `· ${esc(u.email)}` : ''}</div>
+                            <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+                                ${rebootBtn}
+                                <button type="button" onclick="openAdminEditUser(${u.id})" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold">MODIFICA</button>
+                                <button type="button" onclick="resetAdminUserPassword(${u.id}, '${esc(u.full_name).replace(/'/g, '')}')" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-amber);">RESET PWD</button>
+                            </div>
                         </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <button type="button" onclick="openAdminEditUser(${u.id})" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold">MODIFICA / NFC</button>
-                            <button type="button" onclick="adminResetUserPassword(${u.id})" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-amber);">RESET PWD</button>
-                        </div>
-                    </div>
-                `).join('');
+                    `;
+                }).join('');
+        }
+
+        async function resetAdminUserPassword(userId, name, isDirPanel = false) {
+            if (!confirm(`Generare una password temporanea monouso per ${name}? Tutte le sue sessioni attive verranno chiuse.`)) return;
+            try {
+                const res = await api(`/api/admin/users/${userId}/reset-password`, 'POST', {});
+                if (isDirPanel) {
+                    document.getElementById('dir-reset-target').textContent = `${res.full_name} (@${res.username})`;
+                    document.getElementById('dir-reset-code').textContent = res.temp_password;
+                    document.getElementById('dir-temp-pass-banner')?.classList.remove('hidden');
+                    await loadDirigentePanelData();
+                } else {
+                    document.getElementById('admin-reset-target').textContent = `${res.full_name} (@${res.username})`;
+                    document.getElementById('admin-reset-code').textContent = res.temp_password;
+                    document.getElementById('admin-temp-pass-banner')?.classList.remove('hidden');
+                    await loadAdminUsers();
+                }
+                toast('Password Resettata', `Codice temporaneo: ${res.temp_password}`, 'success', 6000);
+            } catch (e) { toast('Errore Reset', e.message, 'error'); }
         }
 
         function openAdminEditUser(userId) {
@@ -6691,9 +7192,11 @@
             document.getElementById('edit-user-id').value = u.id;
             document.getElementById('edit-user-title').innerText = `${u.full_name} (@${u.username})`;
             document.getElementById('edit-user-fullname').value = u.full_name || '';
+            document.getElementById('edit-user-role').value = u.role || 'studente';
             document.getElementById('edit-user-class').value = u.class_name || '';
             document.getElementById('edit-user-desk').value = u.desk_id || '';
             document.getElementById('edit-user-nfc').value = u.nfc_uid || '';
+            document.getElementById('edit-user-remote-reboot').checked = Boolean(u.can_remote_reboot);
             document.getElementById('edit-user-archived').checked = Boolean(u.archived);
             document.getElementById('modal-admin-edit-user')?.classList.remove('hidden');
         }
@@ -6702,15 +7205,17 @@
             try {
                 await api(`/api/admin/users/${id}`, 'PUT', {
                     full_name: document.getElementById('edit-user-fullname').value.trim(),
+                    role: document.getElementById('edit-user-role').value,
                     class_name: document.getElementById('edit-user-class').value.trim().toUpperCase(),
                     desk_id: document.getElementById('edit-user-desk').value.trim() || null,
                     nfc_uid: document.getElementById('edit-user-nfc').value.trim().toUpperCase() || null,
+                    can_remote_reboot: document.getElementById('edit-user-remote-reboot').checked,
                     archived: document.getElementById('edit-user-archived').checked
                 });
                 document.getElementById('modal-admin-edit-user')?.classList.add('hidden');
                 await loadAdminUsers();
                 if (currentClass) await syncClassroomData();
-                toast('Utente Aggiornato', 'Dati e UID NFC salvati su Turso', 'success');
+                toast('Utente Aggiornato', 'Dati, ruolo e permessi salvati su Turso', 'success');
             } catch (e) { toast('Errore', e.message, 'error'); }
         }
 
@@ -8102,7 +8607,7 @@
             if (tab === 'cv') loadClasseVivaStatus();
             if (tab === 'users') loadAdminUsers();
             if (tab === 'audit') loadAdminAuditLog();
-            if (tab === 'ai') loadAiEngineStatus();
+            if (tab === 'ai') { loadAiEngineStatus(); loadAdminGeminiConfig(); }
         }
 
         function setFleetFilter(fl) { activeFleetFilter = fl; renderFleetDashboard(); }
@@ -8823,14 +9328,647 @@
         }
 
         // ================= HUB ISTITUTO =================
+        // ================= CONFIGURAZIONE GEMINI API & ASSISTENTE AI STAFF =================
+        async function loadAdminGeminiConfig() {
+            if (currentUser?.role !== 'admin') return;
+            try {
+                const cfg = await api('/api/admin/ai/config');
+                const sel = document.getElementById('ai-cfg-model');
+                const tag = document.getElementById('ai-key-source-tag');
+                if (sel && cfg.model) sel.value = cfg.model;
+                if (tag) {
+                    tag.innerHTML = cfg.configured
+                        ? (cfg.from_env
+                            ? `<span style="color:var(--signal-emerald);">✓ Attiva da variabile Vercel GEMINI_API_KEY (${esc(cfg.key_masked || '')})</span>`
+                            : `<span style="color:var(--signal-emerald);">✓ Salvata cifrata su Turso (${esc(cfg.key_masked || '')})</span>`)
+                        : 'Inserisci la tua API Key Gemini qui sotto (cifrata su Turso) o via <code>GEMINI_API_KEY</code> su Vercel';
+                }
+            } catch (e) {}
+        }
+
+        async function saveAdminGeminiConfig() {
+            const api_key = (document.getElementById('ai-cfg-key')?.value || '').trim();
+            const model = document.getElementById('ai-cfg-model')?.value || 'gemini-2.5-flash';
+            try {
+                await api('/api/admin/ai/config', 'POST', { api_key, model });
+                const inp = document.getElementById('ai-cfg-key');
+                if (inp) inp.value = '';
+                toast('Gemini API Salvata!', `Modello attivo: ${model}`, 'success');
+                await loadAiEngineStatus();
+                await loadAdminGeminiConfig();
+            } catch (e) { toast('Errore Salvataggio Gemini', e.message, 'error'); }
+        }
+
+        async function testAdminGeminiConfig() {
+            const api_key = (document.getElementById('ai-cfg-key')?.value || '').trim();
+            const model = document.getElementById('ai-cfg-model')?.value || 'gemini-2.5-flash';
+            toast('Test Gemini in corso...', model, 'info', 2000);
+            try {
+                const res = await api('/api/admin/ai/test', 'POST', { api_key, model });
+                toast('Gemini Connesso!', `${res.model}: "${res.reply}"`, 'success', 5500);
+            } catch (e) { toast('Test Gemini Fallito', e.message, 'error', 5500); }
+        }
+
+        async function clearAdminGeminiConfig() {
+            if (!confirm('Rimuovere la chiave Gemini salvata sul database?')) return;
+            try {
+                await api('/api/admin/ai/config', 'POST', { clear: true });
+                toast('Chiave Gemini Rimossa', '', 'info');
+                await loadAiEngineStatus();
+                await loadAdminGeminiConfig();
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        async function openAiHelperModal() {
+            if (!currentUser || currentUser.role === 'studente') return;
+            document.getElementById('modal-ai-helper')?.classList.remove('hidden');
+            try {
+                const st = await api('/api/ai/status');
+                const pill = document.getElementById('ai-helper-engine-pill');
+                if (pill) pill.textContent = st.configured ? `GEMINI (${st.raw_model || 'FLASH'})` : 'LOCALE (NO API KEY)';
+            } catch (e) {}
+            setTimeout(() => document.getElementById('ai-helper-input')?.focus(), 80);
+        }
+
+        function closeAiHelperModal() {
+            document.getElementById('modal-ai-helper')?.classList.add('hidden');
+        }
+
+        function askAiHelperQuick(text) {
+            const inp = document.getElementById('ai-helper-input');
+            if (inp) { inp.value = text; sendAiHelperMessage(); }
+        }
+
+        function formatAiTextSafe(raw) {
+            return esc(raw || '').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+        }
+
+        async function sendAiHelperMessage() {
+            const inp = document.getElementById('ai-helper-input');
+            const box = document.getElementById('ai-helper-messages');
+            const btn = document.getElementById('btn-ai-helper-send');
+            if (!inp || !box) return;
+            const query = inp.value.trim();
+            if (!query) return;
+
+            box.innerHTML += `<div class="flex justify-end"><div class="px-3.5 py-2.5 rounded-xl font-mono text-xs font-bold max-w-xl" style="background:var(--accent);color:var(--accent-fg);">${esc(query)}</div></div>`;
+            inp.value = '';
+            const loadId = 'ai-help-load-' + Date.now();
+            box.innerHTML += `<div id="${loadId}" class="flex items-start gap-2.5"><div class="px-2 py-1 rounded font-mono text-[10px] font-black shrink-0" style="background:var(--accent);color:var(--accent-fg);">AI</div><div class="hw-surface-2 p-3 rounded-xl text-xs font-mono t-sub">Analisi problema in corso con Gemini...</div></div>`;
+            box.scrollTop = box.scrollHeight;
+            if (btn) btn.disabled = true;
+
+            try {
+                const res = await api('/api/ai/help', 'POST', { query, class_name: currentClass || '5AEE' });
+                let htmlAns = '';
+                if (!res.fallback && res.answer) {
+                    htmlAns = formatAiTextSafe(res.answer) + `<div class="mt-2 text-[9px] font-mono t-muted uppercase">Risposta generata da ${esc(res.model || res.mode)}</div>`;
+                } else {
+                    const localReply = typeof generateLocalAiAnswer === 'function' ? generateLocalAiAnswer(query) : 'Configura una chiave API Google Gemini in Console Admin → AI LAB per attivare la risoluzione problemi avanzata.';
+                    htmlAns = localReply + (res.ai_error ? `<div class="mt-1.5 text-[10px] font-mono" style="color:var(--signal-amber);">Fallback locale (${esc(res.ai_error)})</div>` : `<div class="mt-1.5 text-[10px] font-mono t-muted">Inserisci la Gemini API Key in Console Admin → AI LAB per risposte AI complete.</div>`);
+                }
+                const el = document.getElementById(loadId);
+                if (el) el.innerHTML = `<div class="px-2 py-1 rounded font-mono text-[10px] font-black shrink-0" style="background:var(--accent);color:var(--accent-fg);">AI</div><div class="hw-surface-2 p-3 rounded-xl text-xs t-main max-w-xl leading-relaxed">${htmlAns}</div>`;
+            } catch (e) {
+                const el = document.getElementById(loadId);
+                if (el) el.innerHTML = `<div class="px-2 py-1 rounded font-mono text-[10px] font-black shrink-0" style="background:var(--signal-red);color:#fff;">!</div><div class="hw-surface-2 p-3 rounded-xl text-xs font-mono" style="color:var(--signal-red);">${esc(e.message)}</div>`;
+            } finally {
+                if (btn) btn.disabled = false;
+                box.scrollTop = box.scrollHeight;
+            }
+        }
+
+        // ================= RIAVVIO REMOTO ESP32 (ADMIN, DIRIGENTE & DOCENTI AUTORIZZATI) =================
+        async function openRemoteRebootModal() {
+            if (!currentUser || !(currentUser.role === 'admin' || currentUser.role === 'dirigente' || currentUser.can_remote_reboot)) {
+                return toast('Non Autorizzato', 'Solo Admin, Dirigente e Docenti abilitati possono riavviare gli ESP32', 'error');
+            }
+            document.getElementById('modal-remote-reboot')?.classList.remove('hidden');
+            await loadRemoteRebootDevices();
+        }
+
+        function closeRemoteRebootModal() {
+            document.getElementById('modal-remote-reboot')?.classList.add('hidden');
+        }
+
+        async function loadRemoteRebootDevices() {
+            const box = document.getElementById('remote-reboot-list');
+            if (!box) return;
+            box.innerHTML = `<div class="md:col-span-2 p-6 text-center font-mono text-xs t-muted">Caricamento nodi ESP32...</div>`;
+            try {
+                const res = await api('/api/remote-devices');
+                const devs = res.devices || [];
+                if (devs.length === 0) {
+                    box.innerHTML = `<div class="md:col-span-2 p-6 text-center font-mono text-xs t-muted hw-inset rounded-xl">Nessun dispositivo ESP32 registrato.</div>`;
+                    return;
+                }
+                box.innerHTML = devs.map(d => {
+                    const isOn = d.status === 'online';
+                    const led = isOn ? 'led-emerald' : (d.status === 'tamper' ? 'led-red' : 'led-off');
+                    const statusTxt = isOn ? 'ONLINE' : (d.status === 'tamper' ? 'TAMPER' : 'OFFLINE');
+                    const statusCol = isOn ? 'var(--signal-emerald)' : (d.status === 'tamper' ? 'var(--signal-red)' : 'var(--text-muted)');
+                    return `
+                        <div class="hw-inset p-4 rounded-xl flex flex-col justify-between gap-3">
+                            <div class="space-y-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <span class="led ${led}"></span>
+                                        <strong class="font-display text-sm t-main truncate">${esc(d.device_name)}</strong>
+                                    </div>
+                                    <span class="font-mono text-[10px] font-extrabold shrink-0" style="color:${statusCol};">${statusTxt}</span>
+                                </div>
+                                <div class="text-[11px] font-mono t-sub">${esc(d.device_code)} · ${esc(d.class_name || d.fleet_id)}</div>
+                                <div class="text-[10px] font-mono t-muted">${esc(d.location || '--')} · FW ${esc(d.fw_version)}${d.rssi ? ` · ${d.rssi} dBm` : ''}</div>
+                                ${d.pending_command ? `<div class="text-[10px] font-mono font-bold" style="color:var(--signal-amber);">Comando in coda: ${esc(d.pending_command)}</div>` : ''}
+                            </div>
+                            <div class="flex items-center gap-2 pt-2 border-t" style="border-color:var(--border-hair);">
+                                <button type="button" onclick="sendRemoteEspCommand('${esc(d.device_code)}', 'REBOOT')" class="hw-key flex-1 py-2 rounded-lg font-mono text-[11px] font-extrabold" style="color:var(--signal-amber); border-color:var(--signal-amber);"><i class="fa-solid fa-power-off mr-1"></i>RIAVVIA ESP32</button>
+                                <button type="button" onclick="sendRemoteEspCommand('${esc(d.device_code)}', 'PING')" class="hw-key px-3 py-2 rounded-lg font-mono text-[11px] font-bold" style="color:var(--signal-cyan);">BIP / PING</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (e) {
+                box.innerHTML = `<div class="md:col-span-2 p-6 text-center font-mono text-xs" style="color:var(--signal-red);">${esc(e.message)}</div>`;
+            }
+        }
+
+        async function sendRemoteEspCommand(deviceCode, command) {
+            if (command === 'REBOOT' && !confirm(`Riavviare da remoto il nodo ${deviceCode}? L'ESP32 eseguirà il reboot al prossimo heartbeat (entro 5 secondi).`)) return;
+            try {
+                await api('/api/remote-devices/command', 'POST', { device_code: deviceCode, command });
+                toast(command === 'REBOOT' ? 'Riavvio Inviato!' : 'Ping Inviato!', `${deviceCode} eseguirà ${command} entro pochi secondi`, 'success', 4000);
+                await loadRemoteRebootDevices();
+            } catch (e) { toast('Errore Comando Remoto', e.message, 'error'); }
+        }
+
+        // ================= PANNELLO DIRIGENTE (RESET PASSWORD & PERMESSI RIAVVIO) =================
+        let dirigenteUsersCache = [];
+        let dirigentePwdReqsCache = [];
+
+        async function openDirigentePanelModal() {
+            if (!currentUser || !(currentUser.role === 'dirigente' || currentUser.role === 'admin')) return;
+            document.getElementById('modal-dirigente-panel')?.classList.remove('hidden');
+            await loadDirigentePanelData();
+        }
+        function closeDirigentePanelModal() {
+            document.getElementById('modal-dirigente-panel')?.classList.add('hidden');
+        }
+        function copyDirResetCode() {
+            const c = document.getElementById('dir-reset-code')?.innerText || '';
+            if (c) navigator.clipboard?.writeText(c).then(() => toast('Codice Copiato', c, 'info'));
+        }
+
+        async function loadDirigentePanelData() {
+            try {
+                const [uRes, reqRes] = await Promise.all([
+                    api('/api/admin/users'),
+                    api('/api/admin/password-reset-requests')
+                ]);
+                dirigenteUsersCache = uRes.users || [];
+                dirigentePwdReqsCache = reqRes.requests || [];
+                updatePwdResetBadges(Number(reqRes.pendingCount || 0));
+
+                const qBox = document.getElementById('dir-pwd-reset-queue');
+                const pend = dirigentePwdReqsCache.filter(r => r.status === 'pending');
+                if (qBox) {
+                    if (pend.length === 0) {
+                        qBox.classList.add('hidden'); qBox.innerHTML = '';
+                    } else {
+                        qBox.classList.remove('hidden');
+                        qBox.innerHTML = `
+                            <div class="font-mono text-[10px] font-extrabold uppercase" style="color:var(--signal-amber);">
+                                <i class="fa-solid fa-key mr-1"></i>${pend.length} RICHIEST${pend.length === 1 ? 'A' : 'E'} RESET PASSWORD DA APPROVARE
+                            </div>
+                            ${pend.map(r => `
+                                <div class="p-2.5 rounded-lg hw-surface-2 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                                    <div><strong class="font-sans t-main">${esc(r.full_name)}</strong> <span class="t-muted">@${esc(r.username)}</span> <span class="t-accent uppercase text-[10px]">${esc(r.role)} ${esc(r.class_name || '')}</span>${r.note ? `<div class="text-[10px] t-sub">${esc(r.note)}</div>` : ''}</div>
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" onclick="approvePwdResetRequest(${r.id}, true)" class="hw-key-accent px-2.5 py-1 rounded-lg text-[10px] uppercase">✓ GENERA CODICE</button>
+                                        <button type="button" onclick="rejectPwdResetRequest(${r.id}, true)" class="hw-key px-2 py-1 rounded-lg text-[10px]" style="color:var(--signal-red);">✕</button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        `;
+                    }
+                }
+                renderDirigenteUsersList();
+            } catch (e) { toast('Errore Pannello Dirigenza', e.message, 'error'); }
+        }
+
+        function renderDirigenteUsersList() {
+            const box = document.getElementById('dir-users-list');
+            if (!box) return;
+            const q = (document.getElementById('dir-users-search')?.value || '').trim().toLowerCase();
+            const filtered = dirigenteUsersCache.filter(u => !u.archived && (!q || `${u.full_name} ${u.username} ${u.class_name} ${u.role}`.toLowerCase().includes(q)));
+            box.innerHTML = filtered.map(u => {
+                const rebootToggle = u.role === 'docente'
+                    ? `<button type="button" onclick="toggleUserRemoteReboot(${u.id}, true)" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold" style="color:${u.can_remote_reboot ? 'var(--signal-amber)' : 'var(--text-muted)'}; border-color:${u.can_remote_reboot ? 'var(--signal-amber)' : 'var(--border-hair)'};"><i class="fa-solid fa-power-off mr-1"></i>RIAVVIO ESP: ${u.can_remote_reboot ? 'ON' : 'OFF'}</button>`
+                    : '';
+                return `
+                    <div class="hw-inset p-3 rounded-xl flex flex-wrap items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <strong class="font-display text-sm t-main">${esc(u.full_name)}</strong>
+                                <span class="px-1.5 py-0.5 rounded hw-surface-2 font-mono text-[9px] font-extrabold uppercase t-accent">${esc(u.role)}</span>
+                                ${u.class_name ? `<span class="font-mono text-[10px] t-sub">${esc(u.class_name)}</span>` : ''}
+                            </div>
+                            <div class="font-mono text-[10px] t-muted">@${esc(u.username)}</div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+                            ${rebootToggle}
+                            <button type="button" onclick="resetAdminUserPassword(${u.id}, '${esc(u.full_name).replace(/'/g, '')}', true)" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-amber);">RESET PWD</button>
+                        </div>
+                    </div>
+                `;
+            }).join('') || `<div class="p-6 text-center font-mono text-xs t-muted">Nessun utente trovato.</div>`;
+        }
+
+        // ================= SISTEMA CHAT INTERNE + AI GUARD + PREFERITI/RECENTI + ARCHIVIO =================
+        let staffChatOverview = { contacts: [], threads: [], total_unread: 0, ai_guard_engine: '' };
+        let chatSidebarFilter = 'all'; // 'all' | 'favorites' | 'recent'
+        let activeChatThread = null;
+        let activeChatMessages = [];
+        let staffChatPollTimer = null;
+        let staffChatArchives = [];
+        let activeChatArchiveObj = null;
+
+        async function pollChatUnreadCount() {
+            if (!currentUser || currentUser.role === 'studente') return;
+            try {
+                const data = await api('/api/chat/overview');
+                staffChatOverview = data;
+                const cnt = Number(data.total_unread || 0);
+                ['badge-chat-unread-hub', 'badge-chat-unread-aula'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    el.textContent = String(cnt);
+                    el.classList.toggle('hidden', cnt === 0);
+                });
+            } catch (e) {}
+        }
+
+        async function openStaffChatModal() {
+            if (!currentUser || currentUser.role === 'studente') return;
+            document.getElementById('modal-staff-chat')?.classList.remove('hidden');
+            switchStaffChatTab('live');
+            setChatSidebarFilter('all');
+            await loadStaffChatOverview();
+            if (staffChatPollTimer) clearInterval(staffChatPollTimer);
+            staffChatPollTimer = setInterval(async () => {
+                if (document.getElementById('modal-staff-chat')?.classList.contains('hidden')) return;
+                await loadStaffChatOverview(true);
+                if (activeChatThread) await loadChatMessages(activeChatThread.id, true);
+            }, 4500);
+        }
+
+        function closeStaffChatModal() {
+            document.getElementById('modal-staff-chat')?.classList.add('hidden');
+            if (staffChatPollTimer) { clearInterval(staffChatPollTimer); staffChatPollTimer = null; }
+        }
+
+        function switchStaffChatTab(tab) {
+            const isLive = tab === 'live';
+            document.getElementById('chat-view-live')?.classList.toggle('hidden', !isLive);
+            document.getElementById('chat-view-archives')?.classList.toggle('hidden', isLive);
+            const bLive = document.getElementById('tab-chat-live');
+            const bArch = document.getElementById('tab-chat-archives');
+            if (bLive) { bLive.style.background = isLive ? 'var(--accent)' : 'transparent'; bLive.style.color = isLive ? 'var(--accent-fg)' : 'var(--text-secondary)'; }
+            if (bArch) { bArch.style.background = !isLive ? 'var(--accent)' : 'transparent'; bArch.style.color = !isLive ? 'var(--accent-fg)' : 'var(--text-secondary)'; }
+            const canArch = currentUser && (currentUser.role === 'admin' || currentUser.role === 'dirigente');
+            document.getElementById('btn-chat-archive-now')?.classList.toggle('hidden', !canArch);
+            if (!isLive) loadChatArchives();
+        }
+
+        function setChatSidebarFilter(flt) {
+            chatSidebarFilter = flt;
+            ['all', 'favorites', 'recent'].forEach(k => {
+                const el = document.getElementById(`chat-flt-${k === 'favorites' ? 'fav' : k}`);
+                if (!el) return;
+                el.style.background = chatSidebarFilter === k ? 'var(--accent)' : 'var(--bg-surface-2)';
+                el.style.color = chatSidebarFilter === k ? 'var(--accent-fg)' : 'var(--text-secondary)';
+            });
+            renderChatSidebar();
+        }
+
+        async function loadStaffChatOverview(silent = false) {
+            try {
+                const data = await api('/api/chat/overview');
+                staffChatOverview = data;
+                renderChatSidebar();
+                const cnt = Number(data.total_unread || 0);
+                ['badge-chat-unread-hub', 'badge-chat-unread-aula'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    el.textContent = String(cnt);
+                    el.classList.toggle('hidden', cnt === 0);
+                });
+            } catch (e) {
+                if (!silent) toast('Errore Chat', e.message, 'error');
+            }
+        }
+
+        function channelBadgeHtml(channelType, aiMonitored) {
+            if (channelType === 'admin_dirigente') {
+                return `<span class="px-2 py-0.5 rounded font-mono text-[9px] font-black" style="background:rgba(236,72,153,0.18);color:#EC4899;">⚡ DIRETTA ADMIN ↔ DIRIGENTE</span>`;
+            }
+            if (channelType === 'docente_docente') {
+                return `<span class="px-2 py-0.5 rounded font-mono text-[9px] font-black" style="background:rgba(16,233,136,0.16);color:var(--signal-emerald);">🔒 DOCENTE ↔ DOCENTE · NO AI</span>`;
+            }
+            const lbl = channelType === 'dirigente_docente' ? 'DIRIGENTE ↔ DOCENTE' : 'ADMIN ↔ DOCENTE (PROBLEMI)';
+            return `<span class="px-2 py-0.5 rounded font-mono text-[9px] font-black" style="background:rgba(255,159,10,0.18);color:var(--signal-amber);">🛡️ ${lbl} · AI GUARD</span>`;
+        }
+
+        function renderChatSidebar() {
+            const box = document.getElementById('chat-sidebar-list');
+            if (!box) return;
+            const q = (document.getElementById('chat-contact-search')?.value || '').trim().toLowerCase();
+            const threadsByPeer = {};
+            (staffChatOverview.threads || []).forEach(t => { threadsByPeer[Number(t.peer_id)] = t; });
+
+            let items = (staffChatOverview.contacts || []).map(c => {
+                const th = threadsByPeer[Number(c.id)] || null;
+                return {
+                    ...c,
+                    thread_id: th ? th.id : null,
+                    last_message_ts: th ? th.last_message_ts : 0,
+                    last_message_at: th ? th.last_message_at : null,
+                    last_message_preview: th ? th.last_message_preview : '',
+                    unread_count: th ? th.unread_count : 0
+                };
+            });
+
+            if (q) items = items.filter(x => `${x.full_name} ${x.role} ${x.username}`.toLowerCase().includes(q));
+            if (chatSidebarFilter === 'favorites') items = items.filter(x => x.is_favorite);
+            if (chatSidebarFilter === 'recent') items = items.filter(x => x.last_message_ts > 0);
+
+            // Ordina: Preferiti in cima (su ALL), poi Recenti per ultimo messaggio, poi ruolo (Dirigente -> Admin -> Docenti)
+            items.sort((a, b) => {
+                if (chatSidebarFilter === 'recent') return b.last_message_ts - a.last_message_ts;
+                if (a.is_favorite !== b.is_favorite) return a.is_favorite ? -1 : 1;
+                if (a.unread_count !== b.unread_count) return b.unread_count - a.unread_count;
+                if (a.last_message_ts !== b.last_message_ts) return b.last_message_ts - a.last_message_ts;
+                const rOrd = { dirigente: 1, admin: 2, docente: 3 };
+                return (rOrd[a.role] || 9) - (rOrd[b.role] || 9) || a.full_name.localeCompare(b.full_name, 'it');
+            });
+
+            if (items.length === 0) {
+                box.innerHTML = `<div class="p-5 text-center font-mono text-[11px] t-muted">Nessuna conversazione trovata in questo filtro.</div>`;
+                return;
+            }
+
+            box.innerHTML = items.map(it => {
+                const isSel = activeChatThread && Number(activeChatThread.peer_id) === Number(it.id);
+                const roleTag = it.role === 'dirigente' ? 'DIRIGENTE' : (it.role === 'admin' ? 'ADMIN' : 'DOCENTE');
+                const aiDot = it.ai_monitored ? `<span title="AI Guard attiva" style="color:var(--signal-amber);">🛡️</span>` : (it.channel_type === 'docente_docente' ? `<span title="No AI" style="color:var(--signal-emerald);">🔒</span>` : `<span title="Diretta" style="color:#EC4899;">⚡</span>`);
+                return `
+                    <div onclick="openChatWithPeer(${it.id})" class="p-2.5 rounded-xl cursor-pointer transition flex items-start justify-between gap-2" style="background:${isSel ? 'rgba(0,229,255,0.14)' : 'var(--bg-surface-2)'}; border:1px solid ${isSel ? 'var(--signal-cyan)' : 'var(--border-hair)'};">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[11px]">${aiDot}</span>
+                                <strong class="font-display text-xs sm:text-sm t-main truncate">${esc(it.full_name)}</strong>
+                            </div>
+                            <div class="flex items-center gap-1.5 mt-0.5 font-mono text-[9.5px]">
+                                <span class="t-accent font-bold">${roleTag}</span>
+                                ${it.last_message_preview ? `<span class="t-muted truncate">· ${esc(it.last_message_preview)}</span>` : '<span class="t-muted">· Avvia chat</span>'}
+                            </div>
+                        </div>
+                        <div class="flex flex-col items-end gap-1 shrink-0">
+                            <button type="button" onclick="event.stopPropagation(); toggleChatFavorite(${it.id})" class="text-xs px-1" style="color:${it.is_favorite ? '#EAB308' : 'var(--text-muted)'};" title="Preferito">
+                                <i class="${it.is_favorite ? 'fa-solid' : 'fa-regular'} fa-star"></i>
+                            </button>
+                            ${it.unread_count > 0 ? `<span class="px-1.5 py-0.5 rounded-full font-mono text-[9px] font-black" style="background:var(--signal-cyan);color:#08090C;">${it.unread_count}</span>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function openChatWithPeer(peerId) {
+            try {
+                const res = await api('/api/chat/thread', 'POST', { peer_id: peerId });
+                const contact = (staffChatOverview.contacts || []).find(c => Number(c.id) === Number(peerId));
+                activeChatThread = {
+                    ...res.thread,
+                    is_favorite: Boolean(contact?.is_favorite)
+                };
+                document.getElementById('chat-peer-name').textContent = activeChatThread.peer_name;
+                document.getElementById('chat-channel-badges').innerHTML = channelBadgeHtml(activeChatThread.channel_type, activeChatThread.ai_monitored) +
+                    `<span class="font-mono text-[9.5px] t-muted">· Salvata a fine giornata</span>`;
+                const favBtn = document.getElementById('btn-chat-fav-toggle');
+                if (favBtn) {
+                    favBtn.classList.remove('hidden');
+                    favBtn.innerHTML = `<i class="${activeChatThread.is_favorite ? 'fa-solid' : 'fa-regular'} fa-star" style="color:${activeChatThread.is_favorite ? '#EAB308' : 'var(--text-sub)'};"></i>`;
+                }
+                document.getElementById('chat-composer-bar')?.classList.remove('hidden');
+                renderChatSidebar();
+                await loadChatMessages(activeChatThread.id);
+                setTimeout(() => document.getElementById('chat-message-input')?.focus(), 50);
+            } catch (e) { toast('Impossibile Aprire Chat', e.message, 'error'); }
+        }
+
+        async function toggleChatFavorite(peerId) {
+            try {
+                const res = await api('/api/chat/favorites/toggle', 'POST', { peer_id: peerId });
+                if (activeChatThread && Number(activeChatThread.peer_id) === Number(peerId)) {
+                    activeChatThread.is_favorite = res.is_favorite;
+                    const favBtn = document.getElementById('btn-chat-fav-toggle');
+                    if (favBtn) favBtn.innerHTML = `<i class="${res.is_favorite ? 'fa-solid' : 'fa-regular'} fa-star" style="color:${res.is_favorite ? '#EAB308' : 'var(--text-sub)'};"></i>`;
+                }
+                await loadStaffChatOverview(true);
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        function toggleActivePeerFavorite() {
+            if (activeChatThread) toggleChatFavorite(activeChatThread.peer_id);
+        }
+
+        async function loadChatMessages(threadId, silent = false) {
+            try {
+                const res = await api(`/api/chat/thread/${threadId}/messages`);
+                activeChatMessages = res.messages || [];
+                renderActiveChatMessages();
+            } catch (e) {
+                if (!silent) toast('Errore Messaggi', e.message, 'error');
+            }
+        }
+
+        function renderActiveChatMessages() {
+            const box = document.getElementById('chat-messages-box');
+            if (!box) return;
+            if (activeChatMessages.length === 0) {
+                const note = activeChatThread?.ai_monitored
+                    ? 'Questa chat è dedicata alla risoluzione di problematiche scolastiche (AI Guard attiva).'
+                    : (activeChatThread?.channel_type === 'docente_docente'
+                        ? 'Chat diretta tra colleghi: NON visionata dall\'AI, archiviata automaticamente a fine giornata.'
+                        : 'Canale diretto riservato tra Admin e Dirigente Scolastico.');
+                box.innerHTML = `<div class="p-8 text-center font-mono text-xs t-muted">${note}<br>Scrivi il primo messaggio qui sotto.</div>`;
+                return;
+            }
+            const meId = Number(currentUser?.id || 0);
+            box.innerHTML = activeChatMessages.map(m => {
+                const isMe = Number(m.sender_id) === meId;
+                const warnHtml = m.ai_flagged
+                    ? `<div class="mt-1.5 p-2 rounded-lg font-mono text-[10px] leading-snug" style="background:rgba(255,159,10,0.18); border:1px solid var(--signal-amber); color:var(--signal-amber);">
+                           <strong><i class="fa-solid fa-shield-halved mr-1"></i>AVVISO AI MODERAZIONE (${esc(m.ai_category || 'attenzione')}):</strong> ${esc(m.ai_warning || 'Tematica segnalata come non pertinente al canale di servizio.')}
+                       </div>`
+                    : '';
+                return `
+                    <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
+                        <div class="max-w-[85%] sm:max-w-[75%] p-3 rounded-2xl text-xs" style="${isMe ? 'background:var(--accent); color:var(--accent-fg);' : 'background:var(--bg-surface-2); color:var(--text-primary); border:1px solid var(--border-hair);'}">
+                            <div class="flex items-center justify-between gap-3 font-mono text-[9.5px] opacity-75 mb-1">
+                                <strong>${esc(m.sender_name)}</strong>
+                                <span>${esc(m.time)}</span>
+                            </div>
+                            <div class="leading-relaxed break-words">${esc(m.body).replace(/\n/g, '<br>')}</div>
+                        </div>
+                        ${warnHtml ? `<div class="max-w-[85%] sm:max-w-[75%]">${warnHtml}</div>` : ''}
+                    </div>
+                `;
+            }).join('');
+            box.scrollTop = box.scrollHeight;
+        }
+
+        async function sendChatMessage() {
+            if (!activeChatThread) return;
+            const inp = document.getElementById('chat-message-input');
+            const btn = document.getElementById('btn-chat-send');
+            const body = (inp?.value || '').trim();
+            if (!body) return;
+            if (btn) btn.disabled = true;
+            try {
+                const res = await api(`/api/chat/thread/${activeChatThread.id}/messages`, 'POST', { body });
+                inp.value = '';
+                activeChatMessages.push(res.message);
+                renderActiveChatMessages();
+                if (res.message?.ai_flagged) {
+                    toast('Avviso AI Moderazione', res.message.ai_warning || 'Tematica segnalata nella chat di servizio', 'error', 5500);
+                }
+                await loadStaffChatOverview(true);
+            } catch (e) {
+                toast('Errore Invio', e.message, 'error');
+            } finally {
+                if (btn) btn.disabled = false;
+                inp?.focus();
+            }
+        }
+
+        async function loadChatArchives() {
+            const box = document.getElementById('chat-archives-list');
+            if (!box) return;
+            try {
+                const res = await api('/api/chat/archives');
+                staffChatArchives = res.archives || [];
+                if (staffChatArchives.length === 0) {
+                    box.innerHTML = `<div class="p-5 text-center font-mono text-xs t-muted hw-inset rounded-xl">Nessun archivio giornaliero salvato finora.<br>Ogni giorno alle 13:35 (Sab 12:45) viene salvato in automatico dagli ESP32.</div>`;
+                    return;
+                }
+                box.innerHTML = staffChatArchives.map((a, idx) => `
+                    <button type="button" onclick="inspectChatArchive(${idx})" class="w-full text-left hw-inset p-3 rounded-xl space-y-1 hover:border-[var(--accent)] transition">
+                        <div class="flex items-center justify-between gap-2 font-mono text-xs">
+                            <strong class="t-main">${esc(a.date)}</strong>
+                            <span class="px-1.5 py-0.5 rounded text-[9px] font-black" style="background:${a.source === 'auto_esp32' ? 'rgba(0,229,255,0.18)' : 'rgba(200,255,0,0.16)'}; color:${a.source === 'auto_esp32' ? 'var(--signal-cyan)' : 'var(--accent)'};">${a.source === 'auto_esp32' ? 'AUTO ESP32' : 'MANUALE'}</span>
+                        </div>
+                        <div class="font-mono text-[10px] t-sub">${a.total_threads} chat · ${a.total_messages} msg${a.flagged_count > 0 ? ` · <span style="color:var(--signal-amber);">${a.flagged_count} avvisi AI</span>` : ''}</div>
+                        <div class="font-mono text-[9.5px] t-muted">Salvato da ${esc(a.saved_by)} (${esc(a.saved_at)})</div>
+                    </button>
+                `).join('');
+            } catch (e) { toast('Errore Archivi Chat', e.message, 'error'); }
+        }
+
+        function inspectChatArchive(idx) {
+            const item = staffChatArchives[idx];
+            const box = document.getElementById('chat-archive-detail');
+            if (!item || !box) return;
+            activeChatArchiveObj = item.archive;
+            const threads = item.archive?.threads || [];
+            box.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b" style="border-color:var(--border-hair);">
+                    <div>
+                        <strong class="font-display text-base t-main">Archivio Chat · ${esc(item.date)}</strong>
+                        <div class="font-mono text-[10px] t-sub">Salvato il ${esc(item.saved_at)} da ${esc(item.saved_by)}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="exportActiveChatArchiveCsv()" class="hw-key-accent px-2.5 py-1 rounded-lg font-mono text-[10px] uppercase">CSV</button>
+                        <button type="button" onclick="exportActiveChatArchiveJson()" class="hw-key px-2.5 py-1 rounded-lg font-mono text-[10px] font-bold">JSON</button>
+                    </div>
+                </div>
+                ${threads.length === 0
+                    ? `<div class="p-6 text-center font-mono text-xs t-muted">Nessun messaggio scambiato in questa giornata.</div>`
+                    : threads.map(th => `
+                        <div class="hw-surface-2 p-3 rounded-xl space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b" style="border-color:var(--border-hair);">
+                                <strong class="font-display text-xs sm:text-sm t-main">${esc((th.participants || []).map(p => `${p.name} (${p.role})`).join(' ↔ '))}</strong>
+                                ${channelBadgeHtml(th.channel_type, th.ai_monitored)}
+                            </div>
+                            <div class="space-y-1.5 font-mono text-[11px]">
+                                ${(th.messages || []).map(m => `
+                                    <div class="p-2 rounded-lg hw-inset">
+                                        <div class="flex items-center justify-between gap-2 text-[10px] t-muted">
+                                            <strong class="t-main">${esc(m.sender_name)}</strong>
+                                            <span>${esc(m.time)}</span>
+                                        </div>
+                                        <div class="t-sub mt-0.5">${esc(m.body)}</div>
+                                        ${m.ai_flagged ? `<div class="mt-1 text-[10px]" style="color:var(--signal-amber);">⚠️ AI Guard (${esc(m.ai_category || '')}): ${esc(m.ai_warning || '')}</div>` : ''}
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `).join('')
+                }
+            `;
+        }
+
+        async function archiveChatsTodayManual() {
+            try {
+                const res = await api('/api/chat/archive-now', 'POST', { date: selectedDate || getTodayStr() });
+                toast('Archivio Chat Salvato!', `${res.archive.total_messages} messaggi archiviati su Turso`, 'success', 4000);
+                await loadChatArchives();
+            } catch (e) { toast('Errore Archiviazione', e.message, 'error'); }
+        }
+
+        function exportActiveChatArchiveCsv() {
+            const a = activeChatArchiveObj;
+            if (!a) return;
+            const rows = [['Data', 'Canale', 'AI Monitorata', 'Partecipanti', 'Ora', 'Mittente', 'Messaggio', 'Avviso AI']];
+            (a.threads || []).forEach(th => {
+                const parts = (th.participants || []).map(p => p.name).join(' / ');
+                (th.messages || []).forEach(m => {
+                    rows.push([a.date, th.channel_type, th.ai_monitored ? 'SI' : 'NO', parts, m.time, m.sender_name, m.body, m.ai_flagged ? (m.ai_warning || m.ai_category) : '']);
+                });
+            });
+            const csv = rows.map(line => line.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+            triggerTextDownload(`SmartCheck_Chat_${a.date}.csv`, '\uFEFF' + csv, 'text/csv;charset=utf-8');
+        }
+
+        function exportActiveChatArchiveJson() {
+            if (activeChatArchiveObj) {
+                triggerTextDownload(`SmartCheck_Chat_${activeChatArchiveObj.date}.json`, JSON.stringify(activeChatArchiveObj, null, 2), 'application/json');
+            }
+        }
+
         async function initHub() {
             document.getElementById('view-hub').classList.remove('hidden');
             document.getElementById('hub-user-name').innerText = currentUser.name;
             document.getElementById('hub-role-badge').innerText = currentUser.role.toUpperCase();
-            document.getElementById('btn-open-admin-console')?.classList.toggle('hidden', currentUser.role !== 'admin');
+            const isAdmin = currentUser.role === 'admin';
+            const isDir = currentUser.role === 'dirigente';
+            const isStaff = currentUser.role !== 'studente';
+            const canReboot = isAdmin || isDir || Boolean(currentUser.can_remote_reboot);
+
+            document.getElementById('btn-open-admin-console')?.classList.toggle('hidden', !isAdmin);
+            document.getElementById('btn-open-dirigente-panel')?.classList.toggle('hidden', !isDir);
+            document.getElementById('btn-hub-chat')?.classList.toggle('hidden', !isStaff);
+            document.getElementById('btn-hub-ai-help')?.classList.toggle('hidden', !isStaff);
+            document.getElementById('btn-hub-remote-reboot')?.classList.toggle('hidden', !canReboot);
+
             await loadConfig();
             renderClassSelector();
             pollHubEarlyExitRequests();
+            if (isStaff) pollChatUnreadCount();
+            if (isAdmin || isDir) {
+                api('/api/admin/password-reset-requests').then(r => updatePwdResetBadges(Number(r.pendingCount || 0))).catch(() => {});
+            }
         }
 
         const DEPT_COLOR = { blue: 'var(--signal-cyan)', amber: 'var(--signal-amber)', emerald: 'var(--signal-emerald)' };
