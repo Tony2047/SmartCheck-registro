@@ -684,7 +684,7 @@
 
                     <h1 class="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[0.95] t-main">
                         SMARTCHECK<span class="t-accent">_</span><br>
-                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v33</span>
+                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v34</span>
                     </h1>
 
                     <!-- LIVE OSCILLOSCOPE / SIGNAL SUBSTRATE -->
@@ -3169,9 +3169,20 @@
             <input type="text" id="notice-input-cat" value="Circolare" placeholder="Categoria (es. Circolare #45)" class="hw-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs">
             <input type="text" id="notice-input-title" placeholder="Titolo comunicazione..." class="hw-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs">
             <textarea id="notice-input-body" rows="4" placeholder="Testo dell'avviso..." class="hw-input w-full p-3 rounded-xl text-xs"></textarea>
-            <button type="button" onclick="saveNewNotice()" class="hw-key-accent w-full py-3 rounded-xl font-mono text-xs uppercase tracking-wider">PUBBLICA IN BACHECA</button>
+            <div class="hw-inset p-3 rounded-xl space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                    <label for="notice-input-file" class="font-mono text-[10px] font-extrabold uppercase t-sub cursor-pointer">
+                        <i class="fa-solid fa-paperclip mr-1" style="color:var(--signal-cyan);"></i>ALLEGATO PDF / IMMAGINE (OPZ., MAX 2.8 MB)
+                    </label>
+                    <button type="button" id="btn-clear-notice-file" onclick="clearNewNoticeFile()" class="hidden font-mono text-[10px] font-bold" style="color:var(--signal-red);">RIMUOVI</button>
+                </div>
+                <input type="file" id="notice-input-file" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.txt" onchange="onNewNoticeFilePicked(this)" class="w-full font-mono text-[11px] t-sub">
+                <div id="notice-file-info" class="hidden font-mono text-[10px] font-bold" style="color:var(--signal-emerald);"></div>
+            </div>
+            <button type="button" id="btn-save-new-notice" onclick="saveNewNotice()" class="hw-key-accent w-full py-3 rounded-xl font-mono text-xs uppercase tracking-wider">PUBBLICA IN BACHECA</button>
         </div>
     </div>
+    <input type="file" id="existing-notice-file-picker" class="hidden" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.txt" onchange="uploadAttachmentForExistingNotice(this)">
 
 
     <!-- ================= VISUAL CLASSROOM STUDIO: MAPPA AULA + ALUNNI + BANCHI (ADMIN) ================= -->
@@ -9369,6 +9380,126 @@
                 renderNoticesList();
             }
         }
+        let pendingAttachNoticeId = null;
+
+        function readFileAsBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const res = String(reader.result || '');
+                    const comma = res.indexOf(',');
+                    resolve(comma >= 0 ? res.slice(comma + 1) : res);
+                };
+                reader.onerror = () => reject(new Error('Impossibile leggere il file selezionato'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function onNewNoticeFilePicked(input) {
+            const info = document.getElementById('notice-file-info');
+            const clr = document.getElementById('btn-clear-notice-file');
+            const f = input?.files?.[0];
+            if (!f) {
+                info?.classList.add('hidden');
+                clr?.classList.add('hidden');
+                return;
+            }
+            if (f.size > 2.8 * 1024 * 1024) {
+                toast('File troppo grande', 'Carica un allegato inferiore a 2.8 MB', 'error');
+                input.value = '';
+                info?.classList.add('hidden');
+                clr?.classList.add('hidden');
+                return;
+            }
+            if (info) {
+                info.textContent = `✓ ${f.name} (${Math.max(1, Math.round(f.size / 1024))} KB)`;
+                info.classList.remove('hidden');
+            }
+            clr?.classList.remove('hidden');
+        }
+
+        function clearNewNoticeFile() {
+            const inp = document.getElementById('notice-input-file');
+            if (inp) inp.value = '';
+            document.getElementById('notice-file-info')?.classList.add('hidden');
+            document.getElementById('btn-clear-notice-file')?.classList.add('hidden');
+        }
+
+        function triggerAttachToExistingNotice(noticeId) {
+            pendingAttachNoticeId = Number(noticeId);
+            const picker = document.getElementById('existing-notice-file-picker');
+            if (picker) { picker.value = ''; picker.click(); }
+        }
+
+        async function uploadAttachmentForExistingNotice(input) {
+            const f = input?.files?.[0];
+            const nid = pendingAttachNoticeId;
+            pendingAttachNoticeId = null;
+            if (!f || !nid) return;
+            if (f.size > 2.8 * 1024 * 1024) {
+                return toast('File troppo grande', 'Dimensione massima consentita: 2.8 MB', 'error');
+            }
+            setLoading(true, 'CARICAMENTO ALLEGATO...');
+            try {
+                const data_base64 = await readFileAsBase64(f);
+                await api(`/api/notices/${nid}/attachment`, 'POST', {
+                    file_name: f.name,
+                    mime_type: f.type || 'application/pdf',
+                    data_base64
+                });
+                await syncClassroomData();
+                toast('Allegato Salvato!', `${f.name} è ora scaricabile da tutti`, 'success');
+            } catch (e) {
+                toast('Errore Caricamento', e.message, 'error');
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        async function downloadNoticeAttachment(noticeId, attachNum, fileName, preview = false) {
+            const safeName = fileName || `Circolare_${noticeId}_all${attachNum}.pdf`;
+            const url = `/api/notices/${noticeId}/attachment/${attachNum}${preview ? '?inline=1' : ''}`;
+            toast(preview ? 'Apertura allegato...' : 'Download in corso...', safeName, 'info', 2500);
+            try {
+                const resp = await fetch(url, { method: 'GET', credentials: 'same-origin' });
+                if (!resp.ok) {
+                    let errMsg = `Errore HTTP ${resp.status}`;
+                    try {
+                        const j = await resp.json();
+                        if (j?.error) errMsg = j.error;
+                    } catch (e) {}
+                    return toast('Download non riuscito', errMsg, 'error', 6500);
+                }
+                const blob = await resp.blob();
+                if (!blob || blob.size === 0) {
+                    return toast('File vuoto', "L'allegato restituito dal server è vuoto", 'error');
+                }
+                const blobUrl = URL.createObjectURL(blob);
+                if (preview) {
+                    const win = window.open(blobUrl, '_blank', 'noopener');
+                    if (!win) {
+                        const a = document.createElement('a');
+                        a.href = blobUrl;
+                        a.download = safeName;
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                    }
+                } else {
+                    const a = document.createElement('a');
+                    a.href = blobUrl;
+                    a.download = safeName;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    toast('Allegato Scaricato', safeName, 'success', 3000);
+                }
+                setTimeout(() => { try { URL.revokeObjectURL(blobUrl); } catch (e) {} }, 60000);
+            } catch (e) {
+                toast('Errore Rete', e.message || "Impossibile scaricare l'allegato", 'error');
+            }
+        }
+
         function renderNoticesList() {
             const box = document.getElementById('modal-notices-list');
             if (!box) return;
@@ -9380,11 +9511,27 @@
                     const col = isCv ? 'var(--signal-cyan)' : 'var(--accent)';
                     let atts = [];
                     try { atts = n.attachments_json ? JSON.parse(n.attachments_json) : []; } catch (e) {}
-                    const attBtns = atts.map(a => `
-                        <a href="/api/notices/${n.id}/attachment/${Number(a.attachNum || 1)}" target="_blank" rel="noopener" class="hw-key px-2.5 py-1 rounded-lg font-mono text-[10px] font-bold inline-flex items-center gap-1.5" style="color:var(--signal-cyan);">
-                            <i class="fa-solid fa-file-arrow-down"></i><span>${esc(a.fileName || 'Scarica Allegato PDF')}</span>
-                        </a>
-                    `).join('');
+                    if (atts.length === 0 && isCv && /allegat/i.test(String(n.body || ''))) {
+                        atts = [{ attachNum: 101, fileName: `Circolare_${n.cv_pub_id || n.id}.pdf`, cached: false }];
+                    }
+                    const attBtns = atts.map(a => {
+                        const num = Number(a.attachNum || 101);
+                        const fn = String(a.fileName || 'Allegato.pdf');
+                        const safeFnJs = esc(fn).replace(/'/g, '');
+                        const isPreviewable = /\.(pdf|png|jpe?g|webp)$/i.test(fn) || /pdf|image/i.test(String(a.mimeType || ''));
+                        return `
+                            <span class="inline-flex items-center gap-1">
+                                <button type="button" onclick="downloadNoticeAttachment(${Number(n.id)}, ${num}, '${safeFnJs}', false)" class="hw-key px-2.5 py-1 rounded-lg font-mono text-[10px] font-bold inline-flex items-center gap-1.5" style="color:var(--signal-cyan);">
+                                    <i class="fa-solid fa-file-arrow-down"></i><span>${esc(fn)}</span>
+                                    ${a.cached ? `<span class="text-[8px] px-1 rounded" style="background:rgba(16,233,136,0.16);color:var(--signal-emerald);">OK</span>` : ''}
+                                </button>
+                                ${isPreviewable ? `<button type="button" onclick="downloadNoticeAttachment(${Number(n.id)}, ${num}, '${safeFnJs}', true)" class="hw-key px-2 py-1 rounded-lg font-mono text-[10px]" title="Apri anteprima nel browser" style="color:var(--text-secondary);"><i class="fa-regular fa-eye"></i></button>` : ''}
+                            </span>
+                        `;
+                    }).join('');
+                    const addAttBtn = canDel
+                        ? `<button type="button" onclick="triggerAttachToExistingNotice(${Number(n.id)})" class="hw-key px-2.5 py-1 rounded-lg font-mono text-[10px] font-bold inline-flex items-center gap-1 t-sub" title="Carica un PDF o immagine allegata su questa circolare"><i class="fa-solid fa-paperclip"></i><span>+ Allega file</span></button>`
+                        : '';
                     const safeTitleAttr = esc(n.title || '').replace(/'/g, '');
                     const aiAskBtn = `<button type="button" onclick="askAiAboutNotice('${safeTitleAttr}', '${esc(n.date || '')}')" class="hw-key px-2.5 py-1 rounded-lg font-mono text-[10px] font-bold inline-flex items-center gap-1.5 t-accent"><i class="fa-solid fa-wand-magic-sparkles"></i><span>Chiedi all'AI</span></button>`;
                     return `
@@ -9399,6 +9546,7 @@
                                 <p class="text-xs t-sub mt-1 leading-relaxed whitespace-pre-line">${esc(n.body)}</p>
                                 <div class="flex flex-wrap items-center gap-1.5 mt-2.5">
                                     ${attBtns}
+                                    ${addAttBtn}
                                     ${aiAskBtn}
                                 </div>
                             </div>
@@ -9412,20 +9560,38 @@
             await openAiHelperModal();
             askAiHelperQuick(`Dammi le informazioni principali e cosa devo sapere sulla circolare "${title}" (${dateStr}).`);
         }
-        function openAddNoticeModal() { document.getElementById('modal-add-notice')?.classList.remove('hidden'); }
+        function openAddNoticeModal() {
+            clearNewNoticeFile();
+            document.getElementById('modal-add-notice')?.classList.remove('hidden');
+        }
         async function saveNewNotice() {
             const title = (document.getElementById('notice-input-title')?.value || '').trim();
             const body = (document.getElementById('notice-input-body')?.value || '').trim();
             const category = (document.getElementById('notice-input-cat')?.value || 'Circolare').trim();
+            const file = document.getElementById('notice-input-file')?.files?.[0] || null;
+            const btn = document.getElementById('btn-save-new-notice');
             if (!title || !body) return toast('Campi Mancanti', 'Inserisci titolo e testo', 'error');
+            if (file && file.size > 2.8 * 1024 * 1024) return toast('File troppo grande', 'Massimo 2.8 MB per allegato', 'error');
+
+            if (btn) { btn.disabled = true; btn.textContent = 'PUBBLICAZIONE...'; }
             try {
-                await api('/api/notices', 'POST', { title, body, category, class_name: 'ALL' });
+                const payload = { title, body, category, class_name: 'ALL' };
+                if (file) {
+                    payload.attachment = {
+                        file_name: file.name,
+                        mime_type: file.type || 'application/pdf',
+                        data_base64: await readFileAsBase64(file)
+                    };
+                }
+                await api('/api/notices', 'POST', payload);
                 document.getElementById('notice-input-title').value = '';
                 document.getElementById('notice-input-body').value = '';
+                clearNewNoticeFile();
                 document.getElementById('modal-add-notice')?.classList.add('hidden');
                 await syncClassroomData();
-                toast('Avviso Pubblicato', title, 'success');
+                toast('Avviso Pubblicato', file ? `${title} + allegato ${file.name}` : title, 'success');
             } catch (e) { toast('Errore', e.message, 'error'); }
+            finally { if (btn) { btn.disabled = false; btn.textContent = 'PUBBLICA IN BACHECA'; } }
         }
         async function deleteNoticeItem(id) {
             await api(`/api/notices/${id}`, 'DELETE');
