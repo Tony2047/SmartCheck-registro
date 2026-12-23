@@ -277,6 +277,11 @@
             border-left-color: var(--signal-indigo) !important;
             background: linear-gradient(110deg, rgba(99, 102, 241, 0.15) 0%, var(--bg-surface) 50%) !important;
         }
+        .status-uscita-casa {
+            border-left-color: #14B8A6 !important;
+            background: linear-gradient(110deg, rgba(20, 184, 166, 0.15) 0%, var(--bg-surface) 55%) !important;
+            opacity: 0.78;
+        }
 
         @keyframes pulseCyan {
             0% { box-shadow: 0 0 0 0 rgba(0, 229, 255, 0.42); }
@@ -292,6 +297,7 @@
         .pill-seconda-ora { background: rgba(168,85,247,0.15); color: var(--signal-violet); border-color: rgba(168,85,247,0.40); }
         .pill-uscita-anticipata { background: rgba(234,179,8,0.15); color: #EAB308; border-color: rgba(234,179,8,0.40); }
         .pill-fuori-aula { background: rgba(99,102,241,0.15); color: var(--signal-indigo); border-color: rgba(99,102,241,0.40); }
+        .pill-uscita-casa { background: rgba(20,184,166,0.16); color: #14B8A6; border-color: rgba(20,184,166,0.45); }
 
         /* OSCILLOSCOPE WAVEFORM ANIMATION (LOGIN) */
         @keyframes scopeSweep {
@@ -989,6 +995,10 @@
                         <button onclick="switchMainMode('phones')" id="mode-btn-phones" class="px-2.5 py-1.5 rounded-lg whitespace-nowrap flex items-center gap-1.5 transition">
                             <span class="opacity-60">04</span><span>TELEFONI</span>
                         </button>
+                        <button onclick="switchMainMode('afternoon')" id="mode-btn-afternoon" class="px-2.5 py-1.5 rounded-lg whitespace-nowrap flex items-center gap-1.5 transition">
+                            <span class="opacity-60">05</span><span>CORSI / POM.</span>
+                            <span id="badge-afternoon-live" class="hidden w-2 h-2 rounded-full animate-pulse" style="background:var(--signal-cyan);"></span>
+                        </button>
                     </div>
 
                     <!-- DATE PICKER -->
@@ -1058,6 +1068,10 @@
                         <i class="fa-solid fa-tv t-accent"></i>
                         <span class="hidden sm:inline">LIM</span>
                     </button>
+                    <button id="btn-quick-daylock" type="button" onclick="toggleQuickDayLock()" class="hidden hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Blocca registrazioni e simula fine giornata (tutti a casa)">
+                        <i class="fa-solid fa-house-lock" id="ico-quick-daylock" style="color:#14B8A6;"></i>
+                        <span id="lbl-quick-daylock">TUTTI A CASA</span>
+                    </button>
                     <button id="btn-open-seating" type="button" onclick="openSeatingModal()" class="hidden hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Gestione Posti Aula (Manuale e Auto-Seating)">
                         <i class="fa-solid fa-chair t-accent"></i>
                         <span>POSTI</span>
@@ -1080,6 +1094,18 @@
                 <div class="flex items-center gap-1.5">
                     <button type="button" onclick="openLimKiosk()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-extrabold"><i class="fa-solid fa-tv mr-1"></i>SCHERMO LIM</button>
                     <button type="button" onclick="openEmergencyModal()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-extrabold" style="background:#DC2626; color:#fff; border-color:#DC2626;">CONTRAPPELLO</button>
+                </div>
+            </div>
+
+            <!-- BANNER FINE GIORNATA / TUTTI A CASA / CORSO POMERIDIANO -->
+            <div id="day-control-banner" class="hidden w-full mb-2.5 px-4 py-2.5 rounded-xl hw-panel flex flex-wrap items-center justify-between gap-2 font-mono text-xs" style="border-left: 4px solid #14B8A6;">
+                <div class="flex items-center gap-2.5 flex-wrap">
+                    <span id="day-ctrl-badge" class="px-2 py-0.5 rounded font-black text-[10px]" style="background:#14B8A6; color:#08090C;">FINE GIORNATA</span>
+                    <span id="day-ctrl-text" class="font-bold t-main">--</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="switchMainMode('afternoon')" class="hw-key px-3 py-1 rounded-lg font-mono text-[10px] font-extrabold t-accent">APRI CORSI / RIEPILOGO</button>
+                    <button id="btn-day-ctrl-unlock" type="button" onclick="toggleQuickDayLock()" class="hidden hw-key px-3 py-1 rounded-lg font-mono text-[10px] font-extrabold" style="color:var(--signal-emerald);">SBLOCCA</button>
                 </div>
             </div>
 
@@ -1265,6 +1291,148 @@
             </div>
         </section>
 
+        <!-- ================= 3E. VISTA CORSI POMERIDIANI, FINE GIORNATA & RIEPILOGHI ================= -->
+        <section id="section-mode-afternoon" class="hidden flex-grow flex flex-col w-full px-3 sm:px-6 lg:px-10 xl:px-12 pt-4 pb-24 mx-auto space-y-5">
+
+            <!-- PANNELLO CONTROLLO FINE GIORNATA & MODALITÀ TEST (SOLO ADMIN / DOCENTI) -->
+            <div id="af-staff-dayctrl-card" class="hidden hw-panel hw-reticle p-4 sm:p-5 rounded-2xl space-y-4">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <div class="font-mono text-[10px] font-extrabold uppercase tracking-[0.2em] t-accent">AUTOMAZIONE USCITA FINE LEZIONI & TEST MODE</div>
+                        <h2 class="font-display text-xl font-bold t-main mt-0.5">Chiusura Giornata (Lun–Ven 13:25 · Sab 12:35)</h2>
+                        <p id="af-dayctrl-sub" class="text-xs font-mono t-sub mt-0.5">In Modalità Test Admin puoi provare tutte le timbrature NFC a qualsiasi ora senza limiti di orario.</p>
+                    </div>
+                    <span id="af-dayctrl-status-pill" class="px-3 py-1.5 rounded-xl font-mono text-[11px] font-extrabold hw-inset t-accent">MODALITÀ TEST 24H</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-xs">
+                    <!-- 1. SWITCH MODALITÀ TEST ADMIN vs ORARIO REALE -->
+                    <button type="button" id="btn-dc-testmode" onclick="updateDayControl({ admin_test_mode: !dayControlState.admin_test_mode })" class="hw-key p-3.5 rounded-xl text-left flex flex-col justify-between gap-2">
+                        <div class="flex items-center justify-between w-full">
+                            <span class="text-[10px] uppercase font-extrabold t-muted">01 · ORARIO AUTOMATICO</span>
+                            <span id="led-dc-testmode" class="led led-lime"></span>
+                        </div>
+                        <div id="txt-dc-testmode" class="font-display font-bold text-sm t-main">Modalità Test 24h ATTIVA</div>
+                        <div class="text-[10px] t-sub">Disattivala per abilitare lo scatto automatico alle 13:25 (Lun–Ven) e 12:35 (Sab).</div>
+                    </button>
+
+                    <!-- 2. SIMULA FASCIA USCITA A CASA (13:25) -->
+                    <button type="button" id="btn-dc-simexit" onclick="updateDayControl({ simulate_home_exit: !dayControlState.simulate_home_exit, day_locked: false })" class="hw-key p-3.5 rounded-xl text-left flex flex-col justify-between gap-2">
+                        <div class="flex items-center justify-between w-full">
+                            <span class="text-[10px] uppercase font-extrabold t-muted">02 · TIMBRATURA USCITA CASA</span>
+                            <span id="led-dc-simexit" class="led led-off"></span>
+                        </div>
+                        <div id="txt-dc-simexit" class="font-display font-bold text-sm t-main">Simula Fascia 13:25: OFF</div>
+                        <div class="text-[10px] t-sub">Quando attiva, ogni Tap NFC segna "A Casa" e memorizza il riepilogo della giornata.</div>
+                    </button>
+
+                    <!-- 3. TASTO BLOCCA REGISTRAZIONI (TUTTI A CASA) -->
+                    <button type="button" id="btn-dc-lockday" onclick="toggleQuickDayLock()" class="hw-key p-3.5 rounded-xl text-left flex flex-col justify-between gap-2">
+                        <div class="flex items-center justify-between w-full">
+                            <span class="text-[10px] uppercase font-extrabold t-muted">03 · CHIUSURA TOTALE CLASSE</span>
+                            <span id="led-dc-lockday" class="led led-off"></span>
+                        </div>
+                        <div id="txt-dc-lockday" class="font-display font-bold text-sm t-main">Blocca / Tutti a Casa</div>
+                        <div class="text-[10px] t-sub">Archivia subito tutti gli alunni, salva i riepiloghi e blocca le timbrature mattutine.</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- VISTA ADMIN & DOCENTI: RIENTRI POMERIDIANI / CORSI + RIEPILOGHI -->
+            <div id="af-staff-workspace" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+                <!-- COLONNA SINISTRA (7/12): GESTIONE CORSO POMERIDIANO & LISTA PRESENZE LIVE -->
+                <div class="lg:col-span-7 hw-panel p-4 sm:p-5 rounded-2xl space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b" style="border-color:var(--border-hair);">
+                        <div>
+                            <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest" style="color:var(--signal-cyan);">RIENTRI POMERIDIANI // AUTO CLASSE vs LABORATORIO</div>
+                            <h3 class="font-display text-lg font-bold t-main">Presenze Corsi & Attività Pomeridiane</h3>
+                        </div>
+                        <span id="af-session-pill" class="px-2.5 py-1 rounded-lg hw-inset font-mono text-[10px] font-extrabold t-muted">NESSUN CORSO ATTIVO</span>
+                    </div>
+
+                    <!-- FORM APERTURA / CHIUSURA SESSIONE POMERIDIANA -->
+                    <div id="af-start-form" class="hw-inset p-3.5 rounded-xl space-y-2.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                            <input type="text" id="af-input-title" value="Corso Pomeridiano / Laboratorio" placeholder="Nome corso (es. Corso Arduino, PON, Recupero)..." class="hw-input sm:col-span-6 px-3 py-2 rounded-xl font-mono text-xs">
+                            <select id="af-input-scope" class="hw-input sm:col-span-3 px-3 py-2 rounded-xl font-mono text-xs font-bold">
+                                <option value="CLASS">Solo Classe</option>
+                                <option value="ALL">Tutte le Classi</option>
+                            </select>
+                            <button type="button" onclick="startAfternoonSession()" class="hw-key-accent sm:col-span-3 py-2 px-3 rounded-xl font-mono text-[11px] uppercase">+ APRI CORSO</button>
+                        </div>
+                        <div class="text-[10px] font-mono t-sub">Appena apri la sessione, ogni passaggio badge sull'ESP32 d'aula o di laboratorio registra qui l'ingresso rilevando automaticamente <strong>CLASSE</strong> o <strong>LABORATORIO</strong>.</div>
+                    </div>
+
+                    <div id="af-active-bar" class="hidden p-3.5 rounded-xl hw-inset flex flex-wrap items-center justify-between gap-3" style="border-left:4px solid var(--signal-cyan);">
+                        <div class="min-w-0">
+                            <div class="text-[10px] font-mono font-extrabold uppercase" style="color:var(--signal-cyan);">RIENTRO POMERIDIANO ATTIVO — LETTORI NFC PRONTI</div>
+                            <div id="af-active-title" class="font-display font-bold text-base t-main truncate">--</div>
+                            <div id="af-active-meta" class="text-[10px] font-mono t-sub">--</div>
+                        </div>
+                        <button type="button" onclick="stopAfternoonSession()" class="hw-key px-3.5 py-2 rounded-xl font-mono text-xs font-extrabold shrink-0" style="color:var(--signal-red);">CHIUDI CORSO</button>
+                    </div>
+
+                    <!-- AGGIUNTA MANUALE DOCENTE + SELETTORE SESSIONE STORICA -->
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <select id="af-session-history-select" onchange="loadAfternoonState(this.value)" class="hw-input px-3 py-1.5 rounded-xl font-mono text-xs"></select>
+                            <button type="button" onclick="loadAfternoonState()" class="hw-key px-2.5 py-1.5 rounded-xl font-mono text-xs" title="Aggiorna"><i class="fa-solid fa-rotate"></i></button>
+                        </div>
+                        <div id="af-manual-add-wrap" class="hidden flex items-center gap-1.5 flex-wrap">
+                            <select id="af-manual-student" class="hw-input px-2.5 py-1.5 rounded-xl font-mono text-xs max-w-[170px]"></select>
+                            <select id="af-manual-room" class="hw-input px-2.5 py-1.5 rounded-xl font-mono text-xs">
+                                <option value="classe">In Classe</option>
+                                <option value="laboratorio">In Laboratorio</option>
+                            </select>
+                            <button type="button" onclick="manualAddAfternoonStudent()" class="hw-key-accent px-3 py-1.5 rounded-xl font-mono text-[10px] uppercase">+ SEGNA</button>
+                        </div>
+                    </div>
+
+                    <!-- LISTA STUDENTI PRESENTI AL POMERIGGIO -->
+                    <div id="af-staff-records-list" class="space-y-2 max-h-[430px] overflow-y-auto pr-1"></div>
+                </div>
+
+                <!-- COLONNA DESTRA (5/12): ARCHIVIO RIEPILOGHI GIORNALIERI MEMORIZZATI -->
+                <div class="lg:col-span-5 hw-panel p-4 sm:p-5 rounded-2xl space-y-3">
+                    <div class="flex items-center justify-between gap-2 pb-3 border-b" style="border-color:var(--border-hair);">
+                        <div>
+                            <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest" style="color:#14B8A6;">DAILY SNAPSHOT ARCHIVE</div>
+                            <h3 class="font-display text-lg font-bold t-main">Riepilogo Giornata Salvato</h3>
+                            <p class="text-[11px] font-mono t-sub">Memorizzato automaticamente all'uscita (13:25 / Sab 12:35) o al blocco giornata</p>
+                        </div>
+                        <span id="af-summaries-count" class="px-2.5 py-1 rounded-lg hw-inset font-mono text-xs font-extrabold t-main">0</span>
+                    </div>
+                    <div id="af-staff-summaries-list" class="space-y-2 max-h-[500px] overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+
+            <!-- VISTA DEDICATA STUDENTI: I MIEI CORSI POMERIDIANI (AUTO CLASSE/LAB) & RIEPILOGO GIORNATA -->
+            <div id="af-student-workspace" class="hidden space-y-5 max-w-4xl w-full mx-auto">
+                <div class="hw-panel hw-reticle p-5 rounded-2xl space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b" style="border-color:var(--border-hair);">
+                        <div>
+                            <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest" style="color:var(--signal-cyan);">AREA STUDENTE // RIENTRI POMERIDIANI & CORSI</div>
+                            <h2 class="font-display text-2xl font-bold t-main mt-0.5">I Miei Corsi Pomeridiani</h2>
+                            <p class="text-xs font-mono t-sub">Rilevamento automatico della sede in cui si è svolto il corso: <strong>Classe</strong> o <strong>Laboratorio</strong>.</p>
+                        </div>
+                        <button type="button" onclick="loadAfternoonState()" class="hw-key px-3 py-2 rounded-xl font-mono text-xs font-bold flex items-center gap-1.5"><i class="fa-solid fa-rotate t-accent"></i> AGGIORNA</button>
+                    </div>
+
+                    <div id="af-student-live-banner" class="hidden p-4 rounded-xl hw-inset" style="border-left:4px solid var(--signal-cyan);"></div>
+                    <div id="af-student-records-list" class="space-y-2.5"></div>
+                </div>
+
+                <div class="hw-panel p-5 rounded-2xl space-y-3">
+                    <div>
+                        <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest" style="color:#14B8A6;">CRONOLOGIA USCITE A CASA</div>
+                        <h3 class="font-display text-lg font-bold t-main">I Miei Riepiloghi Giornalieri</h3>
+                    </div>
+                    <div id="af-student-summaries-list" class="space-y-2"></div>
+                </div>
+            </div>
+        </section>
+
         <!-- MOBILE NATIVE 5-TAB BOTTOM NAVIGATION BAR (< 768px) -->
         <nav class="md:hidden fixed bottom-0 inset-x-0 z-50 border-t px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-5 items-center text-center" style="background: var(--bg-surface); border-color: var(--border-strong);">
             <button type="button" id="mob-nav-aula" onclick="switchMainMode('aula')" class="flex flex-col items-center gap-0.5 py-1 font-mono text-[10px] font-bold t-sub mobile-tab-active">
@@ -1316,6 +1484,9 @@
                     </button>
                     <button type="button" onclick="closeMobileMenuSheet(); switchMainMode('cabinet');" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
                         <i class="fa-solid fa-boxes-stacked text-sm" style="color:var(--signal-amber);"></i><span>Armadio Lab</span>
+                    </button>
+                    <button type="button" onclick="closeMobileMenuSheet(); switchMainMode('afternoon');" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
+                        <i class="fa-solid fa-moon text-sm" style="color:var(--signal-cyan);"></i><span>Corsi / Pom.</span>
                     </button>
                     <button type="button" onclick="closeMobileMenuSheet(); openLimKiosk();" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
                         <i class="fa-solid fa-tv text-sm t-accent"></i><span>Schermo LIM</span>
@@ -1382,6 +1553,7 @@
                 <button type="button" onclick="toggleStatusFilter('seconda_ora')" data-filter="seconda_ora" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led led-violet"></span>2° Ora</button>
                 <button type="button" onclick="toggleStatusFilter('uscita_anticipata')" data-filter="uscita_anticipata" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led" style="background:#EAB308;box-shadow:0 0 8px #EAB308;"></span>Uscita</button>
                 <button type="button" onclick="toggleStatusFilter('fuori_aula')" data-filter="fuori_aula" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led led-indigo"></span>Fuori</button>
+                <button type="button" onclick="toggleStatusFilter('uscita_casa')" data-filter="uscita_casa" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led" style="background:#14B8A6;box-shadow:0 0 8px #14B8A6;"></span>A Casa</button>
                 <button type="button" onclick="toggleStatusFilter('assente')" data-filter="assente" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led led-red"></span>Assente</button>
             </div>
         </div>
@@ -2142,7 +2314,8 @@
                                 <button onclick="selectStatusPreview('seconda_ora')" id="btn-seconda_ora" class="status-btn py-2 text-[11px] font-bold rounded-lg pill-seconda-ora">2° ORA</button>
                                 <button onclick="selectStatusPreview('uscita_anticipata')" id="btn-uscita_anticipata" class="status-btn py-2 text-[11px] font-bold rounded-lg pill-uscita-anticipata">USCITA</button>
                                 <button onclick="selectStatusPreview('assente')" id="btn-assente" class="status-btn py-2 text-[11px] font-bold rounded-lg pill-assente">ASSENTE</button>
-                                <button onclick="selectStatusPreview('fuori_aula')" id="btn-fuori_aula" class="status-btn py-2 text-[11px] font-bold rounded-lg pill-fuori-aula col-span-2">FUORI AULA</button>
+                                <button onclick="selectStatusPreview('fuori_aula')" id="btn-fuori_aula" class="status-btn py-2 text-[11px] font-bold rounded-lg pill-fuori-aula">FUORI AULA</button>
+                                <button onclick="selectStatusPreview('uscita_casa')" id="btn-uscita_casa" class="status-btn py-2 text-[11px] font-bold rounded-lg pill-uscita-casa">A CASA</button>
                             </div>
                             <div class="flex gap-2 mt-3">
                                 <button onclick="confirmStatusChange()" class="hw-key-accent flex-grow py-2 rounded-lg font-mono text-xs uppercase">SALVA</button>
@@ -2940,6 +3113,9 @@
         let rolloverPreviewData = null;
         let examModeState = { active: false, block_bathroom: false, ends_at: null, title: '' };
         let emergencyState = { active: false, triggered_at: null, source: null };
+        let dayControlState = { admin_test_mode: true, simulate_home_exit: false, day_locked: false, effective_dismissal: false, dismissal_threshold: '13:25' };
+        let activeAfternoonSession = null;
+        let afternoonState = { role: 'docente', activeSession: null, selectedSessionId: null, sessions: [], records: [], summaries: [] };
         let emergencySafeIds = new Set();
         let onlineNotices = [];
         let todayLabBookings = [];
@@ -3653,6 +3829,8 @@
 
                 examModeState = bundle.examMode || { active: false, block_bathroom: false, ends_at: null, title: '' };
                 emergencyState = bundle.emergencyState || { active: false, triggered_at: null, source: null };
+                dayControlState = bundle.dayControl || { admin_test_mode: true, simulate_home_exit: false, day_locked: false, effective_dismissal: false, dismissal_threshold: '13:25' };
+                activeAfternoonSession = bundle.activeAfternoonSession || null;
                 onlineNotices = bundle.notices || [];
                 todayLabBookings = bundle.todayLabBookings || [];
                 cvLastSync = bundle.cvLastSync || null;
@@ -3662,6 +3840,7 @@
 
                 const isStaff = currentUser && currentUser.role !== 'studente';
                 document.getElementById('btn-open-seating')?.classList.toggle('hidden', !isStaff);
+                document.getElementById('btn-quick-daylock')?.classList.toggle('hidden', !isStaff);
                 document.getElementById('btn-open-exam')?.classList.toggle('hidden', !isStaff);
                 document.getElementById('btn-header-emergency')?.classList.toggle('hidden', !isStaff);
                 document.getElementById('btn-open-analytics')?.classList.toggle('hidden', !isStaff);
@@ -3699,7 +3878,7 @@
 
                 (bundle.attendance || []).forEach(row => {
                     const seat = Object.values(localSchoolDB[currentClass]).find(s => s.db_id === row.student_id);
-                    if (seat) { seat.status = row.status || 'assente'; seat.time = row.time || '--:--'; seat.first_in = row.first_in || null; }
+                    if (seat) { seat.status = row.status || 'assente'; seat.time = row.time || '--:--'; seat.first_in = row.first_in || null; seat.exit_time = row.exit_time || null; }
                 });
 
                 (bundle.bathroomHistory || []).forEach(row => {
@@ -3728,6 +3907,8 @@
                 updateSignatureDisplay();
                 renderNoticesList();
                 updateExamBannerUI();
+                updateDayControlUI();
+                if (currentMainMode === 'afternoon') loadAfternoonState(afternoonState.selectedSessionId || null, true);
                 if (!document.getElementById('modal-bathroom-queue').classList.contains('hidden')) renderBathroomQueueUI();
                 if (!document.getElementById('modal-exam-mode').classList.contains('hidden')) renderExamMissingPhonesList();
                 if (!document.getElementById('overlay-lim-kiosk').classList.contains('hidden')) renderLimContent();
@@ -3824,6 +4005,354 @@
         }
         if (socket) socket.on('phone_update', d => setPhoneSlot(d.slot, d.present));
 
+
+        // ================= CONTROLLO FINE GIORNATA & SEZIONE CORSI POMERIDIANI =================
+        function updateDayControlUI() {
+            const dc = dayControlState || {};
+            const isStaff = currentUser && currentUser.role !== 'studente';
+            const badgeAf = document.getElementById('badge-afternoon-live');
+            if (badgeAf) badgeAf.classList.toggle('hidden', !activeAfternoonSession);
+
+            // Tasto rapido "TUTTI A CASA / SBLOCCA" nella barra Aula
+            const qBtn = document.getElementById('btn-quick-daylock');
+            const qLbl = document.getElementById('lbl-quick-daylock');
+            const qIco = document.getElementById('ico-quick-daylock');
+            if (qBtn && qLbl) {
+                if (dc.day_locked) {
+                    qLbl.textContent = 'SBLOCCA GIORNATA';
+                    qBtn.style.borderColor = '#14B8A6';
+                    if (qIco) qIco.className = 'fa-solid fa-lock-open';
+                } else {
+                    qLbl.textContent = 'TUTTI A CASA';
+                    qBtn.style.borderColor = '';
+                    if (qIco) qIco.className = 'fa-solid fa-house-lock';
+                }
+            }
+
+            // Banner live in Aula
+            const banner = document.getElementById('day-control-banner');
+            const bBadge = document.getElementById('day-ctrl-badge');
+            const bText = document.getElementById('day-ctrl-text');
+            const bUnlock = document.getElementById('btn-day-ctrl-unlock');
+            if (banner && bBadge && bText) {
+                if (activeAfternoonSession) {
+                    banner.classList.remove('hidden');
+                    banner.style.borderLeftColor = 'var(--signal-cyan)';
+                    bBadge.style.background = 'var(--signal-cyan)';
+                    bBadge.textContent = 'CORSO POMERIDIANO ATTIVO';
+                    bText.textContent = `${activeAfternoonSession.title} — Ogni badge NFC registra automaticamente presenza in Classe o Laboratorio.`;
+                    bUnlock?.classList.add('hidden');
+                } else if (dc.day_locked) {
+                    banner.classList.remove('hidden');
+                    banner.style.borderLeftColor = '#14B8A6';
+                    bBadge.style.background = '#14B8A6';
+                    bBadge.textContent = 'GIORNATA CHIUSA · TUTTI A CASA';
+                    bText.textContent = `Registrazioni mattutine bloccate e riepiloghi memorizzati (${dc.locked_at || 'oggi'}).`;
+                    bUnlock?.classList.toggle('hidden', !isStaff);
+                } else if (dc.effective_dismissal) {
+                    banner.classList.remove('hidden');
+                    banner.style.borderLeftColor = 'var(--signal-amber)';
+                    bBadge.style.background = 'var(--signal-amber)';
+                    bBadge.textContent = dc.simulate_home_exit ? 'SIMULAZIONE USCITA 13:25' : `FASCIA USCITA (${dc.dismissal_threshold || '13:25'})`;
+                    bText.textContent = 'Ogni timbratura NFC registra l\'uscita a casa e salva il riepilogo giornaliero completo.';
+                    bUnlock?.classList.add('hidden');
+                } else {
+                    banner.classList.add('hidden');
+                }
+            }
+
+            // Aggiorna le 3 card controllo dentro la sezione 05 CORSI / POM.
+            const pill = document.getElementById('af-dayctrl-status-pill');
+            if (pill) {
+                if (dc.day_locked) {
+                    pill.textContent = 'GIORNATA BLOCCATA (TUTTI A CASA)';
+                    pill.style.color = '#14B8A6';
+                } else if (dc.simulate_home_exit) {
+                    pill.textContent = 'SIMULAZIONE USCITA 13:25 ATTIVA';
+                    pill.style.color = 'var(--signal-amber)';
+                } else if (dc.admin_test_mode) {
+                    pill.textContent = 'MODALITÀ TEST ADMIN (24H LIBERE)';
+                    pill.style.color = 'var(--accent)';
+                } else {
+                    pill.textContent = `ORARIO REALE (${dc.dismissal_threshold || '13:25'})`;
+                    pill.style.color = 'var(--signal-emerald)';
+                }
+            }
+
+            const ledTest = document.getElementById('led-dc-testmode');
+            const txtTest = document.getElementById('txt-dc-testmode');
+            if (ledTest && txtTest) {
+                ledTest.className = 'led ' + (dc.admin_test_mode ? 'led-lime' : 'led-emerald');
+                txtTest.textContent = dc.admin_test_mode ? 'Modalità Test 24h: ON' : 'Orario Reale (13:25 / Sab 12:35)';
+            }
+            const ledSim = document.getElementById('led-dc-simexit');
+            const txtSim = document.getElementById('txt-dc-simexit');
+            if (ledSim && txtSim) {
+                ledSim.className = 'led ' + (dc.simulate_home_exit ? 'led-amber' : 'led-off');
+                txtSim.textContent = dc.simulate_home_exit ? 'Simula Fascia 13:25: ATTIVA' : 'Simula Fascia 13:25: OFF';
+            }
+            const ledLock = document.getElementById('led-dc-lockday');
+            const txtLock = document.getElementById('txt-dc-lockday');
+            if (ledLock && txtLock) {
+                ledLock.className = 'led ' + (dc.day_locked ? 'led-red' : 'led-off');
+                txtLock.textContent = dc.day_locked ? 'GIORNATA BLOCCATA (Clicca Sblocca)' : 'Blocca / Tutti a Casa';
+            }
+        }
+
+        async function updateDayControl(patch) {
+            if (!currentClass || !currentUser || currentUser.role === 'studente') return;
+            try {
+                const res = await api(`/api/day-control/${encodeURIComponent(currentClass)}`, 'POST', patch);
+                dayControlState = res.dayControl || dayControlState;
+                updateDayControlUI();
+                await syncClassroomData();
+                if (currentMainMode === 'afternoon') await loadAfternoonState(afternoonState.selectedSessionId || null, true);
+                if (patch.day_locked === true) {
+                    toast('Giornata Chiusa & Archiviata', `${res.archivedCount || 0} riepiloghi salvati · Timbrature mattutine bloccate`, 'success', 4500);
+                } else if (patch.day_locked === false) {
+                    toast('Giornata Sbloccata', 'Le timbrature NFC sono nuovamente attive', 'info');
+                } else if (patch.simulate_home_exit !== undefined) {
+                    toast(patch.simulate_home_exit ? 'Fascia 13:25 Simulata' : 'Simulazione Disattivata', patch.simulate_home_exit ? 'Ogni Tap NFC ora segna Uscita a Casa' : 'Tornato in orario normale', 'info');
+                } else if (patch.admin_test_mode !== undefined) {
+                    toast(patch.admin_test_mode ? 'Modalità Test Admin ATTIVA' : 'Orario Reale ATTIVO', patch.admin_test_mode ? 'Puoi provare tutte le funzioni NFC a qualsiasi ora' : 'Uscita automatica alle 13:25 (Lun-Ven) e 12:35 (Sab)', 'success');
+                }
+            } catch (e) { toast('Errore Controllo Giornata', e.message, 'error'); }
+        }
+
+        async function toggleQuickDayLock() {
+            const nextLock = !Boolean(dayControlState?.day_locked);
+            if (nextLock && !confirm(`Chiudere e bloccare le registrazioni di oggi per ${currentClass} simulando che tutti sono a casa?\nVerrà salvato il riepilogo completo della giornata.`)) return;
+            await updateDayControl({ day_locked: nextLock });
+        }
+
+        async function loadAfternoonState(sessionId = null, silent = false) {
+            if (!currentClass || !currentUser) return;
+            try {
+                const q = new URLSearchParams({ date: selectedDate });
+                if (sessionId) q.set('session_id', String(sessionId));
+                const data = await api(`/api/afternoon/state/${encodeURIComponent(currentClass)}?${q.toString()}`);
+                afternoonState = data;
+                activeAfternoonSession = data.activeSession || null;
+                updateDayControlUI();
+                renderAfternoonView();
+            } catch (e) {
+                if (!silent) toast('Errore Corsi Pomeridiani', e.message, 'error');
+            }
+        }
+
+        function renderRoomTypeBadge(roomType, roomLabel) {
+            const isLab = roomType === 'laboratorio';
+            const style = isLab
+                ? 'background:rgba(255,159,10,0.18); color:var(--signal-amber); border:1px solid rgba(255,159,10,0.45);'
+                : 'background:rgba(16,233,136,0.16); color:var(--signal-emerald); border:1px solid rgba(16,233,136,0.42);';
+            const icon = isLab ? 'fa-microchip' : 'fa-chalkboard-user';
+            const tag = isLab ? 'IN LABORATORIO' : 'IN CLASSE';
+            return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-mono text-[10px] font-extrabold" style="${style}"><i class="fa-solid ${icon}"></i><span>${tag}</span>${roomLabel ? `<span class="opacity-80 font-semibold">· ${esc(roomLabel)}</span>` : ''}</span>`;
+        }
+
+        function renderSummaryRowHtml(s) {
+            const stCls = String(s.final_status || 'assente').replace(/_/g, '-');
+            return `
+                <div class="p-3 rounded-xl hw-inset flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-display font-bold t-main text-sm truncate">${esc(s.student_name)}</span>
+                            <span class="px-1.5 py-0.5 rounded font-mono text-[9px] font-extrabold uppercase border pill-${stCls}">${esc(String(s.final_status || '').replace(/_/g, ' '))}</span>
+                        </div>
+                        <div class="text-[11px] font-mono t-sub mt-1 flex items-center gap-3 flex-wrap">
+                            <span>IN: <strong class="t-main">${esc(s.first_in || '--:--')}</strong></span>
+                            <span>OUT: <strong style="color:#14B8A6;">${esc(s.exit_time || '--:--')}</strong></span>
+                            <span>WC: <strong style="color:var(--signal-cyan);">${Number(s.bathroom_count || 0)}</strong>${Number(s.bathroom_minutes || 0) > 0 ? ` (${s.bathroom_minutes}m)` : ''}</span>
+                            ${Number(s.notes_count || 0) > 0 ? `<span style="color:var(--signal-amber);">Note: ${s.notes_count}</span>` : ''}
+                        </div>
+                    </div>
+                    <div class="text-[10px] font-mono t-muted shrink-0">${esc(s.date)}</div>
+                </div>
+            `;
+        }
+
+        function renderAfternoonView() {
+            const isStaff = currentUser && currentUser.role !== 'studente';
+            document.getElementById('af-staff-dayctrl-card')?.classList.toggle('hidden', !isStaff);
+            document.getElementById('af-staff-workspace')?.classList.toggle('hidden', !isStaff);
+            document.getElementById('af-student-workspace')?.classList.toggle('hidden', isStaff);
+
+            const st = afternoonState || {};
+            const active = st.activeSession;
+            const recs = st.records || [];
+            const sums = st.summaries || [];
+
+            if (!isStaff) {
+                const liveBox = document.getElementById('af-student-live-banner');
+                if (liveBox) {
+                    if (active) {
+                        const myToday = recs.find(r => Number(r.session_id) === Number(active.id));
+                        liveBox.classList.remove('hidden');
+                        liveBox.innerHTML = `
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <div class="font-mono text-[10px] font-extrabold uppercase" style="color:var(--signal-cyan);">CORSO / RIENTRO ATTIVO OGGI</div>
+                                    <div class="font-display font-bold text-base t-main mt-0.5">${esc(active.title)}</div>
+                                    <div class="text-xs font-mono t-sub mt-0.5">Aperto alle ${esc(active.opened_at)} da ${esc(active.opened_by)}</div>
+                                </div>
+                                <div>
+                                    ${myToday
+                                        ? renderRoomTypeBadge(myToday.room_type, myToday.room_label)
+                                        : `<span class="px-3 py-1.5 rounded-lg hw-surface-2 font-mono text-[11px] font-bold t-sub">Passa il badge sul lettore per registrarti</span>`
+                                    }
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        liveBox.classList.add('hidden');
+                    }
+                }
+
+                const stuList = document.getElementById('af-student-records-list');
+                if (stuList) {
+                    stuList.innerHTML = recs.length === 0
+                        ? `<div class="p-6 text-center font-mono text-xs t-muted hw-inset rounded-xl">Non risultano ancora rientri pomeridiani o corsi registrati col tuo badge.</div>`
+                        : recs.map(r => `
+                            <div class="p-3.5 rounded-xl hw-inset flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                                <div class="space-y-1.5 min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded hw-surface-2 t-sub">${esc(r.date)}</span>
+                                        <span class="font-display font-bold text-sm sm:text-base t-main truncate">${esc(r.session_title || 'Corso Pomeridiano')}</span>
+                                    </div>
+                                    <div>${renderRoomTypeBadge(r.room_type, r.room_label)}</div>
+                                </div>
+                                <div class="font-mono text-xs shrink-0 flex items-center gap-3">
+                                    <span style="color:var(--signal-emerald);">IN <strong>${esc(r.entry_time)}</strong></span>
+                                    <span style="color:${r.exit_time ? '#14B8A6' : 'var(--signal-amber)'};">${r.exit_time ? `OUT <strong>${esc(r.exit_time)}</strong>` : 'IN CORSO'}</span>
+                                </div>
+                            </div>
+                        `).join('');
+                }
+
+                const stuSums = document.getElementById('af-student-summaries-list');
+                if (stuSums) {
+                    stuSums.innerHTML = sums.length === 0
+                        ? `<div class="p-5 text-center font-mono text-xs t-muted hw-inset rounded-xl">Nessun riepilogo giornaliero archiviato finora.</div>`
+                        : sums.map(renderSummaryRowHtml).join('');
+                }
+                return;
+            }
+
+            // STAFF / ADMIN VIEW
+            const pill = document.getElementById('af-session-pill');
+            if (pill) {
+                pill.textContent = active ? `ATTIVO: ${active.title}` : 'NESSUN CORSO ATTIVO';
+                pill.style.color = active ? 'var(--signal-cyan)' : 'var(--text-muted)';
+            }
+
+            document.getElementById('af-start-form')?.classList.toggle('hidden', Boolean(active));
+            document.getElementById('af-active-bar')?.classList.toggle('hidden', !active);
+            if (active) {
+                document.getElementById('af-active-title').textContent = active.title;
+                document.getElementById('af-active-meta').textContent = `Ambito: ${active.class_name === 'ALL' ? 'Tutte le classi' : active.class_name} · Aperto alle ${active.opened_at} da ${active.opened_by}`;
+            }
+
+            const histSel = document.getElementById('af-session-history-select');
+            const sessions = st.sessions || [];
+            if (histSel) {
+                histSel.innerHTML = sessions.length === 0
+                    ? `<option value="">Nessuna sessione pomeridiana</option>`
+                    : sessions.map(s => `<option value="${s.id}" ${Number(st.selectedSessionId) === Number(s.id) ? 'selected' : ''}>${s.active ? '● LIVE · ' : ''}${esc(s.date)} · ${esc(s.title)} (${esc(s.class_name)})</option>`).join('');
+            }
+
+            const manWrap = document.getElementById('af-manual-add-wrap');
+            const manStu = document.getElementById('af-manual-student');
+            const targetSessId = st.selectedSessionId || (active ? active.id : null);
+            if (manWrap && manStu) {
+                manWrap.classList.toggle('hidden', !targetSessId);
+                if (targetSessId) {
+                    manStu.innerHTML = (classStudents || []).map(s => `<option value="${s.id}">${esc(s.full_name)}</option>`).join('');
+                }
+            }
+
+            const listBox = document.getElementById('af-staff-records-list');
+            if (listBox) {
+                listBox.innerHTML = recs.length === 0
+                    ? `<div class="p-6 text-center font-mono text-xs t-muted hw-inset rounded-xl">${active ? 'In attesa della prima timbratura NFC pomeridiana (Aula o Laboratorio)...' : 'Nessuna presenza pomeridiana registrata per la sessione selezionata.'}</div>`
+                    : recs.map(r => {
+                        const altRoom = r.room_type === 'laboratorio' ? 'classe' : 'laboratorio';
+                        return `
+                            <div class="p-3.5 rounded-xl hw-inset flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                                <div class="space-y-1.5 min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="font-display font-bold t-main text-sm">${esc(r.student_name)}</span>
+                                        <span class="px-1.5 py-0.5 rounded hw-surface-2 font-mono text-[10px] font-bold t-sub">${esc(r.class_name)}</span>
+                                        ${r.device_code ? `<span class="font-mono text-[9px] t-muted">${esc(r.device_code)}</span>` : ''}
+                                    </div>
+                                    <div>${renderRoomTypeBadge(r.room_type, r.room_label)}</div>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0 font-mono text-xs flex-wrap">
+                                    <span class="px-2 py-1 rounded hw-surface-2" style="color:var(--signal-emerald);">IN ${esc(r.entry_time)}</span>
+                                    <span class="px-2 py-1 rounded hw-surface-2" style="color:${r.exit_time ? '#14B8A6' : 'var(--signal-amber)'};">${r.exit_time ? 'OUT ' + esc(r.exit_time) : 'PRESENTE'}</span>
+                                    <button type="button" onclick="manualAfternoonAction(${r.session_id}, ${r.student_id}, 'switch_room', '${altRoom}')" class="hw-key px-2 py-1 rounded-lg text-[10px]" title="Sposta Classe / Laboratorio"><i class="fa-solid fa-repeat"></i></button>
+                                    ${!r.exit_time ? `<button type="button" onclick="manualAfternoonAction(${r.session_id}, ${r.student_id}, 'out', '${esc(r.room_type)}')" class="hw-key px-2 py-1 rounded-lg text-[10px] font-bold" style="color:#14B8A6;">OUT</button>` : ''}
+                                    <button type="button" onclick="deleteAfternoonRecord(${r.id})" class="hw-key px-2 py-1 rounded-lg text-[10px]" style="color:var(--signal-red);">✕</button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+            }
+
+            const sumCount = document.getElementById('af-summaries-count');
+            const sumBox = document.getElementById('af-staff-summaries-list');
+            if (sumCount) sumCount.textContent = String(sums.length);
+            if (sumBox) {
+                sumBox.innerHTML = sums.length === 0
+                    ? `<div class="p-6 text-center font-mono text-xs t-muted hw-inset rounded-xl">Nessun riepilogo salvato per il ${esc(selectedDate)}.<br>Si compila automaticamente all'uscita (13:25 / Sab 12:35), con "Uscita Anticipata" o cliccando "Blocca / Tutti a Casa".</div>`
+                    : sums.map(renderSummaryRowHtml).join('');
+            }
+        }
+
+        async function startAfternoonSession() {
+            const title = (document.getElementById('af-input-title')?.value || 'Corso Pomeridiano').trim();
+            const scopeSel = document.getElementById('af-input-scope')?.value || 'CLASS';
+            const class_name = scopeSel === 'ALL' ? 'ALL' : currentClass;
+            try {
+                await api('/api/afternoon/sessions/start', 'POST', { class_name, title });
+                toast('Corso Pomeridiano Aperto!', 'I lettori NFC ora registrano automaticamente Classe o Laboratorio', 'success', 4000);
+                await loadAfternoonState();
+            } catch (e) { toast('Errore Apertura Corso', e.message, 'error'); }
+        }
+
+        async function stopAfternoonSession() {
+            if (!confirm('Chiudere la sessione pomeridiana attiva? Verrà segnata l\'uscita a chi è ancora presente.')) return;
+            try {
+                await api('/api/afternoon/sessions/stop', 'POST', { session_id: activeAfternoonSession?.id, class_name: currentClass });
+                toast('Sessione Pomeridiana Chiusa', 'I lettori tornano in modalità ordinaria', 'info');
+                await loadAfternoonState();
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        async function manualAddAfternoonStudent() {
+            const sid = afternoonState?.selectedSessionId || activeAfternoonSession?.id;
+            const stuId = Number(document.getElementById('af-manual-student')?.value || 0);
+            const roomType = document.getElementById('af-manual-room')?.value || 'classe';
+            if (!sid || !stuId) return;
+            await manualAfternoonAction(sid, stuId, 'in', roomType);
+        }
+
+        async function manualAfternoonAction(sessionId, studentId, action, roomType) {
+            try {
+                await api('/api/afternoon/manual', 'POST', { session_id: sessionId, student_id: studentId, action, room_type: roomType });
+                await loadAfternoonState(sessionId, true);
+                toast('Presenza Pomeridiana Aggiornata', '', 'success');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        async function deleteAfternoonRecord(recordId) {
+            if (!confirm('Rimuovere questa presenza pomeridiana?')) return;
+            try {
+                await api(`/api/afternoon/records/${recordId}`, 'DELETE');
+                await loadAfternoonState(afternoonState?.selectedSessionId || null, true);
+                toast('Voce Rimossa', '', 'info');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
         // ================= 3. LABORATORIO & ARMADIO =================
         function switchMainMode(mode) {
             currentMainMode = mode;
@@ -3831,9 +4360,11 @@
             document.getElementById('section-mode-lab')?.classList.toggle('hidden', mode !== 'lab');
             document.getElementById('section-mode-cabinet')?.classList.toggle('hidden', mode !== 'cabinet');
             document.getElementById('section-mode-phones')?.classList.toggle('hidden', mode !== 'phones');
+            document.getElementById('section-mode-afternoon')?.classList.toggle('hidden', mode !== 'afternoon');
             if (mode === 'phones') renderPhones();
+            if (mode === 'afternoon') loadAfternoonState();
 
-            ['aula', 'lab', 'cabinet', 'phones'].forEach(m => {
+            ['aula', 'lab', 'cabinet', 'phones', 'afternoon'].forEach(m => {
                 const btn = document.getElementById(`mode-btn-${m}`);
                 if (!btn) return;
                 if (m === mode) {
@@ -4932,7 +5463,10 @@
                 const mTxt = mins !== null ? ` · ${mins}m` : '';
                 return `<i class="fa-solid fa-restroom mr-1" style="color:var(--signal-cyan);"></i>${esc(d.time || '--:--')}${mTxt}`;
             }
-            if (d.first_in && !['assente', 'uscita_anticipata', 'fuori_aula'].includes(d.status)) {
+            if (['uscita_casa', 'uscita_anticipata'].includes(d.status)) {
+                return `<span class="opacity-60 mr-1">OUT</span>${esc(d.exit_time || d.time || '--:--')}`;
+            }
+            if (d.first_in && !['assente', 'uscita_anticipata', 'fuori_aula', 'uscita_casa'].includes(d.status)) {
                 return `<span class="opacity-60 mr-1">IN</span>${esc(d.first_in)}`;
             }
             return esc(d.time || '--:--');
@@ -5264,9 +5798,13 @@
             document.getElementById('modal-detail-name').innerText = student.name;
             document.getElementById('modal-detail-status').innerText = student.status.toUpperCase().replace(/_/g, ' ');
             document.getElementById('modal-detail-count').innerText = student.history.length;
-            document.getElementById('modal-detail-entry').innerHTML = student.first_in
-                ? `<span class="led led-emerald"></span> Ingresso <strong class="t-main">${esc(student.first_in)}</strong>`
-                : `<span class="led led-off"></span> Nessuna timbratura d'ingresso`;
+            const inPart = student.first_in
+                ? `<span class="led led-emerald"></span> IN <strong class="t-main">${esc(student.first_in)}</strong>`
+                : `<span class="led led-off"></span> Nessun ingresso`;
+            const outPart = student.exit_time
+                ? ` <span class="t-muted mx-1">·</span> <span class="led" style="background:#14B8A6;"></span> OUT <strong class="t-main">${esc(student.exit_time)}</strong>`
+                : '';
+            document.getElementById('modal-detail-entry').innerHTML = inPart + outPart;
 
             const tbody = document.getElementById('modal-history-body');
             tbody.innerHTML = (!student.history || student.history.length === 0)
