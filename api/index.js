@@ -5201,7 +5201,8 @@ app.delete('/api/notes/:id', requireStaff, async (req, res) => {
 });
 
 // ================= MULTI-FLOTTA ESP32 REALE (HEARTBEAT, PROVISIONING, COMANDI) =================
-const OFFLINE_THRESHOLD_MS = 3 * 60 * 1000; // 3 minuti senza heartbeat -> offline
+const STALE_THRESHOLD_MS = 8 * 1000;   // 8 secondi senza heartbeat -> segnale in ritardo
+const OFFLINE_THRESHOLD_MS = 14 * 1000; // 14 secondi senza heartbeat -> OFFLINE immediato
 
 app.post('/api/devices/heartbeat', async (req, res) => {
     if (!isDevice(req)) return res.status(401).json({ error: 'Chiave dispositivo non valida' });
@@ -5425,28 +5426,42 @@ app.post('/api/devices/heartbeat', async (req, res) => {
 });
 
 app.get('/api/devices', requireAdmin, async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     const r = await db.execute("SELECT * FROM esp_devices WHERE COALESCE(is_dummy, 0) = 0 ORDER BY fleet_id ASC, device_code ASC");
     const now = Date.now();
     const devices = r.rows.map(d => {
         const lastSeen = d.last_seen ? Number(d.last_seen) : null;
+        const ageMs = lastSeen ? Math.max(0, now - lastSeen) : null;
         const tampered = Number(d.is_tampered) === 1;
-        let status = 'offline';
-        if (tampered) status = 'tamper';
-        else if (lastSeen && (now - lastSeen) <= OFFLINE_THRESHOLD_MS) status = 'online';
+        let connection_state = 'offline';
+        if (lastSeen && ageMs <= STALE_THRESHOLD_MS) connection_state = 'online';
+        else if (lastSeen && ageMs <= OFFLINE_THRESHOLD_MS) connection_state = 'stale';
+        const status = tampered ? 'tamper' : connection_state;
         let telemetry = {};
         try { telemetry = d.telemetry_json ? JSON.parse(d.telemetry_json) : {}; } catch (e) { telemetry = {}; }
+        const lastSeenTime = lastSeen
+            ? new Date(lastSeen).toLocaleTimeString('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+            : null;
         return {
             ...d,
             is_dummy: false,
             is_tampered: tampered ? 1 : 0,
             last_seen: lastSeen,
-            seconds_ago: lastSeen ? Math.max(0, Math.floor((now - lastSeen) / 1000)) : null,
+            last_seen_time: lastSeenTime,
+            seconds_ago: lastSeen ? Math.floor(ageMs / 1000) : null,
+            connection_state,
             status,
             telemetry
         };
     });
     const fleets = [...new Set(devices.map(d => d.fleet_id || 'FLOTTA-AULE'))].sort();
-    res.json({ devices, fleets, server_time: romeDateTime() });
+    res.json({
+        devices,
+        fleets,
+        server_time: romeDateTime(),
+        stale_threshold_sec: Math.round(STALE_THRESHOLD_MS / 1000),
+        offline_threshold_sec: Math.round(OFFLINE_THRESHOLD_MS / 1000)
+    });
 });
 
 app.post('/api/devices/register', requireAdmin, async (req, res) => {
@@ -5553,18 +5568,18 @@ app.post('/api/security/tamper-reset', requireAdminOrDirigente, async (req, res)
 
 // ================= CONTROLLO & RIAVVIO REMOTO ESP32 (ADMIN, DIRIGENTE & SOLI DOCENTI AUTORIZZATI) =================
 app.get('/api/remote-devices', requireRemoteReboot, async (req, res) => {
-    const r = await db.execute("SELECT * FROM esp_devices ORDER BY fleet_id ASC, device_code ASC");
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    const r = await db.execute("SELECT * FROM esp_devices WHERE COALESCE(is_dummy, 0) = 0 ORDER BY fleet_id ASC, device_code ASC");
     const now = Date.now();
     const devices = r.rows.map(d => {
-        const isDummy = Number(d.is_dummy) === 1;
+        const isDummy = false;
         const lastSeen = d.last_seen ? Number(d.last_seen) : null;
+        const ageMs = lastSeen ? Math.max(0, now - lastSeen) : null;
         const tampered = Number(d.is_tampered) === 1;
-        let status = d.status || 'offline';
-        if (!isDummy) {
-            if (tampered) status = 'tamper';
-            else if (!lastSeen || (now - lastSeen) > OFFLINE_THRESHOLD_MS) status = 'offline';
-            else status = 'online';
-        }
+        let status = 'offline';
+        if (tampered) status = 'tamper';
+        else if (lastSeen && ageMs <= STALE_THRESHOLD_MS) status = 'online';
+        else if (lastSeen && ageMs <= OFFLINE_THRESHOLD_MS) status = 'stale';
         return {
             device_code: d.device_code,
             device_name: d.device_name,
