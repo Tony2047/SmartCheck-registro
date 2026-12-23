@@ -684,7 +684,7 @@
 
                     <h1 class="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[0.95] t-main">
                         SMARTCHECK<span class="t-accent">_</span><br>
-                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v31</span>
+                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v32</span>
                     </h1>
 
                     <!-- LIVE OSCILLOSCOPE / SIGNAL SUBSTRATE -->
@@ -8809,7 +8809,7 @@
                             <button onclick="sendDeviceCommand('${esc(d.device_code)}', 'PING')" class="hw-key flex-1 py-1.5 rounded-lg font-mono text-[10px] font-bold">PING</button>
                             <button onclick="sendDeviceCommand('${esc(d.device_code)}', 'BUZZER_TEST')" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px]" title="Test Buzzer"><i class="fa-solid fa-volume-high"></i></button>
                             <button onclick="sendDeviceCommand('${esc(d.device_code)}', 'REBOOT')" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px]" title="Riavvia ESP32"><i class="fa-solid fa-rotate-right"></i></button>
-                            <button onclick="${d.is_dummy ? `toggleTamperTest('${esc(d.device_code)}')` : `sendDeviceCommand('${esc(d.device_code)}', 'CLEAR_TAMPER')`}" class="hw-key px-2.5 py-1.5 rounded-lg text-[10px]" style="color:var(--signal-amber);" title="${d.is_dummy ? 'Simula Tamper' : 'Reset Tamper'}"><i class="fa-solid fa-bell"></i></button>
+                            <button onclick="toggleTamperTest('${esc(d.device_code)}')" class="hw-key px-2.5 py-1.5 rounded-lg text-[10px]" style="color:${tamp ? 'var(--signal-emerald)' : 'var(--signal-amber)'};" title="${tamp ? 'Resetta Allarme Antifurto (ESP32 + Web)' : 'Attiva Test Allarme Antifurto (ESP32 + Web)'}"><i class="fa-solid ${tamp ? 'fa-bell-slash' : 'fa-bell'}"></i></button>
                             <button onclick="deleteDeviceNode('${esc(d.device_code)}')" class="hw-key px-2.5 py-1.5 rounded-lg text-[10px]" style="color:var(--signal-red);" title="Elimina nodo"><i class="fa-solid fa-trash"></i></button>
                         </div>
                     </div>
@@ -8817,7 +8817,7 @@
             }).join('') || `<div class="col-span-full p-8 text-center font-mono text-xs t-muted hw-inset rounded-xl">Nessun dispositivo in questa flotta.</div>`;
         }
 
-        async function toggleTamperTest(code) { await api('/api/devices/tamper', 'POST', { device_code: code }); await loadDevicesData(); }
+        async function toggleTamperTest(code) { await api('/api/devices/tamper', 'POST', { device_code: code }); await loadDevicesData(); await pollTamperSecurityStatus(); }
         async function loadAiEngineStatus() {
             const badge = document.getElementById('ai-engine-badge');
             if (!badge) return;
@@ -9766,12 +9766,23 @@
         let tamperAlarmMuted = false;
         let tamperAlertsActive = [];
 
+        let sharedAlarmAudioCtx = null;
+        function unlockAlarmAudioCtx() {
+            try {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!Ctx) return null;
+                if (!sharedAlarmAudioCtx) sharedAlarmAudioCtx = new Ctx();
+                if (sharedAlarmAudioCtx.state === 'suspended') sharedAlarmAudioCtx.resume().catch(() => {});
+                return sharedAlarmAudioCtx;
+            } catch (e) { return null; }
+        }
+        window.addEventListener('pointerdown', unlockAlarmAudioCtx, { passive: true });
+
         function playTamperSirenBeep() {
             if (tamperAlarmMuted) return;
             try {
-                const Ctx = window.AudioContext || window.webkitAudioContext;
-                if (!Ctx) return;
-                const ctx = new Ctx();
+                const ctx = unlockAlarmAudioCtx();
+                if (!ctx) return;
                 const now = ctx.currentTime;
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
@@ -9784,7 +9795,7 @@
                 gain.connect(ctx.destination);
                 osc.start(now);
                 osc.stop(now + 0.32);
-                setTimeout(() => { try { ctx.close(); } catch (e) {} }, 420);
+                // sharedAlarmAudioCtx resta pronto per il prossimo ciclo intermittente
             } catch (e) {}
         }
 
