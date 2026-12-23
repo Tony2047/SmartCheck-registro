@@ -9,7 +9,7 @@ const { createClient } = require('@libsql/client');
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '4.5mb' }));
+app.use(express.json({ limit: '5.5mb' }));
 app.use(cookieParser());
 
 // Dati iniziali della configurazione (classi, materie, disposizione banchi): vengono copiati nel database
@@ -1687,7 +1687,7 @@ async function requireRemoteReboot(req, res, next) {
 // 2) Protezione globale delle API: sessione obbligatoria + blocco primo accesso (admin può saltare in fase di test)
 app.use('/api', async (req, res, next) => {
     try {
-        if (/^\/auth\//.test(req.path) || /^\/lab\/orbitvu\//.test(req.path) || ['/reader/scan', '/devices/heartbeat', '/devices/auto-archive-day', '/lab/bench-scan', '/hardware/event', '/classeviva/push', '/cron/classeviva'].includes(req.path) || isDevice(req)) return next();
+        if (/^\/auth\//.test(req.path) || /^\/lab\/orbitvu\//.test(req.path) || ['/reader/scan', '/devices/heartbeat', '/devices/auto-archive-day', '/lab/bench-scan', '/hardware/event', '/classeviva/push', '/classeviva/cached-status', '/cron/classeviva'].includes(req.path) || isDevice(req)) return next();
         const u = await getSessionUser(req);
         if (!u) return res.status(401).json({ error: 'Sessione non attiva' });
         if (u.must_change_password && u.role !== 'admin' && u.role !== 'kiosk') {
@@ -3657,7 +3657,7 @@ app.get('/api/class-bundle/:cls', async (req, res) => {
         isStud
             ? db.execute({ sql: "SELECT * FROM notes WHERE class_name = ? AND student_id = ?", args: [cls, req.user.id] })
             : db.execute({ sql: "SELECT * FROM notes WHERE class_name = ?", args: [cls] }),
-        db.execute({ sql: "SELECT * FROM notices WHERE class_name IN ('ALL', ?) ORDER BY id DESC LIMIT 40", args: [cls] }),
+        db.execute({ sql: "SELECT * FROM notices WHERE class_name IN ('ALL', ?) ORDER BY date DESC, id DESC LIMIT 40", args: [cls] }),
         db.execute("SELECT notice_id, attach_num, file_name, mime_type, size_bytes FROM notice_attachments ORDER BY attach_num ASC"),
         db.execute("SELECT COUNT(*) as c FROM lab_tickets WHERE status = 'open'"),
         db.execute({ sql: "SELECT * FROM lab_bookings WHERE class_name = ? AND date = ? ORDER BY hour ASC", args: [cls, date] }),
@@ -3715,20 +3715,28 @@ app.get('/api/class-bundle/:cls', async (req, res) => {
             });
             return (noticesRes.rows || []).map(n => {
                 const nid = Number(n.id);
+                const cachedForNotice = cachedMap[nid] || [];
                 let list = [];
                 try { list = n.attachments_json ? JSON.parse(n.attachments_json) : []; } catch (e) {}
                 const byNum = {};
-                list.forEach((a, idx) => {
-                    const num = Number(a.attachNum || (idx === 0 ? 101 : idx + 101));
-                    byNum[num] = { attachNum: num, fileName: a.fileName || `Allegato_${num}.pdf`, mimeType: a.mimeType || null, cached: false };
-                });
-                (cachedMap[nid] || []).forEach(ca => {
-                    byNum[ca.attachNum] = { ...(byNum[ca.attachNum] || {}), ...ca, cached: true };
-                });
+                if (n.source === 'classeviva' && !cvCredsReady) {
+                    // Senza credenziali ClasseViva su Vercel, mostra SOLO gli allegati effettivamente in cache su Turso (zero pulsanti rotti!)
+                    cachedForNotice.forEach(ca => {
+                        byNum[ca.attachNum] = { ...ca, cached: true };
+                    });
+                } else {
+                    list.forEach((a, idx) => {
+                        const num = Number(a.attachNum || (idx === 0 ? 101 : idx + 101));
+                        byNum[num] = { attachNum: num, fileName: a.fileName || `Allegato_${num}.pdf`, mimeType: a.mimeType || null, cached: false };
+                    });
+                    cachedForNotice.forEach(ca => {
+                        byNum[ca.attachNum] = { ...(byNum[ca.attachNum] || {}), ...ca, cached: true };
+                    });
+                }
                 const merged = Object.values(byNum).sort((a, b) => a.attachNum - b.attachNum);
                 return {
                     ...n,
-                    attachments_json: merged.length > 0 ? JSON.stringify(merged) : n.attachments_json
+                    attachments_json: merged.length > 0 ? JSON.stringify(merged) : null
                 };
             });
         })()
@@ -5602,7 +5610,7 @@ app.post('/api/emergency/state', requireStaff, async (req, res) => {
     res.json({ ok: true, emergencyState: payload });
 });
 
-const MAX_NOTICE_ATTACH_BYTES = 3 * 1024 * 1024; // 3 MB binari max
+const MAX_NOTICE_ATTACH_BYTES = Math.floor(3.2 * 1024 * 1024); // 3.2 MB binari max
 
 function sanitizeAttachFileName(raw, fallback = 'Allegato.pdf') {
     const clean = String(raw || '').trim().replace(/[^a-zA-Z0-9._ -]/g, '_').slice(0, 120);
@@ -5743,7 +5751,7 @@ app.get('/api/notices/:id/attachment/:attachNum', async (req, res) => {
 
     const creds = await getCvCredentials();
     if (!creds) {
-        return res.status(503).json({ error: 'Allegato non ancora sincronizzato in cache. Esegui il workflow GitHub Actions (classeviva-autosync.yml) per importare automaticamente testo e PDF da ClasseViva.' });
+        return res.status(503).json({ error: 'Allegato non ancora in cache su Turso. Avvia classeviva_bridge_v5.3.py dal PC (o attendi il prossimo sync orario).' });
     }
 
     let fileName = `Circolare_${pubId}_all${attachNum}.pdf`;
@@ -6256,6 +6264,35 @@ app.get('/api/cron/classeviva', async (req, res) => {
     }
 });
 
+// Stato cache allegati & testi per il Bridge Python (evita di riscaricare PDF gia' salvati su Turso!)
+app.get('/api/classeviva/cached-status', async (req, res) => {
+    const devOk = isDevice(req);
+    const u = devOk ? null : await getSessionUser(req);
+    if (!devOk && (!u || u.role !== 'admin')) {
+        return res.status(401).json({ error: 'Richiesta x-device-key valida oppure sessione Admin' });
+    }
+    const [attRes, nbRes] = await Promise.all([
+        db.execute(`SELECT n.external_id, a.attach_num
+                    FROM notice_attachments a
+                    JOIN notices n ON n.id = a.notice_id
+                    WHERE n.external_id IS NOT NULL`),
+        db.execute(`SELECT external_id, body FROM notices WHERE source = 'classeviva' AND external_id IS NOT NULL`)
+    ]);
+    const cached = {};
+    for (const r of (attRes.rows || [])) {
+        const ext = String(r.external_id);
+        if (!cached[ext]) cached[ext] = [];
+        cached[ext].push(Number(r.attach_num));
+    }
+    const hasText = {};
+    for (const r of (nbRes.rows || [])) {
+        const b = String(r.body || '').trim();
+        const isPlaceholder = !b || b.startsWith('Comunicazione ufficiale pubblicata su ClasseViva') || b.startsWith('Circolare pubblicata su ClasseViva');
+        hasText[String(r.external_id)] = !isPlaceholder;
+    }
+    res.json({ ok: true, cached, has_text: hasText });
+});
+
 // Endpoint Push per Bridge Locale (PC / Raspberry Pi in Italia con IP residenziale — bypassa blocchi WAF su IP cloud)
 app.post('/api/classeviva/push', async (req, res) => {
     const devOk = isDevice(req);
@@ -6306,17 +6343,23 @@ app.post('/api/classeviva/push', async (req, res) => {
         }
     }
 
-    for (const nb of noticeItems.slice(0, 30)) {
+    for (const nb of noticeItems.slice(0, 60)) {
         const extId = String(nb.external_id || `cv_nb_${nb.pubId || ''}`).trim();
         if (!extId || extId === 'cv_nb_') continue;
         const evtCode = String(nb.evtCode || nb.cv_evt_code || 'CF').trim();
         const pubId = String(nb.pubId || nb.cv_pub_id || extId.replace(/^cv_nb_/, '')).trim();
         const title = String(nb.title || 'Comunicazione ClasseViva').trim();
         const body = String(nb.body || '').trim();
+        const hasFullText = Boolean(nb.has_full_text) || (
+            body.length > 0 &&
+            !body.startsWith('Comunicazione ufficiale pubblicata su ClasseViva') &&
+            !body.startsWith('Circolare pubblicata su ClasseViva')
+        );
         const category = String(nb.category || 'Circolare CV').trim();
         const pubDate = String(nb.date || romeDate()).trim();
 
-        const rawAtts = Array.isArray(nb.attachments) ? nb.attachments : [];
+        const hasAttsField = Array.isArray(nb.attachments);
+        const rawAtts = hasAttsField ? nb.attachments : [];
         const cleanAttMeta = rawAtts.map((a, idx) => ({
             attachNum: Number(a.attachNum || (101 + idx)),
             fileName: sanitizeAttachFileName(a.fileName || a.file_name, `Allegato_${idx + 1}.pdf`),
@@ -6338,16 +6381,21 @@ app.post('/api/classeviva/push', async (req, res) => {
                 sql: `UPDATE notices
                       SET title = CASE WHEN LENGTH(?) > 0 THEN ? ELSE title END,
                           body = CASE
-                              WHEN body IS NULL OR body = '' OR body LIKE 'Comunicazione ufficiale pubblicata su ClasseViva%' OR LENGTH(?) > LENGTH(COALESCE(body,'')) THEN ?
+                              WHEN ? = 1 THEN ?
+                              WHEN body IS NULL OR body = '' OR body LIKE 'Comunicazione ufficiale pubblicata su ClasseViva%' OR body LIKE 'Circolare pubblicata su ClasseViva%' THEN ?
                               ELSE body
                           END,
                           category = CASE WHEN LENGTH(?) > 0 THEN ? ELSE category END,
+                          date = CASE WHEN LENGTH(?) > 0 THEN ? ELSE date END,
                           cv_evt_code = ?,
                           cv_pub_id = ?,
-                          attachments_json = COALESCE(?, attachments_json)
+                          attachments_json = CASE WHEN ? = 1 THEN ? ELSE attachments_json END
                       WHERE id = ?`,
-                args: [title, title, body, body, category, category, evtCode, pubId, attJson, noticeId]
+                args: [title, title, hasFullText ? 1 : 0, body, body, category, category, pubDate, pubDate, evtCode, pubId, hasAttsField ? 1 : 0, attJson, noticeId]
             });
+            if (hasAttsField && cleanAttMeta.length === 0) {
+                await db.execute({ sql: 'DELETE FROM notice_attachments WHERE notice_id = ?', args: [noticeId] });
+            }
         }
 
         // Se il bridge/GitHub Actions ha inviato anche i file in base64, salvali subito su Turso!
