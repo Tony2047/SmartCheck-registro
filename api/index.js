@@ -672,49 +672,91 @@ function parseFromHeader(rawFrom, fallbackName = 'SmartCheck OS') {
     return { name: fallbackName, email: raw };
 }
 
-async function sendOtpEmail({ toEmail, toName, username, otp }) {
+function getAppBaseUrl(req) {
+    const fromEnv = String(process.env.APP_URL || '').trim().replace(/\/+$/, '');
+    if (fromEnv) return fromEnv;
+    if (req && req.get && req.get('host')) {
+        const proto = String(req.get('x-forwarded-proto') || req.protocol || 'https').split(',')[0].trim();
+        return `${proto}://${req.get('host')}`;
+    }
+    return 'https://smart-check-registro.vercel.app';
+}
+
+async function sendOtpEmail({ toEmail, toName, username, otp, resetUrl = '', isTest = false }) {
     const brevoKey = (process.env.BREVO_API_KEY || '').trim();
     const resendKey = (process.env.RESEND_API_KEY || '').trim();
     const fromName = (process.env.MAIL_FROM_NAME || 'SmartCheck OS').trim();
     const fromRaw = (process.env.MAIL_FROM || '').trim();
 
     if (!brevoKey && !resendKey) {
-        const err = new Error('Servizio email OTP non ancora configurato su Vercel (imposta BREVO_API_KEY o RESEND_API_KEY).');
+        const err = new Error('Servizio email Brevo non ancora configurato su Vercel (imposta BREVO_API_KEY e MAIL_FROM).');
         err.statusCode = 503;
         throw err;
     }
 
-    const subject = `SmartCheck OS — Codice OTP di ripristino password (${otp})`;
-    const textContent = [
-        `Ciao ${toName || username},`,
-        ``,
-        `Hai richiesto il ripristino della password per l'account @${username} su SmartCheck OS.`,
-        ``,
-        `Il tuo codice OTP monouso è: ${otp}`,
-        `Validità: 10 minuti (massimo ${OTP_MAX_ATTEMPTS} tentativi).`,
-        ``,
-        `Se non hai richiesto tu questa operazione, ignora questa email: la tua password attuale resterà invariata.`
-    ].join('\n');
+    const subject = isTest
+        ? 'SmartCheck OS — Test Email Brevo riuscito!'
+        : `SmartCheck OS — Ripristino password (${otp})`;
+
+    const textContent = isTest
+        ? [
+            `Ciao ${toName || username},`,
+            ``,
+            `Questa è un'email di test inviata da SmartCheck OS tramite Brevo.`,
+            `Il servizio di recupero password autonomo (OTP + Link Diretto) è attivo e funzionante!`
+        ].join('\n')
+        : [
+            `Ciao ${toName || username},`,
+            ``,
+            `Hai richiesto il ripristino della password per l'account @${username} su SmartCheck OS.`,
+            ``,
+            resetUrl ? `LINK DIRETTO (1 clic):\n${resetUrl}\n` : '',
+            `OPPURE inserisci il codice OTP monouso: ${otp}`,
+            `Validità: 10 minuti (massimo ${OTP_MAX_ATTEMPTS} tentativi).`,
+            ``,
+            `Se non hai richiesto tu questa operazione, ignora questa email: la tua password attuale resterà invariata.`
+        ].filter(Boolean).join('\n');
 
     const safeName = String(toName || username).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[c]));
     const safeUser = String(username).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[c]));
+    const safeUrl = String(resetUrl || '').replace(/"/g, '&quot;');
+
+    const directBtnHtml = (!isTest && safeUrl) ? `
+        <div style="text-align:center;margin:0 0 22px 0;">
+            <a href="${safeUrl}" style="display:inline-block;background:#C8FF00;color:#08090C;text-decoration:none;font-weight:800;font-size:14px;letter-spacing:0.06em;padding:14px 28px;border-radius:12px;">
+                REIMPOSTA PASSWORD ORA &rarr;
+            </a>
+            <div style="font-size:11px;color:#94a3b8;margin-top:8px;">Apre direttamente la pagina di cambio password con il codice già inserito</div>
+        </div>
+    ` : '';
+
+    const otpBoxHtml = isTest ? `
+        <div style="background:#060a16;border:1px solid #10b981;border-radius:16px;padding:20px;text-align:center;margin-bottom:20px;">
+            <div style="font-family:'Courier New',monospace;font-size:20px;font-weight:800;color:#34d399;">BREVO CONNESSO &#10003;</div>
+            <div style="font-size:12px;color:#94a3b8;margin-top:6px;">Gli utenti con email salvata possono ora recuperare la password in autonomia.</div>
+        </div>
+    ` : `
+        ${directBtnHtml}
+        <div style="background:#060a16;border:1px solid #334155;border-radius:16px;padding:18px;text-align:center;margin-bottom:20px;">
+            <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#94a3b8;margin-bottom:6px;">Oppure inserisci il codice OTP</div>
+            <div style="font-family:'Courier New',monospace;font-size:34px;font-weight:800;letter-spacing:10px;color:#34d399;">${otp}</div>
+            <div style="font-size:12px;color:#94a3b8;margin-top:8px;">Scade tra <strong>10 minuti</strong> • Monouso</div>
+        </div>
+    `;
 
     const htmlContent = `
         <div style="font-family:Inter,Arial,sans-serif;background:#060913;padding:32px 16px;color:#e2e8f0;">
-            <div style="max-width:500px;margin:0 auto;background:#0c152b;border:1px solid #1e293b;border-radius:20px;overflow:hidden;">
-                <div style="height:4px;background:linear-gradient(90deg,#3b82f6,#06b6d4,#10b981);"></div>
+            <div style="max-width:520px;margin:0 auto;background:#0c152b;border:1px solid #1e293b;border-radius:20px;overflow:hidden;">
+                <div style="height:4px;background:linear-gradient(90deg,#C8FF00,#00E5FF,#10E988);"></div>
                 <div style="padding:28px;">
-                    <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#38bdf8;font-weight:700;margin-bottom:8px;">SmartCheck OS • Sicurezza Account</div>
-                    <h2 style="margin:0 0 12px 0;font-size:22px;color:#ffffff;">Codice di Ripristino Password</h2>
+                    <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#C8FF00;font-weight:800;margin-bottom:8px;">SmartCheck OS • Sicurezza Account</div>
+                    <h2 style="margin:0 0 12px 0;font-size:22px;color:#ffffff;">${isTest ? 'Test Configurazione Brevo' : 'Ripristina la tua Password'}</h2>
                     <p style="margin:0 0 20px 0;font-size:14px;line-height:1.6;color:#cbd5e1;">
-                        Ciao <strong>${safeName}</strong> (<span style="color:#7dd3fc;">@${safeUser}</span>), usa questo codice OTP monouso per impostare la tua nuova password:
+                        Ciao <strong>${safeName}</strong> (<span style="color:#7dd3fc;">@${safeUser}</span>), ${isTest ? 'il ponte email Brevo funziona correttamente.' : 'clicca sul pulsante qui sotto oppure usa il codice OTP per scegliere una nuova password:'}
                     </p>
-                    <div style="background:#060a16;border:1px solid #334155;border-radius:16px;padding:20px;text-align:center;margin-bottom:20px;">
-                        <div style="font-family:'Courier New',monospace;font-size:34px;font-weight:800;letter-spacing:10px;color:#34d399;">${otp}</div>
-                        <div style="font-size:12px;color:#94a3b8;margin-top:8px;">Scade tra <strong>10 minuti</strong> • Monouso</div>
-                    </div>
+                    ${otpBoxHtml}
                     <p style="margin:0;font-size:12px;line-height:1.5;color:#64748b;">
-                        Se non hai richiesto tu il reset della password, ignora semplicemente questa email: il tuo account rimane protetto.
+                        Se non hai richiesto tu questa operazione, ignora semplicemente questa email: il tuo account rimane protetto.
                     </p>
                 </div>
             </div>
@@ -745,8 +787,10 @@ async function sendOtpEmail({ toEmail, toName, username, otp }) {
         });
         if (!resp.ok) {
             const errBody = await resp.text().catch(() => '');
+            let brevoMsg = '';
+            try { brevoMsg = JSON.parse(errBody)?.message || ''; } catch (e) {}
             console.error('Errore invio Brevo:', resp.status, errBody);
-            const err = new Error('Invio email non riuscito (verifica API key e mittente su Brevo).');
+            const err = new Error(`Brevo HTTP ${resp.status}${brevoMsg ? ': ' + brevoMsg : ' (verifica BREVO_API_KEY e mittente MAIL_FROM su Brevo)'}`);
             err.statusCode = 502;
             throw err;
         }
@@ -1826,9 +1870,14 @@ app.post('/api/auth/change-password', async (req, res) => {
 
 // Richiesta codice OTP a scadenza (10 min) sull'email associata all'account
 app.post('/api/auth/forgot/request', async (req, res) => {
+    const ip = getClientIp(req);
+    const rl = await checkRateLimit(`forgot_ip:${ip}`);
+    if (rl.blocked) {
+        return res.status(429).json({ error: `Troppi tentativi di recupero. Riprova tra ${Math.ceil(rl.retryAfter / 60)} minuti.` });
+    }
     const identifier = String(req.body.identifier || req.body.username || '').trim().toLowerCase();
     if (!identifier) {
-        return res.status(400).json({ error: 'Inserisci nome utente o email associata' });
+        return res.status(400).json({ error: 'Inserisci la tua email associata o il nome utente' });
     }
 
     const r = await db.execute({
@@ -1840,6 +1889,7 @@ app.post('/api/auth/forgot/request', async (req, res) => {
     });
     const user = r.rows[0];
     if (!user) {
+        await recordRateFailure(`forgot_ip:${ip}`, 12);
         return res.status(404).json({ error: 'Nessun account trovato con questo nome utente o email' });
     }
     if (!user.email || !String(user.email).trim()) {
@@ -1865,12 +1915,14 @@ app.post('/api/auth/forgot/request', async (req, res) => {
     }
 
     const otp = generateOtpCode();
+    const resetUrl = `${getAppBaseUrl(req)}/?reset_user=${encodeURIComponent(user.username)}&reset_otp=${encodeURIComponent(otp)}`;
     try {
         await sendOtpEmail({
             toEmail: String(user.email).trim().toLowerCase(),
             toName: user.full_name,
             username: user.username,
-            otp
+            otp,
+            resetUrl
         });
     } catch (e) {
         return res.status(e.statusCode || 502).json({ error: e.message || 'Errore invio email OTP' });
@@ -2102,6 +2154,7 @@ app.put('/api/admin/users/:id', requireAdmin, async (req, res) => {
     const className = req.body.class_name !== undefined ? String(req.body.class_name).trim() : cur.class_name;
     const deskId = req.body.desk_id !== undefined ? (String(req.body.desk_id || '').trim() || null) : cur.desk_id;
     const nfcUid = req.body.nfc_uid !== undefined ? (String(req.body.nfc_uid || '').trim().toUpperCase() || null) : (cur.nfc_uid || null);
+    const emailVal = req.body.email !== undefined ? (String(req.body.email || '').trim().toLowerCase() || null) : (cur.email || null);
     const archived = req.body.archived !== undefined ? (req.body.archived ? 1 : 0) : Number(cur.archived || 0);
     const canReboot = req.body.can_remote_reboot !== undefined
         ? (req.body.can_remote_reboot ? 1 : 0)
@@ -2114,9 +2167,19 @@ app.put('/api/admin/users/:id', requireAdmin, async (req, res) => {
         }
     }
 
+    if (emailVal) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+            return res.status(400).json({ error: 'Indirizzo email non valido' });
+        }
+        const dupEm = await db.execute({ sql: 'SELECT id, full_name FROM users WHERE email IS NOT NULL AND LOWER(email) = ? AND id != ?', args: [emailVal, targetId] });
+        if (dupEm.rows.length > 0) {
+            return res.status(409).json({ error: `Email già associata a ${dupEm.rows[0].full_name}` });
+        }
+    }
+
     await db.execute({
-        sql: 'UPDATE users SET full_name = ?, role = ?, class_name = ?, desk_id = ?, nfc_uid = ?, archived = ?, can_remote_reboot = ? WHERE id = ?',
-        args: [fullName, role, className, deskId, nfcUid, archived, canReboot, targetId]
+        sql: 'UPDATE users SET full_name = ?, role = ?, class_name = ?, desk_id = ?, nfc_uid = ?, email = ?, archived = ?, can_remote_reboot = ? WHERE id = ?',
+        args: [fullName, role, className, deskId, nfcUid, emailVal, archived, canReboot, targetId]
     });
     await logAudit(req, 'ADMIN_USER_UPDATED', cur.username, `role=${role}, classe=${className}, reboot=${canReboot}, nfc=${nfcUid || '-'}`);
     res.json({ ok: true });
@@ -2955,6 +3018,44 @@ app.delete('/api/admin/nfc/unknown/:uid', requireAdmin, async (req, res) => {
         await db.execute({ sql: 'DELETE FROM nfc_unknown_scans WHERE UPPER(nfc_uid) = ?', args: [uidParam] });
     }
     res.json({ ok: true });
+});
+
+// ================= DIAGNOSTICA & TEST EMAIL BREVO (SOLO ADMIN) =================
+app.get('/api/admin/mail/status', requireAdmin, async (req, res) => {
+    const brevoKey = (process.env.BREVO_API_KEY || '').trim();
+    const resendKey = (process.env.RESEND_API_KEY || '').trim();
+    const mailFrom = (process.env.MAIL_FROM || '').trim();
+    const mailFromName = (process.env.MAIL_FROM_NAME || 'SmartCheck OS').trim();
+    const provider = brevoKey ? 'brevo' : (resendKey ? 'resend' : 'none');
+    const configured = Boolean((brevoKey && mailFrom) || resendKey);
+    res.json({
+        configured,
+        provider,
+        mail_from: mailFrom || null,
+        mail_from_name: mailFromName,
+        has_brevo_key: Boolean(brevoKey),
+        has_mail_from: Boolean(mailFrom)
+    });
+});
+
+app.post('/api/admin/mail/test', requireAdmin, async (req, res) => {
+    const toEmail = String(req.body.to_email || req.user?.email || '').trim().toLowerCase();
+    if (!toEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(toEmail)) {
+        return res.status(400).json({ error: 'Inserisci un indirizzo email valido a cui inviare il test' });
+    }
+    try {
+        const provider = await sendOtpEmail({
+            toEmail,
+            toName: req.user?.name || 'Admin',
+            username: req.user?.username || 'admin',
+            otp: '000000',
+            isTest: true
+        });
+        await logAudit(req, 'MAIL_TEST_SENT', toEmail, `Test email inviato via ${provider}`);
+        res.json({ ok: true, provider, to_email: toEmail });
+    } catch (e) {
+        res.status(e.statusCode || 502).json({ error: e.message || 'Invio test fallito' });
+    }
 });
 
 app.get('/api/admin/audit-log', requireAdmin, async (req, res) => {
