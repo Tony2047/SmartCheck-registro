@@ -626,6 +626,29 @@
         <div class="sc-loading-card"><span class="sc-spinner"></span><span id="sc-loading-text">SYNC IN CORSO...</span></div>
     </div>
 
+    <!-- ================= ALLARME GLOBALE ANTIFURTO / TAMPER ESP32 (SOLO ADMIN & DIRIGENTE) ================= -->
+    <div id="global-tamper-alarm-bar" class="hidden fixed top-0 inset-x-0 z-[260] p-3 sm:px-6 shadow-2xl border-b-2" style="background: linear-gradient(90deg, #7F1D1D, #B91C1C, #7F1D1D); border-color: #FCA5A5; color: #FFFFFF;">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-lg shrink-0 animate-pulse">
+                    <i class="fa-solid fa-bell"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="font-mono text-[10px] font-black uppercase tracking-widest text-amber-200">ALLARME ANTIFURTO / MANOMISSIONE ESP32 (SOLO ADMIN &amp; DIRIGENTE)</div>
+                    <div id="global-tamper-alarm-text" class="font-display text-sm sm:text-base font-bold text-white truncate">Rilevato tentativo di rimozione dispositivo!</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                <button type="button" id="btn-tamper-mute" onclick="toggleTamperAlarmMute()" class="px-3 py-1.5 rounded-lg font-mono text-[11px] font-extrabold bg-black/35 hover:bg-black/55 border border-white/30 text-white">
+                    <i class="fa-solid fa-volume-high mr-1"></i>SILENZIA
+                </button>
+                <button type="button" onclick="resetGlobalTamperAlarm('ALL')" class="px-4 py-1.5 rounded-lg font-mono text-[11px] font-black uppercase bg-white text-red-900 hover:bg-amber-200 shadow-lg">
+                    <i class="fa-solid fa-shield-check mr-1"></i>RESETTA ALLARME (ESP32 + WEB)
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ================= 1. LOGIN SCREEN — FIELD TERMINAL ACCESS DECK ================= -->
     <div id="view-login" class="fixed inset-0 z-[100] overflow-y-auto flex items-center justify-center p-3 sm:p-6 md:p-10" style="background: var(--bg-chassis);">
         <div class="w-full max-w-[82rem] hw-panel hw-reticle rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 fade-in my-auto">
@@ -661,7 +684,7 @@
 
                     <h1 class="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[0.95] t-main">
                         SMARTCHECK<span class="t-accent">_</span><br>
-                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v29</span>
+                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v30</span>
                     </h1>
 
                     <!-- LIVE OSCILLOSCOPE / SIGNAL SUBSTRATE -->
@@ -1546,6 +1569,9 @@
                     <button type="button" onclick="closeMobileMenuSheet(); openLimKiosk();" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
                         <i class="fa-solid fa-tv text-sm t-accent"></i><span>Schermo LIM</span>
                     </button>
+                    <button id="mob-act-ai-all" type="button" onclick="closeMobileMenuSheet(); openAiHelperModal();" class="hidden hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
+                        <i class="fa-solid fa-wand-magic-sparkles text-sm t-accent"></i><span id="mob-lbl-ai-all">AI Scuola</span>
+                    </button>
                 </div>
 
                 <div id="mob-sheet-staff-box" class="hidden pt-2 border-t space-y-2" style="border-color:var(--border-hair);">
@@ -2191,21 +2217,21 @@
                 <div class="flex-grow overflow-y-auto pr-1 space-y-2" id="admin-audit-list"></div>
             </div>
 
-            <!-- TAB 4: ASSISTENTE AI GEMINI (MULTI-MODELLO DINAMICO + PROTEZIONE ACCOUNT TEST) -->
+            <!-- TAB 4: ASSISTENTE AI GEMINI 3-TIER (PRO / BILANCIATO / VELOCE + AI STUDENTI) -->
             <div id="content-admin-ai" class="hidden flex-grow flex flex-col overflow-hidden pt-3 gap-2.5">
                 <div class="hw-inset p-3.5 rounded-xl space-y-2.5 shrink-0" style="border-left: 4px solid var(--accent);">
                     <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
                         <div class="flex items-center gap-2 flex-wrap">
                             <span class="t-sub">STATO AI: <strong id="ai-engine-badge" class="px-2 py-0.5 rounded hw-surface-2 t-accent">VERIFICA...</strong></span>
-                            <span id="ai-usage-pill" class="px-2 py-0.5 rounded hw-surface-2 font-bold" style="color:var(--signal-cyan);">Oggi: 0 / 50</span>
+                            <span id="ai-usage-pill" class="px-2 py-0.5 rounded hw-surface-2 font-bold" style="color:var(--signal-cyan);">Oggi: 0 / 100</span>
                         </div>
-                        <span id="ai-key-source-tag" class="t-muted">Inserisci API Key Gemini (cifrata AES-256-GCM su Turso) o <code>GEMINI_API_KEY</code> su Vercel</span>
+                        <span id="ai-key-source-tag" class="t-muted">Chiave API Google Gemini (AIza... o AQ.... cifrata AES-256-GCM su Turso) o <code>GEMINI_API_KEY</code> su Vercel</span>
                     </div>
 
                     <!-- RIGA 1: API KEY + CARICA MODELLI REALI + SALVA/TEST -->
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                        <input type="password" id="ai-cfg-key" placeholder="Google Gemini API Key (AIzaSy...) — lascia vuoto per tenere quella salvata" class="hw-input sm:col-span-5 px-3 py-1.5 rounded-lg font-mono text-xs">
-                        <button type="button" id="btn-ai-discover" onclick="discoverAdminGeminiModels()" class="hw-key sm:col-span-3 py-1.5 px-2.5 rounded-lg font-mono text-[10px] font-bold flex items-center justify-center gap-1.5" style="color:var(--signal-cyan);" title="Interroga Google AI Studio e carica la lista esatta dei modelli abilitati sul tuo account">
+                        <input type="password" id="ai-cfg-key" placeholder="Google Gemini API Key (AIza... o AQ....) — vuoto = mantieni salvata" class="hw-input sm:col-span-5 px-3 py-1.5 rounded-lg font-mono text-xs">
+                        <button type="button" id="btn-ai-discover" onclick="discoverAdminGeminiModels()" class="hw-key sm:col-span-3 py-1.5 px-2.5 rounded-lg font-mono text-[10px] font-bold flex items-center justify-center gap-1.5" style="color:var(--signal-cyan);" title="Interroga Google e carica i modelli abilitati sul tuo account">
                             <i class="fa-solid fa-cloud-arrow-down"></i> <span>CARICA MODELLI ACCOUNT</span>
                         </button>
                         <div class="sm:col-span-4 flex items-center gap-1.5">
@@ -2215,40 +2241,56 @@
                         </div>
                     </div>
 
-                    <!-- RIGA 2: SCELTA LIBERA MODELLO INTELLIGENTE (PRO) + MODELLO RAPIDO (LITE / CHAT GUARD) -->
+                    <!-- RIGA 2: 3 SLOT MODELLI SEPARATI (PRO · BILANCIATO · VELOCE/AI GUARD) -->
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end font-mono">
-                        <div class="sm:col-span-6">
-                            <label class="block text-[9.5px] uppercase font-bold t-accent mb-1">Modello Intelligente / Pro (Analisi Problemi AI Help)</label>
-                            <input type="text" id="ai-cfg-model-smart" list="ai-models-datalist" value="gemini-2.5-pro" placeholder="es. gemini-3.1-pro-preview o gemini-2.5-pro" class="hw-input w-full px-3 py-1.5 rounded-lg text-xs font-bold">
+                        <div class="sm:col-span-4">
+                            <label class="block text-[9.5px] uppercase font-bold mb-1" style="color:#EC4899;">1. PRO (Massima Analisi)</label>
+                            <input type="text" id="ai-cfg-model-pro" list="ai-models-datalist" value="gemini-4-neon" placeholder="es. gemini-4-neon" class="hw-input w-full px-3 py-1.5 rounded-lg text-xs font-bold">
                         </div>
-                        <div class="sm:col-span-6">
-                            <label class="block text-[9.5px] uppercase font-bold mb-1" style="color:var(--signal-cyan);">Modello Rapido / Lite (Chat AI Guard & Risposte Veloci)</label>
-                            <input type="text" id="ai-cfg-model-fast" list="ai-models-datalist" value="gemini-2.5-flash-lite" placeholder="es. gemini-2.5-flash-lite o 3.5 flash-lite" class="hw-input w-full px-3 py-1.5 rounded-lg text-xs font-bold">
+                        <div class="sm:col-span-4">
+                            <label class="block text-[9.5px] uppercase font-bold t-accent mb-1">2. BILANCIATO (Predefinito)</label>
+                            <input type="text" id="ai-cfg-model-balanced" list="ai-models-datalist" value="gemini-3.8-flash" placeholder="es. gemini-3.8-flash" class="hw-input w-full px-3 py-1.5 rounded-lg text-xs font-bold">
+                        </div>
+                        <div class="sm:col-span-4">
+                            <label class="block text-[9.5px] uppercase font-bold mb-1" style="color:var(--signal-cyan);">3. VELOCE &amp; AI GUARD</label>
+                            <input type="text" id="ai-cfg-model-fast" list="ai-models-datalist" value="gemini-3.5-flash-lite" placeholder="es. gemini-3.5-flash-lite" class="hw-input w-full px-3 py-1.5 rounded-lg text-xs font-bold">
                         </div>
                         <datalist id="ai-models-datalist">
-                            <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
+                            <option value="gemini-4-neon">Gemini 4 Neon</option>
+                            <option value="gemini-4-argon">Gemini 4 Argon</option>
+                            <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
+                            <option value="gemini-3.7-flash">Gemini 3.7 Flash</option>
+                            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
                             <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
                             <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite</option>
-                            <option value="gemini-2.0-flash">Gemini 2.0 Flash</option>
                         </datalist>
                     </div>
 
-                    <!-- RIGA 3: SICUREZZA ACCOUNT PERSONALE (MODALITA' TEST PRIVATA + KILL-SWITCH + TETTO GIORNALIERO) -->
-                    <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t font-mono text-[10.5px]" style="border-color:var(--border-hair);">
-                        <div class="flex flex-wrap items-center gap-4">
-                            <label class="flex items-center gap-1.5 cursor-pointer font-bold" style="color:var(--signal-amber);" title="Protegge la tua API Key personale: solo l'Admin può invocare Gemini">
+                    <!-- RIGA 3: SICUREZZA ACCOUNT + AI STUDENTI (WHITELIST PARTENDO DA NAVARROLI.ANTONIO) -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-2 pt-2 border-t font-mono text-[10.5px] items-center" style="border-color:var(--border-hair);">
+                        <div class="lg:col-span-5 flex flex-wrap items-center gap-3">
+                            <label class="flex items-center gap-1.5 cursor-pointer font-bold" style="color:var(--signal-amber);">
                                 <input type="checkbox" id="ai-cfg-only-admin" checked class="accent-[var(--signal-amber)]">
-                                <span>🔒 SOLO ADMIN (TEST PRIVATO)</span>
+                                <span>🔒 SOLO ADMIN (STAFF)</span>
                             </label>
-                            <label class="flex items-center gap-1.5 cursor-pointer font-bold t-main" title="Spegni istantaneamente tutte le chiamate Gemini (Kill-Switch)">
+                            <label class="flex items-center gap-1.5 cursor-pointer font-bold t-main">
                                 <input type="checkbox" id="ai-cfg-enabled" checked class="accent-[var(--signal-emerald)]">
                                 <span>AI ATTIVA</span>
                             </label>
+                            <div class="flex items-center gap-1">
+                                <span class="t-muted">MAX</span>
+                                <input type="number" id="ai-cfg-limit" value="100" min="5" max="5000" class="hw-input w-14 px-1.5 py-0.5 rounded text-center text-xs font-bold">
+                                <span class="t-muted">/g</span>
+                            </div>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <span class="t-sub">TETTO SICUREZZA:</span>
-                            <input type="number" id="ai-cfg-limit" value="50" min="5" max="5000" class="hw-input w-16 px-2 py-1 rounded-lg text-center text-xs font-bold">
-                            <span class="t-muted">req/giorno</span>
+                        <div class="lg:col-span-7 flex flex-wrap items-center gap-2 justify-end">
+                            <span class="t-sub font-bold">AI STUDENTI:</span>
+                            <select id="ai-cfg-student-mode" class="hw-input px-2 py-1 rounded-lg text-[10.5px] font-bold">
+                                <option value="whitelist">Solo abilitati (Test)</option>
+                                <option value="all">Tutti gli studenti</option>
+                                <option value="off">Disattivata</option>
+                            </select>
+                            <input type="text" id="ai-cfg-student-list" value="navarroli.antonio" placeholder="username separati da virgola" class="hw-input flex-1 min-w-[150px] px-2.5 py-1 rounded-lg text-[11px] lowercase" title="Username studenti abilitati in modalità Whitelist (es. navarroli.antonio)">
                         </div>
                     </div>
                 </div>
@@ -2257,23 +2299,23 @@
                     <div class="flex items-start gap-2.5">
                         <div class="px-2 py-1 rounded font-mono text-[10px] font-black shrink-0" style="background: var(--accent); color: var(--accent-fg);">AI</div>
                         <div class="hw-surface-2 p-3 rounded-xl text-xs t-main max-w-xl leading-relaxed">
-                            Terminale AI pronto. Premi <strong>CARICA MODELLI ACCOUNT</strong> per vedere tutti i modelli Gemini reali abilitati sulla tua chiave, scegli il modello qui sotto e fai tutte le prove in sicurezza (con <strong>Solo Admin</strong> attivo nessuno studente o docente può usare la tua quota).
+                            Terminale AI 3-Tier pronto: <strong>PRO</strong> (<code>gemini-4-neon</code>), <strong>BILANCIATO</strong> (<code>gemini-3.8-flash</code>) e <strong>VELOCE / AI GUARD</strong> (<code>gemini-3.5-flash-lite</code>). Se un modello ha quota 0 sul piano Free, il server scala automaticamente al livello successivo!
                         </div>
                     </div>
                 </div>
                 <div class="flex items-center gap-1.5 py-1 overflow-x-auto scrollbar-none text-[11px] font-mono shrink-0">
-                    <button onclick="sendQuickAiPrompt('Stato generale dei nodi ESP32')" class="hw-key px-2.5 py-1 rounded-lg whitespace-nowrap">Stato ESP32</button>
+                    <button onclick="sendQuickAiPrompt('Stato generale dei nodi ESP32 e telemetria interna')" class="hw-key px-2.5 py-1 rounded-lg whitespace-nowrap">Telemetria ESP32</button>
+                    <button onclick="sendQuickAiPrompt('Riassumi le ultime circolari pubblicate in bacheca')" class="hw-key px-2.5 py-1 rounded-lg whitespace-nowrap">Ultime Circolari</button>
                     <button onclick="sendQuickAiPrompt('Quali componenti mancano nell\'armadio di laboratorio?')" class="hw-key px-2.5 py-1 rounded-lg whitespace-nowrap">Armadio Lab</button>
-                    <button onclick="sendQuickAiPrompt('Verifica batterie scariche')" class="hw-key px-2.5 py-1 rounded-lg whitespace-nowrap">Batterie</button>
-                    <button onclick="sendQuickAiPrompt('Ci sono allarmi Tamper?')" class="hw-key px-2.5 py-1 rounded-lg whitespace-nowrap">Tamper</button>
-                    <button onclick="sendQuickAiPrompt('Situazione coda bagno')" class="hw-key px-2.5 py-1 rounded-lg whitespace-nowrap">Coda Bagno</button>
+                    <button onclick="sendQuickAiPrompt('Ci sono allarmi Tamper o manomissioni?')" class="hw-key px-2.5 py-1 rounded-lg whitespace-nowrap">Allarmi Tamper</button>
                 </div>
                 <div class="flex items-center gap-2 shrink-0 flex-wrap sm:flex-nowrap">
                     <select id="ai-lab-active-model" class="hw-input px-2.5 py-2.5 rounded-xl font-mono text-[11px] font-bold sm:w-56 shrink-0" title="Scegli con quale modello chattare ora">
-                        <option value="tier:smart">🧠 Intelligente / Pro</option>
-                        <option value="tier:fast">⚡ Rapido / Lite</option>
+                        <option value="tier:balanced">⚖️ Bilanciato (3.8 Flash)</option>
+                        <option value="tier:pro">🧠 Pro (4 Neon)</option>
+                        <option value="tier:fast">⚡ Veloce (3.5 Flash-Lite)</option>
                     </select>
-                    <input type="text" id="ai-chat-input" placeholder="Interroga la telemetria o descrivi un problema..." onkeydown="if(event.key==='Enter') sendAiMessage()" class="hw-input flex-grow px-4 py-2.5 rounded-xl font-mono text-xs">
+                    <input type="text" id="ai-chat-input" placeholder="Interroga telemetria, circolari o descrivi un problema..." onkeydown="if(event.key==='Enter') sendAiMessage()" class="hw-input flex-grow px-4 py-2.5 rounded-xl font-mono text-xs">
                     <button onclick="sendAiMessage()" class="hw-key-accent px-5 py-2.5 rounded-xl font-mono text-xs uppercase tracking-wider shrink-0">INVIA</button>
                 </div>
             </div>
@@ -3388,47 +3430,43 @@
         </div>
     </div>
 
-    <!-- ================= MODALE ASSISTENTE AI RISOLUZIONE PROBLEMI (GEMINI API) ================= -->
+    <!-- ================= MODALE ASSISTENTE AI PERSONALE (STAFF & STUDENTI ABILITATI) ================= -->
     <div id="modal-ai-helper" class="hidden fixed inset-0 z-[136] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4" onclick="if(event.target===this) closeAiHelperModal()">
-        <div class="hw-panel hw-reticle w-full max-w-3xl h-[85vh] max-h-[820px] p-5 sm:p-6 rounded-2xl flex flex-col overflow-hidden gap-3">
-            <div class="flex items-center justify-between pb-3 border-b shrink-0" style="border-color:var(--border-hair);">
-                <div class="flex items-center gap-3">
+        <div class="hw-panel hw-reticle w-full max-w-3xl h-[86vh] max-h-[840px] p-5 sm:p-6 rounded-2xl flex flex-col overflow-hidden gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b shrink-0" style="border-color:var(--border-hair);">
+                <div class="flex items-center gap-3 min-w-0">
                     <div class="w-10 h-10 rounded-xl flex items-center justify-center font-mono font-black text-sm shrink-0" style="background:var(--accent);color:var(--accent-fg);">
                         <i class="fa-solid fa-wand-magic-sparkles"></i>
                     </div>
-                    <div>
-                        <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest t-accent">SMARTCHECK // GEMINI TROUBLESHOOTER</div>
-                        <h2 class="font-display text-lg sm:text-xl font-bold t-main">Assistente AI Risoluzione Problemi</h2>
+                    <div class="min-w-0">
+                        <div id="ai-helper-kicker" class="font-mono text-[10px] font-extrabold uppercase tracking-widest t-accent">SMARTCHECK // GEMINI ASSISTANT</div>
+                        <h2 id="ai-helper-title" class="font-display text-lg sm:text-xl font-bold t-main truncate">Assistente AI Personale</h2>
                     </div>
                 </div>
-                <div class="flex items-center gap-2 flex-wrap justify-end">
-                    <select id="ai-helper-model-select" class="hw-input px-2.5 py-1.5 rounded-lg font-mono text-[10.5px] font-bold max-w-[230px]" title="Seleziona il modello AI per questa domanda">
-                        <option value="tier:smart">🧠 Analisi Pro</option>
-                        <option value="tier:fast">⚡ Rapido Lite</option>
+                <div class="flex items-center gap-1.5 flex-wrap justify-end">
+                    <select id="ai-helper-model-select" class="hw-input px-2.5 py-1.5 rounded-lg font-mono text-[10.5px] font-bold max-w-[220px]" title="Seleziona il modello AI">
+                        <option value="tier:balanced">⚖️ Bilanciato</option>
+                        <option value="tier:pro">🧠 Pro</option>
+                        <option value="tier:fast">⚡ Veloce</option>
                     </select>
-                    <span id="ai-helper-engine-pill" class="px-2.5 py-1 rounded-lg hw-inset font-mono text-[10px] font-bold t-accent">GEMINI</span>
+                    <span id="ai-helper-engine-pill" class="px-2 py-1 rounded-lg hw-inset font-mono text-[10px] font-bold t-accent">GEMINI</span>
+                    <button type="button" onclick="clearMyAiHistory()" class="hw-key px-2 py-1.5 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-amber);" title="Pulisci la tua chat personale">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
                     <button type="button" onclick="closeAiHelperModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
                 </div>
             </div>
 
-            <div id="ai-helper-messages" class="flex-1 overflow-y-auto hw-inset rounded-xl p-4 space-y-3">
-                <div class="flex items-start gap-2.5">
-                    <div class="px-2 py-1 rounded font-mono text-[10px] font-black shrink-0" style="background:var(--accent);color:var(--accent-fg);">AI</div>
-                    <div class="hw-surface-2 p-3 rounded-xl text-xs t-main max-w-xl leading-relaxed">
-                        Ciao! Sono il piccolo assistente AI di <strong>SmartCheck</strong> (basato su <strong>Gemini</strong>). Descrivimi il problema (es. lettore ESP32 che non legge, badge NFC, coda bagno, uscita anticipata, laboratorio o reset password) e ti aiuto subito usando anche i dati live del sistema.
-                    </div>
-                </div>
+            <div id="ai-helper-scope-note" class="px-3 py-2 rounded-xl hw-inset font-mono text-[10.5px] t-sub shrink-0">
+                🔒 Chat privata personale: ogni utente vede solo le proprie domande.
             </div>
 
-            <div class="flex items-center gap-1.5 overflow-x-auto scrollbar-none text-[10px] font-mono shrink-0">
-                <button type="button" onclick="askAiHelperQuick('Il lettore ESP32 NFC non legge i badge: cosa controllo?')" class="hw-key px-2.5 py-1.5 rounded-lg whitespace-nowrap">Lettore NFC bloccato</button>
-                <button type="button" onclick="askAiHelperQuick('Controlla stato dei dispositivi ESP32 e segnalazioni guasti aperte')" class="hw-key px-2.5 py-1.5 rounded-lg whitespace-nowrap">Diagnosi ESP32 & Guasti</button>
-                <button type="button" onclick="askAiHelperQuick('Come approvo una richiesta di uscita anticipata dal lettore?')" class="hw-key px-2.5 py-1.5 rounded-lg whitespace-nowrap">Uscita anticipata</button>
-                <button type="button" onclick="askAiHelperQuick('Uno studente ha dimenticato la password e non ha email: come fare?')" class="hw-key px-2.5 py-1.5 rounded-lg whitespace-nowrap">Reset password</button>
-            </div>
+            <div id="ai-helper-messages" class="flex-1 overflow-y-auto hw-inset rounded-xl p-4 space-y-3"></div>
+
+            <div id="ai-helper-quick-prompts" class="flex items-center gap-1.5 overflow-x-auto scrollbar-none text-[10px] font-mono shrink-0"></div>
 
             <div class="flex items-center gap-2 shrink-0">
-                <input type="text" id="ai-helper-input" onkeydown="if(event.key==='Enter') sendAiHelperMessage()" placeholder="Descrivi il problema da risolvere..." class="hw-input flex-1 px-4 py-2.5 rounded-xl font-mono text-xs">
+                <input type="text" id="ai-helper-input" onkeydown="if(event.key==='Enter') sendAiHelperMessage()" placeholder="Scrivi la tua domanda..." class="hw-input flex-1 px-4 py-2.5 rounded-xl font-mono text-xs">
                 <button type="button" id="btn-ai-helper-send" onclick="sendAiHelperMessage()" class="hw-key-accent px-5 py-2.5 rounded-xl font-mono text-xs uppercase tracking-wider">CHIEDI AI</button>
             </div>
         </div>
@@ -4015,6 +4053,7 @@
                 else await initHub();
             }
             startClock();
+            startTamperSecurityWatcher();
             if (showWelcome) toast('Accesso Confermato', `Operatore: ${currentUser.name}`, 'success');
         }
 
@@ -4421,7 +4460,7 @@
                 document.getElementById('btn-header-emergency')?.classList.toggle('hidden', !isStaff);
                 document.getElementById('btn-open-analytics')?.classList.toggle('hidden', !isStaff);
                 document.getElementById('btn-aula-chat')?.classList.toggle('hidden', !isStaff);
-                document.getElementById('btn-aula-ai-help')?.classList.toggle('hidden', !isStaff);
+                refreshUserAiButtonVisibility();
                 const canRebootNow = Boolean(currentUser && (currentUser.role === 'admin' || currentUser.role === 'dirigente' || currentUser.can_remote_reboot));
                 document.getElementById('btn-aula-remote-reboot')?.classList.toggle('hidden', !canRebootNow);
                 document.getElementById('mob-act-reboot')?.classList.toggle('hidden', !canRebootNow);
@@ -8752,10 +8791,11 @@
                             </div>
                             <div class="text-[10px] font-mono t-muted mb-2.5">${esc(d.location)} · ${esc(d.device_code)} · FW ${esc(d.fw_version || '1.0.0')}</div>
                             <div class="grid grid-cols-2 gap-2 text-[10px] font-mono hw-surface-2 p-2.5 rounded-lg mb-2.5">
-                                <div><span class="t-muted text-[9px] block">BATTERIA</span><strong style="color:var(--signal-emerald);">${d.battery_level}% (${d.battery_voltage}V)</strong></div>
+                                <div><span class="t-muted text-[9px] block">TEMP CHIP / HALL</span><strong style="color:var(--signal-amber);">${d.chip_temp_c !== null && d.chip_temp_c !== undefined ? Number(d.chip_temp_c).toFixed(1) + '°C' : '--'}${d.hall_value !== null && d.hall_value !== undefined ? ' · H:' + d.hall_value : ''}</strong></div>
                                 <div><span class="t-muted text-[9px] block">WI-FI RSSI</span><strong style="color:var(--signal-cyan);">${d.rssi} dBm</strong></div>
-                                <div><span class="t-muted text-[9px] block">HEARTBEAT</span><strong class="t-main">${d.is_dummy ? 'Simulato' : esc(formatAgo(d.seconds_ago))}</strong></div>
-                                <div><span class="t-muted text-[9px] block">IP / CMD</span><strong class="t-sub truncate block">${esc(d.pending_command ? `CMD:${d.pending_command}` : (d.ip_address || '--'))}</strong></div>
+                                <div><span class="t-muted text-[9px] block">RAM / RESET</span><strong class="t-main truncate block">${d.free_heap ? Math.round(Number(d.free_heap)/1024) + 'KB' : '--'}${d.reset_reason ? ' · ' + esc(d.reset_reason) : ''}</strong></div>
+                                <div><span class="t-muted text-[9px] block">HEARTBEAT / IP</span><strong class="t-sub truncate block">${d.is_dummy ? 'Simulato' : esc(formatAgo(d.seconds_ago))}${d.pending_command ? ' · ' + esc(d.pending_command) : ''}</strong></div>
+                                ${tamp ? `<div class="col-span-2 pt-1 border-t" style="border-color:var(--border-hair); color:var(--signal-red);"><strong>🚨 MOTIVO: ${esc(d.tamper_reason || 'MANOMISSIONE')}</strong></div>` : ''}
                             </div>
                         </div>
                         <div class="flex flex-wrap gap-1.5">
@@ -8788,7 +8828,7 @@
             history.innerHTML += `<div class="flex justify-end"><div class="px-3.5 py-2.5 rounded-xl font-mono text-xs font-bold max-w-xl" style="background:var(--accent);color:var(--accent-fg);">${esc(text)}</div></div>`;
             input.value = ''; history.scrollTop = history.scrollHeight;
 
-            const selVal = document.getElementById('ai-lab-active-model')?.value || 'tier:smart';
+            const selVal = document.getElementById('ai-lab-active-model')?.value || 'tier:balanced';
             const payload = { query: text, class_name: currentClass || '5AEE' };
             if (selVal.startsWith('tier:')) payload.model_tier = selVal.slice(5);
             else payload.model_id = selVal;
@@ -8798,7 +8838,7 @@
             try {
                 const r = await api('/api/admin/ai/chat', 'POST', payload);
                 if (r.answer && !r.fallback) {
-                    replyHtml = formatAiTextSafe(r.answer) + `<div class="mt-2 text-[9px] font-mono t-muted uppercase">Modello: ${esc(r.model || r.mode)}</div>`;
+                    replyHtml = formatAiTextSafe(r.answer) + `<div class="mt-2 text-[9px] font-mono t-muted uppercase">Modello: ${esc(r.model || r.mode)}${r.fallback_notice ? ' · ' + esc(r.fallback_notice) : ''}</div>`;
                     tag = 'AI';
                     loadAdminGeminiConfig();
                 } else {
@@ -9275,21 +9315,39 @@
                 : onlineNotices.map(n => {
                     const isCv = n.source === 'classeviva';
                     const col = isCv ? 'var(--signal-cyan)' : 'var(--accent)';
+                    let atts = [];
+                    try { atts = n.attachments_json ? JSON.parse(n.attachments_json) : []; } catch (e) {}
+                    const attBtns = atts.map(a => `
+                        <a href="/api/notices/${n.id}/attachment/${Number(a.attachNum || 1)}" target="_blank" rel="noopener" class="hw-key px-2.5 py-1 rounded-lg font-mono text-[10px] font-bold inline-flex items-center gap-1.5" style="color:var(--signal-cyan);">
+                            <i class="fa-solid fa-file-arrow-down"></i><span>${esc(a.fileName || 'Scarica Allegato PDF')}</span>
+                        </a>
+                    `).join('');
+                    const safeTitleAttr = esc(n.title || '').replace(/'/g, '');
+                    const aiAskBtn = `<button type="button" onclick="askAiAboutNotice('${safeTitleAttr}', '${esc(n.date || '')}')" class="hw-key px-2.5 py-1 rounded-lg font-mono text-[10px] font-bold inline-flex items-center gap-1.5 t-accent"><i class="fa-solid fa-wand-magic-sparkles"></i><span>Chiedi all'AI</span></button>`;
                     return `
                         <div class="p-4 rounded-xl hw-inset flex justify-between items-start gap-3" style="border-left: 3px solid ${col};">
-                            <div class="min-w-0">
+                            <div class="min-w-0 flex-1">
                                 <div class="flex flex-wrap items-center gap-2 text-[10px] font-mono uppercase font-extrabold">
                                     <span style="color:${col};">${esc(n.category || 'Circolare')}</span>
                                     ${isCv ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-black" style="background:rgba(0,229,255,0.16);color:var(--signal-cyan);">CLASSEVIVA</span>` : ''}
                                     <span class="t-muted">${esc(n.date || '')} · ${esc(n.author || '')}</span>
                                 </div>
                                 <h4 class="font-display font-bold t-main text-sm mt-1">${esc(n.title)}</h4>
-                                <p class="text-xs t-sub mt-1 leading-relaxed">${esc(n.body)}</p>
+                                <p class="text-xs t-sub mt-1 leading-relaxed whitespace-pre-line">${esc(n.body)}</p>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-2.5">
+                                    ${attBtns}
+                                    ${aiAskBtn}
+                                </div>
                             </div>
                             ${canDel ? `<button onclick="deleteNoticeItem('${n.id}')" class="text-xs p-1 shrink-0" style="color:var(--signal-red);"><i class="fa-solid fa-trash"></i></button>` : ''}
                         </div>
                     `;
                 }).join('');
+        }
+        async function askAiAboutNotice(title, dateStr) {
+            document.getElementById('modal-notices')?.classList.add('hidden');
+            await openAiHelperModal();
+            askAiHelperQuick(`Dammi le informazioni principali e cosa devo sapere sulla circolare "${title}" (${dateStr}).`);
         }
         function openAddNoticeModal() { document.getElementById('modal-add-notice')?.classList.remove('hidden'); }
         async function saveNewNotice() {
@@ -9383,32 +9441,53 @@
         }
 
         // ================= HUB ISTITUTO =================
-        // ================= CONFIGURAZIONE GEMINI API, MODELLI DINAMICI & ASSISTENTE AI STAFF =================
+        // ================= CONFIGURAZIONE GEMINI 3-TIER + AI PERSONALE (STAFF & STUDENTI) + ALLARME ANTIFURTO ESP32 =================
         let cachedAiModelsList = [];
+        let lastAiStatusCache = null;
+
+        async function refreshUserAiButtonVisibility() {
+            if (!currentUser) return;
+            const isStaff = currentUser.role !== 'studente';
+            let canUse = isStaff;
+            try {
+                const st = await api('/api/ai/status');
+                lastAiStatusCache = st;
+                canUse = isStaff || Boolean(st.usable_by_me);
+            } catch (e) {}
+            const aulaBtn = document.getElementById('btn-aula-ai-help');
+            const mobBtn = document.getElementById('mob-act-ai-all');
+            if (aulaBtn) {
+                aulaBtn.classList.toggle('hidden', !canUse);
+                const sp = aulaBtn.querySelector('span');
+                if (sp) sp.textContent = isStaff ? 'AI HELP' : 'AI SCUOLA';
+            }
+            if (mobBtn) {
+                mobBtn.classList.toggle('hidden', !canUse);
+                const lbl = document.getElementById('mob-lbl-ai-all');
+                if (lbl) lbl.textContent = isStaff ? 'AI Help' : 'AI Scuola';
+            }
+        }
 
         function populateAiModelSelectors(cfg) {
             const models = Array.isArray(cfg?.cached_models) && cfg.cached_models.length > 0 ? cfg.cached_models : cachedAiModelsList;
             if (Array.isArray(cfg?.cached_models) && cfg.cached_models.length > 0) cachedAiModelsList = cfg.cached_models;
 
-            const smartId = cfg?.model_smart || cfg?.raw_model || 'gemini-2.5-pro';
-            const fastId = cfg?.model_fast || 'gemini-2.5-flash-lite';
+            const proId = cfg?.model_pro || 'gemini-4-neon';
+            const balId = cfg?.model_balanced || 'gemini-3.8-flash';
+            const fastId = cfg?.model_fast || 'gemini-3.5-flash-lite';
 
             const dl = document.getElementById('ai-models-datalist');
-            if (dl) {
-                const baseOpts = models.length > 0
-                    ? models.map(m => `<option value="${esc(m.id)}">${esc(m.display_name || m.id)}</option>`).join('')
-                    : `<option value="gemini-2.5-pro">Gemini 2.5 Pro</option><option value="gemini-2.5-flash">Gemini 2.5 Flash</option><option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite</option><option value="gemini-2.0-flash">Gemini 2.0 Flash</option>`;
-                dl.innerHTML = baseOpts;
+            if (dl && models.length > 0) {
+                dl.innerHTML = models.map(m => `<option value="${esc(m.id)}">${esc(m.display_name || m.id)}</option>`).join('');
             }
 
             const buildChatOptions = (includeAllForAdmin) => {
-                let html = `<option value="tier:smart">🧠 Pro / Esperto (${esc(smartId)})</option>` +
-                           `<option value="tier:fast">⚡ Rapido / Lite (${esc(fastId)})</option>`;
+                let html = `<option value="tier:balanced">⚖️ Bilanciato (${esc(balId)})</option>` +
+                           `<option value="tier:pro">🧠 Pro (${esc(proId)})</option>` +
+                           `<option value="tier:fast">⚡ Veloce (${esc(fastId)})</option>`;
                 if (includeAllForAdmin && models.length > 0) {
-                    html += `<optgroup label="Modelli rilevati dal tuo account Google">`;
-                    models.forEach(m => {
-                        html += `<option value="${esc(m.id)}">${esc(m.id)}</option>`;
-                    });
+                    html += `<optgroup label="Tutti i modelli del tuo account">`;
+                    models.forEach(m => { html += `<option value="${esc(m.id)}">${esc(m.id)}</option>`; });
                     html += `</optgroup>`;
                 }
                 return html;
@@ -9433,29 +9512,31 @@
             if (currentUser?.role !== 'admin') return;
             try {
                 const cfg = await api('/api/admin/ai/config');
-                const inpSmart = document.getElementById('ai-cfg-model-smart');
-                const inpFast = document.getElementById('ai-cfg-model-fast');
+                const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null) el.value = v; };
+                setVal('ai-cfg-model-pro', cfg.model_pro || 'gemini-4-neon');
+                setVal('ai-cfg-model-balanced', cfg.model_balanced || 'gemini-3.8-flash');
+                setVal('ai-cfg-model-fast', cfg.model_fast || 'gemini-3.5-flash-lite');
+                setVal('ai-cfg-limit', Number(cfg.daily_limit || 100));
+                setVal('ai-cfg-student-mode', cfg.student_ai_mode || 'whitelist');
+                setVal('ai-cfg-student-list', (cfg.allowed_student_usernames || ['navarroli.antonio']).join(', '));
+
                 const chkOnlyAdmin = document.getElementById('ai-cfg-only-admin');
                 const chkEnabled = document.getElementById('ai-cfg-enabled');
-                const inpLimit = document.getElementById('ai-cfg-limit');
                 const usagePill = document.getElementById('ai-usage-pill');
                 const tag = document.getElementById('ai-key-source-tag');
 
-                if (inpSmart && cfg.model_smart) inpSmart.value = cfg.model_smart;
-                if (inpFast && cfg.model_fast) inpFast.value = cfg.model_fast;
                 if (chkOnlyAdmin) chkOnlyAdmin.checked = Boolean(cfg.only_admin);
                 if (chkEnabled) chkEnabled.checked = cfg.enabled !== false;
-                if (inpLimit) inpLimit.value = Number(cfg.daily_limit || 50);
                 if (usagePill) {
-                    usagePill.textContent = `Oggi: ${Number(cfg.usage_today || 0)} / ${Number(cfg.daily_limit || 50)}`;
-                    usagePill.style.color = Number(cfg.usage_today || 0) >= Number(cfg.daily_limit || 50) ? 'var(--signal-red)' : 'var(--signal-cyan)';
+                    usagePill.textContent = `Oggi: ${Number(cfg.usage_today || 0)} / ${Number(cfg.daily_limit || 100)}`;
+                    usagePill.style.color = Number(cfg.usage_today || 0) >= Number(cfg.daily_limit || 100) ? 'var(--signal-red)' : 'var(--signal-cyan)';
                 }
                 if (tag) {
                     tag.innerHTML = cfg.configured
                         ? (cfg.from_env
                             ? `<span style="color:var(--signal-emerald);">✓ Attiva da Vercel GEMINI_API_KEY (${esc(cfg.key_masked || '')})</span>`
                             : `<span style="color:var(--signal-emerald);">✓ Cifrata AES-256-GCM su Turso (${esc(cfg.key_masked || '')})</span>`)
-                        : 'Inserisci API Key Gemini (cifrata su Turso) o <code>GEMINI_API_KEY</code> su Vercel';
+                        : 'Chiave API Google Gemini (AIza... o AQ.... cifrata su Turso) o <code>GEMINI_API_KEY</code> su Vercel';
                 }
                 populateAiModelSelectors(cfg);
             } catch (e) {}
@@ -9470,7 +9551,8 @@
                 cachedAiModelsList = res.models || [];
                 populateAiModelSelectors({
                     cached_models: cachedAiModelsList,
-                    model_smart: document.getElementById('ai-cfg-model-smart')?.value,
+                    model_pro: document.getElementById('ai-cfg-model-pro')?.value,
+                    model_balanced: document.getElementById('ai-cfg-model-balanced')?.value,
                     model_fast: document.getElementById('ai-cfg-model-fast')?.value
                 });
                 const preview = cachedAiModelsList.slice(0, 4).map(m => m.id).join(', ');
@@ -9484,16 +9566,22 @@
 
         async function saveAdminGeminiConfig() {
             const api_key = (document.getElementById('ai-cfg-key')?.value || '').trim();
-            const model_smart = (document.getElementById('ai-cfg-model-smart')?.value || 'gemini-2.5-pro').trim();
-            const model_fast = (document.getElementById('ai-cfg-model-fast')?.value || 'gemini-2.5-flash-lite').trim();
+            const model_pro = (document.getElementById('ai-cfg-model-pro')?.value || 'gemini-4-neon').trim();
+            const model_balanced = (document.getElementById('ai-cfg-model-balanced')?.value || 'gemini-3.8-flash').trim();
+            const model_fast = (document.getElementById('ai-cfg-model-fast')?.value || 'gemini-3.5-flash-lite').trim();
             const only_admin = Boolean(document.getElementById('ai-cfg-only-admin')?.checked);
             const enabled = Boolean(document.getElementById('ai-cfg-enabled')?.checked);
-            const daily_limit = Number(document.getElementById('ai-cfg-limit')?.value || 50);
+            const daily_limit = Number(document.getElementById('ai-cfg-limit')?.value || 100);
+            const student_ai_mode = document.getElementById('ai-cfg-student-mode')?.value || 'whitelist';
+            const allowed_student_usernames = (document.getElementById('ai-cfg-student-list')?.value || '').trim();
             try {
-                await api('/api/admin/ai/config', 'POST', { api_key, model_smart, model_fast, model_guard: model_fast, only_admin, enabled, daily_limit });
+                await api('/api/admin/ai/config', 'POST', {
+                    api_key, model_pro, model_balanced, model_fast,
+                    only_admin, enabled, daily_limit, student_ai_mode, allowed_student_usernames
+                });
                 const inp = document.getElementById('ai-cfg-key');
                 if (inp) inp.value = '';
-                toast('Configurazione AI Salvata!', `Pro: ${model_smart} · Lite: ${model_fast}${only_admin ? ' · SOLO ADMIN' : ''}`, 'success', 4500);
+                toast('Configurazione 3-Tier Salvata!', `Pro: ${model_pro} · Bil: ${model_balanced} · Lite: ${model_fast}`, 'success', 5000);
                 await loadAiEngineStatus();
                 await loadAdminGeminiConfig();
             } catch (e) { toast('Errore Salvataggio Gemini', e.message, 'error'); }
@@ -9501,15 +9589,17 @@
 
         async function testAdminGeminiConfig() {
             const api_key = (document.getElementById('ai-cfg-key')?.value || '').trim();
-            const selVal = document.getElementById('ai-lab-active-model')?.value || 'tier:smart';
-            const model = selVal === 'tier:fast'
-                ? (document.getElementById('ai-cfg-model-fast')?.value || 'gemini-2.5-flash-lite').trim()
-                : (selVal === 'tier:smart' ? (document.getElementById('ai-cfg-model-smart')?.value || 'gemini-2.5-pro').trim() : selVal);
+            const selVal = document.getElementById('ai-lab-active-model')?.value || 'tier:balanced';
+            let model = (document.getElementById('ai-cfg-model-balanced')?.value || 'gemini-3.8-flash').trim();
+            if (selVal === 'tier:pro') model = (document.getElementById('ai-cfg-model-pro')?.value || 'gemini-4-neon').trim();
+            else if (selVal === 'tier:fast') model = (document.getElementById('ai-cfg-model-fast')?.value || 'gemini-3.5-flash-lite').trim();
+            else if (!selVal.startsWith('tier:')) model = selVal;
             toast('Test Gemini in corso...', model, 'info', 2500);
             try {
                 const res = await api('/api/admin/ai/test', 'POST', { api_key, model });
-                toast('Gemini Connesso!', `${res.model}: "${res.reply}"`, 'success', 6000);
-            } catch (e) { toast('Test Gemini Fallito', e.message, 'error', 6000); }
+                const extra = res.fallback_notice ? ` (${res.fallback_notice})` : '';
+                toast('Gemini Connesso!', `${res.model}: "${res.reply}"${extra}`, 'success', 6500);
+            } catch (e) { toast('Test Gemini Fallito', e.message, 'error', 6500); }
         }
 
         async function clearAdminGeminiConfig() {
@@ -9522,18 +9612,72 @@
             } catch (e) { toast('Errore', e.message, 'error'); }
         }
 
+        function renderAiHelperBubble(role, text, model = null, fallbackNotice = null) {
+            if (role === 'user') {
+                return `<div class="flex justify-end"><div class="px-3.5 py-2.5 rounded-xl font-mono text-xs font-bold max-w-xl" style="background:var(--accent);color:var(--accent-fg);">${esc(text)}</div></div>`;
+            }
+            const meta = model ? `<div class="mt-2 text-[9px] font-mono t-muted uppercase">Modello: ${esc(model)}${fallbackNotice ? ' · ' + esc(fallbackNotice) : ''}</div>` : '';
+            return `<div class="flex items-start gap-2.5"><div class="px-2 py-1 rounded font-mono text-[10px] font-black shrink-0" style="background:var(--accent);color:var(--accent-fg);">AI</div><div class="hw-surface-2 p-3 rounded-xl text-xs t-main max-w-xl leading-relaxed">${formatAiTextSafe(text)}${meta}</div></div>`;
+        }
+
         async function openAiHelperModal() {
-            if (!currentUser || currentUser.role === 'studente') return;
+            if (!currentUser) return;
+            const isStud = currentUser.role === 'studente';
             document.getElementById('modal-ai-helper')?.classList.remove('hidden');
+
+            const kicker = document.getElementById('ai-helper-kicker');
+            const title = document.getElementById('ai-helper-title');
+            const scopeNote = document.getElementById('ai-helper-scope-note');
+            const quickBox = document.getElementById('ai-helper-quick-prompts');
+            if (kicker) kicker.textContent = isStud ? 'SMARTCHECK // TUTOR SCOLASTICO PERSONALE' : 'SMARTCHECK // GEMINI TROUBLESHOOTER';
+            if (title) title.textContent = isStud ? `Assistente Studio · ${currentUser.name}` : 'Assistente AI Risoluzione Problemi';
+            if (scopeNote) {
+                scopeNote.innerHTML = isStud
+                    ? '🎓 <strong>Chat personale privata (solo tematiche scolastiche):</strong> puoi chiedere spiegazioni di studio, compiti in agenda e informazioni sulle circolari recenti o passate.'
+                    : '🛠️ <strong>Chat personale privata staff:</strong> telemetria ESP32/Lab live, diagnosi problemi tecnici e sintesi circolari ClasseViva.';
+            }
+            if (quickBox) {
+                const prompts = isStud
+                    ? [
+                        ['Ultime circolari', 'Quali sono le ultime circolari pubblicate e cosa riguardano?'],
+                        ['Verifiche in agenda', 'Che verifiche e compiti abbiamo in agenda nei prossimi giorni?'],
+                        ['Aiuto Elettronica', 'Spiegami in modo semplice come funziona un filtro passa-basso RC'],
+                        ['Come funziona SmartCheck', 'Come funziona la richiesta di uscita anticipata su SmartCheck?']
+                      ]
+                    : [
+                        ['Diagnosi ESP32 & Tamper', 'Controlla stato, telemetria interna ed eventuali tamper degli ESP32'],
+                        ['Ultime circolari', 'Riassumi le ultime circolari pubblicate in bacheca'],
+                        ['Lettore NFC bloccato', 'Il lettore ESP32 NFC non legge i badge: cosa controllo?'],
+                        ['Reset password', 'Uno studente ha dimenticato la password e non ha email: come fare?']
+                      ];
+                quickBox.innerHTML = prompts.map(([lbl, q]) => `<button type="button" onclick="askAiHelperQuick('${esc(q).replace(/'/g, '')}')" class="hw-key px-2.5 py-1.5 rounded-lg whitespace-nowrap">${esc(lbl)}</button>`).join('');
+            }
+
             try {
-                const st = await api('/api/ai/status');
+                const [st, hist] = await Promise.all([
+                    api('/api/ai/status'),
+                    api('/api/ai/history').catch(() => ({ messages: [] }))
+                ]);
+                lastAiStatusCache = st;
                 populateAiModelSelectors(st);
                 const pill = document.getElementById('ai-helper-engine-pill');
                 if (pill) {
                     if (!st.enabled) pill.textContent = 'AI SPENTA';
-                    else if (st.only_admin && currentUser.role === 'admin') pill.textContent = `🔒 TEST ADMIN (${st.usage_today}/${st.daily_limit})`;
-                    else if (st.only_admin && currentUser.role !== 'admin') pill.textContent = 'SOLO ADMIN (TEST)';
-                    else pill.textContent = st.configured ? `GEMINI (${st.usage_today}/${st.daily_limit})` : 'LOCALE';
+                    else if (!st.usable_by_me) pill.textContent = 'NON ABILITATO';
+                    else pill.textContent = `GEMINI (${st.usage_today}/${st.daily_limit})`;
+                }
+                const box = document.getElementById('ai-helper-messages');
+                if (box) {
+                    const msgs = hist.messages || [];
+                    if (msgs.length === 0) {
+                        const welcome = isStud
+                            ? `Ciao ${currentUser.name}! Questa è la tua chat scolastica personale su SmartCheck. Chiedimi aiuto per studiare, informazioni sulle circolari appena uscite (o più vecchie) e sui compiti/verifiche della tua classe.`
+                            : `Ciao ${currentUser.name}! Sono il tuo assistente AI personale (3 livelli: Pro, Bilanciato, Veloce). Descrivimi un problema tecnico o chiedimi info su telemetria ESP32 e circolari.`;
+                        box.innerHTML = renderAiHelperBubble('model', welcome);
+                    } else {
+                        box.innerHTML = msgs.map(m => renderAiHelperBubble(m.role, m.content, m.model)).join('');
+                        box.scrollTop = box.scrollHeight;
+                    }
                 }
             } catch (e) {}
             setTimeout(() => document.getElementById('ai-helper-input')?.focus(), 80);
@@ -9541,6 +9685,15 @@
 
         function closeAiHelperModal() {
             document.getElementById('modal-ai-helper')?.classList.add('hidden');
+        }
+
+        async function clearMyAiHistory() {
+            if (!confirm('Vuoi svuotare la cronologia della tua chat AI personale?')) return;
+            try {
+                await api('/api/ai/history', 'DELETE');
+                toast('Chat Pulita', 'Nuova conversazione pronta', 'info');
+                await openAiHelperModal();
+            } catch (e) { toast('Errore', e.message, 'error'); }
         }
 
         function askAiHelperQuick(text) {
@@ -9560,29 +9713,30 @@
             const query = inp.value.trim();
             if (!query) return;
 
-            const selVal = document.getElementById('ai-helper-model-select')?.value || 'tier:smart';
-            const payload = { query, class_name: currentClass || '5AEE' };
+            const selVal = document.getElementById('ai-helper-model-select')?.value || 'tier:balanced';
+            const payload = { query, class_name: currentClass || currentUser?.class_name || '5AEE' };
             if (selVal.startsWith('tier:')) payload.model_tier = selVal.slice(5);
             else payload.model_id = selVal;
 
-            box.innerHTML += `<div class="flex justify-end"><div class="px-3.5 py-2.5 rounded-xl font-mono text-xs font-bold max-w-xl" style="background:var(--accent);color:var(--accent-fg);">${esc(query)}</div></div>`;
+            box.innerHTML += renderAiHelperBubble('user', query);
             inp.value = '';
             const loadId = 'ai-help-load-' + Date.now();
-            box.innerHTML += `<div id="${loadId}" class="flex items-start gap-2.5"><div class="px-2 py-1 rounded font-mono text-[10px] font-black shrink-0" style="background:var(--accent);color:var(--accent-fg);">AI</div><div class="hw-surface-2 p-3 rounded-xl text-xs font-mono t-sub">Analisi problema in corso con Gemini...</div></div>`;
+            box.innerHTML += `<div id="${loadId}" class="flex items-start gap-2.5"><div class="px-2 py-1 rounded font-mono text-[10px] font-black shrink-0" style="background:var(--accent);color:var(--accent-fg);">AI</div><div class="hw-surface-2 p-3 rounded-xl text-xs font-mono t-sub">Elaborazione risposta con Gemini...</div></div>`;
             box.scrollTop = box.scrollHeight;
             if (btn) btn.disabled = true;
 
             try {
                 const res = await api('/api/ai/help', 'POST', payload);
-                let htmlAns = '';
-                if (!res.fallback && res.answer) {
-                    htmlAns = formatAiTextSafe(res.answer) + `<div class="mt-2 text-[9px] font-mono t-muted uppercase">Risposta generata da ${esc(res.model || res.mode)}</div>`;
-                } else {
-                    const localReply = typeof generateLocalAiResponse === 'function' ? generateLocalAiResponse(query) : 'Configura una chiave API Google Gemini in Console Admin → AI LAB per attivare la risoluzione problemi avanzata.';
-                    htmlAns = localReply + (res.ai_error ? `<div class="mt-1.5 text-[10px] font-mono" style="color:var(--signal-amber);">Fallback locale (${esc(res.ai_error)})</div>` : `<div class="mt-1.5 text-[10px] font-mono t-muted">Inserisci la Gemini API Key in Console Admin → AI LAB per risposte AI complete.</div>`);
-                }
                 const el = document.getElementById(loadId);
-                if (el) el.innerHTML = `<div class="px-2 py-1 rounded font-mono text-[10px] font-black shrink-0" style="background:var(--accent);color:var(--accent-fg);">AI</div><div class="hw-surface-2 p-3 rounded-xl text-xs t-main max-w-xl leading-relaxed">${htmlAns}</div>`;
+                if (!res.fallback && res.answer) {
+                    if (el) el.outerHTML = renderAiHelperBubble('model', res.answer, res.model || res.mode, res.fallback_notice);
+                } else {
+                    const localReply = (currentUser?.role !== 'studente' && typeof generateLocalAiResponse === 'function')
+                        ? generateLocalAiResponse(query)
+                        : 'Assistente AI momentaneamente non raggiungibile.';
+                    const errNote = res.ai_error ? `<div class="mt-1.5 text-[10px] font-mono" style="color:var(--signal-amber);">Fallback locale (${esc(res.ai_error)})</div>` : '';
+                    if (el) el.innerHTML = `<div class="px-2 py-1 rounded font-mono text-[10px] font-black shrink-0" style="background:var(--accent);color:var(--accent-fg);">AI</div><div class="hw-surface-2 p-3 rounded-xl text-xs t-main max-w-xl leading-relaxed">${localReply}${errNote}</div>`;
+                }
             } catch (e) {
                 const el = document.getElementById(loadId);
                 if (el) el.innerHTML = `<div class="px-2 py-1 rounded font-mono text-[10px] font-black shrink-0" style="background:var(--signal-red);color:#fff;">!</div><div class="hw-surface-2 p-3 rounded-xl text-xs font-mono" style="color:var(--signal-red);">${esc(e.message)}</div>`;
@@ -9590,6 +9744,94 @@
                 if (btn) btn.disabled = false;
                 box.scrollTop = box.scrollHeight;
             }
+        }
+
+        // ================= MOTORE ALLARME ANTIFURTO ESP32 (SOLO ADMIN & DIRIGENTE — SUONO INTERMITTENTE + RESET) =================
+        let tamperPollTimer = null;
+        let tamperSirenTimer = null;
+        let tamperAlarmMuted = false;
+        let tamperAlertsActive = [];
+
+        function playTamperSirenBeep() {
+            if (tamperAlarmMuted) return;
+            try {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!Ctx) return;
+                const ctx = new Ctx();
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(980, now);
+                osc.frequency.setValueAtTime(1420, now + 0.14);
+                gain.gain.setValueAtTime(0.11, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.32);
+                setTimeout(() => { try { ctx.close(); } catch (e) {} }, 420);
+            } catch (e) {}
+        }
+
+        function setTamperSirenRunning(active) {
+            if (active && !tamperSirenTimer) {
+                playTamperSirenBeep();
+                tamperSirenTimer = setInterval(playTamperSirenBeep, 1100);
+            } else if (!active && tamperSirenTimer) {
+                clearInterval(tamperSirenTimer);
+                tamperSirenTimer = null;
+            }
+        }
+
+        function toggleTamperAlarmMute() {
+            tamperAlarmMuted = !tamperAlarmMuted;
+            const btn = document.getElementById('btn-tamper-mute');
+            if (btn) {
+                btn.innerHTML = tamperAlarmMuted
+                    ? '<i class="fa-solid fa-volume-xmark mr-1"></i>AUDIO MUTATO'
+                    : '<i class="fa-solid fa-volume-high mr-1"></i>SILENZIA';
+            }
+        }
+
+        async function pollTamperSecurityStatus() {
+            if (!currentUser || !(currentUser.role === 'admin' || currentUser.role === 'dirigente')) return;
+            try {
+                const res = await api('/api/security/tamper-status');
+                tamperAlertsActive = res.alerts || [];
+                const bar = document.getElementById('global-tamper-alarm-bar');
+                const txt = document.getElementById('global-tamper-alarm-text');
+                if (!bar) return;
+                if (tamperAlertsActive.length > 0) {
+                    const summary = tamperAlertsActive.map(a => `${a.device_name} (${a.location || a.device_code}) [${a.tamper_reason}]`).join(' · ');
+                    if (txt) txt.textContent = summary;
+                    bar.classList.remove('hidden');
+                    setTamperSirenRunning(true);
+                } else {
+                    bar.classList.add('hidden');
+                    tamperAlarmMuted = false;
+                    setTamperSirenRunning(false);
+                }
+            } catch (e) {}
+        }
+
+        function startTamperSecurityWatcher() {
+            if (!currentUser || !(currentUser.role === 'admin' || currentUser.role === 'dirigente')) return;
+            pollTamperSecurityStatus();
+            if (!tamperPollTimer) {
+                tamperPollTimer = setInterval(pollTamperSecurityStatus, 4000);
+            }
+        }
+
+        async function resetGlobalTamperAlarm(deviceCode = 'ALL') {
+            try {
+                await api('/api/security/tamper-reset', 'POST', { device_code: deviceCode });
+                tamperAlertsActive = [];
+                setTamperSirenRunning(false);
+                document.getElementById('global-tamper-alarm-bar')?.classList.add('hidden');
+                toast('Allarme Resettato!', 'Comando CLEAR_TAMPER inviato agli ESP32 (buzzer spento al prossimo heartbeat)', 'success', 5000);
+                if (currentUser?.role === 'admin') loadDevicesData().catch(() => {});
+            } catch (e) { toast('Errore Reset Allarme', e.message, 'error'); }
         }
 
         // ================= RIAVVIO REMOTO ESP32 (ADMIN, DIRIGENTE & DOCENTI AUTORIZZATI) =================
