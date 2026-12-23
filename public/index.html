@@ -920,6 +920,7 @@
                 </div>
             </section>
 
+            <div id="hub-early-exit-banner" class="hidden mb-5"></div>
             <div id="class-resume"></div>
             <div id="class-dept-chips" class="flex flex-wrap gap-2 mb-6"></div>
             <div id="classes-container" class="space-y-8"></div>
@@ -1068,6 +1069,11 @@
                         <i class="fa-solid fa-tv t-accent"></i>
                         <span class="hidden sm:inline">LIM</span>
                     </button>
+                    <button id="btn-open-early-exit" type="button" onclick="openEarlyExitModal()" class="hw-key relative px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Richieste e Approvazioni Uscita Anticipata">
+                        <i class="fa-solid fa-door-open" style="color:#EAB308;"></i>
+                        <span id="lbl-open-early-exit">USCITE</span>
+                        <span id="badge-early-exit-pending" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black animate-pulse" style="background:var(--signal-red);color:#fff;">0</span>
+                    </button>
                     <button id="btn-quick-daylock" type="button" onclick="toggleQuickDayLock()" class="hidden hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Blocca registrazioni e simula fine giornata (tutti a casa)">
                         <i class="fa-solid fa-house-lock" id="ico-quick-daylock" style="color:#14B8A6;"></i>
                         <span id="lbl-quick-daylock">TUTTI A CASA</span>
@@ -1096,6 +1102,18 @@
                     <button type="button" onclick="openEmergencyModal()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-extrabold" style="background:#DC2626; color:#fff; border-color:#DC2626;">CONTRAPPELLO</button>
                 </div>
             </div>
+
+            <!-- BANNER FINESTRA BADGE DOCENTE (METODO 2: 15s USCITA ANTICIPATA) -->
+            <div id="early-exit-auth-banner" class="hidden w-full mb-2.5 px-4 py-2.5 rounded-xl hw-panel hazard-bg flex flex-wrap items-center justify-between gap-2 font-mono text-xs" style="border: 2px solid #EAB308;">
+                <div class="flex items-center gap-2.5 flex-wrap">
+                    <span class="px-2 py-0.5 rounded font-black text-[10px]" style="background:#EAB308; color:#08090C;">BADGE DOCENTE ATTIVO</span>
+                    <span id="early-exit-auth-text" class="font-bold t-main">Passa ora il badge dello studente sul lettore per l'Uscita Anticipata!</span>
+                </div>
+                <span id="early-exit-auth-sec" class="px-2.5 py-0.5 rounded hw-inset font-extrabold t-accent">15s</span>
+            </div>
+
+            <!-- BANNER LIVE RICHIESTE USCITA ANTICIPATA (STAFF: APPROVA/RIFIUTA · STUDENTE: STATO RICHIESTA) -->
+            <div id="early-exit-live-banner" class="hidden w-full mb-2.5"></div>
 
             <!-- BANNER FINE GIORNATA / TUTTI A CASA / CORSO POMERIDIANO -->
             <div id="day-control-banner" class="hidden w-full mb-2.5 px-4 py-2.5 rounded-xl hw-panel flex flex-wrap items-center justify-between gap-2 font-mono text-xs" style="border-left: 4px solid #14B8A6;">
@@ -1484,6 +1502,9 @@
                     </button>
                     <button type="button" onclick="closeMobileMenuSheet(); switchMainMode('cabinet');" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
                         <i class="fa-solid fa-boxes-stacked text-sm" style="color:var(--signal-amber);"></i><span>Armadio Lab</span>
+                    </button>
+                    <button type="button" onclick="closeMobileMenuSheet(); openEarlyExitModal();" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
+                        <i class="fa-solid fa-door-open text-sm" style="color:#EAB308;"></i><span id="mob-lbl-early-exit">Uscita Anticipata</span>
                     </button>
                     <button type="button" onclick="closeMobileMenuSheet(); switchMainMode('afternoon');" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
                         <i class="fa-solid fa-moon text-sm" style="color:var(--signal-cyan);"></i><span>Corsi / Pom.</span>
@@ -3070,6 +3091,49 @@
         </div>
     </div>
 
+    <!-- ================= MODALE RICHIESTE & APPROVAZIONI USCITA ANTICIPATA ================= -->
+    <div id="modal-early-exit" class="hidden fixed inset-0 z-[102] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4" onclick="if(event.target===this) closeEarlyExitModal()">
+        <div class="hw-panel hw-reticle w-full max-w-2xl max-h-[90vh] p-5 sm:p-7 rounded-2xl flex flex-col overflow-hidden space-y-4">
+            <div class="flex justify-between items-center pb-3 border-b" style="border-color: var(--border-hair);">
+                <div>
+                    <div class="font-mono text-[10px] font-bold uppercase tracking-widest" style="color:#EAB308;">EARLY EXIT WORKFLOW // BADGE DOCENTE + APPROVAZIONE LIVE</div>
+                    <h2 id="ee-modal-title" class="font-display text-xl font-bold t-main">Uscita Anticipata</h2>
+                    <p id="ee-modal-sub" class="text-[11px] font-mono t-sub">Richieste in tempo reale con approvazione docente o autorizzazione diretta con Badge Docente</p>
+                </div>
+                <button type="button" onclick="closeEarlyExitModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
+            </div>
+
+            <!-- VISTA STUDENTE: INVIO RICHIESTA + STATO -->
+            <div id="ee-student-form-box" class="hidden space-y-3 hw-inset p-4 rounded-xl">
+                <div class="text-[10px] font-mono font-extrabold uppercase t-accent">INVIA RICHIESTA AI DOCENTI</div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 font-mono text-[10px]">
+                    <button type="button" onclick="setEarlyExitReason('Permesso famiglia')" class="hw-key py-2 px-2 rounded-lg font-bold">Permesso famiglia</button>
+                    <button type="button" onclick="setEarlyExitReason('Visita medica')" class="hw-key py-2 px-2 rounded-lg font-bold">Visita medica</button>
+                    <button type="button" onclick="setEarlyExitReason('Motivi personali')" class="hw-key py-2 px-2 rounded-lg font-bold">Motivi personali</button>
+                    <button type="button" onclick="setEarlyExitReason('Trasporti / Bus')" class="hw-key py-2 px-2 rounded-lg font-bold">Trasporti</button>
+                </div>
+                <input type="text" id="ee-student-reason" placeholder="Motivo uscita anticipata (es. Permesso firmato su ClasseViva)..." class="hw-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs">
+                <button type="button" onclick="submitEarlyExitRequest()" class="hw-key-accent w-full py-3 rounded-xl font-mono text-xs uppercase tracking-wider">INVIA RICHIESTA DI USCITA ANTICIPATA</button>
+            </div>
+
+            <!-- INFO METODO 2 PER DOCENTI / ADMIN -->
+            <div id="ee-staff-info-box" class="hidden p-3.5 rounded-xl hw-inset space-y-2.5" style="border-left: 3px solid #EAB308;">
+                <div class="text-[11px] font-mono t-sub leading-relaxed">
+                    <strong class="t-main"><i class="fa-solid fa-id-badge mr-1" style="color:#EAB308;"></i>Metodo 2 (Badge Docente):</strong> passa il tuo badge NFC sul lettore → LED giallo lampeggiante per 15s → lo studente passa il badge ed esce subito.<br>
+                    <strong class="t-main"><i class="fa-solid fa-bell mr-1" style="color:var(--signal-cyan);"></i>Richieste Web:</strong> qui sotto arrivano istantaneamente a tutti i docenti le richieste degli studenti. Puoi <strong>Approvare Subito</strong>, <strong>Autorizzare il Badge</strong> o <strong>Rifiutare</strong>.
+                </div>
+                <div class="flex flex-wrap items-center gap-2 pt-1 border-t" style="border-color:var(--border-hair);">
+                    <span class="text-[10px] font-mono uppercase font-bold t-muted">TEST RAPIDO (CREA RICHIESTA PER):</span>
+                    <select id="ee-staff-test-student" class="hw-input px-2.5 py-1.5 rounded-lg font-mono text-xs flex-1 min-w-[160px]"></select>
+                    <button type="button" onclick="submitEarlyExitRequest(true)" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold t-accent">+ SIMULA RICHIESTA</button>
+                </div>
+            </div>
+
+            <!-- ELENCO RICHIESTE -->
+            <div id="ee-requests-list" class="flex-grow overflow-y-auto space-y-2.5 pr-1"></div>
+        </div>
+    </div>
+
     <div id="modal-class-list" class="hidden fixed inset-0 z-[70] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4">
         <div class="hw-panel hw-reticle w-full max-w-2xl max-h-[85vh] p-5 sm:p-7 rounded-2xl flex flex-col overflow-hidden">
             <div class="flex justify-between items-center mb-4 pb-3 border-b" style="border-color: var(--border-hair);">
@@ -3116,6 +3180,10 @@
         let dayControlState = { admin_test_mode: true, simulate_home_exit: false, day_locked: false, effective_dismissal: false, dismissal_threshold: '13:25' };
         let activeAfternoonSession = null;
         let afternoonState = { role: 'docente', activeSession: null, selectedSessionId: null, sessions: [], records: [], summaries: [] };
+        let earlyExitRequests = [];
+        let earlyExitAuthState = null;
+        let knownPendingExitIds = new Set();
+        let earlyExitFirstSyncDone = false;
         let emergencySafeIds = new Set();
         let onlineNotices = [];
         let todayLabBookings = [];
@@ -3831,6 +3899,8 @@
                 emergencyState = bundle.emergencyState || { active: false, triggered_at: null, source: null };
                 dayControlState = bundle.dayControl || { admin_test_mode: true, simulate_home_exit: false, day_locked: false, effective_dismissal: false, dismissal_threshold: '13:25' };
                 activeAfternoonSession = bundle.activeAfternoonSession || null;
+                earlyExitRequests = bundle.earlyExitRequests || [];
+                earlyExitAuthState = bundle.earlyExitAuth || null;
                 onlineNotices = bundle.notices || [];
                 todayLabBookings = bundle.todayLabBookings || [];
                 cvLastSync = bundle.cvLastSync || null;
@@ -3908,6 +3978,7 @@
                 renderNoticesList();
                 updateExamBannerUI();
                 updateDayControlUI();
+                updateEarlyExitUI();
                 if (currentMainMode === 'afternoon') loadAfternoonState(afternoonState.selectedSessionId || null, true);
                 if (!document.getElementById('modal-bathroom-queue').classList.contains('hidden')) renderBathroomQueueUI();
                 if (!document.getElementById('modal-exam-mode').classList.contains('hidden')) renderExamMissingPhonesList();
@@ -4005,6 +4076,324 @@
         }
         if (socket) socket.on('phone_update', d => setPhoneSlot(d.slot, d.present));
 
+
+
+        // ================= RICHIESTE USCITA ANTICIPATA & APPROVAZIONE DOCENTI =================
+        function playSoftAlertPing() {
+            try {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!Ctx) return;
+                const ctx = new Ctx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
+                osc.frequency.setValueAtTime(1180, ctx.currentTime + 0.11);
+                gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.3);
+            } catch (e) {}
+        }
+
+        function notifyNewEarlyExitRequests(list) {
+            if (!currentUser || currentUser.role === 'studente') return;
+            const pending = (list || []).filter(r => r.status === 'pending');
+            if (!earlyExitFirstSyncDone) {
+                pending.forEach(r => knownPendingExitIds.add(Number(r.id)));
+                earlyExitFirstSyncDone = true;
+                return;
+            }
+            let hasNew = false;
+            pending.forEach(r => {
+                const id = Number(r.id);
+                if (!knownPendingExitIds.has(id)) {
+                    knownPendingExitIds.add(id);
+                    hasNew = true;
+                    toast('Richiesta Uscita Anticipata!', `${r.student_name} (${r.class_name}) — ${r.reason || 'Permesso uscita'}`, 'info', 6500);
+                }
+            });
+            if (hasNew) playSoftAlertPing();
+        }
+
+        async function pollHubEarlyExitRequests() {
+            if (!currentUser || currentUser.role === 'studente') return;
+            try {
+                const res = await api('/api/early-exit/pending');
+                const pend = res.pending || [];
+                notifyNewEarlyExitRequests(pend);
+                const box = document.getElementById('hub-early-exit-banner');
+                if (!box) return;
+                if (pend.length === 0) {
+                    box.classList.add('hidden');
+                    box.innerHTML = '';
+                    return;
+                }
+                box.classList.remove('hidden');
+                box.innerHTML = `
+                    <div class="hw-panel p-4 rounded-2xl space-y-2.5" style="border: 2px solid #EAB308; background: linear-gradient(120deg, rgba(234,179,8,0.12), var(--bg-surface));">
+                        <div class="flex items-center justify-between gap-2 font-mono text-xs">
+                            <span class="font-extrabold uppercase" style="color:#EAB308;"><i class="fa-solid fa-bell mr-1.5 animate-pulse"></i>${pend.length} RICHIEST${pend.length === 1 ? 'A' : 'E'} DI USCITA ANTICIPATA IN ATTESA</span>
+                        </div>
+                        <div class="space-y-2">
+                            ${pend.map(r => `
+                                <div class="p-3 rounded-xl hw-inset flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <span class="px-1.5 py-0.5 rounded hw-surface-2 font-mono text-[10px] font-extrabold t-accent">${esc(r.class_name)}</span>
+                                            <strong class="font-display text-sm t-main">${esc(r.student_name)}</strong>
+                                            <span class="text-[10px] font-mono t-muted">${esc(r.requested_at)}</span>
+                                        </div>
+                                        <div class="text-xs font-mono t-sub mt-0.5">${esc(r.reason || 'Permesso uscita anticipata')}</div>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+                                        <button type="button" onclick="decideEarlyExit(${r.id}, 'approve_now', true)" class="hw-key-accent px-2.5 py-1.5 rounded-lg font-mono text-[10px] uppercase">✓ APPROVA ORA</button>
+                                        <button type="button" onclick="decideEarlyExit(${r.id}, 'approve_badge', true)" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-cyan);">✓ BADGE</button>
+                                        <button type="button" onclick="decideEarlyExit(${r.id}, 'reject', true)" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-red);">✕ RIFIUTA</button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            } catch (e) {}
+        }
+
+        function updateEarlyExitUI() {
+            const isStaff = currentUser && currentUser.role !== 'studente';
+            const list = earlyExitRequests || [];
+            const pending = list.filter(r => r.status === 'pending');
+
+            if (isStaff) notifyNewEarlyExitRequests(list);
+
+            // Label & Badge pulsante toolbar
+            const lbl = document.getElementById('lbl-open-early-exit');
+            const mobLbl = document.getElementById('mob-lbl-early-exit');
+            const badge = document.getElementById('badge-early-exit-pending');
+            if (lbl) lbl.textContent = isStaff ? 'USCITE' : 'RICHIEDI USCITA';
+            if (mobLbl) mobLbl.textContent = isStaff ? `Richieste Uscita (${pending.length})` : 'Richiedi Uscita';
+            if (badge) {
+                badge.textContent = String(pending.length);
+                badge.classList.toggle('hidden', pending.length === 0);
+            }
+
+            // Banner Finestra Badge Docente (Metodo 2)
+            const authBanner = document.getElementById('early-exit-auth-banner');
+            if (authBanner) {
+                if (earlyExitAuthState && earlyExitAuthState.active && Number(earlyExitAuthState.remaining_sec || 0) > 0) {
+                    authBanner.classList.remove('hidden');
+                    const tx = document.getElementById('early-exit-auth-text');
+                    const sc = document.getElementById('early-exit-auth-sec');
+                    if (tx) tx.textContent = `Autorizzazione aperta da ${earlyExitAuthState.teacher_name}: passa ora il badge dello studente sul lettore per l'Uscita Anticipata!`;
+                    if (sc) sc.textContent = `${earlyExitAuthState.remaining_sec}s`;
+                } else {
+                    authBanner.classList.add('hidden');
+                }
+            }
+
+            // Live Banner in Aula
+            const liveBox = document.getElementById('early-exit-live-banner');
+            if (liveBox) {
+                if (isStaff) {
+                    if (pending.length === 0) {
+                        liveBox.classList.add('hidden');
+                        liveBox.innerHTML = '';
+                    } else {
+                        liveBox.classList.remove('hidden');
+                        liveBox.innerHTML = `
+                            <div class="hw-panel p-3.5 rounded-xl space-y-2" style="border: 2px solid #EAB308; background: linear-gradient(120deg, rgba(234,179,8,0.12), var(--bg-surface));">
+                                <div class="flex items-center justify-between gap-2 font-mono text-[11px]">
+                                    <span class="font-extrabold uppercase" style="color:#EAB308;"><i class="fa-solid fa-bell mr-1.5 animate-pulse"></i>RICHIESTA USCITA ANTICIPATA (${pending.length})</span>
+                                    <button type="button" onclick="openEarlyExitModal()" class="t-sub hover:t-main underline text-[10px]">Vedi tutte</button>
+                                </div>
+                                ${pending.slice(0, 3).map(r => `
+                                    <div class="p-2.5 rounded-lg hw-inset flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                        <div class="min-w-0 font-mono text-xs">
+                                            <span class="px-1.5 py-0.5 rounded hw-surface-2 text-[10px] font-extrabold t-accent mr-1.5">${esc(r.class_name)}</span>
+                                            <strong class="font-display text-sm t-main">${esc(r.student_name)}</strong>
+                                            <span class="t-muted ml-1.5">${esc(r.requested_at)}</span>
+                                            <span class="t-sub ml-2">· ${esc(r.reason || 'Permesso uscita')}</span>
+                                        </div>
+                                        <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+                                            <button type="button" onclick="decideEarlyExit(${r.id}, 'approve_now')" class="hw-key-accent px-2.5 py-1.5 rounded-lg font-mono text-[10px] uppercase">✓ APPROVA ORA</button>
+                                            <button type="button" onclick="decideEarlyExit(${r.id}, 'approve_badge')" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-cyan);">✓ AUTORIZZA BADGE</button>
+                                            <button type="button" onclick="decideEarlyExit(${r.id}, 'reject')" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-red);">✕ RIFIUTA</button>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        `;
+                    }
+                } else {
+                    const latest = list[0];
+                    if (!latest) {
+                        liveBox.classList.add('hidden');
+                        liveBox.innerHTML = '';
+                    } else {
+                        liveBox.classList.remove('hidden');
+                        let col = '#EAB308', badgeTxt = 'IN ATTESA', msg = `Richiesta inviata alle ${latest.requested_at} — in attesa che un docente approvi.`;
+                        if (latest.status === 'approved_wait_badge') {
+                            col = 'var(--signal-emerald)'; badgeTxt = 'APPROVATA · PASSA BADGE';
+                            msg = `Approvata da ${latest.decided_by || 'Docente'}: passa ora il tuo badge NFC sul lettore mentre esci!`;
+                        } else if (latest.status === 'approved') {
+                            col = '#14B8A6'; badgeTxt = 'USCITA REGISTRATA';
+                            msg = `Uscita anticipata registrata alle ${latest.used_at || latest.decided_at} (approvata da ${latest.decided_by || 'Docente'}).`;
+                        } else if (latest.status === 'rejected') {
+                            col = 'var(--signal-red)'; badgeTxt = 'RICHIESTA RIFIUTATA';
+                            msg = `Rifiutata da ${latest.decided_by || 'Docente'}${latest.decision_note ? ': ' + latest.decision_note : ''}.`;
+                        }
+                        liveBox.innerHTML = `
+                            <div class="hw-panel px-4 py-2.5 rounded-xl flex flex-wrap items-center justify-between gap-2 font-mono text-xs" style="border-left: 4px solid ${col};">
+                                <div class="flex items-center gap-2.5 flex-wrap">
+                                    <span class="px-2 py-0.5 rounded font-black text-[10px]" style="background:${col}; color:#08090C;">${badgeTxt}</span>
+                                    <span class="t-main font-bold">${esc(msg)}</span>
+                                </div>
+                                ${latest.status === 'pending' ? `<button type="button" onclick="cancelEarlyExitRequest(${latest.id})" class="hw-key px-2.5 py-1 rounded-lg text-[10px] font-bold" style="color:var(--signal-red);">ANNULLA</button>` : ''}
+                            </div>
+                        `;
+                    }
+                }
+            }
+
+            if (!document.getElementById('modal-early-exit')?.classList.contains('hidden')) {
+                renderEarlyExitModalList();
+            }
+        }
+
+        async function openEarlyExitModal() {
+            const isStaff = currentUser && currentUser.role !== 'studente';
+            document.getElementById('ee-student-form-box')?.classList.toggle('hidden', isStaff);
+            document.getElementById('ee-staff-info-box')?.classList.toggle('hidden', !isStaff);
+            document.getElementById('ee-modal-title').textContent = isStaff ? 'Richieste Uscita Anticipata' : 'Richiedi Uscita Anticipata';
+            if (isStaff) {
+                const sel = document.getElementById('ee-staff-test-student');
+                if (sel) {
+                    sel.innerHTML = (classStudents || []).map(s => `<option value="${s.id}">${esc(s.full_name)}</option>`).join('');
+                }
+            }
+            document.getElementById('modal-early-exit')?.classList.remove('hidden');
+            await refreshEarlyExitList();
+        }
+
+        function closeEarlyExitModal() {
+            document.getElementById('modal-early-exit')?.classList.add('hidden');
+        }
+
+        function setEarlyExitReason(txt) {
+            const el = document.getElementById('ee-student-reason');
+            if (el) el.value = txt;
+        }
+
+        async function refreshEarlyExitList() {
+            try {
+                const q = currentClass ? `?class_name=${encodeURIComponent(currentClass)}&date=${encodeURIComponent(selectedDate)}` : '';
+                const res = await api(`/api/early-exit/list${q}`);
+                earlyExitRequests = res.requests || [];
+                renderEarlyExitModalList();
+            } catch (e) { toast('Errore Richieste', e.message, 'error'); }
+        }
+
+        function renderEarlyExitModalList() {
+            const box = document.getElementById('ee-requests-list');
+            if (!box) return;
+            const isStaff = currentUser && currentUser.role !== 'studente';
+            const list = earlyExitRequests || [];
+            if (list.length === 0) {
+                box.innerHTML = `<div class="p-6 text-center font-mono text-xs t-muted hw-inset rounded-xl">Nessuna richiesta di uscita anticipata registrata.</div>`;
+                return;
+            }
+            box.innerHTML = list.map(r => {
+                let badge = `<span class="px-2 py-0.5 rounded font-mono text-[10px] font-black" style="background:rgba(234,179,8,0.18); color:#EAB308;">IN ATTESA</span>`;
+                if (r.status === 'approved_wait_badge') badge = `<span class="px-2 py-0.5 rounded font-mono text-[10px] font-black" style="background:rgba(0,229,255,0.18); color:var(--signal-cyan);">APPROVATA · ATTENDE BADGE</span>`;
+                else if (r.status === 'approved') badge = `<span class="px-2 py-0.5 rounded font-mono text-[10px] font-black" style="background:rgba(16,233,136,0.18); color:var(--signal-emerald);">APPROVATA · USCITO ${esc(r.used_at || r.decided_at || '')}</span>`;
+                else if (r.status === 'rejected') badge = `<span class="px-2 py-0.5 rounded font-mono text-[10px] font-black" style="background:rgba(255,59,48,0.18); color:var(--signal-red);">RIFIUTATA</span>`;
+
+                let actions = '';
+                if (isStaff && (r.status === 'pending' || r.status === 'approved_wait_badge')) {
+                    actions = `
+                        <div class="flex items-center gap-1.5 flex-wrap pt-2 border-t" style="border-color:var(--border-hair);">
+                            <button type="button" onclick="decideEarlyExit(${r.id}, 'approve_now')" class="hw-key-accent px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase">✓ APPROVA E FAI USCIRE</button>
+                            ${r.status === 'pending' ? `<button type="button" onclick="decideEarlyExit(${r.id}, 'approve_badge')" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-cyan);">✓ AUTORIZZA BADGE</button>` : ''}
+                            <button type="button" onclick="decideEarlyExit(${r.id}, 'reject')" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-red);">✕ RIFIUTA</button>
+                        </div>
+                    `;
+                } else if (!isStaff && r.status === 'pending') {
+                    actions = `<div class="pt-1.5"><button type="button" onclick="cancelEarlyExitRequest(${r.id})" class="hw-key px-3 py-1 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-red);">ANNULLA RICHIESTA</button></div>`;
+                }
+
+                return `
+                    <div class="p-3.5 rounded-xl hw-inset space-y-2">
+                        <div class="flex items-start justify-between gap-2 flex-wrap">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="px-1.5 py-0.5 rounded hw-surface-2 font-mono text-[10px] font-extrabold t-accent">${esc(r.class_name)}</span>
+                                    <strong class="font-display text-sm sm:text-base t-main">${esc(r.student_name)}</strong>
+                                    <span class="text-[10px] font-mono t-muted">${esc(r.date)} · ${esc(r.requested_at)}</span>
+                                </div>
+                                <div class="text-xs font-mono t-sub mt-1">${esc(r.reason || 'Permesso uscita anticipata')}</div>
+                                ${r.decided_by ? `<div class="text-[10px] font-mono t-muted mt-0.5">Gestita da <strong class="t-sub">${esc(r.decided_by)}</strong> alle ${esc(r.decided_at || '--:--')}${r.decision_note ? ` · ${esc(r.decision_note)}` : ''}</div>` : ''}
+                            </div>
+                            ${badge}
+                        </div>
+                        ${actions}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function submitEarlyExitRequest(isStaffSim = false) {
+            const payload = {};
+            if (isStaffSim) {
+                const sid = Number(document.getElementById('ee-staff-test-student')?.value || 0);
+                if (!sid) return toast('Seleziona studente', '', 'error');
+                payload.student_id = sid;
+                payload.reason = 'Richiesta di prova (Admin/Docente)';
+            } else {
+                const reason = (document.getElementById('ee-student-reason')?.value || '').trim() || 'Permesso uscita anticipata';
+                payload.reason = reason;
+            }
+            try {
+                await api('/api/early-exit/request', 'POST', payload);
+                const el = document.getElementById('ee-student-reason');
+                if (el) el.value = '';
+                toast('Richiesta Inviata!', 'Notificata a tutti i docenti in attesa di approvazione', 'success', 4500);
+                await syncClassroomData();
+                await refreshEarlyExitList();
+            } catch (e) { toast('Impossibile Inviare', e.message, 'error'); }
+        }
+
+        async function decideEarlyExit(reqId, decision, fromHub = false) {
+            let note = '';
+            if (decision === 'reject') {
+                const ans = prompt('Motivo del rifiuto (opzionale):', 'Non autorizzata');
+                if (ans === null) return;
+                note = ans.trim();
+            }
+            try {
+                const res = await api(`/api/early-exit/${reqId}/decide`, 'POST', { decision, note });
+                if (decision === 'approve_now') toast('Uscita Approvata!', `Studente segnato in Uscita Anticipata (${res.exit_time || ''})`, 'success');
+                else if (decision === 'approve_badge') toast('Badge Autorizzato!', 'Al prossimo passaggio badge lo studente uscirà in Uscita Anticipata', 'info', 4500);
+                else toast('Richiesta Rifiutata', '', 'info');
+
+                if (fromHub) await pollHubEarlyExitRequests();
+                else {
+                    await syncClassroomData();
+                    if (!document.getElementById('modal-early-exit')?.classList.contains('hidden')) await refreshEarlyExitList();
+                }
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        async function cancelEarlyExitRequest(reqId) {
+            if (!confirm('Annullare questa richiesta di uscita anticipata?')) return;
+            try {
+                await api(`/api/early-exit/${reqId}`, 'DELETE');
+                toast('Richiesta Annullata', '', 'info');
+                await syncClassroomData();
+                if (!document.getElementById('modal-early-exit')?.classList.contains('hidden')) await refreshEarlyExitList();
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
 
         // ================= CONTROLLO FINE GIORNATA & SEZIONE CORSI POMERIDIANI =================
         function updateDayControlUI() {
@@ -8057,6 +8446,7 @@
             document.getElementById('btn-open-admin-console')?.classList.toggle('hidden', currentUser.role !== 'admin');
             await loadConfig();
             renderClassSelector();
+            pollHubEarlyExitRequests();
         }
 
         const DEPT_COLOR = { blue: 'var(--signal-cyan)', amber: 'var(--signal-amber)', emerald: 'var(--signal-emerald)' };
@@ -8139,7 +8529,13 @@
         }
 
         setInterval(() => {
-            if (!currentClass || document.hidden || (currentMainMode !== 'aula' && currentMainMode !== 'phones')) return;
+            if (document.hidden || !currentUser) return;
+            const hubEl = document.getElementById('view-hub');
+            if (hubEl && !hubEl.classList.contains('hidden') && currentUser.role !== 'studente') {
+                pollHubEarlyExitRequests();
+                return;
+            }
+            if (!currentClass || (currentMainMode !== 'aula' && currentMainMode !== 'phones')) return;
             if (selectedDate !== getTodayStr()) return;
             if (!document.getElementById('modal-student-detail').classList.contains('hidden')) return;
             syncClassroomData();
