@@ -5817,30 +5817,141 @@ app.post('/api/hardware/event', async (req, res) => {
 });
 
 
-// ================= MOTORE AI GEMINI (CONFIGURABILE DA ENV O CONSOLE ADMIN) =================
+// ================= MOTORE AI GEMINI (MULTI-MODELLO DINAMICO + SICUREZZA TEST & QUOTA) =================
+async function getAiDailyUsage(date = romeDate()) {
+    const u = await getAppConfigJson(`ai_usage:${date}`, { count: 0, last_at: null });
+    return { count: Number(u?.count || 0), last_at: u?.last_at || null, date };
+}
+
+async function incrementAiDailyUsage(date = romeDate()) {
+    const cur = await getAiDailyUsage(date);
+    const next = { count: cur.count + 1, last_at: romeTime(), date };
+    await setAppConfigJson(`ai_usage:${date}`, next);
+    return next;
+}
+
 async function getGeminiConfig() {
     const envKey = String(process.env.GEMINI_API_KEY || '').trim();
-    const envModel = String(process.env.GEMINI_MODEL || '').trim();
+    const envModelSmart = String(process.env.GEMINI_MODEL || '').trim();
+    const envModelFast = String(process.env.GEMINI_MODEL_FAST || '').trim();
+    const envModelGuard = String(process.env.GEMINI_MODEL_GUARD || '').trim();
     const saved = await getAppConfigJson('ai_config', null);
     const dbKey = saved?.api_key_enc ? decryptSecret(saved.api_key_enc) : '';
     const apiKey = envKey || dbKey;
-    const model = envModel || saved?.model || 'gemini-2.5-flash';
+
+    const modelSmart = envModelSmart || saved?.model_smart || saved?.model || 'gemini-2.5-pro';
+    const modelFast = envModelFast || saved?.model_fast || 'gemini-2.5-flash-lite';
+    const modelGuard = envModelGuard || saved?.model_guard || modelFast;
+    const enabled = saved?.enabled !== undefined ? Boolean(saved.enabled) : true;
+    // Sicurezza test: se usi la chiave da DB o senza env esplicito, di default e' "Solo Admin" finche' non lo apri agli altri!
+    const onlyAdmin = saved?.only_admin !== undefined ? Boolean(saved.only_admin) : !Boolean(envKey);
+    const dailyLimit = Math.max(5, Math.min(5000, Number(saved?.daily_limit ?? 50)));
+    const cachedModels = Array.isArray(saved?.cached_models) ? saved.cached_models : [];
+
     return {
         apiKey,
-        model,
+        model: modelSmart,
+        modelSmart,
+        modelFast,
+        modelGuard,
+        enabled,
+        onlyAdmin,
+        dailyLimit,
+        cachedModels,
         configured: Boolean(apiKey),
         fromEnv: Boolean(envKey),
         llmUrl: String(process.env.LLM_API_URL || '').trim()
     };
 }
 
-async function callGeminiText({ systemInstruction, userPrompt, jsonMode = false, temperature = 0.2, timeoutMs = 11000, apiKeyOverride = null, modelOverride = null }) {
+function sanitizeModelId(raw) {
+    return String(raw || '').trim().replace(/^models\//i, '').replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 80);
+}
+
+async function fetchAvailableGeminiModels(apiKey) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 10000);
+    try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key=${encodeURIComponent(apiKey)}`;
+        const resp = await fetch(url, { method: 'GET', signal: ctrl.signal });
+        clearTimeout(timer);
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+            return { ok: false, error: data?.error?.message || `HTTP ${resp.status}` };
+        }
+        const rawList = Array.isArray(data.models) ? data.models : [];
+        const usable = rawList
+            .filter(m => {
+                const methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+                const id = String(m.name || '').replace(/^models\//, '').toLowerCase();
+                if (!methods.includes('generateContent')) return false;
+                if (/(embedding|imagen|veo|lyria|aqa|tts|audio-only|robotics)/i.test(id)) return false;
+                return true;
+            })
+            .map(m => ({
+                id: String(m.name || '').replace(/^models\//, ''),
+                display_name: String(m.displayName || m.name || '').replace(/^models\//, ''),
+                input_limit: Number(m.inputTokenLimit || 0),
+                output_limit: Number(m.outputTokenLimit || 0)
+            }));
+
+        // Ordina mettendo in cima le versioni piu' recenti (4.x -> 3.5 -> 3.1 -> 3.0 -> 2.5 -> 2.0)
+        usable.sort((a, b) => {
+            const score = (id) => {
+                const m = id.match(/gemini-(\d+)(?:\.(\d+))?/i);
+                const maj = m ? Number(m[1]) : 0;
+                const min = m && m[2] ? Number(m[2]) : 0;
+                const proBoost = /pro/i.test(id) ? 0.4 : (/flash-lite/i.test(id) ? 0.2 : (/flash/i.test(id) ? 0.3 : 0.1));
+                const expPenalty = /(exp|001|002|1206)/i.test(id) ? -0.05 : 0;
+                return maj * 100 + min * 10 + proBoost + expPenalty;
+            };
+            return score(b.id) - score(a.id) || a.id.localeCompare(b.id);
+        });
+        return { ok: true, models: usable };
+    } catch (e) {
+        clearTimeout(timer);
+        return { ok: false, error: e.name === 'AbortError' ? 'Timeout lettura modelli Google' : e.message };
+    }
+}
+
+async function callGeminiText({
+    systemInstruction,
+    userPrompt,
+    jsonMode = false,
+    temperature = 0.2,
+    timeoutMs = 20000,
+    apiKeyOverride = null,
+    modelOverride = null,
+    tier = 'smart',
+    requesterRole = 'admin',
+    bypassGuards = false
+}) {
     const cfg = await getGeminiConfig();
     const apiKey = String(apiKeyOverride || cfg.apiKey || '').trim();
-    const preferredModel = String(modelOverride || cfg.model || 'gemini-2.5-flash').trim();
     if (!apiKey) return { ok: false, error: 'Chiave API Gemini non configurata' };
 
-    const modelsToTry = [...new Set([preferredModel, 'gemini-2.5-flash', 'gemini-2.0-flash'])];
+    if (!bypassGuards) {
+        if (!cfg.enabled) {
+            return { ok: false, blocked: 'disabled', error: 'Motore AI momentaneamente spento dall\'Amministratore (Kill-Switch attivo)' };
+        }
+        if (cfg.onlyAdmin && requesterRole !== 'admin') {
+            return { ok: false, blocked: 'only_admin', error: 'AI in Modalità Test Privata (attiva solo per Admin)' };
+        }
+        const usage = await getAiDailyUsage();
+        if (usage.count >= cfg.dailyLimit) {
+            return { ok: false, blocked: 'daily_limit', error: `Limite giornaliero di sicurezza raggiunto (${usage.count}/${cfg.dailyLimit} richieste)` };
+        }
+    }
+
+    const baseModel = tier === 'guard'
+        ? cfg.modelGuard
+        : (tier === 'fast' ? cfg.modelFast : cfg.modelSmart);
+    const chosen = sanitizeModelId(modelOverride || baseModel) || 'gemini-2.5-flash';
+
+    const fallbackPool = [chosen, cfg.modelFast, cfg.modelSmart, 'gemini-2.5-flash', 'gemini-2.5-flash-lite']
+        .map(sanitizeModelId)
+        .filter(Boolean);
+    const modelsToTry = [...new Set(fallbackPool)];
     let lastErr = 'Errore sconosciuto Gemini API';
 
     for (const model of modelsToTry) {
@@ -5869,11 +5980,15 @@ async function callGeminiText({ systemInstruction, userPrompt, jsonMode = false,
             if (!resp.ok) {
                 const msg = data?.error?.message || `HTTP ${resp.status}`;
                 lastErr = `${model}: ${msg}`;
+                // Se il modello scelto non esiste sull'account (404), prova il successivo
                 if (resp.status === 404 || /not found|not supported/i.test(msg)) continue;
                 return { ok: false, error: lastErr, status: resp.status };
             }
             const text = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
-            if (text) return { ok: true, text, model };
+            if (text) {
+                if (!bypassGuards) await incrementAiDailyUsage().catch(() => {});
+                return { ok: true, text, model };
+            }
             lastErr = `${model}: risposta vuota`;
         } catch (e) {
             clearTimeout(timer);
@@ -5883,50 +5998,88 @@ async function callGeminiText({ systemInstruction, userPrompt, jsonMode = false,
     return { ok: false, error: lastErr };
 }
 
+// Invia a Gemini SOLO telemetria tecnica operativa (MAI email, password, cookie, chiavi o dati sensibili personali!)
 async function buildLiveTelemetryForAi(cls) {
     const today = romeDate();
-    const [devs, loans, tickets, wcQ, resetReqs, ag] = await Promise.all([
+    const [devs, loans, tickets, wcQ, resetReqs] = await Promise.all([
         db.execute('SELECT device_code, device_name, fleet_id, class_name, status, battery_level, rssi, fw_version, is_tampered FROM esp_devices'),
-        db.execute({ sql: "SELECT unit_label, workbench_id, student_name, taken_at FROM lab_loans WHERE status = 'out' AND class_name = ?", args: [cls] }),
+        db.execute({ sql: "SELECT unit_label, workbench_id, taken_at FROM lab_loans WHERE status = 'out' AND class_name = ?", args: [cls] }),
         db.execute("SELECT target_name, issue, severity, created_at FROM lab_tickets WHERE status = 'open' LIMIT 15"),
-        db.execute({ sql: 'SELECT student_name, booked_at FROM bathroom_queue WHERE class_name = ?', args: [cls] }),
-        db.execute("SELECT COUNT(*) as c FROM password_reset_requests WHERE status = 'pending'"),
-        db.execute({ sql: 'SELECT date, subject, type, description FROM agenda WHERE class_name = ? ORDER BY id DESC LIMIT 8', args: [cls] })
+        db.execute({ sql: 'SELECT COUNT(*) as c FROM bathroom_queue WHERE class_name = ?', args: [cls] }),
+        db.execute("SELECT COUNT(*) as c FROM password_reset_requests WHERE status = 'pending'")
     ]);
     return {
         classe_corrente: cls,
         data: today,
         ora: romeTime(),
         dispositivi_esp32: devs.rows,
+        strumenti_lab_fuori_count: loans.rows.length,
         strumenti_lab_fuori: loans.rows,
         ticket_guasti_aperti: tickets.rows,
-        coda_bagno: wcQ.rows,
-        richieste_reset_password_pendenti: Number(resetReqs.rows[0]?.c || 0),
-        agenda_recente: ag.rows
+        studenti_in_coda_bagno: Number(wcQ.rows[0]?.c || 0),
+        richieste_reset_password_pendenti: Number(resetReqs.rows[0]?.c || 0)
     };
 }
 
 app.get('/api/admin/ai/config', requireAdmin, async (req, res) => {
-    const cfg = await getGeminiConfig();
+    const [cfg, usage] = await Promise.all([getGeminiConfig(), getAiDailyUsage()]);
     res.json({
         configured: cfg.configured,
         from_env: cfg.fromEnv,
-        model: cfg.model,
+        model: cfg.modelSmart,
+        model_smart: cfg.modelSmart,
+        model_fast: cfg.modelFast,
+        model_guard: cfg.modelGuard,
+        enabled: cfg.enabled,
+        only_admin: cfg.onlyAdmin,
+        daily_limit: cfg.dailyLimit,
+        usage_today: usage.count,
+        cached_models: cfg.cachedModels,
         key_masked: cfg.apiKey ? `${cfg.apiKey.slice(0, 6)}...${cfg.apiKey.slice(-4)}` : null
     });
+});
+
+app.post('/api/admin/ai/models', requireAdmin, async (req, res) => {
+    const cfg = await getGeminiConfig();
+    const apiKey = String(req.body.api_key || cfg.apiKey || '').trim();
+    if (!apiKey) return res.status(400).json({ error: 'Inserisci o salva prima una chiave API Gemini per elencare i modelli del tuo account' });
+
+    const out = await fetchAvailableGeminiModels(apiKey);
+    if (!out.ok) return res.status(502).json({ error: out.error });
+
+    const cur = await getAppConfigJson('ai_config', {});
+    await setAppConfigJson('ai_config', {
+        ...cur,
+        cached_models: out.models,
+        models_synced_at: romeDateTime()
+    });
+    res.json({ ok: true, count: out.models.length, models: out.models });
 });
 
 app.post('/api/admin/ai/config', requireAdmin, async (req, res) => {
     if (req.body.clear) {
         await db.execute("DELETE FROM app_config WHERE key = 'ai_config'");
-        await logAudit(req, 'AI_GEMINI_CONFIG_CLEARED', 'Gemini API', 'Chiave API rimossa dal database');
+        await logAudit(req, 'AI_GEMINI_CONFIG_CLEARED', 'Gemini API', 'Chiave API e configurazione rimosse dal database');
         return res.json({ ok: true, cleared: true });
     }
     const cur = await getAppConfigJson('ai_config', {});
     const rawKey = String(req.body.api_key || '').trim();
-    const model = String(req.body.model || cur?.model || 'gemini-2.5-flash').trim().slice(0, 60);
+    const modelSmart = sanitizeModelId(req.body.model_smart || req.body.model || cur?.model_smart || cur?.model || 'gemini-2.5-pro') || 'gemini-2.5-pro';
+    const modelFast = sanitizeModelId(req.body.model_fast || cur?.model_fast || 'gemini-2.5-flash-lite') || 'gemini-2.5-flash-lite';
+    const modelGuard = sanitizeModelId(req.body.model_guard || modelFast) || modelFast;
+    const enabled = req.body.enabled !== undefined ? Boolean(req.body.enabled) : (cur?.enabled !== false);
+    const onlyAdmin = req.body.only_admin !== undefined ? Boolean(req.body.only_admin) : (cur?.only_admin !== undefined ? Boolean(cur.only_admin) : true);
+    const dailyLimit = Math.max(5, Math.min(5000, Number(req.body.daily_limit ?? cur?.daily_limit ?? 50)));
+
     const nextCfg = {
-        model,
+        ...cur,
+        model: modelSmart,
+        model_smart: modelSmart,
+        model_fast: modelFast,
+        model_guard: modelGuard,
+        enabled,
+        only_admin: onlyAdmin,
+        daily_limit: dailyLimit,
         api_key_enc: rawKey ? encryptSecret(rawKey) : (cur?.api_key_enc || null),
         updated_at: romeDateTime()
     };
@@ -5934,61 +6087,87 @@ app.post('/api/admin/ai/config', requireAdmin, async (req, res) => {
         return res.status(400).json({ error: 'Inserisci una chiave API di Google Gemini (es. AIza...)' });
     }
     await setAppConfigJson('ai_config', nextCfg);
-    await logAudit(req, 'AI_GEMINI_CONFIG_SAVED', model, 'Configurazione Gemini API aggiornata');
-    res.json({ ok: true, model });
+    await logAudit(req, 'AI_GEMINI_CONFIG_SAVED', `${modelSmart} / ${modelFast}`, `enabled=${enabled}, only_admin=${onlyAdmin}, limit=${dailyLimit}/g`);
+    res.json({ ok: true, model_smart: modelSmart, model_fast: modelFast, enabled, only_admin: onlyAdmin, daily_limit: dailyLimit });
 });
 
 app.post('/api/admin/ai/test', requireAdmin, async (req, res) => {
     const rawKey = String(req.body.api_key || '').trim() || null;
-    const model = String(req.body.model || '').trim() || null;
+    const model = sanitizeModelId(req.body.model || '') || null;
     const out = await callGeminiText({
-        systemInstruction: 'Rispondi in massimo 10 parole in italiano confermando che il collegamento Gemini con SmartCheck funziona.',
+        systemInstruction: 'Rispondi in massimo 12 parole in italiano confermando il modello e che SmartCheck OS è connesso.',
         userPrompt: 'Test connessione SmartCheck OS.',
         apiKeyOverride: rawKey,
         modelOverride: model,
-        timeoutMs: 9000
+        timeoutMs: 14000,
+        requesterRole: 'admin',
+        bypassGuards: true
     });
     if (!out.ok) return res.status(502).json({ error: out.error });
     res.json({ ok: true, model: out.model, reply: out.text });
 });
 
 async function handleAiStatusReq(req, res) {
-    const cfg = await getGeminiConfig();
-    const mode = cfg.configured ? 'gemini' : (cfg.llmUrl ? 'custom_llm' : 'local_rules');
-    const model = cfg.configured
-        ? `${cfg.model} (Gemini API)`
-        : (cfg.llmUrl ? (process.env.LLM_MODEL || 'local-model') : 'SmartCheck Telemetry Engine (Locale — aggiungi Gemini API)');
-    res.json({ mode, model, configured: cfg.configured, from_env: cfg.fromEnv, raw_model: cfg.model });
+    const [cfg, usage] = await Promise.all([getGeminiConfig(), getAiDailyUsage()]);
+    const isAdmin = req.user?.role === 'admin';
+    const usableByMe = cfg.configured && cfg.enabled && (!cfg.onlyAdmin || isAdmin);
+    const mode = usableByMe ? 'gemini' : (cfg.llmUrl ? 'custom_llm' : 'local_rules');
+    const model = usableByMe
+        ? `${cfg.modelSmart} · ${cfg.modelFast}`
+        : (!cfg.enabled ? 'AI SPENTA (KILL-SWITCH)' : (cfg.onlyAdmin && !isAdmin ? 'AI IN TEST PRIVATO (SOLO ADMIN)' : 'Motore Locale (aggiungi Gemini API)'));
+    res.json({
+        mode,
+        model,
+        configured: cfg.configured,
+        enabled: cfg.enabled,
+        only_admin: cfg.onlyAdmin,
+        usable_by_me: usableByMe,
+        from_env: cfg.fromEnv,
+        raw_model: cfg.modelSmart,
+        model_smart: cfg.modelSmart,
+        model_fast: cfg.modelFast,
+        model_guard: cfg.modelGuard,
+        daily_limit: cfg.dailyLimit,
+        usage_today: usage.count,
+        cached_models: isAdmin ? cfg.cachedModels : []
+    });
 }
 
 async function handleAiProblemSolver(req, res) {
-    const query = String(req.body.query || '').trim().slice(0, 1200);
+    const query = String(req.body.query || '').trim().slice(0, 1500);
     const cls = String(req.body.class_name || req.user?.class_name || '5AEE').trim();
+    const tier = req.body.model_tier === 'fast' ? 'fast' : 'smart';
+    const explicitModel = sanitizeModelId(req.body.model_id || '');
     if (!query) return res.status(400).json({ error: 'Scrivi una domanda o descrivi il problema' });
 
     const cfg = await getGeminiConfig();
     if (!cfg.configured && !cfg.llmUrl) {
         return res.json({ mode: 'local_rules', fallback: true });
     }
+    if (!cfg.enabled) {
+        return res.json({ mode: 'local_rules', fallback: true, ai_error: 'AI disattivata temporaneamente dall\'Admin (Kill-Switch)' });
+    }
+    if (cfg.onlyAdmin && req.user?.role !== 'admin') {
+        return res.json({ mode: 'local_rules', fallback: true, ai_error: 'AI in Modalità Test Privata (abilitata solo per Admin)' });
+    }
 
     const telemetry = await buildLiveTelemetryForAi(cls);
     const sys = [
-        'Sei il piccolo assistente AI tecnico di SmartCheck OS in un Istituto Tecnico Industriale.',
-        "Il tuo compito è aiutare Admin, Dirigente e Docenti a risolvere rapidamente problemi pratici: lettori ESP32/PN532 offline o bloccati, tag NFC, presenze, uscite anticipate, corsi pomeridiani, coda bagno, armadio laboratorio, reset password e uso del registro.",
-        'Rispondi in italiano, in modo chiaro, concreto e conciso (punti brevi operativi). Usa la telemetria live allegata per diagnosi reali e non inventare dati assenti.'
+        'Sei l\'assistente AI tecnico di SmartCheck OS in un Istituto Tecnico Industriale.',
+        'Il tuo compito è analizzare in modo preciso e affidabile i problemi segnalati da Admin, Dirigente e Docenti (lettori ESP32/PN532, WiFi, tag NFC, presenze, uscite anticipate, corsi pomeridiani, coda bagno, armadio laboratorio, reset password) dando passi concreti, sicuri e verificabili.',
+        'Rispondi in italiano, in modo chiaro, strutturato e senza inventare dati assenti dalla telemetria allegata.'
     ].join(' ');
 
     if (cfg.configured) {
+        const targetModel = explicitModel || (tier === 'fast' ? cfg.modelFast : cfg.modelSmart);
         const out = await callGeminiText({
             systemInstruction: sys,
-            userPrompt: `RUOLO OPERATORE: ${req.user?.role || 'staff'} (${req.user?.name || ''})
-TELEMETRIA LIVE:
-${JSON.stringify(telemetry)}
-
-PROBLEMA / DOMANDA:
-${query}`,
-            temperature: 0.25,
-            timeoutMs: 12000
+            userPrompt: `RUOLO OPERATORE: ${req.user?.role || 'staff'}\nTELEMETRIA TECNICA LIVE (ANONIMIZZATA):\n${JSON.stringify(telemetry)}\n\nPROBLEMA / DOMANDA:\n${query}`,
+            temperature: tier === 'fast' ? 0.2 : 0.25,
+            timeoutMs: 24000,
+            modelOverride: targetModel,
+            tier,
+            requesterRole: req.user?.role || 'docente'
         });
         if (out.ok) {
             return res.json({ mode: 'gemini', model: out.model, answer: out.text });
@@ -6007,8 +6186,7 @@ ${query}`,
                 body: JSON.stringify({
                     model: (process.env.LLM_MODEL || 'local-model').trim(),
                     messages: [
-                        { role: 'system', content: `${sys}
-TELEMETRIA LIVE: ${JSON.stringify(telemetry)}` },
+                        { role: 'system', content: `${sys}\nTELEMETRIA LIVE: ${JSON.stringify(telemetry)}` },
                         { role: 'user', content: query }
                     ]
                 })
@@ -6055,10 +6233,10 @@ function heuristicChatModeration(body) {
 
 // Chiamata SOLO per chat con ai_monitored === 1 (Admin <-> Docente e Dirigente <-> Docente).
 // MAI chiamata sulle chat Docente <-> Docente!
-async function moderateChatMessageWithAI(body, recentMessages, channelType) {
+async function moderateChatMessageWithAI(body, recentMessages, channelType, requesterRole = 'docente') {
     const quick = heuristicChatModeration(body);
     const cfg = await getGeminiConfig();
-    if (!cfg.configured) return quick;
+    if (!cfg.configured || !cfg.enabled || (cfg.onlyAdmin && requesterRole !== 'admin')) return quick;
 
     const historyText = (recentMessages || []).slice(-6).map(m => `${m.sender_role} (${m.sender_name}): ${m.body}`).join('\n');
     const sys = [
@@ -6078,7 +6256,9 @@ ULTIMO MESSAGGIO DA VALUTARE:
 ${body}`,
         jsonMode: true,
         temperature: 0,
-        timeoutMs: 6500
+        timeoutMs: 7500,
+        tier: 'guard',
+        requesterRole
     });
 
     if (out.ok) {
@@ -6345,7 +6525,7 @@ app.post('/api/chat/thread/:id/messages', requireStaff, async (req, res) => {
             sql: 'SELECT sender_name, sender_role, body FROM chat_messages WHERE thread_id = ? ORDER BY id DESC LIMIT 6',
             args: [threadId]
         })).rows.reverse();
-        moderation = await moderateChatMessageWithAI(body, recent, thread.channel_type);
+        moderation = await moderateChatMessageWithAI(body, recent, thread.channel_type, req.user.role);
     }
 
     const today = romeDate();
