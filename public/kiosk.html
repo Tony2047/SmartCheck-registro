@@ -1457,6 +1457,99 @@
             .cls-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
             .nav-circle { width: 44px; height: 44px; font-size: 22px; }
         }
+
+        /* KIOSK AI ASSISTANT MODAL */
+        .kai-box {
+            max-width: 780px;
+            height: 86vh;
+            max-height: 760px;
+        }
+        .kai-msgs {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            background: var(--inset);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .kai-row-u { display: flex; justify-content: flex-end; }
+        .kai-row-a { display: flex; justify-content: flex-start; gap: 8px; align-items: flex-start; }
+        .kai-bub-u {
+            background: var(--accent);
+            color: var(--accent-fg);
+            padding: 9px 12px;
+            border-radius: 12px;
+            font-family: var(--font-mono);
+            font-size: 12.5px;
+            font-weight: 800;
+            max-width: 82%;
+            line-height: 1.4;
+        }
+        .kai-bub-a {
+            background: var(--surface-2);
+            border: 1px solid var(--border-hi);
+            color: var(--text);
+            padding: 10px 13px;
+            border-radius: 12px;
+            font-size: 13px;
+            line-height: 1.48;
+            max-width: 86%;
+            word-break: break-word;
+        }
+        .kai-meta {
+            margin-top: 6px;
+            font-family: var(--font-mono);
+            font-size: 9.5px;
+            color: var(--muted);
+            text-transform: uppercase;
+        }
+        .kai-badge {
+            padding: 4px 7px;
+            border-radius: 7px;
+            background: var(--accent);
+            color: var(--accent-fg);
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 900;
+            flex-shrink: 0;
+        }
+        .kai-chips {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 2px 0;
+            flex-shrink: 0;
+        }
+        .kai-chip {
+            padding: 7px 11px;
+            font-size: 11px;
+            border-radius: 9px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .kai-composer {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+            padding-top: 4px;
+        }
+        .kai-select {
+            padding: 6px 8px;
+            border-radius: 8px;
+            border: 1.5px solid var(--border-hi);
+            background: var(--surface-2);
+            color: var(--text);
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 800;
+            outline: none;
+        }
     </style>
 </head>
 <body>
@@ -1496,6 +1589,7 @@
                 </div>
             </div>
             <div class="tb-right">
+                <button type="button" id="btn-cs-ai" class="btn btn-accent hidden" style="padding:6px 11px; font-size:11px; letter-spacing:0.04em;" onclick="openKioskAiModal()">✦ AI LIVE</button>
                 <span class="mono" id="cs-user" style="font-size:11px; color:var(--sub); font-weight:700; max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">--</span>
                 <div class="clock-box" id="cs-clock">00:00</div>
                 <button type="button" class="btn icon-btn" onclick="toggleTheme()" title="Tema Scuro / Chiaro">
@@ -1552,6 +1646,9 @@
                 </div>
                 <button type="button" id="btn-hdr-fullmap" class="btn" style="padding:6px 10px; font-size:11px; color:var(--cyan);" onclick="openFullMapModal()" title="Apri mappa postazioni a tutto schermo">
                     <span>MAPPA</span>
+                </button>
+                <button type="button" id="btn-hdr-ai" class="btn btn-accent hidden" style="padding:6px 11px; font-size:11px; letter-spacing:0.04em;" onclick="openKioskAiModal()" title="Assistente AI SmartCheck">
+                    <span>✦ AI</span>
                 </button>
                 <button type="button" id="hdr-status-chip" class="status-chip" onclick="switchTab('returns')">
                     <span class="led led-emerald" id="hdr-status-led"></span>
@@ -1739,6 +1836,42 @@
                 </div>
                 <input id="mf-issue" class="input" type="text" placeholder="Descrizione guasto...">
                 <button type="button" class="btn btn-amber" style="padding:13px; font-size:13px;" onclick="submitFault()">INVIA SEGNALAZIONE GUASTO</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODALE ASSISTENTE AI KIOSK (3-TIER GEMINI) ================= -->
+    <div id="modal-kiosk-ai" class="modal-bg hidden" onclick="if(event.target===this) closeModal('modal-kiosk-ai')">
+        <div class="modal-box kai-box anim-pop">
+            <div class="modal-head">
+                <div style="min-width:0;">
+                    <div class="mono" style="font-size:10px; font-weight:800; color:var(--accent); letter-spacing:0.12em;">SMARTCHECK // KIOSK AI ASSISTANT</div>
+                    <div id="kai-title" style="font-size:17px; font-weight:900; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Assistente AI Laboratorio &amp; Scuola</div>
+                </div>
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
+                    <select id="kai-model-select" class="kai-select">
+                        <option value="balanced">Bilanciato</option>
+                        <option value="pro">Pro</option>
+                        <option value="fast">Veloce</option>
+                    </select>
+                    <span id="kai-status-pill" class="code-tag" style="color:var(--emerald);">GEMINI</span>
+                    <button type="button" class="btn btn-amber" style="padding:7px 10px; font-size:11px;" onclick="clearKioskAiHistory()" title="Pulisci chat">PULISCI</button>
+                    <button type="button" class="btn" style="padding:7px 12px; font-size:12px;" onclick="closeModal('modal-kiosk-ai')">✕</button>
+                </div>
+            </div>
+            <div class="modal-body" style="display:flex; flex-direction:column; gap:10px; overflow:hidden;">
+                <div id="kai-messages" class="kai-msgs"></div>
+                <div class="kai-chips">
+                    <button type="button" class="btn kai-chip" onclick="sendKioskAiQuick('Chi è presente oggi in classe ' + currentClass + '?')">Presenti oggi</button>
+                    <button type="button" class="btn kai-chip" onclick="sendKioskAiQuick('Quali strumenti sono attualmente fuori dall\'armadio di laboratorio?')">Strumenti fuori</button>
+                    <button type="button" class="btn kai-chip" onclick="sendKioskAiQuick('Quali strumenti sono disponibili adesso nell\'armadio di laboratorio?')">Disponibilità armadio</button>
+                    <button type="button" class="btn kai-chip" onclick="sendKioskAiQuick('Riassumi le ultime circolari pubblicate in bacheca')">Ultime circolari</button>
+                    <button type="button" class="btn kai-chip" onclick="sendKioskAiQuick('Che compiti o verifiche abbiamo in agenda?')">Agenda &amp; Verifiche</button>
+                </div>
+                <form class="kai-composer" onsubmit="sendKioskAiMessage(event)">
+                    <input id="kai-input" class="input" type="text" placeholder="Chiedi su presenze, laboratorio, circolari o studio..." style="flex:1; padding:11px 13px;">
+                    <button id="kai-send-btn" type="submit" class="btn btn-accent" style="padding:11px 18px; font-size:12.5px; flex-shrink:0;">INVIA</button>
+                </form>
             </div>
         </div>
     </div>
@@ -3699,10 +3832,134 @@
             if (el) el.classList.add('hidden');
         }
 
+        /* ================= ASSISTENTE AI KIOSK (ES5 COMPATIBILE TABLET) ================= */
+        var kioskAiStatus = null;
+        var kioskAiBusy = false;
+
+        function checkKioskAiAvailability() {
+            return api('/api/ai/status?kiosk=1').then(function(st) {
+                kioskAiStatus = st;
+                var ok = Boolean(st && st.usable_by_me && st.kiosk_ai_enabled !== false);
+                var b1 = document.getElementById('btn-cs-ai');
+                var b2 = document.getElementById('btn-hdr-ai');
+                if (b1) b1.classList.toggle('hidden', !ok);
+                if (b2) b2.classList.toggle('hidden', !ok);
+                var sel = document.getElementById('kai-model-select');
+                if (sel && st) {
+                    var prev = sel.value || 'balanced';
+                    sel.innerHTML = '' +
+                        '<option value="balanced">Bilanciato (' + esc(st.model_balanced || '3.8-flash') + ')</option>' +
+                        '<option value="pro">Pro (' + esc(st.model_pro || '4-neon') + ')</option>' +
+                        '<option value="fast">Veloce (' + esc(st.model_fast || '3.5-flash-lite') + ')</option>';
+                    sel.value = prev;
+                }
+                var pill = document.getElementById('kai-status-pill');
+                if (pill && st) {
+                    pill.textContent = ok ? ('GEMINI ' + Number(st.usage_today || 0) + '/' + Number(st.daily_limit || 100)) : 'OFF';
+                }
+            }).catch(function() {});
+        }
+
+        function formatKioskAiText(raw) {
+            return esc(raw || '').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+        }
+
+        function renderKioskAiBubble(role, text, model, notice) {
+            if (role === 'user') {
+                return '<div class="kai-row-u"><div class="kai-bub-u">' + esc(text) + '</div></div>';
+            }
+            var meta = model ? ('<div class="kai-meta">Modello: ' + esc(model) + (notice ? (' · ' + esc(notice)) : '') + '</div>') : '';
+            return '<div class="kai-row-a"><span class="kai-badge">AI</span><div class="kai-bub-a">' + formatKioskAiText(text) + meta + '</div></div>';
+        }
+
+        function openKioskAiModal() {
+            document.getElementById('modal-kiosk-ai').classList.remove('hidden');
+            var title = document.getElementById('kai-title');
+            if (title) title.textContent = 'Assistente AI · ' + getLabObj(currentLabId).shortName + ' (' + currentClass + ')';
+            checkKioskAiAvailability();
+            var box = document.getElementById('kai-messages');
+            if (box) {
+                box.innerHTML = '<div class="mono" style="font-size:11px; color:var(--sub); padding:10px;">Caricamento chat personale...</div>';
+            }
+            api('/api/ai/history').then(function(res) {
+                var msgs = (res && res.messages) ? res.messages : [];
+                if (!box) return;
+                if (!msgs.length) {
+                    box.innerHTML = renderKioskAiBubble('model', 'Ciao ' + (currentUser ? currentUser.name : '') + '! Dal Kiosk puoi chiedermi chi è presente in classe, quali strumenti sono fuori o disponibili in armadio, riassunti delle circolari, compiti in agenda o aiuto tecnico sugli strumenti.');
+                } else {
+                    box.innerHTML = msgs.map(function(m) {
+                        return renderKioskAiBubble(m.role, m.content, m.model, null);
+                    }).join('');
+                }
+                box.scrollTop = box.scrollHeight;
+            }).catch(function() {
+                if (box) box.innerHTML = renderKioskAiBubble('model', 'Assistente AI pronto. Scrivi una domanda scolastica o di laboratorio.');
+            });
+            setTimeout(function() { var inp = document.getElementById('kai-input'); if (inp) inp.focus(); }, 100);
+        }
+
+        function clearKioskAiHistory() {
+            if (!confirm('Svuotare la cronologia della tua chat AI personale?')) return;
+            api('/api/ai/history', 'DELETE').then(function() {
+                toast('Chat AI pulita', 'ok');
+                openKioskAiModal();
+            }).catch(function(e) { toast(e.message, 'err'); });
+        }
+
+        function sendKioskAiQuick(txt) {
+            var inp = document.getElementById('kai-input');
+            if (inp) inp.value = txt;
+            sendKioskAiMessage(null);
+        }
+
+        function sendKioskAiMessage(ev) {
+            if (ev && ev.preventDefault) ev.preventDefault();
+            if (kioskAiBusy) return;
+            var inp = document.getElementById('kai-input');
+            var box = document.getElementById('kai-messages');
+            var btn = document.getElementById('kai-send-btn');
+            var sel = document.getElementById('kai-model-select');
+            if (!inp || !box) return;
+            var query = inp.value.trim();
+            if (!query) return;
+
+            kioskAiBusy = true;
+            if (btn) { btn.disabled = true; btn.textContent = '...'; }
+            inp.value = '';
+            box.innerHTML += renderKioskAiBubble('user', query);
+            var loadId = 'kai-load-' + Date.now();
+            box.innerHTML += '<div id="' + loadId + '" class="kai-row-a"><span class="kai-badge">AI</span><div class="kai-bub-a mono" style="font-size:11.5px; color:var(--sub);">Elaborazione con Gemini...</div></div>';
+            box.scrollTop = box.scrollHeight;
+
+            api('/api/kiosk/ai', 'POST', {
+                query: query,
+                class_name: currentClass,
+                model_tier: sel ? sel.value : 'balanced',
+                source: 'kiosk'
+            }).then(function(res) {
+                var el = document.getElementById(loadId);
+                if (res && !res.fallback && res.answer) {
+                    if (el) el.outerHTML = renderKioskAiBubble('model', res.answer, res.model || res.mode, res.fallback_notice);
+                    checkKioskAiAvailability();
+                } else {
+                    var errMsg = (res && res.ai_error) ? ('Fallback locale: ' + res.ai_error) : 'Assistente AI momentaneamente non disponibile.';
+                    if (el) el.outerHTML = renderKioskAiBubble('model', errMsg);
+                }
+            }).catch(function(e) {
+                var el = document.getElementById(loadId);
+                if (el) el.outerHTML = renderKioskAiBubble('model', 'Errore: ' + (e.message || 'connessione AI'));
+            }).then(function() {
+                kioskAiBusy = false;
+                if (btn) { btn.disabled = false; btn.textContent = 'INVIA'; }
+                box.scrollTop = box.scrollHeight;
+            });
+        }
+
         /* ================= BOOT ================= */
         function initAfterAuth() {
             loadClasses().then(function() {
                 showClassSelectScreen();
+                checkKioskAiAvailability();
             });
         }
 
