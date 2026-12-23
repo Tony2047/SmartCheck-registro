@@ -3862,7 +3862,7 @@
                 if (sel && st) {
                     var prev = sel.value || 'balanced';
                     sel.innerHTML = '' +
-                        '<option value="balanced">Bilanciato (' + esc(st.model_balanced || '3.8-flash') + ')</option>' +
+                        '<option value="balanced">Bilanciato (' + esc(st.model_balanced || 'gemini-4-helium') + ')</option>' +
                         '<option value="pro">Pro (' + esc(st.model_pro || '4-neon') + ')</option>' +
                         '<option value="fast">Veloce (' + esc(st.model_fast || '3.5-flash-lite') + ')</option>';
                     sel.value = prev;
