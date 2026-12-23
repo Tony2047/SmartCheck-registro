@@ -448,7 +448,48 @@ const DEVICE_KEY = process.env.DEVICE_KEY || '';
 const romeDate = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
 const romeTime = () => new Date().toLocaleTimeString('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' });
 const romeDateTime = () => `${romeDate()} ${romeTime()}`;
-const ALLOWED_STATUSES = new Set(['presente', 'assente', 'bagno', 'ritardo', 'seconda_ora', 'uscita_anticipata', 'fuori_aula']);
+const ALLOWED_STATUSES = new Set(['presente', 'assente', 'bagno', 'ritardo', 'seconda_ora', 'uscita_anticipata', 'fuori_aula', 'uscita_casa']);
+
+function getRomeClockInfo() {
+    const now = new Date();
+    const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Europe/Rome',
+        weekday: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+    }).formatToParts(now);
+    const map = {};
+    parts.forEach(p => { map[p.type] = p.value; });
+    const weekday = map.weekday || 'Mon';
+    const hour = Number(map.hour === '24' ? 0 : (map.hour || 0));
+    const minute = Number(map.minute || 0);
+    const totalMin = hour * 60 + minute;
+    const isWeekday = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(weekday);
+    const isSaturday = weekday === 'Sat';
+    // Lun-Ven dalle 13:25 (805 min), Sabato dalle 12:35 (755 min)
+    const isAutoDismissal = (isWeekday && totalMin >= 805) || (isSaturday && totalMin >= 755);
+    return {
+        date: romeDate(),
+        time: romeTime(),
+        weekday,
+        hour,
+        minute,
+        totalMin,
+        isAutoDismissal,
+        dismissalThreshold: isSaturday ? '12:35' : '13:25'
+    };
+}
+
+function calcMinutesBetween(outTime, inTime) {
+    if (!outTime || !inTime || outTime === '--:--' || inTime === '--:--') return 0;
+    const p1 = String(outTime).split(':').map(Number);
+    const p2 = String(inTime).split(':').map(Number);
+    if (p1.length < 2 || p2.length < 2 || isNaN(p1[0]) || isNaN(p1[1]) || isNaN(p2[0]) || isNaN(p2[1])) return 0;
+    let diff = (p2[0] * 60 + p2[1]) - (p1[0] * 60 + p1[1]);
+    if (diff < 0) diff += 1440;
+    return diff;
+}
 
 function getClientIp(req) {
     const fwd = req.headers['x-forwarded-for'];
@@ -1030,6 +1071,47 @@ async function ensureDb() {
             last_seen_at TEXT NOT NULL,
             last_seen_ts INTEGER NOT NULL,
             scan_count INTEGER NOT NULL DEFAULT 1
+        )`,
+        `CREATE TABLE IF NOT EXISTS daily_summaries (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            student_id INTEGER NOT NULL,
+            student_name TEXT NOT NULL,
+            class_name TEXT NOT NULL,
+            date TEXT NOT NULL,
+            first_in TEXT,
+            exit_time TEXT,
+            final_status TEXT NOT NULL,
+            bathroom_count INTEGER NOT NULL DEFAULT 0,
+            bathroom_minutes INTEGER NOT NULL DEFAULT 0,
+            notes_count INTEGER NOT NULL DEFAULT 0,
+            summary_json TEXT,
+            closed_at TEXT NOT NULL,
+            UNIQUE(student_id, date)
+        )`,
+        `CREATE TABLE IF NOT EXISTS afternoon_sessions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            class_name TEXT NOT NULL,
+            date TEXT NOT NULL,
+            title TEXT NOT NULL,
+            active INTEGER NOT NULL DEFAULT 1,
+            opened_by TEXT NOT NULL,
+            opened_at TEXT NOT NULL,
+            closed_at TEXT
+        )`,
+        `CREATE TABLE IF NOT EXISTS afternoon_attendance (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            session_id INTEGER NOT NULL,
+            student_id INTEGER NOT NULL,
+            student_name TEXT NOT NULL,
+            class_name TEXT NOT NULL,
+            date TEXT NOT NULL,
+            entry_time TEXT NOT NULL,
+            exit_time TEXT,
+            room_type TEXT NOT NULL DEFAULT 'classe',
+            room_label TEXT NOT NULL DEFAULT 'Aula',
+            device_code TEXT,
+            updated_ts INTEGER NOT NULL DEFAULT 0,
+            UNIQUE(session_id, student_id)
         )`
     ], 'write');
 
@@ -1038,6 +1120,7 @@ async function ensureDb() {
         await db.execute("ALTER TABLE attendance ADD COLUMN first_in TEXT");
         await db.execute("UPDATE attendance SET first_in = time WHERE first_in IS NULL AND status IN ('presente', 'ritardo', 'seconda_ora')");
     } catch (e) { /* colonna gia' presente */ }
+    try { await db.execute("ALTER TABLE attendance ADD COLUMN exit_time TEXT"); } catch (e) {}
 
     try { await db.execute("ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 1"); } catch (e) {}
     try { await db.execute("ALTER TABLE users ADD COLUMN email TEXT"); } catch (e) {}
@@ -2509,18 +2592,252 @@ app.get('/api/admin/audit-log', requireAdmin, async (req, res) => {
 });
 
 // ================= ROTTE AULA E PRESENZE =================
+// ================= CONTROLLO FINE GIORNATA (13:25 / SAB 12:35), RIEPILOGHI & CORSI POMERIDIANI =================
+async function getDayControl(cls) {
+    const def = {
+        admin_test_mode: true,      // Di default attivo per permettere test Admin a qualsiasi ora
+        simulate_home_exit: false,
+        day_locked: false,
+        locked_at: null,
+        locked_by: null
+    };
+    const saved = await getAppConfigJson(`day_control:${cls}`, null);
+    return saved ? { ...def, ...saved } : def;
+}
+
+async function getActiveAfternoonSession(cls) {
+    const today = romeDate();
+    const r = await db.execute({
+        sql: "SELECT * FROM afternoon_sessions WHERE active = 1 AND date = ? AND (class_name = ? OR class_name = 'ALL') ORDER BY id DESC LIMIT 1",
+        args: [today, cls || '5AEE']
+    });
+    return r.rows[0] || null;
+}
+
+async function detectDeviceRoomInfo(deviceCode, fallbackClass, forcedLab = false, workbenchId = null) {
+    let dev = null;
+    if (deviceCode) {
+        const r = await db.execute({
+            sql: "SELECT device_code, device_name, fleet_id, device_type, class_name, location FROM esp_devices WHERE UPPER(device_code) = ?",
+            args: [String(deviceCode).trim().toUpperCase()]
+        });
+        dev = r.rows[0] || null;
+    }
+    const fleet = String(dev?.fleet_id || '').toUpperCase();
+    const dtype = String(dev?.device_type || '').toLowerCase();
+    const loc = String(dev?.location || dev?.device_name || '').trim();
+    const isLab = Boolean(
+        forcedLab ||
+        workbenchId ||
+        fleet.includes('LAB') ||
+        dtype === 'lab_bench' ||
+        dtype === 'lab_cabinet' ||
+        loc.toLowerCase().includes('lab')
+    );
+    const roomType = isLab ? 'laboratorio' : 'classe';
+    let roomLabel;
+    if (isLab) {
+        roomLabel = loc || (workbenchId ? `Laboratorio (${workbenchId})` : 'Laboratorio');
+    } else {
+        roomLabel = loc || `Aula ${dev?.class_name || fallbackClass || '5AEE'}`;
+    }
+    return { roomType, roomLabel, device: dev };
+}
+
+async function saveStudentDailySummary(studentId, className, date, exitTimeOverride = null, finalStatusOverride = null) {
+    const [uRes, attRes, bhRes, noteRes] = await Promise.all([
+        db.execute({ sql: "SELECT id, full_name, class_name FROM users WHERE id = ?", args: [Number(studentId)] }),
+        db.execute({ sql: "SELECT status, time, first_in, exit_time FROM attendance WHERE student_id = ? AND date = ?", args: [Number(studentId), date] }),
+        db.execute({ sql: "SELECT out_time, in_time FROM bathroom_history WHERE student_id = ? AND date = ? ORDER BY id ASC", args: [Number(studentId), date] }),
+        db.execute({ sql: "SELECT COUNT(*) as c FROM notes WHERE student_id = ? AND date = ?", args: [Number(studentId), date] })
+    ]);
+    const u = uRes.rows[0];
+    if (!u) return null;
+    const att = attRes.rows[0] || { status: 'assente', time: '--:--', first_in: null, exit_time: null };
+    const finalStatus = finalStatusOverride || att.status || 'assente';
+    const exitTime = exitTimeOverride || att.exit_time || (['uscita_casa', 'uscita_anticipata'].includes(finalStatus) ? att.time : null);
+    let bathMin = 0;
+    const bathList = bhRes.rows.map(b => {
+        const mins = b.in_time ? calcMinutesBetween(b.out_time, b.in_time) : 0;
+        bathMin += mins;
+        return { out: b.out_time, in: b.in_time || exitTime || '--:--', min: mins };
+    });
+    const summaryObj = {
+        first_in: att.first_in || null,
+        exit_time: exitTime || null,
+        final_status: finalStatus,
+        bathroom_trips: bathList,
+        bathroom_count: bathList.length,
+        bathroom_minutes: bathMin,
+        notes_count: Number(noteRes.rows[0]?.c || 0)
+    };
+    const closedAt = romeDateTime();
+    await db.execute({
+        sql: `INSERT INTO daily_summaries (student_id, student_name, class_name, date, first_in, exit_time, final_status, bathroom_count, bathroom_minutes, notes_count, summary_json, closed_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              ON CONFLICT(student_id, date) DO UPDATE SET
+                student_name = excluded.student_name,
+                first_in = COALESCE(excluded.first_in, daily_summaries.first_in),
+                exit_time = COALESCE(excluded.exit_time, daily_summaries.exit_time),
+                final_status = excluded.final_status,
+                bathroom_count = excluded.bathroom_count,
+                bathroom_minutes = excluded.bathroom_minutes,
+                notes_count = excluded.notes_count,
+                summary_json = excluded.summary_json,
+                closed_at = excluded.closed_at`,
+        args: [
+            Number(u.id), u.full_name, className || u.class_name || '5AEE', date,
+            att.first_in || null, exitTime || null, finalStatus,
+            bathList.length, bathMin, Number(noteRes.rows[0]?.c || 0),
+            JSON.stringify(summaryObj), closedAt
+        ]
+    });
+    return summaryObj;
+}
+
+async function saveClassDailySummaries(className, date, lockTime) {
+    const studs = (await db.execute({
+        sql: "SELECT id FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0",
+        args: [className]
+    })).rows;
+    // Chiude eventuali uscite bagno rimaste aperte e svuota la coda bagno
+    await db.execute({ sql: "UPDATE bathroom_history SET in_time = ? WHERE class_name = ? AND date = ? AND in_time IS NULL", args: [lockTime, className, date] });
+    await db.execute({ sql: "DELETE FROM bathroom_queue WHERE class_name = ?", args: [className] });
+    for (const s of studs) {
+        const cur = (await db.execute({ sql: "SELECT status, first_in, exit_time FROM attendance WHERE student_id = ? AND date = ?", args: [Number(s.id), date] })).rows[0];
+        if (cur && ['presente', 'bagno', 'ritardo', 'seconda_ora', 'fuori_aula'].includes(cur.status)) {
+            await db.execute({
+                sql: "UPDATE attendance SET status = 'uscita_casa', time = ?, exit_time = COALESCE(exit_time, ?) WHERE student_id = ? AND date = ?",
+                args: [lockTime, lockTime, Number(s.id), date]
+            });
+            await saveStudentDailySummary(Number(s.id), className, date, cur.exit_time || lockTime, 'uscita_casa');
+        } else {
+            await saveStudentDailySummary(Number(s.id), className, date, cur?.exit_time || null, cur?.status || 'assente');
+        }
+    }
+    return studs.length;
+}
+
+async function handleAfternoonScan({ stu, deviceCode, defaultClass, forcedLab = false, workbenchId = null }) {
+    const stuCls = stu.class_name || defaultClass || '5AEE';
+    const session = await getActiveAfternoonSession(stuCls);
+    if (!session) return null;
+
+    const nowMs = Date.now();
+    const nowTime = romeTime();
+    const today = romeDate();
+    const { roomType, roomLabel } = await detectDeviceRoomInfo(deviceCode, stuCls, forcedLab, workbenchId);
+
+    const existing = (await db.execute({
+        sql: "SELECT * FROM afternoon_attendance WHERE session_id = ? AND student_id = ?",
+        args: [Number(session.id), Number(stu.id)]
+    })).rows[0];
+
+    if (!existing) {
+        await db.execute({
+            sql: `INSERT INTO afternoon_attendance (session_id, student_id, student_name, class_name, date, entry_time, exit_time, room_type, room_label, device_code, updated_ts)
+                  VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)`,
+            args: [Number(session.id), Number(stu.id), stu.full_name, stuCls, today, nowTime, roomType, roomLabel, deviceCode || 'ESP32', nowMs]
+        });
+        return {
+            ok: true,
+            afternoon: true,
+            action: 'afternoon_in',
+            status: 'pomeriggio_in',
+            student: stu.full_name,
+            class_name: stuCls,
+            session_title: session.title,
+            room_type: roomType,
+            room_label: roomLabel,
+            time: nowTime
+        };
+    }
+
+    // Anti-doppione ravvicinato (5s)
+    if (nowMs - Number(existing.updated_ts || 0) < 5000) {
+        return {
+            ok: true,
+            afternoon: true,
+            ignored: 'duplicate',
+            student: stu.full_name,
+            room_type: existing.room_type,
+            room_label: existing.room_label
+        };
+    }
+
+    // Se era gia' uscito -> rientra nel corso aggiornando eventuale luogo
+    if (existing.exit_time) {
+        await db.execute({
+            sql: "UPDATE afternoon_attendance SET exit_time = NULL, room_type = ?, room_label = ?, device_code = ?, updated_ts = ? WHERE id = ?",
+            args: [roomType, roomLabel, deviceCode || existing.device_code || 'ESP32', nowMs, Number(existing.id)]
+        });
+        return {
+            ok: true,
+            afternoon: true,
+            action: 'afternoon_in',
+            status: 'pomeriggio_in',
+            student: stu.full_name,
+            class_name: stuCls,
+            session_title: session.title,
+            room_type: roomType,
+            room_label: roomLabel,
+            time: nowTime
+        };
+    }
+
+    // Se cambia ambiente (es. passato da Classe a Laboratorio o viceversa) -> aggiorna automaticamente luogo!
+    if (existing.room_type !== roomType) {
+        await db.execute({
+            sql: "UPDATE afternoon_attendance SET room_type = ?, room_label = ?, device_code = ?, updated_ts = ? WHERE id = ?",
+            args: [roomType, roomLabel, deviceCode || 'ESP32', nowMs, Number(existing.id)]
+        });
+        return {
+            ok: true,
+            afternoon: true,
+            action: 'afternoon_move',
+            status: 'pomeriggio_in',
+            student: stu.full_name,
+            class_name: stuCls,
+            session_title: session.title,
+            room_type: roomType,
+            room_label: roomLabel,
+            time: nowTime
+        };
+    }
+
+    // Secondo passaggio sullo stesso ambiente -> registra uscita dal corso pomeridiano!
+    await db.execute({
+        sql: "UPDATE afternoon_attendance SET exit_time = ?, device_code = ?, updated_ts = ? WHERE id = ?",
+        args: [nowTime, deviceCode || existing.device_code || 'ESP32', nowMs, Number(existing.id)]
+    });
+    return {
+        ok: true,
+        afternoon: true,
+        action: 'afternoon_out',
+        status: 'pomeriggio_out',
+        student: stu.full_name,
+        class_name: stuCls,
+        session_title: session.title,
+        room_type: existing.room_type,
+        room_label: existing.room_label,
+        time: nowTime
+    };
+}
+
 app.get('/api/class-bundle/:cls', async (req, res) => {
     const cls = req.params.cls;
     const isStud = req.user && req.user.role === 'studente';
     if (isStud && req.user.class_name !== cls) return res.status(403).json({ error: 'Accesso negato' });
     const date = req.query.date || romeDate();
 
-    const [seatingCfg, examMode, emergencyState, cvMeta, cvAutoMin] = await Promise.all([
+    const [seatingCfg, examMode, emergencyState, cvMeta, cvAutoMin, dayControl, activeAfternoon] = await Promise.all([
         getAppConfigJson(`seating_mode:${cls}`, { enabled: false }),
         getAppConfigJson(`exam_mode:${cls}`, { active: false, block_bathroom: false, ends_at: null, title: '' }),
         getAppConfigJson(`emergency_mode:${cls}`, { active: false, triggered_at: null, source: null }),
         getAppConfigJson('cv_meta', { last_sync: null, last_sync_ts: 0, last_attempt_ts: 0, configured: false }),
-        getAppConfigJson('cv_auto_sync_min', 60)
+        getAppConfigJson('cv_auto_sync_min', 60),
+        getDayControl(cls),
+        getActiveAfternoonSession(cls)
     ]);
     const autoIntervalMin = Number(cvAutoMin || 0);
     const nowMs = Date.now();
@@ -2536,7 +2853,7 @@ app.get('/api/class-bundle/:cls', async (req, res) => {
         isStud
             ? db.execute({ sql: "SELECT id, full_name FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0", args: [cls] })
             : db.execute("SELECT id, full_name FROM users WHERE COALESCE(archived, 0) = 0"),
-        db.execute({ sql: "SELECT student_id, status, time, first_in FROM attendance WHERE class_name = ? AND date = ?", args: [cls, date] }),
+        db.execute({ sql: "SELECT student_id, status, time, first_in, exit_time FROM attendance WHERE class_name = ? AND date = ?", args: [cls, date] }),
         db.execute({ sql: "SELECT student_id, out_time, in_time FROM bathroom_history WHERE class_name = ? AND date = ?", args: [cls, date] }),
         db.execute({ sql: "SELECT * FROM bathroom_queue WHERE class_name = ? ORDER BY id ASC", args: [cls] }),
         db.execute({ sql: "SELECT * FROM signatures WHERE class_name = ? AND date = ? ORDER BY hour ASC", args: [cls, date] }),
@@ -2552,11 +2869,20 @@ app.get('/api/class-bundle/:cls', async (req, res) => {
         db.execute({ sql: "SELECT * FROM lab_bookings WHERE class_name = ? AND date = ? ORDER BY hour ASC", args: [cls, date] })
     ]);
 
+    const clockInfo = getRomeClockInfo();
     res.json({
         classId: cls,
         seatingAutoMode: Boolean(seatingCfg?.enabled),
         examMode,
         emergencyState,
+        dayControl: {
+            ...dayControl,
+            is_auto_dismissal_now: clockInfo.isAutoDismissal,
+            dismissal_threshold: clockInfo.dismissalThreshold,
+            effective_dismissal: Boolean(dayControl.simulate_home_exit || (!dayControl.admin_test_mode && clockInfo.isAutoDismissal))
+        },
+        activeAfternoonSession: activeAfternoon,
+
         cvLastSync: cvMeta?.last_sync || null,
         cvAutoSyncDue,
         cvAutoSyncMinutes: autoIntervalMin,
@@ -2731,11 +3057,13 @@ async function applyStatus({ student_id, class_name, date, status, time }) {
         }
     }
 
+    const isExitStatus = ['uscita_anticipata', 'uscita_casa'].includes(status);
     await db.execute({
-        sql: `INSERT INTO attendance (student_id, class_name, date, status, time, first_in) VALUES (?, ?, ?, ?, ?, ?)
+        sql: `INSERT INTO attendance (student_id, class_name, date, status, time, first_in, exit_time) VALUES (?, ?, ?, ?, ?, ?, ?)
               ON CONFLICT(student_id, date) DO UPDATE SET status = excluded.status, time = excluded.time,
-                  first_in = COALESCE(attendance.first_in, excluded.first_in)`,
-        args: [student_id, class_name, date, status, time, ['presente', 'ritardo', 'seconda_ora'].includes(status) ? time : null]
+                  first_in = COALESCE(attendance.first_in, excluded.first_in),
+                  exit_time = CASE WHEN excluded.exit_time IS NOT NULL THEN excluded.exit_time ELSE attendance.exit_time END`,
+        args: [student_id, class_name, date, status, time, ['presente', 'ritardo', 'seconda_ora'].includes(status) ? time : null, isExitStatus ? time : null]
     });
 
     const open = (await db.execute({ sql: "SELECT id FROM bathroom_history WHERE student_id = ? AND date = ? AND in_time IS NULL ORDER BY id DESC LIMIT 1", args: [student_id, date] })).rows[0];
@@ -2751,6 +3079,9 @@ async function applyStatus({ student_id, class_name, date, status, time }) {
             if (next) { await applyStatus({ student_id: next.student_id, class_name, date, status: 'bagno', time }); promoted = next.student_id; }
         }
     }
+    if (['uscita_anticipata', 'uscita_casa'].includes(status)) {
+        await saveStudentDailySummary(student_id, class_name, date, time, status).catch(() => {});
+    }
     return { ok: true, promoted };
 }
 
@@ -2764,17 +3095,21 @@ app.post('/api/attendance', requireStaff, async (req, res) => {
     res.json(result);
 });
 
-// Evento dal lettore NFC (ESP32): supporta nfc_uid, student_id o desk_id, auto-seating e ritardo automatico
+// Evento dal lettore NFC (ESP32):
+// Supporta: Pairing remoto, Rientro Pomeridiano/Corsi (auto Classe/Lab), Fine Giornata 13:25/Sab 12:35,
+// Blocco Giornata ("Tutti a Casa"), Tap Singolo (Ingresso/Bagno/Rientro) e Doppio Tap (Uscita Anticipata)!
 app.post('/api/reader/scan', async (req, res) => {
     if (!isDevice(req)) return res.status(401).json({ error: 'Chiave dispositivo non valida' });
-    const { nfc_uid, student_id, desk_id, class_name, hold = false, device_code } = req.body;
+    const { nfc_uid, student_id, desk_id, class_name, hold = false, tap_count, device_code } = req.body;
     const uidUpper = nfc_uid ? normalizeNfcUid(nfc_uid) : '';
+    const taps = Number(tap_count) || (hold ? 1 : 1);
+    const hasExplicitTaps = tap_count !== undefined && tap_count !== null;
 
     if (device_code) {
         await db.execute({ sql: "UPDATE esp_devices SET last_seen = ?, status = CASE WHEN is_tampered = 1 THEN 'tamper' ELSE 'online' END, is_dummy = 0 WHERE device_code = ?", args: [Date.now(), String(device_code).trim().toUpperCase()] }).catch(() => {});
     }
 
-    // 1. Se la Modalità Associazione (Pairing remoto dal sito) è attiva, associa subito questo tag!
+    // 1. Modalità Associazione (Pairing remoto dal sito)
     if (uidUpper) {
         const pairOutcome = await tryHandlePairingScan(req, uidUpper, device_code, class_name);
         if (pairOutcome) return res.status(pairOutcome.status).json(pairOutcome.body);
@@ -2798,14 +3133,25 @@ app.post('/api/reader/scan', async (req, res) => {
         return res.status(404).json({ error: 'Alunno / tessera NFC non registrata' });
     }
 
-    const cls = class_name || stu.class_name || '5AEE';
+    const cls = stu.class_name || class_name || '5AEE';
     const now = Date.now();
     if (device_code) {
-        await db.execute({ sql: "UPDATE esp_devices SET last_seen = ?, status = CASE WHEN is_tampered = 1 THEN 'tamper' ELSE 'online' END, is_dummy = 0 WHERE device_code = ?", args: [now, String(device_code)] }).catch(() => {});
+        await db.execute({ sql: "UPDATE esp_devices SET last_seen = ?, status = CASE WHEN is_tampered = 1 THEN 'tamper' ELSE 'online' END, is_dummy = 0 WHERE device_code = ?", args: [now, String(device_code).trim().toUpperCase()] }).catch(() => {});
+    }
+
+    // 2. Se è attivo un Rientro Pomeridiano / Corso, registra automaticamente in sezione Corsi (auto-rileva Classe vs Laboratorio!)
+    const afternoonRes = await handleAfternoonScan({ stu, deviceCode: device_code, defaultClass: cls, forcedLab: false, workbenchId: null });
+    if (afternoonRes) return res.json(afternoonRes);
+
+    // 3. Controllo Blocco Giornata ("Tutti a Casa" simulato o giornata chiusa)
+    const dayCtrl = await getDayControl(cls);
+    const clockInfo = getRomeClockInfo();
+    if (dayCtrl.day_locked) {
+        return res.json({ ok: true, locked: true, ignored: 'day_locked', status: 'day_locked', student: stu.full_name, class_name: cls });
     }
 
     const last = (await db.execute({ sql: "SELECT ts FROM scan_log WHERE student_id = ?", args: [stu.id] })).rows[0];
-    if (last && now - Number(last.ts) < 4000) return res.json({ ok: true, ignored: 'duplicate' });
+    if (last && now - Number(last.ts) < 3500) return res.json({ ok: true, ignored: 'duplicate' });
     await db.execute({ sql: "INSERT INTO scan_log (student_id, ts) VALUES (?, ?) ON CONFLICT(student_id) DO UPDATE SET ts = excluded.ts", args: [stu.id, now] });
 
     // Auto-assegnazione posto se attiva sulla classe o se lettore di banco dedicato invia desk_id
@@ -2832,17 +3178,249 @@ app.post('/api/reader/scan', async (req, res) => {
         }
     }
 
-    const date = romeDate(), time = romeTime();
+    const date = clockInfo.date, time = clockInfo.time;
     const cur = (await db.execute({ sql: "SELECT status FROM attendance WHERE student_id = ? AND date = ?", args: [stu.id, date] })).rows[0]?.status || 'assente';
+    const isDismissalNow = Boolean(dayCtrl.simulate_home_exit || (!dayCtrl.admin_test_mode && clockInfo.isAutoDismissal));
+
     let target;
-    if (cur === 'bagno') target = 'presente';
-    else if (hold) target = 'bagno';
-    else if (cur === 'assente') target = getAutoEntryStatus(time);
-    else if (['ritardo', 'seconda_ora', 'fuori_aula', 'uscita_anticipata'].includes(cur)) target = 'presente';
-    else return res.json({ ok: true, ignored: 'already_present', student: stu.full_name, desk_id: assignedDesk });
+    if (isDismissalNow) {
+        // Fascia Uscita a Casa (Lun-Ven >= 13:25, Sab >= 12:35 oppure simulazione manuale)
+        if (cur === 'uscita_casa') {
+            return res.json({ ok: true, ignored: 'already_home', status: 'uscita_casa', student: stu.full_name, desk_id: assignedDesk });
+        }
+        target = 'uscita_casa';
+    } else if (cur === 'bagno') {
+        target = 'presente';
+    } else if (cur === 'assente') {
+        // In modalità Test Admin segna subito 'presente' a qualsiasi ora per facilitare le prove
+        target = dayCtrl.admin_test_mode ? 'presente' : getAutoEntryStatus(time);
+    } else if (['presente', 'ritardo', 'seconda_ora'].includes(cur)) {
+        // Nuovo sistema a TAP (zero hold lungo!):
+        //  - 2 Tap rapidi -> Uscita Anticipata
+        //  - 1 Tap (o legacy hold=true) -> Bagno / Coda Bagno
+        if (hasExplicitTaps) {
+            target = (taps >= 2) ? 'uscita_anticipata' : 'bagno';
+        } else if (hold) {
+            target = 'bagno';
+        } else {
+            return res.json({ ok: true, ignored: 'already_present', student: stu.full_name, desk_id: assignedDesk });
+        }
+    } else if (['fuori_aula', 'uscita_anticipata', 'uscita_casa'].includes(cur)) {
+        target = 'presente';
+    } else {
+        return res.json({ ok: true, ignored: 'already_present', student: stu.full_name, desk_id: assignedDesk });
+    }
 
     const r = await applyStatus({ student_id: stu.id, class_name: cls, date, status: target, time });
     res.json({ ...r, student: stu.full_name, class_name: cls, desk_id: assignedDesk, status: r.queued ? 'in_coda' : target });
+});
+
+// ================= ENDPOINT CONTROLLO FINE GIORNATA, RIEPILOGHI & CORSI POMERIDIANI =================
+app.get('/api/day-control/:cls', async (req, res) => {
+    const cls = req.params.cls;
+    const ctrl = await getDayControl(cls);
+    const clockInfo = getRomeClockInfo();
+    res.json({
+        ...ctrl,
+        is_auto_dismissal_now: clockInfo.isAutoDismissal,
+        dismissal_threshold: clockInfo.dismissalThreshold,
+        effective_dismissal: Boolean(ctrl.simulate_home_exit || (!ctrl.admin_test_mode && clockInfo.isAutoDismissal))
+    });
+});
+
+app.post('/api/day-control/:cls', requireStaff, async (req, res) => {
+    const cls = req.params.cls;
+    const cur = await getDayControl(cls);
+    const next = { ...cur };
+    if (req.body.admin_test_mode !== undefined) next.admin_test_mode = Boolean(req.body.admin_test_mode);
+    if (req.body.simulate_home_exit !== undefined) next.simulate_home_exit = Boolean(req.body.simulate_home_exit);
+
+    let archivedCount = 0;
+    if (req.body.day_locked !== undefined) {
+        next.day_locked = Boolean(req.body.day_locked);
+        if (next.day_locked) {
+            next.locked_at = romeDateTime();
+            next.locked_by = req.user.name;
+            next.simulate_home_exit = false;
+            archivedCount = await saveClassDailySummaries(cls, romeDate(), romeTime());
+        } else {
+            next.locked_at = null;
+            next.locked_by = null;
+        }
+    }
+
+    await setAppConfigJson(`day_control:${cls}`, next);
+    await logAudit(req, 'DAY_CONTROL_UPDATED', cls, `test=${next.admin_test_mode}, sim_exit=${next.simulate_home_exit}, locked=${next.day_locked}`);
+    const clockInfo = getRomeClockInfo();
+    res.json({
+        ok: true,
+        archivedCount,
+        dayControl: {
+            ...next,
+            is_auto_dismissal_now: clockInfo.isAutoDismissal,
+            dismissal_threshold: clockInfo.dismissalThreshold,
+            effective_dismissal: Boolean(next.simulate_home_exit || (!next.admin_test_mode && clockInfo.isAutoDismissal))
+        }
+    });
+});
+
+app.get('/api/daily-summaries/:cls', async (req, res) => {
+    const cls = req.params.cls;
+    const date = req.query.date || romeDate();
+    const isStud = req.user && req.user.role === 'studente';
+    if (isStud && req.user.class_name !== cls) return res.status(403).json({ error: 'Accesso negato' });
+
+    const r = isStud
+        ? await db.execute({ sql: "SELECT * FROM daily_summaries WHERE student_id = ? ORDER BY date DESC LIMIT 20", args: [Number(req.user.id)] })
+        : await db.execute({ sql: "SELECT * FROM daily_summaries WHERE class_name = ? AND date = ? ORDER BY student_name ASC", args: [cls, date] });
+    res.json({ summaries: r.rows, date });
+});
+
+app.get('/api/afternoon/state/:cls', async (req, res) => {
+    const cls = req.params.cls;
+    const date = req.query.date || romeDate();
+    const isStud = req.user && req.user.role === 'studente';
+    if (isStud && req.user.class_name !== cls) return res.status(403).json({ error: 'Accesso negato' });
+
+    const activeSession = await getActiveAfternoonSession(cls);
+    const sessionsRes = await db.execute({
+        sql: "SELECT * FROM afternoon_sessions WHERE class_name IN (?, 'ALL') ORDER BY id DESC LIMIT 25",
+        args: [cls]
+    });
+
+    if (isStud) {
+        const myRecs = await db.execute({
+            sql: `SELECT a.*, s.title as session_title, s.active as session_active, s.opened_by
+                  FROM afternoon_attendance a
+                  JOIN afternoon_sessions s ON s.id = a.session_id
+                  WHERE a.student_id = ?
+                  ORDER BY a.date DESC, a.id DESC LIMIT 40`,
+            args: [Number(req.user.id)]
+        });
+        const mySummaries = await db.execute({
+            sql: "SELECT * FROM daily_summaries WHERE student_id = ? ORDER BY date DESC LIMIT 14",
+            args: [Number(req.user.id)]
+        });
+        return res.json({
+            role: 'studente',
+            activeSession,
+            sessions: sessionsRes.rows,
+            records: myRecs.rows,
+            summaries: mySummaries.rows
+        });
+    }
+
+    const sessionIdParam = req.query.session_id ? Number(req.query.session_id) : (activeSession ? Number(activeSession.id) : null);
+    let recsRes;
+    if (sessionIdParam) {
+        recsRes = await db.execute({
+            sql: `SELECT a.*, s.title as session_title
+                  FROM afternoon_attendance a
+                  JOIN afternoon_sessions s ON s.id = a.session_id
+                  WHERE a.session_id = ?
+                  ORDER BY a.entry_time ASC, a.student_name ASC`,
+            args: [sessionIdParam]
+        });
+    } else {
+        recsRes = await db.execute({
+            sql: `SELECT a.*, s.title as session_title
+                  FROM afternoon_attendance a
+                  JOIN afternoon_sessions s ON s.id = a.session_id
+                  WHERE a.date = ? AND (s.class_name = ? OR s.class_name = 'ALL')
+                  ORDER BY a.id DESC`,
+            args: [date, cls]
+        });
+    }
+
+    const summariesRes = await db.execute({
+        sql: "SELECT * FROM daily_summaries WHERE class_name = ? AND date = ? ORDER BY student_name ASC",
+        args: [cls, date]
+    });
+
+    res.json({
+        role: req.user?.role || 'docente',
+        activeSession,
+        selectedSessionId: sessionIdParam,
+        sessions: sessionsRes.rows,
+        records: recsRes.rows,
+        summaries: summariesRes.rows
+    });
+});
+
+app.post('/api/afternoon/sessions/start', requireStaff, async (req, res) => {
+    const scope = String(req.body.class_name || '5AEE').trim().toUpperCase();
+    const title = String(req.body.title || 'Corso / Rientro Pomeridiano').trim().slice(0, 100);
+    const today = romeDate();
+    const nowTime = romeTime();
+
+    // Chiude eventuali sessioni attive precedenti sullo stesso ambito
+    await db.execute({
+        sql: "UPDATE afternoon_sessions SET active = 0, closed_at = ? WHERE active = 1 AND date = ? AND (class_name = ? OR class_name = 'ALL')",
+        args: [nowTime, today, scope]
+    });
+
+    const ins = await db.execute({
+        sql: "INSERT INTO afternoon_sessions (class_name, date, title, active, opened_by, opened_at) VALUES (?, ?, ?, 1, ?, ?)",
+        args: [scope, today, title, req.user.name, nowTime]
+    });
+    const session = (await db.execute({ sql: "SELECT * FROM afternoon_sessions WHERE id = ?", args: [Number(ins.lastInsertRowid)] })).rows[0];
+    await logAudit(req, 'AFTERNOON_SESSION_START', scope, `Aperto rientro pomeridiano: ${title}`);
+    res.json({ ok: true, session });
+});
+
+app.post('/api/afternoon/sessions/stop', requireStaff, async (req, res) => {
+    const sid = Number(req.body.session_id || 0);
+    const cls = String(req.body.class_name || '').trim().toUpperCase();
+    const nowTime = romeTime();
+    if (sid) {
+        await db.execute({ sql: "UPDATE afternoon_sessions SET active = 0, closed_at = ? WHERE id = ?", args: [nowTime, sid] });
+        await db.execute({ sql: "UPDATE afternoon_attendance SET exit_time = ? WHERE session_id = ? AND exit_time IS NULL", args: [nowTime, sid] });
+    } else if (cls) {
+        const active = await getActiveAfternoonSession(cls);
+        if (active) {
+            await db.execute({ sql: "UPDATE afternoon_sessions SET active = 0, closed_at = ? WHERE id = ?", args: [nowTime, Number(active.id)] });
+            await db.execute({ sql: "UPDATE afternoon_attendance SET exit_time = ? WHERE session_id = ? AND exit_time IS NULL", args: [nowTime, Number(active.id)] });
+        }
+    }
+    await logAudit(req, 'AFTERNOON_SESSION_STOP', cls || `session:${sid}`, 'Sessione pomeridiana chiusa');
+    res.json({ ok: true });
+});
+
+app.post('/api/afternoon/manual', requireStaff, async (req, res) => {
+    const { session_id, student_id, room_type = 'classe', room_label, action = 'in' } = req.body;
+    const sid = Number(session_id || 0);
+    const stuId = Number(student_id || 0);
+    if (!sid || !stuId) return res.status(400).json({ error: 'session_id e student_id obbligatori' });
+
+    const stu = (await db.execute({ sql: "SELECT id, full_name, class_name FROM users WHERE id = ?", args: [stuId] })).rows[0];
+    if (!stu) return res.status(404).json({ error: 'Studente non trovato' });
+    const sess = (await db.execute({ sql: "SELECT * FROM afternoon_sessions WHERE id = ?", args: [sid] })).rows[0];
+    if (!sess) return res.status(404).json({ error: 'Sessione non trovata' });
+
+    const rType = room_type === 'laboratorio' ? 'laboratorio' : 'classe';
+    const rLabel = String(room_label || (rType === 'laboratorio' ? 'Laboratorio' : `Aula ${stu.class_name || ''}`)).trim();
+    const nowTime = romeTime();
+    const nowMs = Date.now();
+
+    if (action === 'out') {
+        await db.execute({ sql: "UPDATE afternoon_attendance SET exit_time = ?, updated_ts = ? WHERE session_id = ? AND student_id = ?", args: [nowTime, nowMs, sid, stuId] });
+    } else if (action === 'switch_room') {
+        await db.execute({ sql: "UPDATE afternoon_attendance SET room_type = ?, room_label = ?, updated_ts = ? WHERE session_id = ? AND student_id = ?", args: [rType, rLabel, nowMs, sid, stuId] });
+    } else {
+        await db.execute({
+            sql: `INSERT INTO afternoon_attendance (session_id, student_id, student_name, class_name, date, entry_time, exit_time, room_type, room_label, device_code, updated_ts)
+                  VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, 'MANUALE', ?)
+                  ON CONFLICT(session_id, student_id) DO UPDATE SET
+                    exit_time = NULL, room_type = excluded.room_type, room_label = excluded.room_label, updated_ts = excluded.updated_ts`,
+            args: [sid, stuId, stu.full_name, stu.class_name || '', sess.date, nowTime, rType, rLabel, nowMs]
+        });
+    }
+    res.json({ ok: true });
+});
+
+app.delete('/api/afternoon/records/:id', requireStaff, async (req, res) => {
+    await db.execute({ sql: "DELETE FROM afternoon_attendance WHERE id = ?", args: [Number(req.params.id)] });
+    res.json({ ok: true });
 });
 
 // Configurazione (classi, materie, disposizione banchi) letta dal database, solo dopo il login
@@ -3074,6 +3652,10 @@ app.post('/api/lab/bench-scan', async (req, res) => {
         }
         return res.status(404).json({ error: 'Studente / UID NFC non trovato' });
     }
+
+    // Se è attivo un corso/rientro pomeridiano, registra automaticamente presenza in LABORATORIO!
+    const afternoonLabRes = await handleAfternoonScan({ stu, deviceCode: device_code, defaultClass: stu.class_name || '5AEE', forcedLab: true, workbenchId: workbench_id });
+    if (afternoonLabRes) return res.json(afternoonLabRes);
 
     const nextBench = (action === 'checkout' || (action === 'toggle' && stu.workbench_id === workbench_id)) ? null : workbench_id;
     await db.execute({ sql: 'UPDATE users SET workbench_id = ? WHERE id = ?', args: [nextBench, stu.id] });
@@ -3423,24 +4005,41 @@ app.post('/api/devices/heartbeat', async (req, res) => {
     // Feedback fisico live da mostrare su LED RGB / OLED / Buzzer dell'ESP32
     const today = romeDate();
     const targetCls = clsName || '5AEE';
-    const [exMode, emMode, wcOcc, wcQ, labOut, nfcPair] = await Promise.all([
+    const [exMode, emMode, wcOcc, wcQ, labOut, nfcPair, dayCtrl, activeAf] = await Promise.all([
         getAppConfigJson(`exam_mode:${targetCls}`, { active: false }),
         getAppConfigJson(`emergency_mode:${targetCls}`, { active: false }),
         db.execute({ sql: "SELECT u.full_name FROM attendance a JOIN users u ON a.student_id = u.id WHERE a.class_name = ? AND a.date = ? AND a.status = 'bagno' LIMIT 1", args: [targetCls, today] }),
         db.execute({ sql: "SELECT COUNT(*) as c FROM bathroom_queue WHERE class_name = ?", args: [targetCls] }),
         db.execute({ sql: "SELECT COUNT(*) as c FROM lab_loans WHERE class_name = ? AND status = 'out'", args: [targetCls] }),
-        getActiveNfcPairing()
+        getActiveNfcPairing(),
+        getDayControl(targetCls),
+        getActiveAfternoonSession(targetCls)
     ]);
+    const clockInfo = getRomeClockInfo();
+    const isDismissalNow = Boolean(dayCtrl.simulate_home_exit || (!dayCtrl.admin_test_mode && clockInfo.isAutoDismissal));
     const wcBusy = wcOcc.rows.length > 0;
     const emKind = emMode?.active ? (emMode.mode === 'drill' ? 'drill' : 'real') : null;
     const pairingForThis = Boolean(nfcPair && (!nfcPair.device_code || String(nfcPair.device_code).toUpperCase() === code));
+
+    let scanMode = 'normal';
+    if (pairingForThis) scanMode = 'pairing';
+    else if (activeAf) scanMode = 'afternoon';
+    else if (dayCtrl.day_locked) scanMode = 'locked';
+    else if (isDismissalNow) scanMode = 'dismissal';
+
     const ledMode = emKind === 'real'
         ? 'RED_BLINK'
         : (emKind === 'drill'
             ? 'AMBER_BLINK'
             : (pairingForThis
                 ? 'PAIRING_BLUE'
-                : (exMode?.active ? 'AMBER_SOLID' : (wcBusy ? 'CYAN_PULSE' : 'GREEN_READY'))));
+                : (activeAf
+                    ? 'AFTERNOON_CYAN'
+                    : (dayCtrl.day_locked
+                        ? 'DAY_LOCKED'
+                        : (isDismissalNow
+                            ? 'DISMISSAL_AMBER'
+                            : (exMode?.active ? 'AMBER_SOLID' : (wcBusy ? 'CYAN_PULSE' : 'GREEN_READY')))))));
 
     res.json({
         ok: true,
@@ -3449,8 +4048,13 @@ app.post('/api/devices/heartbeat', async (req, res) => {
         feedback: {
             class_name: targetCls,
             led_mode: ledMode,
+            scan_mode: scanMode,
             pairing_active: pairingForThis,
             pairing_target: pairingForThis ? (nfcPair.target_name || '') : null,
+            afternoon_active: Boolean(activeAf),
+            afternoon_title: activeAf ? activeAf.title : null,
+            day_locked: Boolean(dayCtrl.day_locked),
+            dismissal_active: isDismissalNow,
             wc_occupied: wcBusy,
             wc_student: wcBusy ? wcOcc.rows[0].full_name : null,
             wc_queue_len: Number(wcQ.rows[0]?.c || 0),
