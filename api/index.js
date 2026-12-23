@@ -6249,27 +6249,87 @@ async function callGeminiText({
     return { ok: false, error: lastErr };
 }
 
+async function detectRequestedClassFromQuery(query, fallbackCls) {
+    const fallback = String(fallbackCls || '5AEE').trim().toUpperCase();
+    try {
+        const depts = await getAppConfigJson('classes', SEED_CONFIG.classes);
+        const allCls = [];
+        for (const d of (depts || [])) {
+            for (const c of (d.classes || [])) allCls.push(String(c).trim());
+        }
+        const qUpper = String(query || '').toUpperCase();
+        // Ordina per lunghezza decrescente per evitare match parziali (es. "5 MA/R" prima di "5A")
+        allCls.sort((a, b) => b.length - a.length);
+        for (const c of allCls) {
+            const escaped = c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const re = new RegExp(`(^|[^A-Z0-9])${escaped}([^A-Z0-9]|$)`, 'i');
+            if (re.test(qUpper)) return c.toUpperCase();
+        }
+    } catch (e) {}
+    return fallback;
+}
+
+async function buildClassAttendanceSnapshotForAi(cls, date = romeDate()) {
+    const [studsRes, attRes] = await Promise.all([
+        db.execute({
+            sql: "SELECT id, full_name, desk_id, workbench_id FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0 ORDER BY full_name ASC",
+            args: [cls]
+        }),
+        db.execute({
+            sql: "SELECT student_id, status, time, first_in, exit_time FROM attendance WHERE class_name = ? AND date = ?",
+            args: [cls, date]
+        })
+    ]);
+    const attMap = {};
+    attRes.rows.forEach(r => { attMap[Number(r.student_id)] = r; });
+
+    const presenti = [], inBagno = [], ritardi = [], uscite = [], fuoriAula = [], assenti = [];
+    for (const s of studsRes.rows) {
+        const a = attMap[Number(s.id)];
+        const st = a?.status || 'assente';
+        const entry = a?.first_in || a?.time || null;
+        if (st === 'presente') presenti.push({ nome: s.full_name, ingresso: entry });
+        else if (st === 'bagno') inBagno.push({ nome: s.full_name, uscito_alle: a?.time || null });
+        else if (st === 'ritardo' || st === 'seconda_ora') ritardi.push({ nome: s.full_name, stato: st, ingresso: entry });
+        else if (st === 'uscita_anticipata' || st === 'uscita_casa') uscite.push({ nome: s.full_name, stato: st, uscita: a?.exit_time || a?.time || null });
+        else if (st === 'fuori_aula') fuoriAula.push({ nome: s.full_name, ora: a?.time || null });
+        else assenti.push(s.full_name);
+    }
+    return {
+        classe: cls,
+        data: date,
+        totale_studenti: studsRes.rows.length,
+        conteggio_presenti_effettivi: presenti.length + inBagno.length + ritardi.length + fuoriAula.length,
+        presenti_in_aula: presenti,
+        in_bagno_ora: inBagno,
+        ritardi_e_seconde_ore: ritardi,
+        fuori_aula: fuoriAula,
+        uscite_anticipate_o_a_casa: uscite,
+        assenti
+    };
+}
+
 async function buildLiveTelemetryForAi(cls) {
     const today = romeDate();
-    const [devs, loans, tickets, wcQ, resetReqs, noticesRes, agRes] = await Promise.all([
+    const [attSnap, devs, invRes, loans, tickets, wcQ, resetReqs, noticesRes, agRes, sigsRes] = await Promise.all([
+        buildClassAttendanceSnapshotForAi(cls, today),
         db.execute('SELECT device_code, device_name, fleet_id, class_name, status, battery_level, rssi, fw_version, is_tampered, tamper_reason, chip_temp_c, reset_reason FROM esp_devices'),
-        db.execute({ sql: "SELECT unit_label, workbench_id, taken_at FROM lab_loans WHERE status = 'out' AND class_name = ?", args: [cls] }),
+        db.execute('SELECT item_code, name, model, shelf_position, total_qty, available_qty, COALESCE(broken_qty, 0) as broken_qty FROM lab_inventory ORDER BY id ASC'),
+        db.execute({ sql: "SELECT unit_label, workbench_id, student_name, taken_at FROM lab_loans WHERE status = 'out' AND class_name = ?", args: [cls] }),
         db.execute("SELECT target_name, issue, severity, created_at FROM lab_tickets WHERE status = 'open' LIMIT 15"),
-        db.execute({ sql: 'SELECT COUNT(*) as c FROM bathroom_queue WHERE class_name = ?', args: [cls] }),
+        db.execute({ sql: 'SELECT student_name, booked_at FROM bathroom_queue WHERE class_name = ? ORDER BY id ASC', args: [cls] }),
         db.execute("SELECT COUNT(*) as c FROM password_reset_requests WHERE status = 'pending'"),
         db.execute({ sql: "SELECT id, date, category, title, body, source, attachments_json FROM notices WHERE class_name IN ('ALL', ?) ORDER BY date DESC, id DESC LIMIT 25", args: [cls] }),
-        db.execute({ sql: "SELECT date, subject, type, description FROM agenda WHERE class_name = ? ORDER BY id DESC LIMIT 15", args: [cls] })
+        db.execute({ sql: "SELECT date, subject, type, description FROM agenda WHERE class_name = ? ORDER BY id DESC LIMIT 15", args: [cls] }),
+        db.execute({ sql: "SELECT hour, subject, topic, teacher FROM signatures WHERE class_name = ? AND date = ? ORDER BY hour ASC", args: [cls, today] })
     ]);
     return {
         classe_corrente: cls,
         data: today,
         ora: romeTime(),
-        dispositivi_esp32: devs.rows,
-        strumenti_lab_fuori_count: loans.rows.length,
-        strumenti_lab_fuori: loans.rows,
-        ticket_guasti_aperti: tickets.rows,
-        studenti_in_coda_bagno: Number(wcQ.rows[0]?.c || 0),
-        richieste_reset_password_pendenti: Number(resetReqs.rows[0]?.c || 0),
+        presenze_oggi: attSnap,
+        coda_bagno: wcQ.rows,
+        firme_registro_oggi: sigsRes.rows,
         agenda_classe: agRes.rows,
         circolari_bacheca: noticesRes.rows.map(n => ({
             data: n.date,
@@ -6277,22 +6337,36 @@ async function buildLiveTelemetryForAi(cls) {
             titolo: n.title,
             testo: String(n.body || '').slice(0, 450),
             allegati: (() => { try { return JSON.parse(n.attachments_json || '[]').map(a => a.fileName); } catch (e) { return []; } })()
-        }))
+        })),
+        inventario_laboratorio: invRes.rows,
+        strumenti_lab_fuori_count: loans.rows.length,
+        strumenti_lab_fuori: loans.rows,
+        ticket_guasti_aperti: tickets.rows,
+        richieste_reset_password_pendenti: Number(resetReqs.rows[0]?.c || 0),
+        dispositivi_esp32: devs.rows
     };
 }
 
 async function buildStudentSchoolContextForAi(cls, studentName) {
     const today = romeDate();
-    const [noticesRes, agRes] = await Promise.all([
+    const [attSnap, noticesRes, agRes, invRes, loansRes, wcQ] = await Promise.all([
+        buildClassAttendanceSnapshotForAi(cls, today),
         db.execute({ sql: "SELECT date, category, title, body, attachments_json FROM notices WHERE class_name IN ('ALL', ?) ORDER BY date DESC, id DESC LIMIT 25", args: [cls] }),
-        db.execute({ sql: "SELECT date, subject, type, description FROM agenda WHERE class_name = ? ORDER BY id DESC LIMIT 20", args: [cls] })
+        db.execute({ sql: "SELECT date, subject, type, description FROM agenda WHERE class_name = ? ORDER BY id DESC LIMIT 20", args: [cls] }),
+        db.execute('SELECT item_code, name, model, shelf_position, total_qty, available_qty FROM lab_inventory ORDER BY id ASC'),
+        db.execute({ sql: "SELECT unit_label, workbench_id, taken_at FROM lab_loans WHERE status = 'out' AND class_name = ?", args: [cls] }),
+        db.execute({ sql: 'SELECT COUNT(*) as c FROM bathroom_queue WHERE class_name = ?', args: [cls] })
     ]);
     return {
         studente: studentName,
         classe: cls,
         data_oggi: today,
         ora: romeTime(),
+        presenze_classe_oggi: attSnap,
+        studenti_in_coda_bagno: Number(wcQ.rows[0]?.c || 0),
         agenda_classe: agRes.rows,
+        inventario_laboratorio: invRes.rows,
+        strumenti_lab_fuori_classe: loansRes.rows,
         circolari_scuola: noticesRes.rows.map(n => ({
             data: n.date,
             categoria: n.category,
@@ -6451,11 +6525,14 @@ app.delete('/api/ai/history', async (req, res) => {
 
 async function handleAiProblemSolver(req, res) {
     const query = String(req.body.query || '').trim().slice(0, 1500);
-    const cls = String(req.body.class_name || req.user?.class_name || '5AEE').trim();
     const isKioskDevice = isDevice(req) && !req.user;
     const isKiosk = Boolean(isKioskDevice || req.body.source === 'kiosk' || req.path === '/kiosk/ai');
     const isStud = req.user?.role === 'studente';
     const isAdmin = req.user?.role === 'admin';
+    const baseCls = isStud
+        ? String(req.user?.class_name || '5AEE').trim().toUpperCase()
+        : String(req.body.class_name || req.user?.class_name || '5AEE').trim().toUpperCase();
+    const cls = isStud ? baseCls : await detectRequestedClassFromQuery(query, baseCls);
     const tier = ['pro', 'balanced', 'fast'].includes(req.body.model_tier) ? req.body.model_tier : 'balanced';
     const explicitModel = isAdmin ? sanitizeModelId(req.body.model_id || '') : '';
     if (!query) return res.status(400).json({ error: 'Scrivi una domanda o descrivi il problema' });
@@ -6484,7 +6561,7 @@ async function handleAiProblemSolver(req, res) {
             isKioskDevice
                 ? "Sei l'assistente AI del terminale Kiosk/LIM di SmartCheck OS in aula o laboratorio di un Istituto Tecnico Industriale."
                 : "Sei l'assistente AI scolastico personale di SmartCheck OS per gli studenti di un Istituto Tecnico Industriale.",
-            'REGOLA FONDAMENTALE DI CONTESTO: Puoi rispondere ESCLUSIVAMENTE a domande attinenti alla scuola, allo studio (elettronica, elettrotecnica, sistemi automatici, TPSEE, matematica, fisica, italiano, inglese, storia, chimica, meccanica), ai compiti/verifiche in agenda, alle circolari scolastiche (recenti o passate fornite nel contesto) e al funzionamento pratico di SmartCheck (NFC, coda bagno, uscita anticipata, armadio laboratorio).',
+            'REGOLA FONDAMENTALE DI CONTESTO: Puoi rispondere ESCLUSIVAMENTE a domande attinenti alla scuola, allo studio (elettronica, elettrotecnica, sistemi automatici, TPSEE, matematica, fisica, italiano, inglese, storia, chimica, meccanica), alle presenze della tua classe (campo presenze_classe_oggi), ai compiti/verifiche in agenda, alle circolari scolastiche (recenti o passate), all\'inventario/strumenti di laboratorio e al funzionamento pratico di SmartCheck. Rispondi in modo diretto solo a ciò che viene chiesto.',
             'Se vengono fatte domande fuori dal contesto scolastico (pettegolezzi, vita privata, politica, contenuti inappropriati, richieste non didattiche), rifiuta con gentilezza in 1-2 righe ricordando che questa chat è dedicata esclusivamente allo studio e alle attività scolastiche.',
             'Rispondi in italiano chiaro, didattico e conciso. Se ti chiedono di una circolare, usa il contesto delle circolari allegate citando data e titolo senza inventare dettagli assenti.'
         ].join(' ');
@@ -6492,11 +6569,13 @@ async function handleAiProblemSolver(req, res) {
     } else {
         const telemetry = await buildLiveTelemetryForAi(cls);
         sys = [
-            "Sei l'assistente AI tecnico e scolastico di SmartCheck OS in un Istituto Tecnico Industriale.",
-            'Aiuti Admin, Dirigente e Docenti a risolvere problemi tecnici (ESP32, PN532, Wi-Fi, NFC, tamper/antifurto, telemetria, presenze, uscite anticipate, laboratorio, reset password) e rispondi a domande su agenda e circolari (recenti o passate presenti nel contesto allegato).',
-            'Rispondi in italiano, in modo preciso, strutturato e concreto senza inventare dati assenti.'
+            "Sei l'assistente AI scolastico e tecnico di SmartCheck OS in un Istituto Tecnico Industriale.",
+            'REGOLA FONDAMENTALE: Rispondi in modo diretto, conciso e strettamente PERTINENTE alla domanda ricevuta, restando esclusivamente in ambito scolastico/SmartCheck.',
+            'Se ti chiedono chi è presente, assente, in bagno, in ritardo o uscito in una classe, leggi SOLO il campo presenze_oggi e fornisci l\'elenco chiaro (NON parlare mai di dispositivi ESP32, RSSI o telemetria hardware se non richiesti esplicitamente!).',
+            'Se ti chiedono di laboratorio/armadio, usa inventario_laboratorio, strumenti_lab_fuori e ticket_guasti_aperti. Se ti chiedono di circolari o compiti/verifiche, usa circolari_bacheca e agenda_classe. Usa dispositivi_esp32 SOLO per domande su lettori ESP32, NFC, batteria, Wi-Fi o allarmi tamper.',
+            'Rispondi in italiano chiaro senza inventare dati assenti dal contesto.'
         ].join(' ');
-        contextBlock = `RUOLO OPERATORE: ${req.user?.role || 'staff'}${isKiosk ? ' (via Kiosk/LIM)' : ''}\nTELEMETRIA & CIRCOLARI LIVE:\n${JSON.stringify(telemetry)}`;
+        contextBlock = `RUOLO OPERATORE: ${req.user?.role || 'staff'}${isKiosk ? ' (via Kiosk/LIM)' : ''}\nDATI SCOLASTICI LIVE (CLASSE ${cls}):\n${JSON.stringify(telemetry)}`;
     }
 
     const contents = prevRows.map(m => ({
