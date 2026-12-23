@@ -1561,15 +1561,22 @@
         <div class="login-card anim-pop">
             <div class="login-kicker"><span class="led led-lime"></span> SMARTCHECK // ARMADIO LAB 3D</div>
             <h1 class="login-title">Terminale Laboratorio</h1>
-            <p class="login-sub">Accesso rapido dedicato al tablet (sessione valida 7 giorni)</p>
+            <p class="login-sub">Account dedicato indipendente da Admin (sessione valida 7 giorni)</p>
+            <div style="margin-bottom:14px; padding:10px 12px; border-radius:12px; background:var(--inset); border:1px solid var(--border-hi); display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <div style="min-width:0;">
+                    <div class="mono" style="font-size:9.5px; font-weight:800; color:var(--accent); letter-spacing:0.12em;">ACCOUNT PROPRIETARIO KIOSK</div>
+                    <div style="font-size:12px; font-weight:700; color:var(--text); margin-top:2px;">Dipartimento di Elettronica (Laboratorio)</div>
+                </div>
+                <button type="button" class="btn" onclick="selectKioskOwnerAccount()" style="padding:7px 10px; font-size:10px; white-space:nowrap;">USA QUESTO</button>
+            </div>
             <form id="login-form" onsubmit="submitLogin(event)">
                 <div class="field">
-                    <label for="in-user">Utente (Docente / Admin / Studente)</label>
-                    <input id="in-user" class="input" type="text" autocomplete="username" placeholder="es. admin oppure petrilli.antonio" required>
+                    <label for="in-user">Account Terminale o Docente</label>
+                    <input id="in-user" class="input" type="text" autocomplete="username" value="lab.elettronica" placeholder="es. lab.elettronica" required>
                 </div>
                 <div class="field">
                     <label for="in-pass">Password</label>
-                    <input id="in-pass" class="input" type="password" autocomplete="current-password" placeholder="Inserisci password" required>
+                    <input id="in-pass" class="input" type="password" autocomplete="current-password" placeholder="Inserisci password del laboratorio" required>
                 </div>
                 <button id="btn-login" type="submit" class="btn btn-accent" style="width:100%; padding:14px; font-size:13px; letter-spacing:0.08em;">
                     ACCEDI AL KIOSK LAB
@@ -1590,7 +1597,7 @@
             </div>
             <div class="tb-right">
                 <button type="button" id="btn-cs-ai" class="btn btn-accent hidden" style="padding:6px 11px; font-size:11px; letter-spacing:0.04em;" onclick="openKioskAiModal()">✦ AI LIVE</button>
-                <span class="mono" id="cs-user" style="font-size:11px; color:var(--sub); font-weight:700; max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">--</span>
+                <span class="mono" id="cs-user" style="font-size:11px; color:var(--accent); font-weight:800; max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">--</span>
                 <div class="clock-box" id="cs-clock">00:00</div>
                 <button type="button" class="btn icon-btn" onclick="toggleTheme()" title="Tema Scuro / Chiaro">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
@@ -2989,6 +2996,13 @@
                 currentClass = currentUser.class_name;
             }
             document.getElementById('hdr-class').textContent = currentClass;
+        }
+
+        function selectKioskOwnerAccount() {
+            var uEl = document.getElementById('in-user');
+            var pEl = document.getElementById('in-pass');
+            if (uEl) uEl.value = 'lab.elettronica';
+            if (pEl) pEl.focus();
         }
 
         function submitLogin(ev) {
