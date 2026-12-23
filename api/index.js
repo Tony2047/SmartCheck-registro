@@ -9,7 +9,7 @@ const { createClient } = require('@libsql/client');
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '100kb' }));
+app.use(express.json({ limit: '4.5mb' }));
 app.use(cookieParser());
 
 // Dati iniziali della configurazione (classi, materie, disposizione banchi): vengono copiati nel database
@@ -346,35 +346,108 @@ async function cvFetchNoticeDetail(token, studentId, evtCode, pubId, hdrs) {
     }
 }
 
-function cvHttpBinaryGet(urlStr, headers = {}, timeoutMs = 18000) {
+function cvHttpBinaryGet(urlStr, headers = {}, timeoutMs = 18000, redirectsLeft = 5) {
     return new Promise((resolve, reject) => {
         let parsed;
         try { parsed = new URL(urlStr); } catch (e) { return reject(e); }
         const lib = parsed.protocol === 'http:' ? http : https;
+        const reqHeaders = { ...headers, Accept: '*/*' };
+        delete reqHeaders['Content-Type'];
+        delete reqHeaders['Content-Length'];
         const req = lib.request({
             protocol: parsed.protocol,
             hostname: parsed.hostname,
             port: parsed.port || (parsed.protocol === 'http:' ? 80 : 443),
             path: parsed.pathname + parsed.search,
             method: 'GET',
-            headers,
+            headers: reqHeaders,
             timeout: timeoutMs
         }, (res) => {
+            const status = res.statusCode || 0;
+            if ([301, 302, 303, 307, 308].includes(status) && res.headers.location && redirectsLeft > 0) {
+                res.resume();
+                let nextUrl = res.headers.location;
+                try { nextUrl = new URL(nextUrl, urlStr).toString(); } catch (e) {}
+                const nextParsed = (() => { try { return new URL(nextUrl); } catch (e) { return null; } })();
+                const nextHeaders = { ...reqHeaders };
+                if (nextParsed && nextParsed.hostname !== parsed.hostname) {
+                    delete nextHeaders['Z-Auth-Token'];
+                    delete nextHeaders['Z-Dev-ApiKey'];
+                    delete nextHeaders['Z-Dev-Apikey'];
+                }
+                return cvHttpBinaryGet(nextUrl, nextHeaders, timeoutMs, redirectsLeft - 1).then(resolve, reject);
+            }
             const chunks = [];
             res.on('data', c => chunks.push(c));
             res.on('end', () => {
-                resolve({
-                    status: res.statusCode || 0,
-                    ok: res.statusCode >= 200 && res.statusCode < 300,
+                const rawBuf = Buffer.concat(chunks);
+                const enc = String(res.headers['content-encoding'] || '').toLowerCase();
+                const done = (buf) => resolve({
+                    status,
+                    ok: status >= 200 && status < 300,
                     headers: res.headers || {},
-                    buffer: Buffer.concat(chunks)
+                    buffer: buf
                 });
+                if (enc === 'gzip') zlib.gunzip(rawBuf, (err, out) => done(err ? rawBuf : out));
+                else if (enc === 'deflate') zlib.inflate(rawBuf, (err, out) => done(err ? rawBuf : out));
+                else done(rawBuf);
             });
         });
         req.on('timeout', () => req.destroy(new Error('Timeout download allegato ClasseViva')));
         req.on('error', reject);
         req.end();
     });
+}
+
+function guessNoticeMime(fileName = '', headerCt = '', buf = null) {
+    if (buf && buf.length >= 4 && buf.slice(0, 4).toString('ascii') === '%PDF') return 'application/pdf';
+    const ct = String(headerCt || '').split(';')[0].trim().toLowerCase();
+    if (ct && ct !== 'application/octet-stream' && !ct.includes('text/html') && !ct.includes('application/json')) return ct;
+    const low = String(fileName || '').toLowerCase();
+    if (low.endsWith('.pdf')) return 'application/pdf';
+    if (low.endsWith('.png')) return 'image/png';
+    if (low.endsWith('.jpg') || low.endsWith('.jpeg')) return 'image/jpeg';
+    if (low.endsWith('.webp')) return 'image/webp';
+    if (low.endsWith('.docx')) return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    if (low.endsWith('.doc')) return 'application/msword';
+    if (low.endsWith('.xlsx')) return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    if (low.endsWith('.txt')) return 'text/plain; charset=utf-8';
+    return 'application/pdf';
+}
+
+function isInvalidAttachmentPayload(buf, contentType = '') {
+    if (!buf || buf.length < 16) return true;
+    const ct = String(contentType || '').toLowerCase();
+    const head = buf.slice(0, 260).toString('utf8').trim().toLowerCase();
+    if (ct.includes('text/html') || head.startsWith('<!doctype') || head.startsWith('<html')) return true;
+    if (ct.includes('application/json') || (head.startsWith('{') && (head.includes('"error"') || head.includes('"status"')))) return true;
+    return false;
+}
+
+async function cvDownloadNoticeAttachment(auth, evtCode, pubId, attachNum, fallbackName = '') {
+    const base = getCvBaseUrl();
+    const hdrs = { ...(auth.headers || CV_HEADER_PROFILES[0].headers), 'Z-Auth-Token': auth.token };
+    // Spaggiari spesso richiede prima /noticeboard/read per sbloccare il download dell'allegato
+    await cvFetchNoticeDetail(auth.token, auth.studentId, evtCode, pubId, auth.headers).catch(() => null);
+
+    const candidates = [...new Set([Number(attachNum), 101, 1, 102, 2].filter(n => Number.isInteger(n) && n > 0))];
+    let lastStatus = 0;
+    for (const num of candidates) {
+        const url = `${base}/students/${auth.studentId}/noticeboard/attach/${encodeURIComponent(evtCode || 'CF')}/${encodeURIComponent(pubId)}/${num}`;
+        const dl = await cvHttpBinaryGet(url, hdrs, 18000);
+        lastStatus = dl.status;
+        if (dl.ok && !isInvalidAttachmentPayload(dl.buffer, dl.headers['content-type'])) {
+            let fileName = fallbackName || `Circolare_${pubId}_all${num}.pdf`;
+            const cd = String(dl.headers['content-disposition'] || '');
+            const m = cd.match(/filename\*?=(?:UTF-8''|")?([^";\r\n]+)/i);
+            if (m && m[1]) {
+                try { fileName = decodeURIComponent(m[1].replace(/"/g, '').trim()); } catch (e) {}
+            }
+            const mimeType = guessNoticeMime(fileName, dl.headers['content-type'], dl.buffer);
+            return { ok: true, buffer: dl.buffer, mimeType, fileName, usedAttachNum: num };
+        }
+    }
+    return { ok: false, status: lastStatus };
 }
 
 function formatYmdCompact(d) {
@@ -1109,6 +1182,16 @@ async function ensureDb() {
             author TEXT DEFAULT 'Segreteria',
             source TEXT NOT NULL DEFAULT 'local',
             external_id TEXT
+        )`,
+        `CREATE TABLE IF NOT EXISTS notice_attachments (
+            notice_id INTEGER NOT NULL,
+            attach_num INTEGER NOT NULL,
+            file_name TEXT NOT NULL,
+            mime_type TEXT NOT NULL DEFAULT 'application/pdf',
+            size_bytes INTEGER NOT NULL DEFAULT 0,
+            data_base64 TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            PRIMARY KEY (notice_id, attach_num)
         )`,
         `CREATE TABLE IF NOT EXISTS academic_snapshots (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -3536,7 +3619,7 @@ app.get('/api/class-bundle/:cls', async (req, res) => {
         (nowMs - Number(cvMeta?.last_sync_ts || 0)) >= autoIntervalMin * 60 * 1000 &&
         (nowMs - Number(cvMeta?.last_attempt_ts || 0)) >= 15 * 60 * 1000
     );
-    const [students, allUsers, attendance, bathroomHistory, bathroomQueue, signatures, agenda, grades, notes, noticesRes, openTicketsRes, todayLabRes, earlyExitRes] = await Promise.all([
+    const [students, allUsers, attendance, bathroomHistory, bathroomQueue, signatures, agenda, grades, notes, noticesRes, noticeAttsRes, openTicketsRes, todayLabRes, earlyExitRes] = await Promise.all([
         db.execute({ sql: "SELECT id, full_name, desk_id, workbench_id FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0 ORDER BY full_name ASC", args: [cls] }),
         isStud
             ? db.execute({ sql: "SELECT id, full_name FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0", args: [cls] })
@@ -3553,6 +3636,7 @@ app.get('/api/class-bundle/:cls', async (req, res) => {
             ? db.execute({ sql: "SELECT * FROM notes WHERE class_name = ? AND student_id = ?", args: [cls, req.user.id] })
             : db.execute({ sql: "SELECT * FROM notes WHERE class_name = ?", args: [cls] }),
         db.execute({ sql: "SELECT * FROM notices WHERE class_name IN ('ALL', ?) ORDER BY id DESC LIMIT 40", args: [cls] }),
+        db.execute("SELECT notice_id, attach_num, file_name, mime_type, size_bytes FROM notice_attachments ORDER BY attach_num ASC"),
         db.execute("SELECT COUNT(*) as c FROM lab_tickets WHERE status = 'open'"),
         db.execute({ sql: "SELECT * FROM lab_bookings WHERE class_name = ? AND date = ? ORDER BY hour ASC", args: [cls, date] }),
         isStud
@@ -3594,7 +3678,38 @@ app.get('/api/class-bundle/:cls', async (req, res) => {
         agenda: agenda.rows,
         grades: grades.rows,
         notes: notes.rows,
-        notices: noticesRes.rows
+        notices: (() => {
+            const cachedMap = {};
+            (noticeAttsRes.rows || []).forEach(a => {
+                const nid = Number(a.notice_id);
+                if (!cachedMap[nid]) cachedMap[nid] = [];
+                cachedMap[nid].push({
+                    attachNum: Number(a.attach_num),
+                    fileName: a.file_name,
+                    mimeType: a.mime_type,
+                    sizeBytes: Number(a.size_bytes || 0),
+                    cached: true
+                });
+            });
+            return (noticesRes.rows || []).map(n => {
+                const nid = Number(n.id);
+                let list = [];
+                try { list = n.attachments_json ? JSON.parse(n.attachments_json) : []; } catch (e) {}
+                const byNum = {};
+                list.forEach((a, idx) => {
+                    const num = Number(a.attachNum || (idx === 0 ? 101 : idx + 101));
+                    byNum[num] = { attachNum: num, fileName: a.fileName || `Allegato_${num}.pdf`, mimeType: a.mimeType || null, cached: false };
+                });
+                (cachedMap[nid] || []).forEach(ca => {
+                    byNum[ca.attachNum] = { ...(byNum[ca.attachNum] || {}), ...ca, cached: true };
+                });
+                const merged = Object.values(byNum).sort((a, b) => a.attachNum - b.attachNum);
+                return {
+                    ...n,
+                    attachments_json: merged.length > 0 ? JSON.stringify(merged) : n.attachments_json
+                };
+            });
+        })()
     });
 });
 
@@ -5465,59 +5580,203 @@ app.post('/api/emergency/state', requireStaff, async (req, res) => {
     res.json({ ok: true, emergencyState: payload });
 });
 
+const MAX_NOTICE_ATTACH_BYTES = 3 * 1024 * 1024; // 3 MB binari max
+
+function sanitizeAttachFileName(raw, fallback = 'Allegato.pdf') {
+    const clean = String(raw || '').trim().replace(/[^a-zA-Z0-9._ -]/g, '_').slice(0, 120);
+    return clean || fallback;
+}
+
+async function saveNoticeAttachmentRecord(noticeId, attachNum, fileName, mimeType, buf) {
+    if (!buf || buf.length === 0 || buf.length > MAX_NOTICE_ATTACH_BYTES) return false;
+    const safeName = sanitizeAttachFileName(fileName, `Allegato_${attachNum}.pdf`);
+    const finalMime = guessNoticeMime(safeName, mimeType, buf);
+    await db.execute({
+        sql: `INSERT INTO notice_attachments (notice_id, attach_num, file_name, mime_type, size_bytes, data_base64, created_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?)
+              ON CONFLICT(notice_id, attach_num) DO UPDATE SET
+                file_name = excluded.file_name,
+                mime_type = excluded.mime_type,
+                size_bytes = excluded.size_bytes,
+                data_base64 = excluded.data_base64,
+                created_at = excluded.created_at`,
+        args: [Number(noticeId), Number(attachNum), safeName, finalMime, buf.length, buf.toString('base64'), romeDateTime()]
+    });
+
+    // Sincronizza anche notices.attachments_json
+    const row = (await db.execute({ sql: 'SELECT attachments_json FROM notices WHERE id = ?', args: [Number(noticeId)] })).rows[0];
+    let list = [];
+    try { list = row?.attachments_json ? JSON.parse(row.attachments_json) : []; } catch (e) {}
+    const idx = list.findIndex(a => Number(a.attachNum) === Number(attachNum));
+    const meta = { attachNum: Number(attachNum), fileName: safeName, mimeType: finalMime, sizeBytes: buf.length, cached: true };
+    if (idx >= 0) list[idx] = { ...list[idx], ...meta };
+    else list.push(meta);
+    await db.execute({
+        sql: 'UPDATE notices SET attachments_json = ? WHERE id = ?',
+        args: [JSON.stringify(list), Number(noticeId)]
+    });
+    return true;
+}
+
 app.post('/api/notices', requireStaff, async (req, res) => {
     const title = String(req.body.title || '').trim();
     const body = String(req.body.body || '').trim();
     const category = String(req.body.category || 'Circolare').trim();
     const cls = String(req.body.class_name || 'ALL').trim();
     if (!title || !body) return res.status(400).json({ error: 'Titolo e testo obbligatori' });
-    await db.execute({
+
+    const incomingAtts = [];
+    if (req.body.attachment && req.body.attachment.data_base64) incomingAtts.push(req.body.attachment);
+    if (Array.isArray(req.body.attachments)) {
+        req.body.attachments.forEach(a => { if (a && a.data_base64) incomingAtts.push(a); });
+    }
+
+    const decodedAtts = [];
+    for (let i = 0; i < incomingAtts.slice(0, 3).length; i++) {
+        const a = incomingAtts[i];
+        const b64 = String(a.data_base64 || '').replace(/^data:[^;]+;base64,/, '').trim();
+        const buf = Buffer.from(b64, 'base64');
+        if (buf.length === 0) continue;
+        if (buf.length > MAX_NOTICE_ATTACH_BYTES) {
+            return res.status(413).json({ error: `Allegato "${a.file_name || 'file'}" troppo grande (massimo 3 MB)` });
+        }
+        decodedAtts.push({
+            attachNum: i + 1,
+            fileName: sanitizeAttachFileName(a.file_name || a.fileName, `Allegato_${i + 1}.pdf`),
+            mimeType: a.mime_type || a.mimeType || '',
+            buf
+        });
+    }
+
+    const ins = await db.execute({
         sql: "INSERT INTO notices (class_name, title, body, category, date, author, source) VALUES (?, ?, ?, ?, ?, ?, 'local')",
         args: [cls, title, body, category, romeDate(), req.user?.name || 'Docente']
     });
-    res.json({ ok: true });
+    const noticeId = Number(ins.lastInsertRowid);
+
+    for (const d of decodedAtts) {
+        await saveNoticeAttachmentRecord(noticeId, d.attachNum, d.fileName, d.mimeType, d.buf);
+    }
+    res.json({ ok: true, id: noticeId, attachments_saved: decodedAtts.length });
+});
+
+app.post('/api/notices/:id/attachment', requireStaff, async (req, res) => {
+    const noticeId = Number(req.params.id || 0);
+    const row = (await db.execute({ sql: 'SELECT id, attachments_json FROM notices WHERE id = ?', args: [noticeId] })).rows[0];
+    if (!row) return res.status(404).json({ error: 'Circolare non trovata' });
+
+    const b64 = String(req.body.data_base64 || '').replace(/^data:[^;]+;base64,/, '').trim();
+    if (!b64) return res.status(400).json({ error: 'File allegato mancante' });
+    const buf = Buffer.from(b64, 'base64');
+    if (buf.length === 0) return res.status(400).json({ error: 'File allegato vuoto' });
+    if (buf.length > MAX_NOTICE_ATTACH_BYTES) return res.status(413).json({ error: 'Allegato troppo grande (massimo 3 MB)' });
+
+    let existingList = [];
+    try { existingList = row.attachments_json ? JSON.parse(row.attachments_json) : []; } catch (e) {}
+    const requestedNum = Number(req.body.attach_num || 0);
+    let attachNum = requestedNum > 0 ? requestedNum : 1;
+    if (!requestedNum) {
+        const used = new Set(existingList.map(a => Number(a.attachNum || 0)));
+        while (used.has(attachNum)) attachNum++;
+    }
+    const fileName = sanitizeAttachFileName(req.body.file_name || req.body.fileName, `Allegato_${attachNum}.pdf`);
+    await saveNoticeAttachmentRecord(noticeId, attachNum, fileName, req.body.mime_type || req.body.mimeType || '', buf);
+    await logAudit(req, 'NOTICE_ATTACHMENT_UPLOADED', `notice:${noticeId}`, `${fileName} (${Math.round(buf.length / 1024)} KB)`);
+    res.json({ ok: true, notice_id: noticeId, attach_num: attachNum, file_name: fileName });
 });
 
 app.delete('/api/notices/:id', requireStaff, async (req, res) => {
-    await db.execute({ sql: 'DELETE FROM notices WHERE id = ?', args: [req.params.id] });
+    await db.batch([
+        { sql: 'DELETE FROM notice_attachments WHERE notice_id = ?', args: [req.params.id] },
+        { sql: 'DELETE FROM notices WHERE id = ?', args: [req.params.id] }
+    ], 'write');
     res.json({ ok: true });
 });
 
 app.get('/api/notices/:id/attachment/:attachNum', async (req, res) => {
     const noticeId = Number(req.params.id || 0);
     const attachNum = Math.max(1, Number(req.params.attachNum || 1));
+    const isInline = req.query.inline === '1';
+
     const row = (await db.execute({ sql: 'SELECT * FROM notices WHERE id = ?', args: [noticeId] })).rows[0];
     if (!row) return res.status(404).json({ error: 'Circolare non trovata' });
-    if (row.source !== 'classeviva') return res.status(400).json({ error: 'Questa comunicazione non ha allegati ClasseViva' });
+
+    // 1. Cerca PRIMA l'allegato già salvato/cachato in Turso (funziona sia per circolari locali sia per ClasseViva!)
+    let cached = (await db.execute({
+        sql: 'SELECT file_name, mime_type, data_base64 FROM notice_attachments WHERE notice_id = ? AND attach_num = ? LIMIT 1',
+        args: [noticeId, attachNum]
+    })).rows[0];
+
+    if (!cached) {
+        // Fallback compatibilità tra attachNum=1 e attachNum=101 (o primo allegato disponibile)
+        const altNum = attachNum === 1 ? 101 : (attachNum === 101 ? 1 : null);
+        if (altNum) {
+            cached = (await db.execute({
+                sql: 'SELECT file_name, mime_type, data_base64 FROM notice_attachments WHERE notice_id = ? AND attach_num = ? LIMIT 1',
+                args: [noticeId, altNum]
+            })).rows[0];
+        }
+        if (!cached) {
+            cached = (await db.execute({
+                sql: 'SELECT file_name, mime_type, data_base64 FROM notice_attachments WHERE notice_id = ? ORDER BY attach_num ASC LIMIT 1',
+                args: [noticeId]
+            })).rows[0];
+        }
+    }
+
+    if (cached && cached.data_base64) {
+        const buf = Buffer.from(String(cached.data_base64), 'base64');
+        const safeName = sanitizeAttachFileName(cached.file_name, `Circolare_${noticeId}.pdf`);
+        const ct = guessNoticeMime(safeName, cached.mime_type, buf);
+        res.setHeader('Content-Type', ct);
+        res.setHeader('Content-Length', String(buf.length));
+        res.setHeader('Content-Disposition', `${isInline ? 'inline' : 'attachment'}; filename="${safeName}"`);
+        res.setHeader('Cache-Control', 'private, max-age=3600');
+        return res.send(buf);
+    }
+
+    // 2. Se non ancora in cache e la circolare proviene da ClasseViva, scarica live da Spaggiari e salva in cache
+    if (row.source !== 'classeviva') {
+        return res.status(404).json({ error: 'Nessun file allegato trovato per questa circolare' });
+    }
 
     const pubId = String(row.cv_pub_id || String(row.external_id || '').replace(/^cv_nb_/, '')).trim();
     const evtCode = String(row.cv_evt_code || 'CF').trim();
     if (!pubId) return res.status(400).json({ error: 'ID pubblicazione ClasseViva mancante' });
 
     const creds = await getCvCredentials();
-    if (!creds) return res.status(503).json({ error: 'Credenziali ClasseViva non configurate per il download allegati' });
+    if (!creds) {
+        return res.status(503).json({ error: 'Allegato non ancora in cache e credenziali ClasseViva non configurate su Vercel. Puoi allegare il PDF manualmente dalla bacheca.' });
+    }
 
     let fileName = `Circolare_${pubId}_all${attachNum}.pdf`;
     try {
         const list = JSON.parse(row.attachments_json || '[]');
-        const found = list.find(a => Number(a.attachNum) === attachNum);
-        if (found?.fileName) fileName = found.fileName.replace(/[^a-zA-Z0-9._ -]/g, '_');
+        const found = list.find(a => Number(a.attachNum) === attachNum) || list[0];
+        if (found?.fileName) fileName = sanitizeAttachFileName(found.fileName, fileName);
     } catch (e) {}
 
     try {
         const auth = await cvLogin(creds.uid, creds.pass);
-        const base = getCvBaseUrl();
-        const url = `${base}/students/${auth.studentId}/noticeboard/attach/${encodeURIComponent(evtCode)}/${encodeURIComponent(pubId)}/${attachNum}`;
-        const dl = await cvHttpBinaryGet(url, { ...(auth.headers || CV_HEADER_PROFILES[0].headers), 'Z-Auth-Token': auth.token });
+        const dl = await cvDownloadNoticeAttachment(auth, evtCode, pubId, attachNum, fileName);
         if (!dl.ok || !dl.buffer || dl.buffer.length === 0) {
-            return res.status(502).json({ error: `Allegato non scaricabile da ClasseViva (HTTP ${dl.status})` });
+            return res.status(502).json({ error: `Allegato non scaricabile da ClasseViva (HTTP ${dl.status || 502}). Se l'allegato è bloccato da Spaggiari, un Docente/Admin può caricarlo con "+ Allega file".` });
         }
-        const ct = dl.headers['content-type'] || 'application/pdf';
-        res.setHeader('Content-Type', ct);
-        res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+        const safeName = sanitizeAttachFileName(dl.fileName || fileName, fileName);
+        // Salva in cache Turso così i prossimi download saranno istantanei per tutta la scuola!
+        if (dl.buffer.length <= MAX_NOTICE_ATTACH_BYTES) {
+            await saveNoticeAttachmentRecord(noticeId, attachNum, safeName, dl.mimeType, dl.buffer).catch(() => {});
+        }
+        res.setHeader('Content-Type', dl.mimeType || 'application/pdf');
+        res.setHeader('Content-Length', String(dl.buffer.length));
+        res.setHeader('Content-Disposition', `${isInline ? 'inline' : 'attachment'}; filename="${safeName}"`);
         res.send(dl.buffer);
     } catch (e) {
-        res.status(502).json({ error: e.message || 'Errore download allegato ClasseViva' });
+        res.status(502).json({
+            error: e.wafBlocked
+                ? 'Spaggiari blocca il download diretto dall\'IP di Vercel (403 WAF). Esegui il sync dal bridge/GitHub Actions oppure allega il PDF col tasto "+ Allega file".'
+                : (e.message || 'Errore download allegato ClasseViva')
+        });
     }
 });
 
@@ -5771,6 +6030,7 @@ async function performClasseVivaSync(req, requestedClass = null, triggerSource =
         }
 
         let detailFetches = 0;
+        let attachDownloads = 0;
         for (const nb of noticeItems.slice(0, 30)) {
             const extId = `cv_nb_${nb.pubId}`;
             const evtCode = String(nb.evtCode || 'CF').trim();
@@ -5780,11 +6040,11 @@ async function performClasseVivaSync(req, requestedClass = null, triggerSource =
             const category = String(nb.cntCategory || 'Circolare CV').trim();
             const rawAtt = Array.isArray(nb.attachments) ? nb.attachments : [];
             let attList = rawAtt.map((a, idx) => ({
-                attachNum: Number(a.attachNum || (idx + 1)),
+                attachNum: Number(a.attachNum || (101 + idx)),
                 fileName: String(a.fileName || `Allegato_${idx + 1}.pdf`).trim()
             }));
             if (attList.length === 0 && nb.cntHasAttach) {
-                attList = [{ attachNum: 1, fileName: `Circolare_${pubId}.pdf` }];
+                attList = [{ attachNum: 101, fileName: `Circolare_${pubId}.pdf` }];
             }
 
             const exists = (await db.execute({ sql: 'SELECT id, body, attachments_json FROM notices WHERE external_id = ?', args: [extId] })).rows[0];
@@ -5797,24 +6057,46 @@ async function performClasseVivaSync(req, requestedClass = null, triggerSource =
                 if (detText) body = detText.slice(0, 4000);
                 if (Array.isArray(det?.attachments) && det.attachments.length > 0) {
                     attList = det.attachments.map((a, idx) => ({
-                        attachNum: Number(a.attachNum || (idx + 1)),
+                        attachNum: Number(a.attachNum || (101 + idx)),
                         fileName: String(a.fileName || `Allegato_${idx + 1}.pdf`).trim()
                     }));
                 }
             }
 
             const attJson = attList.length > 0 ? JSON.stringify(attList) : null;
+            let noticeId = exists ? Number(exists.id) : 0;
             if (!exists) {
-                await db.execute({
+                const insNb = await db.execute({
                     sql: "INSERT INTO notices (class_name, title, body, category, date, author, source, external_id, cv_evt_code, cv_pub_id, attachments_json) VALUES ('ALL', ?, ?, ?, ?, 'ClasseViva', 'classeviva', ?, ?, ?, ?)",
                     args: [title, body, category, pubDate, extId, evtCode, pubId, attJson]
                 });
+                noticeId = Number(insNb.lastInsertRowid);
                 noticesAdded++;
             } else {
                 await db.execute({
                     sql: "UPDATE notices SET title = ?, body = CASE WHEN LENGTH(?) > LENGTH(COALESCE(body,'')) THEN ? ELSE body END, category = ?, date = ?, cv_evt_code = ?, cv_pub_id = ?, attachments_json = COALESCE(?, attachments_json) WHERE id = ?",
-                    args: [title, body, body, category, pubDate, evtCode, pubId, attJson, Number(exists.id)]
+                    args: [title, body, body, category, pubDate, evtCode, pubId, attJson, noticeId]
                 });
+            }
+
+            // Pre-scarica e salva in cache su Turso i primi allegati PDF/immagini (fino a 6 per sync)
+            if (noticeId && attList.length > 0 && attachDownloads < 6) {
+                for (const att of attList.slice(0, 2)) {
+                    if (attachDownloads >= 6) break;
+                    const already = (await db.execute({
+                        sql: 'SELECT 1 FROM notice_attachments WHERE notice_id = ? AND attach_num = ? LIMIT 1',
+                        args: [noticeId, Number(att.attachNum)]
+                    })).rows[0];
+                    if (!already) {
+                        attachDownloads++;
+                        try {
+                            const dl = await cvDownloadNoticeAttachment(auth, evtCode, pubId, Number(att.attachNum), att.fileName);
+                            if (dl.ok && dl.buffer && dl.buffer.length <= MAX_NOTICE_ATTACH_BYTES) {
+                                await saveNoticeAttachmentRecord(noticeId, Number(att.attachNum), dl.fileName || att.fileName, dl.mimeType, dl.buffer);
+                            }
+                        } catch (e) {}
+                    }
+                }
             }
         }
 
@@ -6036,20 +6318,43 @@ app.post('/api/classeviva/push', async (req, res) => {
         const body = String(nb.body || '').trim();
         const category = String(nb.category || 'Circolare CV').trim();
         const pubDate = String(nb.date || romeDate()).trim();
-        const attJson = Array.isArray(nb.attachments) && nb.attachments.length > 0 ? JSON.stringify(nb.attachments) : null;
+
+        const rawAtts = Array.isArray(nb.attachments) ? nb.attachments : [];
+        const cleanAttMeta = rawAtts.map((a, idx) => ({
+            attachNum: Number(a.attachNum || (101 + idx)),
+            fileName: sanitizeAttachFileName(a.fileName || a.file_name, `Allegato_${idx + 1}.pdf`),
+            mimeType: a.mimeType || a.mime_type || null
+        }));
+        const attJson = cleanAttMeta.length > 0 ? JSON.stringify(cleanAttMeta) : null;
 
         const exists = (await db.execute({ sql: 'SELECT id FROM notices WHERE external_id = ?', args: [extId] })).rows[0];
+        let noticeId = exists ? Number(exists.id) : 0;
         if (!exists) {
-            await db.execute({
+            const insNb = await db.execute({
                 sql: "INSERT INTO notices (class_name, title, body, category, date, author, source, external_id, cv_evt_code, cv_pub_id, attachments_json) VALUES ('ALL', ?, ?, ?, ?, 'ClasseViva', 'classeviva', ?, ?, ?, ?)",
                 args: [title, body, category, pubDate, extId, evtCode, pubId, attJson]
             });
+            noticeId = Number(insNb.lastInsertRowid);
             noticesAdded++;
         } else {
             await db.execute({
                 sql: "UPDATE notices SET body = CASE WHEN LENGTH(?) > LENGTH(COALESCE(body,'')) THEN ? ELSE body END, cv_evt_code = ?, cv_pub_id = ?, attachments_json = COALESCE(?, attachments_json) WHERE id = ?",
-                args: [body, body, evtCode, pubId, attJson, Number(exists.id)]
+                args: [body, body, evtCode, pubId, attJson, noticeId]
             });
+        }
+
+        // Se il bridge/GitHub Actions ha inviato anche i file in base64, salvali subito su Turso!
+        for (let idx = 0; idx < rawAtts.length; idx++) {
+            const a = rawAtts[idx];
+            if (noticeId && a && a.data_base64) {
+                try {
+                    const b64 = String(a.data_base64).replace(/^data:[^;]+;base64,/, '').trim();
+                    const buf = Buffer.from(b64, 'base64');
+                    if (buf.length > 0 && buf.length <= MAX_NOTICE_ATTACH_BYTES) {
+                        await saveNoticeAttachmentRecord(noticeId, Number(a.attachNum || (101 + idx)), a.fileName || a.file_name, a.mimeType || a.mime_type || '', buf);
+                    }
+                } catch (e) {}
+            }
         }
     }
 
