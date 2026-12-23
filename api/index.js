@@ -6054,6 +6054,7 @@ async function getGeminiConfig() {
     const modelGuard = saved?.model_guard || modelFast;
     const enabled = saved?.enabled !== undefined ? Boolean(saved.enabled) : true;
     const onlyAdmin = saved?.only_admin !== undefined ? Boolean(saved.only_admin) : !Boolean(envKey);
+    const kioskAiEnabled = saved?.kiosk_ai_enabled !== undefined ? Boolean(saved.kiosk_ai_enabled) : true;
     const studentAiMode = ['off', 'whitelist', 'all'].includes(saved?.student_ai_mode) ? saved.student_ai_mode : 'whitelist';
     const allowedStudents = Array.isArray(saved?.allowed_student_usernames)
         ? saved.allowed_student_usernames.map(s => String(s).trim().toLowerCase()).filter(Boolean)
@@ -6070,6 +6071,7 @@ async function getGeminiConfig() {
         modelGuard,
         enabled,
         onlyAdmin,
+        kioskAiEnabled,
         studentAiMode,
         allowedStudents,
         dailyLimit,
@@ -6080,8 +6082,18 @@ async function getGeminiConfig() {
     };
 }
 
-function canUserUseAi(user, cfg) {
-    if (!user || !cfg || !cfg.configured || !cfg.enabled) return false;
+function canUserUseAi(user, cfg, isKioskReq = false) {
+    if (!cfg || !cfg.configured || !cfg.enabled) return false;
+    if (isKioskReq) {
+        if (!cfg.kioskAiEnabled) return false;
+        if (!user) return true; // Terminale Kiosk con x-device-key
+        if (user.role === 'admin') return true;
+        if (user.role === 'dirigente' || user.role === 'docente') return !cfg.onlyAdmin;
+        if (cfg.studentAiMode === 'off') return false;
+        if (cfg.studentAiMode === 'all') return !cfg.onlyAdmin;
+        return cfg.allowedStudents.includes(String(user.username || '').toLowerCase());
+    }
+    if (!user) return false;
     if (user.role === 'admin') return true;
     if (user.role === 'studente') {
         if (cfg.studentAiMode === 'off') return false;
@@ -6150,6 +6162,7 @@ async function callGeminiText({
     modelOverride = null,
     tier = 'balanced',
     requester = null,
+    isKiosk = false,
     bypassGuards = false
 }) {
     const cfg = await getGeminiConfig();
@@ -6160,7 +6173,7 @@ async function callGeminiText({
         if (!cfg.enabled) {
             return { ok: false, blocked: 'disabled', error: "Motore AI momentaneamente spento dall'Amministratore (Kill-Switch attivo)" };
         }
-        if (requester && !canUserUseAi(requester, cfg)) {
+        if (!canUserUseAi(requester, cfg, isKiosk)) {
             return { ok: false, blocked: 'not_allowed', error: 'Accesso AI non ancora abilitato per questo account (Modalità Test Privata)' };
         }
         const usage = await getAiDailyUsage();
@@ -6301,6 +6314,7 @@ app.get('/api/admin/ai/config', requireAdmin, async (req, res) => {
         model_guard: cfg.modelGuard,
         enabled: cfg.enabled,
         only_admin: cfg.onlyAdmin,
+        kiosk_ai_enabled: cfg.kioskAiEnabled,
         student_ai_mode: cfg.studentAiMode,
         allowed_student_usernames: cfg.allowedStudents,
         daily_limit: cfg.dailyLimit,
@@ -6340,6 +6354,7 @@ app.post('/api/admin/ai/config', requireAdmin, async (req, res) => {
     const modelFast = sanitizeModelId(req.body.model_fast || cur?.model_fast || 'gemini-3.5-flash-lite') || 'gemini-3.5-flash-lite';
     const enabled = req.body.enabled !== undefined ? Boolean(req.body.enabled) : (cur?.enabled !== false);
     const onlyAdmin = req.body.only_admin !== undefined ? Boolean(req.body.only_admin) : (cur?.only_admin !== undefined ? Boolean(cur.only_admin) : true);
+    const kioskAiEnabled = req.body.kiosk_ai_enabled !== undefined ? Boolean(req.body.kiosk_ai_enabled) : (cur?.kiosk_ai_enabled !== false);
     const studentAiMode = ['off', 'whitelist', 'all'].includes(req.body.student_ai_mode)
         ? req.body.student_ai_mode
         : (cur?.student_ai_mode || 'whitelist');
@@ -6361,6 +6376,7 @@ app.post('/api/admin/ai/config', requireAdmin, async (req, res) => {
         model_guard: modelFast,
         enabled,
         only_admin: onlyAdmin,
+        kiosk_ai_enabled: kioskAiEnabled,
         student_ai_mode: studentAiMode,
         allowed_student_usernames: allowedStudents,
         daily_limit: dailyLimit,
@@ -6392,8 +6408,9 @@ app.post('/api/admin/ai/test', requireAdmin, async (req, res) => {
 
 async function handleAiStatusReq(req, res) {
     const [cfg, usage] = await Promise.all([getGeminiConfig(), getAiDailyUsage()]);
+    const isKiosk = Boolean(isDevice(req) || req.query.kiosk === '1');
     const isAdmin = req.user?.role === 'admin';
-    const usableByMe = canUserUseAi(req.user, cfg);
+    const usableByMe = canUserUseAi(req.user, cfg, isKiosk);
     const mode = usableByMe ? 'gemini' : (cfg.llmUrl ? 'custom_llm' : 'local_rules');
     const model = usableByMe
         ? `${cfg.modelPro} · ${cfg.modelBalanced} · ${cfg.modelFast}`
@@ -6404,6 +6421,7 @@ async function handleAiStatusReq(req, res) {
         configured: cfg.configured,
         enabled: cfg.enabled,
         only_admin: cfg.onlyAdmin,
+        kiosk_ai_enabled: cfg.kioskAiEnabled,
         usable_by_me: usableByMe,
         is_student: req.user?.role === 'studente',
         from_env: cfg.fromEnv,
@@ -6434,6 +6452,8 @@ app.delete('/api/ai/history', async (req, res) => {
 async function handleAiProblemSolver(req, res) {
     const query = String(req.body.query || '').trim().slice(0, 1500);
     const cls = String(req.body.class_name || req.user?.class_name || '5AEE').trim();
+    const isKioskDevice = isDevice(req) && !req.user;
+    const isKiosk = Boolean(isKioskDevice || req.body.source === 'kiosk' || req.path === '/kiosk/ai');
     const isStud = req.user?.role === 'studente';
     const isAdmin = req.user?.role === 'admin';
     const tier = ['pro', 'balanced', 'fast'].includes(req.body.model_tier) ? req.body.model_tier : 'balanced';
@@ -6444,24 +6464,28 @@ async function handleAiProblemSolver(req, res) {
     if (!cfg.configured && !cfg.llmUrl) {
         return res.json({ mode: 'local_rules', fallback: true });
     }
-    if (!canUserUseAi(req.user, cfg)) {
-        return res.status(403).json({ error: !cfg.enabled ? "AI momentaneamente spenta dall'Amministratore" : 'Assistente AI non ancora abilitato per il tuo account.' });
+    if (!canUserUseAi(req.user, cfg, isKiosk)) {
+        return res.status(403).json({ error: !cfg.enabled ? "AI momentaneamente spenta dall'Amministratore" : 'Assistente AI non abilitato su questo terminale o account.' });
     }
 
-    const meId = Number(req.user.id);
-    const prevRows = (await db.execute({
-        sql: 'SELECT role, content FROM ai_user_messages WHERE user_id = ? ORDER BY id DESC LIMIT 8',
-        args: [meId]
-    })).rows.reverse();
+    const meId = req.user ? Number(req.user.id) : null;
+    const prevRows = meId
+        ? (await db.execute({
+            sql: 'SELECT role, content FROM ai_user_messages WHERE user_id = ? ORDER BY id DESC LIMIT 8',
+            args: [meId]
+        })).rows.reverse()
+        : [];
 
     let sys = '';
     let contextBlock = '';
-    if (isStud) {
-        const stuCtx = await buildStudentSchoolContextForAi(cls, req.user.name);
+    if (isStud || isKioskDevice) {
+        const stuCtx = await buildStudentSchoolContextForAi(cls, isKioskDevice ? `Terminale Kiosk ${cls}` : req.user.name);
         sys = [
-            "Sei l'assistente AI scolastico personale di SmartCheck OS per gli studenti di un Istituto Tecnico Industriale.",
-            'REGOLA FONDAMENTALE DI CONTESTO: Puoi rispondere ESCLUSIVAMENTE a domande attinenti alla scuola, allo studio (elettronica, elettrotecnica, sistemi automatici, TPSEE, matematica, fisica, italiano, inglese, storia, chimica, meccanica), ai compiti/verifiche in agenda, alle circolari scolastiche (recenti o passate fornite nel contesto) e al funzionamento di SmartCheck.',
-            'Se lo studente fa domande fuori dal contesto scolastico (pettegolezzi, vita privata, politica, contenuti inappropriati, richieste non didattiche), rifiuta con gentilezza in 1-2 righe ricordando che questa chat è dedicata esclusivamente allo studio e alle attività scolastiche.',
+            isKioskDevice
+                ? "Sei l'assistente AI del terminale Kiosk/LIM di SmartCheck OS in aula o laboratorio di un Istituto Tecnico Industriale."
+                : "Sei l'assistente AI scolastico personale di SmartCheck OS per gli studenti di un Istituto Tecnico Industriale.",
+            'REGOLA FONDAMENTALE DI CONTESTO: Puoi rispondere ESCLUSIVAMENTE a domande attinenti alla scuola, allo studio (elettronica, elettrotecnica, sistemi automatici, TPSEE, matematica, fisica, italiano, inglese, storia, chimica, meccanica), ai compiti/verifiche in agenda, alle circolari scolastiche (recenti o passate fornite nel contesto) e al funzionamento pratico di SmartCheck (NFC, coda bagno, uscita anticipata, armadio laboratorio).',
+            'Se vengono fatte domande fuori dal contesto scolastico (pettegolezzi, vita privata, politica, contenuti inappropriati, richieste non didattiche), rifiuta con gentilezza in 1-2 righe ricordando che questa chat è dedicata esclusivamente allo studio e alle attività scolastiche.',
             'Rispondi in italiano chiaro, didattico e conciso. Se ti chiedono di una circolare, usa il contesto delle circolari allegate citando data e titolo senza inventare dettagli assenti.'
         ].join(' ');
         contextBlock = `CONTESTO SCOLASTICO LIVE (CLASSE ${cls}):\n${JSON.stringify(stuCtx)}`;
@@ -6472,7 +6496,7 @@ async function handleAiProblemSolver(req, res) {
             'Aiuti Admin, Dirigente e Docenti a risolvere problemi tecnici (ESP32, PN532, Wi-Fi, NFC, tamper/antifurto, telemetria, presenze, uscite anticipate, laboratorio, reset password) e rispondi a domande su agenda e circolari (recenti o passate presenti nel contesto allegato).',
             'Rispondi in italiano, in modo preciso, strutturato e concreto senza inventare dati assenti.'
         ].join(' ');
-        contextBlock = `RUOLO OPERATORE: ${req.user?.role || 'staff'}\nTELEMETRIA & CIRCOLARI LIVE:\n${JSON.stringify(telemetry)}`;
+        contextBlock = `RUOLO OPERATORE: ${req.user?.role || 'staff'}${isKiosk ? ' (via Kiosk/LIM)' : ''}\nTELEMETRIA & CIRCOLARI LIVE:\n${JSON.stringify(telemetry)}`;
     }
 
     const contents = prevRows.map(m => ({
@@ -6495,20 +6519,23 @@ async function handleAiProblemSolver(req, res) {
             timeoutMs: 25000,
             modelOverride: explicitModel || null,
             tier,
-            requester: req.user
+            requester: req.user,
+            isKiosk
         });
         if (out.ok) {
-            const nowMs = Date.now();
-            await db.batch([
-                {
-                    sql: 'INSERT INTO ai_user_messages (user_id, role, content, model, date, time, ts) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                    args: [meId, 'user', query, null, today, nowTime, nowMs]
-                },
-                {
-                    sql: 'INSERT INTO ai_user_messages (user_id, role, content, model, date, time, ts) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                    args: [meId, 'model', out.text, out.model, today, nowTime, nowMs + 1]
-                }
-            ], 'write');
+            if (meId) {
+                const nowMs = Date.now();
+                await db.batch([
+                    {
+                        sql: 'INSERT INTO ai_user_messages (user_id, role, content, model, date, time, ts) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                        args: [meId, 'user', query, null, today, nowTime, nowMs]
+                    },
+                    {
+                        sql: 'INSERT INTO ai_user_messages (user_id, role, content, model, date, time, ts) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                        args: [meId, 'model', out.text, out.model, today, nowTime, nowMs + 1]
+                    }
+                ], 'write');
+            }
             return res.json({ mode: 'gemini', model: out.model, answer: out.text, fallback_notice: out.fallback_notice || null });
         }
         console.warn('[Gemini Help fallback]:', out.error);
@@ -6520,6 +6547,7 @@ async function handleAiProblemSolver(req, res) {
 
 app.get('/api/ai/status', handleAiStatusReq);
 app.post('/api/ai/help', handleAiProblemSolver);
+app.post('/api/kiosk/ai', handleAiProblemSolver);
 app.get('/api/admin/ai/status', requireAdmin, handleAiStatusReq);
 app.post('/api/admin/ai/chat', requireAdmin, handleAiProblemSolver);
 
