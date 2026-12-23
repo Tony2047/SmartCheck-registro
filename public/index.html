@@ -1103,15 +1103,6 @@
                 </div>
             </div>
 
-            <!-- BANNER FINESTRA BADGE DOCENTE (METODO 2: 15s USCITA ANTICIPATA) -->
-            <div id="early-exit-auth-banner" class="hidden w-full mb-2.5 px-4 py-2.5 rounded-xl hw-panel hazard-bg flex flex-wrap items-center justify-between gap-2 font-mono text-xs" style="border: 2px solid #EAB308;">
-                <div class="flex items-center gap-2.5 flex-wrap">
-                    <span class="px-2 py-0.5 rounded font-black text-[10px]" style="background:#EAB308; color:#08090C;">BADGE DOCENTE ATTIVO</span>
-                    <span id="early-exit-auth-text" class="font-bold t-main">Passa ora il badge dello studente sul lettore per l'Uscita Anticipata!</span>
-                </div>
-                <span id="early-exit-auth-sec" class="px-2.5 py-0.5 rounded hw-inset font-extrabold t-accent">15s</span>
-            </div>
-
             <!-- BANNER LIVE RICHIESTE USCITA ANTICIPATA (STAFF: APPROVA/RIFIUTA · STUDENTE: STATO RICHIESTA) -->
             <div id="early-exit-live-banner" class="hidden w-full mb-2.5"></div>
 
@@ -1309,89 +1300,101 @@
             </div>
         </section>
 
-        <!-- ================= 3E. VISTA CORSI POMERIDIANI, FINE GIORNATA & RIEPILOGHI ================= -->
+        <!-- ================= 3E. VISTA CORSI POMERIDIANI, CATALOGO DIRIGENZA & ARCHIVIO RESOCONTI AUTO ESP32 ================= -->
         <section id="section-mode-afternoon" class="hidden flex-grow flex flex-col w-full px-3 sm:px-6 lg:px-10 xl:px-12 pt-4 pb-24 mx-auto space-y-5">
 
-            <!-- PANNELLO CONTROLLO FINE GIORNATA & MODALITÀ TEST (SOLO ADMIN / DOCENTI) -->
+            <!-- PANNELLO CONTROLLO FINE GIORNATA & SALVATAGGIO AUTOMATICO ESP32 (SOLO ADMIN / DOCENTI) -->
             <div id="af-staff-dayctrl-card" class="hidden hw-panel hw-reticle p-4 sm:p-5 rounded-2xl space-y-4">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <div class="font-mono text-[10px] font-extrabold uppercase tracking-[0.2em] t-accent">AUTOMAZIONE USCITA FINE LEZIONI & TEST MODE</div>
-                        <h2 class="font-display text-xl font-bold t-main mt-0.5">Chiusura Giornata (Lun–Ven 13:25 · Sab 12:35)</h2>
-                        <p id="af-dayctrl-sub" class="text-xs font-mono t-sub mt-0.5">In Modalità Test Admin puoi provare tutte le timbrature NFC a qualsiasi ora senza limiti di orario.</p>
+                        <div class="font-mono text-[10px] font-extrabold uppercase tracking-[0.2em] t-accent">AUTOMAZIONE FINE LEZIONI & AUTO-SALVATAGGIO ESP32</div>
+                        <h2 class="font-display text-xl font-bold t-main mt-0.5">Uscita 13:25 (Sab 12:35) & Salvataggio Automatico Storico</h2>
+                        <p id="af-dayctrl-sub" class="text-xs font-mono t-sub mt-0.5">Ogni ESP32 archivia automaticamente lo storico della giornata su Turso alle 13:35 (Sab 12:45). In Modalità Test Admin puoi fare prove 24h.</p>
                     </div>
-                    <span id="af-dayctrl-status-pill" class="px-3 py-1.5 rounded-xl font-mono text-[11px] font-extrabold hw-inset t-accent">MODALITÀ TEST 24H</span>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span id="af-dayctrl-status-pill" class="px-3 py-1.5 rounded-xl font-mono text-[11px] font-extrabold hw-inset t-accent">MODALITÀ TEST 24H</span>
+                        <button type="button" onclick="saveManualDailyReportNow()" class="hw-key px-3 py-1.5 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5" style="color:#14B8A6;" title="Backup manuale di emergenza se un ESP32 è offline">
+                            <i class="fa-solid fa-floppy-disk"></i> SALVA RESOCONTO ORA
+                        </button>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-xs">
-                    <!-- 1. SWITCH MODALITÀ TEST ADMIN vs ORARIO REALE -->
                     <button type="button" id="btn-dc-testmode" onclick="updateDayControl({ admin_test_mode: !dayControlState.admin_test_mode })" class="hw-key p-3.5 rounded-xl text-left flex flex-col justify-between gap-2">
                         <div class="flex items-center justify-between w-full">
-                            <span class="text-[10px] uppercase font-extrabold t-muted">01 · ORARIO AUTOMATICO</span>
+                            <span class="text-[10px] uppercase font-extrabold t-muted">01 · ORARIO & AUTO-ARCHIVIO</span>
                             <span id="led-dc-testmode" class="led led-lime"></span>
                         </div>
-                        <div id="txt-dc-testmode" class="font-display font-bold text-sm t-main">Modalità Test 24h ATTIVA</div>
-                        <div class="text-[10px] t-sub">Disattivala per abilitare lo scatto automatico alle 13:25 (Lun–Ven) e 12:35 (Sab).</div>
+                        <div id="txt-dc-testmode" class="font-display font-bold text-sm t-main">Modalità Test 24h: ON</div>
+                        <div class="text-[10px] t-sub">Disattivala per attivare uscita automatica (13:25 / Sab 12:35) e salvataggio autonomo ESP32 (13:35 / Sab 12:45).</div>
                     </button>
 
-                    <!-- 2. SIMULA FASCIA USCITA A CASA (13:25) -->
                     <button type="button" id="btn-dc-simexit" onclick="updateDayControl({ simulate_home_exit: !dayControlState.simulate_home_exit, day_locked: false })" class="hw-key p-3.5 rounded-xl text-left flex flex-col justify-between gap-2">
                         <div class="flex items-center justify-between w-full">
                             <span class="text-[10px] uppercase font-extrabold t-muted">02 · TIMBRATURA USCITA CASA</span>
                             <span id="led-dc-simexit" class="led led-off"></span>
                         </div>
                         <div id="txt-dc-simexit" class="font-display font-bold text-sm t-main">Simula Fascia 13:25: OFF</div>
-                        <div class="text-[10px] t-sub">Quando attiva, ogni Tap NFC segna "A Casa" e memorizza il riepilogo della giornata.</div>
+                        <div class="text-[10px] t-sub">Quando attiva, ogni Tap NFC segna "A Casa" e salva subito lo storico dello studente.</div>
                     </button>
 
-                    <!-- 3. TASTO BLOCCA REGISTRAZIONI (TUTTI A CASA) -->
                     <button type="button" id="btn-dc-lockday" onclick="toggleQuickDayLock()" class="hw-key p-3.5 rounded-xl text-left flex flex-col justify-between gap-2">
                         <div class="flex items-center justify-between w-full">
                             <span class="text-[10px] uppercase font-extrabold t-muted">03 · CHIUSURA TOTALE CLASSE</span>
                             <span id="led-dc-lockday" class="led led-off"></span>
                         </div>
                         <div id="txt-dc-lockday" class="font-display font-bold text-sm t-main">Blocca / Tutti a Casa</div>
-                        <div class="text-[10px] t-sub">Archivia subito tutti gli alunni, salva i riepiloghi e blocca le timbrature mattutine.</div>
+                        <div class="text-[10px] t-sub">Salva subito il resoconto completo e blocca le registrazioni mattutine simulando tutti a casa.</div>
                     </button>
                 </div>
             </div>
 
-            <!-- VISTA ADMIN & DOCENTI: RIENTRI POMERIDIANI / CORSI + RIEPILOGHI -->
+            <!-- CATALOGO CORSI APPROVATI DALLA DIRIGENTE (VISIBILE E GESTIBILE SOLO DA ADMIN) -->
+            <div id="af-admin-courses-card" class="hidden hw-panel p-4 sm:p-5 rounded-2xl space-y-3.5" style="border-left: 4px solid var(--accent);">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b" style="border-color:var(--border-hair);">
+                    <div>
+                        <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest t-accent">ADMIN ONLY // CORSI APPROVATI DALLA DIRIGENTE</div>
+                        <h3 class="font-display text-lg font-bold t-main">Catalogo Corsi & Assegnazione Docenti / Studenti</h3>
+                        <p class="text-[11px] font-mono t-sub">Solo l'Admin può creare nuovi corsi e assegnare docenti e partecipanti. Gli studenti non iscritti non vedono questa scheda.</p>
+                    </div>
+                    <button type="button" onclick="openAdminCourseModal()" class="hw-key-accent px-4 py-2 rounded-xl font-mono text-xs uppercase flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus"></i> NUOVO CORSO APPROVATO
+                    </button>
+                </div>
+                <div id="af-admin-courses-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+            </div>
+
+            <!-- VISTA ADMIN & DOCENTI: APPELLO CORSI POMERIDIANI + ARCHIVIO STORICO RESOCONTI -->
             <div id="af-staff-workspace" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-                <!-- COLONNA SINISTRA (7/12): GESTIONE CORSO POMERIDIANO & LISTA PRESENZE LIVE -->
+                <!-- COLONNA SINISTRA (7/12): APPELLO CORSO POMERIDIANO LIVE (AUTO CLASSE vs LABORATORIO) -->
                 <div class="lg:col-span-7 hw-panel p-4 sm:p-5 rounded-2xl space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b" style="border-color:var(--border-hair);">
                         <div>
                             <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest" style="color:var(--signal-cyan);">RIENTRI POMERIDIANI // AUTO CLASSE vs LABORATORIO</div>
-                            <h3 class="font-display text-lg font-bold t-main">Presenze Corsi & Attività Pomeridiane</h3>
+                            <h3 class="font-display text-lg font-bold t-main">Presenze Corsi Pomeridiani</h3>
                         </div>
                         <span id="af-session-pill" class="px-2.5 py-1 rounded-lg hw-inset font-mono text-[10px] font-extrabold t-muted">NESSUN CORSO ATTIVO</span>
                     </div>
 
-                    <!-- FORM APERTURA / CHIUSURA SESSIONE POMERIDIANA -->
+                    <!-- SELETTORE CORSO APPROVATO PER AVVIARE L'APPELLO POMERIDIANO -->
                     <div id="af-start-form" class="hw-inset p-3.5 rounded-xl space-y-2.5">
                         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                            <input type="text" id="af-input-title" value="Corso Pomeridiano / Laboratorio" placeholder="Nome corso (es. Corso Arduino, PON, Recupero)..." class="hw-input sm:col-span-6 px-3 py-2 rounded-xl font-mono text-xs">
-                            <select id="af-input-scope" class="hw-input sm:col-span-3 px-3 py-2 rounded-xl font-mono text-xs font-bold">
-                                <option value="CLASS">Solo Classe</option>
-                                <option value="ALL">Tutte le Classi</option>
-                            </select>
-                            <button type="button" onclick="startAfternoonSession()" class="hw-key-accent sm:col-span-3 py-2 px-3 rounded-xl font-mono text-[11px] uppercase">+ APRI CORSO</button>
+                            <select id="af-select-course" class="hw-input sm:col-span-8 px-3 py-2.5 rounded-xl font-mono text-xs font-bold"></select>
+                            <button type="button" onclick="startAfternoonSession()" class="hw-key-accent sm:col-span-4 py-2.5 px-3 rounded-xl font-mono text-[11px] uppercase">+ AVVIA LEZIONE CORSO</button>
                         </div>
-                        <div class="text-[10px] font-mono t-sub">Appena apri la sessione, ogni passaggio badge sull'ESP32 d'aula o di laboratorio registra qui l'ingresso rilevando automaticamente <strong>CLASSE</strong> o <strong>LABORATORIO</strong>.</div>
+                        <div id="af-start-hint" class="text-[10px] font-mono t-sub">Seleziona un corso approvato a cui sei assegnato: gli studenti iscritti che passano il badge vengono registrati rilevando automaticamente <strong>IN CLASSE</strong> o <strong>IN LABORATORIO</strong>.</div>
                     </div>
 
                     <div id="af-active-bar" class="hidden p-3.5 rounded-xl hw-inset flex flex-wrap items-center justify-between gap-3" style="border-left:4px solid var(--signal-cyan);">
                         <div class="min-w-0">
-                            <div class="text-[10px] font-mono font-extrabold uppercase" style="color:var(--signal-cyan);">RIENTRO POMERIDIANO ATTIVO — LETTORI NFC PRONTI</div>
+                            <div class="text-[10px] font-mono font-extrabold uppercase" style="color:var(--signal-cyan);">CORSO POMERIDIANO ATTIVO — LETTORI NFC PRONTI</div>
                             <div id="af-active-title" class="font-display font-bold text-base t-main truncate">--</div>
                             <div id="af-active-meta" class="text-[10px] font-mono t-sub">--</div>
                         </div>
-                        <button type="button" onclick="stopAfternoonSession()" class="hw-key px-3.5 py-2 rounded-xl font-mono text-xs font-extrabold shrink-0" style="color:var(--signal-red);">CHIUDI CORSO</button>
+                        <button type="button" onclick="stopAfternoonSession()" class="hw-key px-3.5 py-2 rounded-xl font-mono text-xs font-extrabold shrink-0" style="color:var(--signal-red);">CHIUDI LEZIONE</button>
                     </div>
 
-                    <!-- AGGIUNTA MANUALE DOCENTE + SELETTORE SESSIONE STORICA -->
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex items-center gap-2 flex-wrap">
                             <select id="af-session-history-select" onchange="loadAfternoonState(this.value)" class="hw-input px-3 py-1.5 rounded-xl font-mono text-xs"></select>
@@ -1407,38 +1410,41 @@
                         </div>
                     </div>
 
-                    <!-- LISTA STUDENTI PRESENTI AL POMERIGGIO -->
-                    <div id="af-staff-records-list" class="space-y-2 max-h-[430px] overflow-y-auto pr-1"></div>
+                    <div id="af-staff-records-list" class="space-y-2 max-h-[420px] overflow-y-auto pr-1"></div>
                 </div>
 
-                <!-- COLONNA DESTRA (5/12): ARCHIVIO RIEPILOGHI GIORNALIERI MEMORIZZATI -->
+                <!-- COLONNA DESTRA (5/12): ARCHIVIO RESOCONTI GIORNALIERI SALVATI IN AUTONOMIA DAGLI ESP32 -->
                 <div class="lg:col-span-5 hw-panel p-4 sm:p-5 rounded-2xl space-y-3">
-                    <div class="flex items-center justify-between gap-2 pb-3 border-b" style="border-color:var(--border-hair);">
+                    <div class="flex items-start justify-between gap-2 pb-3 border-b" style="border-color:var(--border-hair);">
                         <div>
-                            <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest" style="color:#14B8A6;">DAILY SNAPSHOT ARCHIVE</div>
-                            <h3 class="font-display text-lg font-bold t-main">Riepilogo Giornata Salvato</h3>
-                            <p class="text-[11px] font-mono t-sub">Memorizzato automaticamente all'uscita (13:25 / Sab 12:35) o al blocco giornata</p>
+                            <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest" style="color:#14B8A6;">ARCHIVIO CLOUD TURSO (AUTO ESP32)</div>
+                            <h3 class="font-display text-lg font-bold t-main">Storico Resoconti Giornalieri</h3>
+                            <p id="af-storage-info" class="text-[10px] font-mono t-sub mt-0.5">Salvati in automatico da ogni ESP32 su database Turso + export CSV/JSON.</p>
                         </div>
-                        <span id="af-summaries-count" class="px-2.5 py-1 rounded-lg hw-inset font-mono text-xs font-extrabold t-main">0</span>
+                        <span id="af-reports-count" class="px-2.5 py-1 rounded-lg hw-inset font-mono text-xs font-extrabold t-main shrink-0">0</span>
                     </div>
-                    <div id="af-staff-summaries-list" class="space-y-2 max-h-[500px] overflow-y-auto pr-1"></div>
+                    <div id="af-daily-reports-list" class="space-y-2.5 max-h-[500px] overflow-y-auto pr-1"></div>
                 </div>
             </div>
 
-            <!-- VISTA DEDICATA STUDENTI: I MIEI CORSI POMERIDIANI (AUTO CLASSE/LAB) & RIEPILOGO GIORNATA -->
+            <!-- VISTA DEDICATA STUDENTI (SOLO PER STUDENTI ISCRITTI AD ALMENO 1 CORSO!) -->
             <div id="af-student-workspace" class="hidden space-y-5 max-w-4xl w-full mx-auto">
                 <div class="hw-panel hw-reticle p-5 rounded-2xl space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b" style="border-color:var(--border-hair);">
                         <div>
-                            <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest" style="color:var(--signal-cyan);">AREA STUDENTE // RIENTRI POMERIDIANI & CORSI</div>
+                            <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest" style="color:var(--signal-cyan);">AREA STUDENTE // I MIEI CORSI APPROVATI</div>
                             <h2 class="font-display text-2xl font-bold t-main mt-0.5">I Miei Corsi Pomeridiani</h2>
-                            <p class="text-xs font-mono t-sub">Rilevamento automatico della sede in cui si è svolto il corso: <strong>Classe</strong> o <strong>Laboratorio</strong>.</p>
+                            <p class="text-xs font-mono t-sub">Visualizzi solo i corsi a cui sei iscritto, con rilevamento automatico <strong>In Classe</strong> o <strong>In Laboratorio</strong>.</p>
                         </div>
                         <button type="button" onclick="loadAfternoonState()" class="hw-key px-3 py-2 rounded-xl font-mono text-xs font-bold flex items-center gap-1.5"><i class="fa-solid fa-rotate t-accent"></i> AGGIORNA</button>
                     </div>
 
+                    <div id="af-student-enrolled-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
                     <div id="af-student-live-banner" class="hidden p-4 rounded-xl hw-inset" style="border-left:4px solid var(--signal-cyan);"></div>
-                    <div id="af-student-records-list" class="space-y-2.5"></div>
+                    <div>
+                        <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest t-muted mb-2">PRESENZE REGISTRATE AI CORSI</div>
+                        <div id="af-student-records-list" class="space-y-2.5"></div>
+                    </div>
                 </div>
 
                 <div class="hw-panel p-5 rounded-2xl space-y-3">
@@ -1506,7 +1512,7 @@
                     <button type="button" onclick="closeMobileMenuSheet(); openEarlyExitModal();" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
                         <i class="fa-solid fa-door-open text-sm" style="color:#EAB308;"></i><span id="mob-lbl-early-exit">Uscita Anticipata</span>
                     </button>
-                    <button type="button" onclick="closeMobileMenuSheet(); switchMainMode('afternoon');" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
+                    <button id="mob-act-afternoon" type="button" onclick="closeMobileMenuSheet(); switchMainMode('afternoon');" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
                         <i class="fa-solid fa-moon text-sm" style="color:var(--signal-cyan);"></i><span>Corsi / Pom.</span>
                     </button>
                     <button type="button" onclick="closeMobileMenuSheet(); openLimKiosk();" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
@@ -3096,7 +3102,7 @@
         <div class="hw-panel hw-reticle w-full max-w-2xl max-h-[90vh] p-5 sm:p-7 rounded-2xl flex flex-col overflow-hidden space-y-4">
             <div class="flex justify-between items-center pb-3 border-b" style="border-color: var(--border-hair);">
                 <div>
-                    <div class="font-mono text-[10px] font-bold uppercase tracking-widest" style="color:#EAB308;">EARLY EXIT WORKFLOW // BADGE DOCENTE + APPROVAZIONE LIVE</div>
+                    <div class="font-mono text-[10px] font-bold uppercase tracking-widest" style="color:#EAB308;">EARLY EXIT WORKFLOW // LETTORE ESP32 + APPROVAZIONE DOCENTI LIVE</div>
                     <h2 id="ee-modal-title" class="font-display text-xl font-bold t-main">Uscita Anticipata</h2>
                     <p id="ee-modal-sub" class="text-[11px] font-mono t-sub">Richieste in tempo reale con approvazione docente o autorizzazione diretta con Badge Docente</p>
                 </div>
@@ -3116,11 +3122,11 @@
                 <button type="button" onclick="submitEarlyExitRequest()" class="hw-key-accent w-full py-3 rounded-xl font-mono text-xs uppercase tracking-wider">INVIA RICHIESTA DI USCITA ANTICIPATA</button>
             </div>
 
-            <!-- INFO METODO 2 PER DOCENTI / ADMIN -->
+            <!-- INFO WORKFLOW RICHIESTE USCITA PER DOCENTI / ADMIN (SENZA ALZARSI!) -->
             <div id="ee-staff-info-box" class="hidden p-3.5 rounded-xl hw-inset space-y-2.5" style="border-left: 3px solid #EAB308;">
                 <div class="text-[11px] font-mono t-sub leading-relaxed">
-                    <strong class="t-main"><i class="fa-solid fa-id-badge mr-1" style="color:#EAB308;"></i>Metodo 2 (Badge Docente):</strong> passa il tuo badge NFC sul lettore → LED giallo lampeggiante per 15s → lo studente passa il badge ed esce subito.<br>
-                    <strong class="t-main"><i class="fa-solid fa-bell mr-1" style="color:var(--signal-cyan);"></i>Richieste Web:</strong> qui sotto arrivano istantaneamente a tutti i docenti le richieste degli studenti. Puoi <strong>Approvare Subito</strong>, <strong>Autorizzare il Badge</strong> o <strong>Rifiutare</strong>.
+                    <strong class="t-main"><i class="fa-solid fa-microchip mr-1" style="color:#EAB308;"></i>Richiesta dal Lettore ESP32:</strong> lo studente preme il tasto <em>Richiedi Uscita</em> sul lettore (o passa il badge 2 volte in 7s) e la richiesta arriva qui istantaneamente senza che il docente debba alzarsi.<br>
+                    <strong class="t-main"><i class="fa-solid fa-bell mr-1" style="color:var(--signal-cyan);"></i>Approvazione:</strong> scegli <strong>Approva e Fai Uscire</strong> (registra subito), <strong>Autorizza Badge</strong> (registra al passaggio badge all'uscita) oppure <strong>Rifiuta</strong>.
                 </div>
                 <div class="flex flex-wrap items-center gap-2 pt-1 border-t" style="border-color:var(--border-hair);">
                     <span class="text-[10px] font-mono uppercase font-bold t-muted">TEST RAPIDO (CREA RICHIESTA PER):</span>
@@ -3131,6 +3137,89 @@
 
             <!-- ELENCO RICHIESTE -->
             <div id="ee-requests-list" class="flex-grow overflow-y-auto space-y-2.5 pr-1"></div>
+        </div>
+    </div>
+
+    <!-- ================= MODALE CREAZIONE / ASSEGNAZIONE CORSO (SOLO ADMIN) ================= -->
+    <div id="modal-admin-course" class="hidden fixed inset-0 z-[137] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4" onclick="if(event.target===this) closeAdminCourseModal()">
+        <div class="hw-panel hw-reticle w-full max-w-4xl max-h-[92vh] p-5 sm:p-6 rounded-2xl flex flex-col overflow-hidden gap-4">
+            <div class="flex items-center justify-between pb-3 border-b shrink-0" style="border-color:var(--border-hair);">
+                <div>
+                    <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest t-accent">ADMIN ONLY // CORSO APPROVATO DALLA DIRIGENTE</div>
+                    <h2 id="ac-modal-title" class="font-display text-xl font-bold t-main">Nuovo Corso Pomeridiano</h2>
+                </div>
+                <button type="button" onclick="closeAdminCourseModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
+            </div>
+
+            <input type="hidden" id="ac-course-id">
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 shrink-0">
+                <div class="sm:col-span-5">
+                    <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">Nome Corso *</label>
+                    <input type="text" id="ac-title" placeholder="es. Corso Arduino & Robotica (PNRR)" class="hw-input w-full px-3 py-2 rounded-xl font-mono text-xs">
+                </div>
+                <div class="sm:col-span-4">
+                    <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">Rif. Approvazione Dirigente</label>
+                    <input type="text" id="ac-protocol" placeholder="es. Prot. Dirigenza #142" class="hw-input w-full px-3 py-2 rounded-xl font-mono text-xs">
+                </div>
+                <div class="sm:col-span-3">
+                    <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">Sede Prevalente</label>
+                    <select id="ac-room-type" class="hw-input w-full px-3 py-2 rounded-xl font-mono text-xs">
+                        <option value="classe">Classe</option>
+                        <option value="laboratorio">Laboratorio</option>
+                    </select>
+                </div>
+                <div class="sm:col-span-12">
+                    <input type="text" id="ac-desc" placeholder="Descrizione breve / calendario incontri (opzionale)..." class="hw-input w-full px-3 py-2 rounded-xl font-mono text-xs">
+                </div>
+            </div>
+
+            <div class="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-2 gap-3.5 overflow-hidden">
+                <!-- ASSEGNAZIONE DOCENTI -->
+                <div class="hw-inset rounded-xl p-3 flex flex-col min-h-[180px] overflow-hidden gap-2">
+                    <div class="flex items-center justify-between shrink-0">
+                        <span class="font-mono text-[10px] font-extrabold uppercase" style="color:var(--signal-cyan);">DOCENTI ASSEGNATI (<span id="ac-teachers-cnt">0</span>)</span>
+                        <input type="text" id="ac-search-teachers" oninput="renderAdminCoursePickers()" placeholder="Filtra docente..." class="hw-input px-2.5 py-1 rounded-lg font-mono text-[11px] w-40">
+                    </div>
+                    <div id="ac-teachers-list" class="flex-1 overflow-y-auto space-y-1 pr-1"></div>
+                </div>
+
+                <!-- ASSEGNAZIONE STUDENTI PARTECIPANTI (MULTI-CLASSE) -->
+                <div class="hw-inset rounded-xl p-3 flex flex-col min-h-[180px] overflow-hidden gap-2">
+                    <div class="flex items-center justify-between gap-2 shrink-0 flex-wrap">
+                        <span class="font-mono text-[10px] font-extrabold uppercase" style="color:var(--signal-emerald);">STUDENTI ISCRITTI (<span id="ac-students-cnt">0</span>)</span>
+                        <div class="flex items-center gap-1.5">
+                            <select id="ac-filter-stu-class" onchange="renderAdminCoursePickers()" class="hw-input px-2 py-1 rounded-lg font-mono text-[10px] font-bold"></select>
+                            <input type="text" id="ac-search-students" oninput="renderAdminCoursePickers()" placeholder="Cerca..." class="hw-input px-2.5 py-1 rounded-lg font-mono text-[11px] w-28 sm:w-32">
+                        </div>
+                    </div>
+                    <div id="ac-students-list" class="flex-1 overflow-y-auto space-y-1 pr-1"></div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2 border-t shrink-0" style="border-color:var(--border-hair);">
+                <button type="button" onclick="closeAdminCourseModal()" class="hw-key px-4 py-2.5 rounded-xl font-mono text-xs font-bold">ANNULLA</button>
+                <button type="button" onclick="saveAdminCourse()" class="hw-key-accent px-5 py-2.5 rounded-xl font-mono text-xs uppercase tracking-wider">SALVA CORSO & ISCRIZIONI</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODALE ISPEZIONE RESOCONTO GIORNALIERO SALVATO ================= -->
+    <div id="modal-daily-report-detail" class="hidden fixed inset-0 z-[137] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4" onclick="if(event.target===this) document.getElementById('modal-daily-report-detail').classList.add('hidden')">
+        <div class="hw-panel hw-reticle w-full max-w-4xl max-h-[90vh] p-5 sm:p-6 rounded-2xl flex flex-col overflow-hidden gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b shrink-0" style="border-color:var(--border-hair);">
+                <div>
+                    <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest" style="color:#14B8A6;">ARCHIVIO STORICO // RESOCONTO COMPLETO</div>
+                    <h2 id="drd-title" class="font-display text-xl font-bold t-main">Resoconto --</h2>
+                    <p id="drd-meta" class="text-[11px] font-mono t-sub">--</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="exportActiveReportCsv()" class="hw-key-accent px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase"><i class="fa-solid fa-file-csv mr-1"></i>CSV</button>
+                    <button type="button" onclick="exportActiveReportJson()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold"><i class="fa-solid fa-code mr-1 t-accent"></i>JSON</button>
+                    <button type="button" onclick="document.getElementById('modal-daily-report-detail').classList.add('hidden')" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
+                </div>
+            </div>
+            <div id="drd-body" class="flex-1 overflow-y-auto space-y-3 pr-1"></div>
         </div>
     </div>
 
@@ -3181,7 +3270,11 @@
         let activeAfternoonSession = null;
         let afternoonState = { role: 'docente', activeSession: null, selectedSessionId: null, sessions: [], records: [], summaries: [] };
         let earlyExitRequests = [];
-        let earlyExitAuthState = null;
+        let studentEnrolledCoursesCount = 0;
+        let adminCoursesCatalog = { courses: [], all_teachers: [], all_students: [] };
+        let acSelectedTeachers = new Set();
+        let acSelectedStudents = new Set();
+        let activeInspectedReport = null;
         let knownPendingExitIds = new Set();
         let earlyExitFirstSyncDone = false;
         let emergencySafeIds = new Set();
@@ -3900,7 +3993,7 @@
                 dayControlState = bundle.dayControl || { admin_test_mode: true, simulate_home_exit: false, day_locked: false, effective_dismissal: false, dismissal_threshold: '13:25' };
                 activeAfternoonSession = bundle.activeAfternoonSession || null;
                 earlyExitRequests = bundle.earlyExitRequests || [];
-                earlyExitAuthState = bundle.earlyExitAuth || null;
+                studentEnrolledCoursesCount = Number(bundle.enrolledCoursesCount || 0);
                 onlineNotices = bundle.notices || [];
                 todayLabBookings = bundle.todayLabBookings || [];
                 cvLastSync = bundle.cvLastSync || null;
@@ -3911,6 +4004,10 @@
                 const isStaff = currentUser && currentUser.role !== 'studente';
                 document.getElementById('btn-open-seating')?.classList.toggle('hidden', !isStaff);
                 document.getElementById('btn-quick-daylock')?.classList.toggle('hidden', !isStaff);
+                const canSeeCoursesTab = isStaff || studentEnrolledCoursesCount > 0;
+                document.getElementById('mode-btn-afternoon')?.classList.toggle('hidden', !canSeeCoursesTab);
+                document.getElementById('mob-act-afternoon')?.classList.toggle('hidden', !canSeeCoursesTab);
+                if (!canSeeCoursesTab && currentMainMode === 'afternoon') switchMainMode('aula');
                 document.getElementById('btn-open-exam')?.classList.toggle('hidden', !isStaff);
                 document.getElementById('btn-header-emergency')?.classList.toggle('hidden', !isStaff);
                 document.getElementById('btn-open-analytics')?.classList.toggle('hidden', !isStaff);
@@ -4177,20 +4274,6 @@
             if (badge) {
                 badge.textContent = String(pending.length);
                 badge.classList.toggle('hidden', pending.length === 0);
-            }
-
-            // Banner Finestra Badge Docente (Metodo 2)
-            const authBanner = document.getElementById('early-exit-auth-banner');
-            if (authBanner) {
-                if (earlyExitAuthState && earlyExitAuthState.active && Number(earlyExitAuthState.remaining_sec || 0) > 0) {
-                    authBanner.classList.remove('hidden');
-                    const tx = document.getElementById('early-exit-auth-text');
-                    const sc = document.getElementById('early-exit-auth-sec');
-                    if (tx) tx.textContent = `Autorizzazione aperta da ${earlyExitAuthState.teacher_name}: passa ora il badge dello studente sul lettore per l'Uscita Anticipata!`;
-                    if (sc) sc.textContent = `${earlyExitAuthState.remaining_sec}s`;
-                } else {
-                    authBanner.classList.add('hidden');
-                }
             }
 
             // Live Banner in Aula
@@ -4562,16 +4645,42 @@
 
         function renderAfternoonView() {
             const isStaff = currentUser && currentUser.role !== 'studente';
+            const isAdmin = currentUser && currentUser.role === 'admin';
             document.getElementById('af-staff-dayctrl-card')?.classList.toggle('hidden', !isStaff);
+            document.getElementById('af-admin-courses-card')?.classList.toggle('hidden', !isAdmin);
             document.getElementById('af-staff-workspace')?.classList.toggle('hidden', !isStaff);
             document.getElementById('af-student-workspace')?.classList.toggle('hidden', isStaff);
 
             const st = afternoonState || {};
             const active = st.activeSession;
+            const courses = st.courses || [];
             const recs = st.records || [];
             const sums = st.summaries || [];
+            const reports = st.dailyReports || [];
 
             if (!isStaff) {
+                if (!st.hasCourses || courses.length === 0) {
+                    switchMainMode('aula');
+                    return;
+                }
+                const cardsBox = document.getElementById('af-student-enrolled-cards');
+                if (cardsBox) {
+                    cardsBox.innerHTML = courses.map(c => {
+                        const isLive = active && Number(active.course_id) === Number(c.id);
+                        const tNames = (c.teachers || []).map(t => t.full_name).join(', ') || 'Docente da assegnare';
+                        return `
+                            <div class="p-3.5 rounded-xl hw-inset space-y-1.5" style="border-left: 3px solid ${isLive ? 'var(--signal-cyan)' : 'var(--accent)'};">
+                                <div class="flex items-center justify-between gap-2">
+                                    <strong class="font-display text-sm sm:text-base t-main truncate">${esc(c.title)}</strong>
+                                    ${isLive ? `<span class="px-2 py-0.5 rounded font-mono text-[9px] font-black animate-pulse" style="background:var(--signal-cyan);color:#08090C;">LIVE OGGI</span>` : ''}
+                                </div>
+                                ${c.protocol_ref ? `<div class="text-[10px] font-mono t-accent">${esc(c.protocol_ref)}</div>` : ''}
+                                <div class="text-[11px] font-mono t-sub"><i class="fa-solid fa-chalkboard-user mr-1 t-muted"></i>${esc(tNames)}</div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+
                 const liveBox = document.getElementById('af-student-live-banner');
                 if (liveBox) {
                     if (active) {
@@ -4580,14 +4689,14 @@
                         liveBox.innerHTML = `
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div>
-                                    <div class="font-mono text-[10px] font-extrabold uppercase" style="color:var(--signal-cyan);">CORSO / RIENTRO ATTIVO OGGI</div>
+                                    <div class="font-mono text-[10px] font-extrabold uppercase" style="color:var(--signal-cyan);">LEZIONE CORSO ATTIVA ORA</div>
                                     <div class="font-display font-bold text-base t-main mt-0.5">${esc(active.title)}</div>
-                                    <div class="text-xs font-mono t-sub mt-0.5">Aperto alle ${esc(active.opened_at)} da ${esc(active.opened_by)}</div>
+                                    <div class="text-xs font-mono t-sub mt-0.5">Aperta alle ${esc(active.opened_at)} da ${esc(active.opened_by)}</div>
                                 </div>
                                 <div>
                                     ${myToday
                                         ? renderRoomTypeBadge(myToday.room_type, myToday.room_label)
-                                        : `<span class="px-3 py-1.5 rounded-lg hw-surface-2 font-mono text-[11px] font-bold t-sub">Passa il badge sul lettore per registrarti</span>`
+                                        : `<span class="px-3 py-1.5 rounded-lg hw-surface-2 font-mono text-[11px] font-bold t-sub">Passa il badge sul lettore di Classe o Laboratorio</span>`
                                     }
                                 </div>
                             </div>
@@ -4600,7 +4709,7 @@
                 const stuList = document.getElementById('af-student-records-list');
                 if (stuList) {
                     stuList.innerHTML = recs.length === 0
-                        ? `<div class="p-6 text-center font-mono text-xs t-muted hw-inset rounded-xl">Non risultano ancora rientri pomeridiani o corsi registrati col tuo badge.</div>`
+                        ? `<div class="p-6 text-center font-mono text-xs t-muted hw-inset rounded-xl">Non risultano ancora presenze registrate ai tuoi corsi pomeridiani.</div>`
                         : recs.map(r => `
                             <div class="p-3.5 rounded-xl hw-inset flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                                 <div class="space-y-1.5 min-w-0">
@@ -4627,26 +4736,61 @@
                 return;
             }
 
-            // STAFF / ADMIN VIEW
+            // ADMIN ONLY: CATALOGO CORSI APPROVATI DALLA DIRIGENTE
+            if (isAdmin) {
+                const cGrid = document.getElementById('af-admin-courses-grid');
+                if (cGrid) {
+                    cGrid.innerHTML = courses.length === 0
+                        ? `<div class="md:col-span-2 xl:col-span-3 p-5 text-center font-mono text-xs t-muted hw-inset rounded-xl">Nessun corso approvato ancora inserito. Clicca <strong>+ NUOVO CORSO APPROVATO</strong> per crearne uno e assegnare docenti e studenti.</div>`
+                        : courses.map(c => `
+                            <div class="p-3.5 rounded-xl hw-inset flex flex-col justify-between gap-2.5">
+                                <div class="space-y-1">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <strong class="font-display text-sm sm:text-base t-main leading-tight">${esc(c.title)}</strong>
+                                        <span class="px-1.5 py-0.5 rounded hw-surface-2 font-mono text-[9px] font-bold uppercase shrink-0" style="color:${c.default_room_type === 'laboratorio' ? 'var(--signal-amber)' : 'var(--signal-emerald)'};">${esc(c.default_room_type || 'classe')}</span>
+                                    </div>
+                                    ${c.protocol_ref ? `<div class="text-[10px] font-mono t-accent">${esc(c.protocol_ref)}</div>` : ''}
+                                    <div class="text-[11px] font-mono t-sub">
+                                        Docenti: <strong class="t-main">${(c.teachers || []).length}</strong> · Studenti iscritti: <strong style="color:var(--signal-emerald);">${(c.students || []).length}</strong>
+                                    </div>
+                                    ${(c.teachers || []).length > 0 ? `<div class="text-[10px] font-mono t-muted truncate">${esc(c.teachers.map(t => t.full_name).join(', '))}</div>` : ''}
+                                </div>
+                                <div class="flex items-center gap-1.5 pt-2 border-t" style="border-color:var(--border-hair);">
+                                    <button type="button" onclick="openAdminCourseModal(${c.id})" class="hw-key flex-1 py-1.5 px-2.5 rounded-lg font-mono text-[10px] font-bold t-accent"><i class="fa-solid fa-users-gear mr-1"></i>MODIFICA / ASSEGNA</button>
+                                    <button type="button" onclick="deleteAdminCourse(${c.id}, '${esc(c.title).replace(/'/g, '')}')" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px]" style="color:var(--signal-red);">✕</button>
+                                </div>
+                            </div>
+                        `).join('');
+                }
+            }
+
+            // STAFF / ADMIN APPELLO POMERIDIANO
             const pill = document.getElementById('af-session-pill');
             if (pill) {
                 pill.textContent = active ? `ATTIVO: ${active.title}` : 'NESSUN CORSO ATTIVO';
                 pill.style.color = active ? 'var(--signal-cyan)' : 'var(--text-muted)';
             }
 
+            const courseSel = document.getElementById('af-select-course');
+            if (courseSel) {
+                courseSel.innerHTML = courses.length === 0
+                    ? `<option value="">${isAdmin ? 'Crea prima un corso approvato qui sopra ↑' : 'Nessun corso approvato assegnato al tuo account'}</option>`
+                    : courses.map(c => `<option value="${c.id}">${esc(c.title)} (${(c.students || []).length} iscritti${c.protocol_ref ? ' · ' + esc(c.protocol_ref) : ''})</option>`).join('');
+            }
+
             document.getElementById('af-start-form')?.classList.toggle('hidden', Boolean(active));
             document.getElementById('af-active-bar')?.classList.toggle('hidden', !active);
             if (active) {
                 document.getElementById('af-active-title').textContent = active.title;
-                document.getElementById('af-active-meta').textContent = `Ambito: ${active.class_name === 'ALL' ? 'Tutte le classi' : active.class_name} · Aperto alle ${active.opened_at} da ${active.opened_by}`;
+                document.getElementById('af-active-meta').textContent = `Aperto alle ${active.opened_at} da ${active.opened_by} · Solo studenti iscritti al corso`;
             }
 
             const histSel = document.getElementById('af-session-history-select');
             const sessions = st.sessions || [];
             if (histSel) {
                 histSel.innerHTML = sessions.length === 0
-                    ? `<option value="">Nessuna sessione pomeridiana</option>`
-                    : sessions.map(s => `<option value="${s.id}" ${Number(st.selectedSessionId) === Number(s.id) ? 'selected' : ''}>${s.active ? '● LIVE · ' : ''}${esc(s.date)} · ${esc(s.title)} (${esc(s.class_name)})</option>`).join('');
+                    ? `<option value="">Nessuna lezione pomeridiana registrata</option>`
+                    : sessions.map(s => `<option value="${s.id}" ${Number(st.selectedSessionId) === Number(s.id) ? 'selected' : ''}>${s.active ? '● LIVE · ' : ''}${esc(s.date)} · ${esc(s.title)}</option>`).join('');
             }
 
             const manWrap = document.getElementById('af-manual-add-wrap');
@@ -4655,14 +4799,17 @@
             if (manWrap && manStu) {
                 manWrap.classList.toggle('hidden', !targetSessId);
                 if (targetSessId) {
-                    manStu.innerHTML = (classStudents || []).map(s => `<option value="${s.id}">${esc(s.full_name)}</option>`).join('');
+                    const selSess = sessions.find(s => Number(s.id) === Number(targetSessId));
+                    const linkedCourse = selSess?.course_id ? courses.find(c => Number(c.id) === Number(selSess.course_id)) : null;
+                    const pool = (linkedCourse && (linkedCourse.students || []).length > 0) ? linkedCourse.students : (classStudents || []);
+                    manStu.innerHTML = pool.map(s => `<option value="${s.id}">${esc(s.full_name)}${s.class_name ? ` (${esc(s.class_name)})` : ''}</option>`).join('');
                 }
             }
 
             const listBox = document.getElementById('af-staff-records-list');
             if (listBox) {
                 listBox.innerHTML = recs.length === 0
-                    ? `<div class="p-6 text-center font-mono text-xs t-muted hw-inset rounded-xl">${active ? 'In attesa della prima timbratura NFC pomeridiana (Aula o Laboratorio)...' : 'Nessuna presenza pomeridiana registrata per la sessione selezionata.'}</div>`
+                    ? `<div class="p-6 text-center font-mono text-xs t-muted hw-inset rounded-xl">${active ? 'In attesa della prima timbratura NFC degli studenti iscritti (Classe o Laboratorio)...' : 'Nessuna presenza pomeridiana registrata per la sessione selezionata.'}</div>`
                     : recs.map(r => {
                         const altRoom = r.room_type === 'laboratorio' ? 'classe' : 'laboratorio';
                         return `
@@ -4687,32 +4834,256 @@
                     }).join('');
             }
 
-            const sumCount = document.getElementById('af-summaries-count');
-            const sumBox = document.getElementById('af-staff-summaries-list');
-            if (sumCount) sumCount.textContent = String(sums.length);
-            if (sumBox) {
-                sumBox.innerHTML = sums.length === 0
-                    ? `<div class="p-6 text-center font-mono text-xs t-muted hw-inset rounded-xl">Nessun riepilogo salvato per il ${esc(selectedDate)}.<br>Si compila automaticamente all'uscita (13:25 / Sab 12:35), con "Uscita Anticipata" o cliccando "Blocca / Tutti a Casa".</div>`
-                    : sums.map(renderSummaryRowHtml).join('');
+            // ARCHIVIO RESOCONTI GIORNALIERI (AUTO ESP32 + MANUALE)
+            const repCnt = document.getElementById('af-reports-count');
+            const repBox = document.getElementById('af-daily-reports-list');
+            const storageInfo = document.getElementById('af-storage-info');
+            if (repCnt) repCnt.textContent = String(reports.length);
+            if (storageInfo) {
+                storageInfo.textContent = st.webhookConfigured
+                    ? 'Storage: Turso Cloud + Backup automatico Webhook/Google Drive attivo.'
+                    : 'Storage: Turso Cloud (5 GB · salvataggio autonomo ESP32 alle 13:35 / Sab 12:45 + export CSV/JSON).';
+            }
+            if (repBox) {
+                repBox.innerHTML = reports.length === 0
+                    ? `<div class="p-6 text-center font-mono text-xs t-muted hw-inset rounded-xl">Nessun resoconto giornaliero archiviato per ${esc(currentClass)}.<br>Ogni ESP32 lo salva in autonomia alle 13:35 (Sab 12:45) oppure premi <strong>SALVA RESOCONTO ORA</strong>.</div>`
+                    : reports.map((rep, idx) => {
+                        const isAuto = rep.source === 'auto_esp32';
+                        const srcBadge = isAuto
+                            ? `<span class="px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:rgba(0,229,255,0.18);color:var(--signal-cyan);">AUTO ESP32</span>`
+                            : `<span class="px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:rgba(200,255,0,0.16);color:var(--accent);">MANUALE</span>`;
+                        return `
+                            <div class="p-3.5 rounded-xl hw-inset space-y-2">
+                                <div class="flex items-center justify-between gap-2 flex-wrap">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <strong class="font-mono text-sm t-main">${esc(rep.date)}</strong>
+                                        ${srcBadge}
+                                    </div>
+                                    <span class="font-mono text-[10px] t-muted">${esc(rep.saved_by || 'ESP32')}</span>
+                                </div>
+                                <div class="grid grid-cols-4 gap-1.5 font-mono text-[10px] text-center">
+                                    <div class="hw-surface-2 py-1 px-1.5 rounded-lg"><span class="t-muted block">PRES</span><strong style="color:var(--signal-emerald);">${rep.present_count}/${rep.total_students}</strong></div>
+                                    <div class="hw-surface-2 py-1 px-1.5 rounded-lg"><span class="t-muted block">ASS</span><strong style="color:var(--signal-red);">${rep.absent_count}</strong></div>
+                                    <div class="hw-surface-2 py-1 px-1.5 rounded-lg"><span class="t-muted block">USC.A</span><strong style="color:#EAB308;">${rep.early_exit_count}</strong></div>
+                                    <div class="hw-surface-2 py-1 px-1.5 rounded-lg"><span class="t-muted block">WC</span><strong style="color:var(--signal-cyan);">${rep.bathroom_trips}</strong></div>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" onclick="inspectDailyReport(${idx})" class="hw-key flex-1 py-1.5 rounded-lg font-mono text-[10px] font-bold t-accent">APRI DETTAGLIO</button>
+                                    <button type="button" onclick="downloadReportCsvByIdx(${idx})" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold" title="Scarica CSV">CSV</button>
+                                    <button type="button" onclick="downloadReportJsonByIdx(${idx})" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold" title="Scarica JSON">JSON</button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
             }
         }
 
-        async function startAfternoonSession() {
-            const title = (document.getElementById('af-input-title')?.value || 'Corso Pomeridiano').trim();
-            const scopeSel = document.getElementById('af-input-scope')?.value || 'CLASS';
-            const class_name = scopeSel === 'ALL' ? 'ALL' : currentClass;
+        async function saveManualDailyReportNow() {
+            if (!currentClass) return;
+            const markHome = confirm(`Salvare ora il resoconto giornaliero completo di ${currentClass} (${selectedDate})?\n\nOK = Segna "A Casa" chi è ancora presente e salva.\nAnnulla = Non salvare.`);
+            if (!markHome) return;
             try {
-                await api('/api/afternoon/sessions/start', 'POST', { class_name, title });
-                toast('Corso Pomeridiano Aperto!', 'I lettori NFC ora registrano automaticamente Classe o Laboratorio', 'success', 4000);
+                await api(`/api/reports/archive-now/${encodeURIComponent(currentClass)}`, 'POST', { date: selectedDate, mark_home: true });
+                toast('Resoconto Salvato!', `Archiviato su Turso Cloud (${selectedDate})`, 'success', 4000);
+                await syncClassroomData();
+                await loadAfternoonState(afternoonState?.selectedSessionId || null, true);
+            } catch (e) { toast('Errore Salvataggio', e.message, 'error'); }
+        }
+
+        function inspectDailyReport(idx) {
+            const item = (afternoonState?.dailyReports || [])[idx];
+            if (!item || !item.report) return;
+            activeInspectedReport = item.report;
+            const r = item.report;
+            document.getElementById('drd-title').textContent = `Resoconto ${r.class_name} · ${r.date}`;
+            document.getElementById('drd-meta').textContent = `Salvato il ${r.saved_at} da ${r.saved_by} (${r.source === 'auto_esp32' ? 'Automatico ESP32' : 'Manuale'})`;
+
+            const body = document.getElementById('drd-body');
+            if (body) {
+                const sigsHtml = (r.signatures || []).length
+                    ? `<div class="hw-inset p-3 rounded-xl space-y-1"><div class="font-mono text-[10px] font-extrabold uppercase t-accent mb-1">FIRME LEZIONI DEL GIORNO</div>${r.signatures.map(s => `<div class="text-xs font-mono t-main"><strong>${s.hour}ª ora · ${esc(s.subject)}</strong> (${esc(s.teacher)}) — <span class="t-sub">${esc(s.topic)}</span></div>`).join('')}</div>`
+                    : '';
+                const studsHtml = `
+                    <div class="hw-inset rounded-xl overflow-x-auto">
+                        <table class="w-full text-left font-mono text-xs">
+                            <thead class="border-b text-[10px] uppercase t-muted" style="border-color:var(--border-hair);">
+                                <tr><th class="px-3 py-2">Studente</th><th class="px-2 py-2">Stato Finale</th><th class="px-2 py-2">IN</th><th class="px-2 py-2">OUT</th><th class="px-2 py-2 text-center">WC</th><th class="px-2 py-2 text-center">Note</th></tr>
+                            </thead>
+                            <tbody class="divide-y" style="border-color:var(--border-hair);">
+                                ${(r.students || []).map(s => `
+                                    <tr>
+                                        <td class="px-3 py-2 font-sans font-bold t-main">${esc(s.student_name)}</td>
+                                        <td class="px-2 py-2 uppercase text-[10px] font-bold">${esc(String(s.final_status || '').replace(/_/g, ' '))}</td>
+                                        <td class="px-2 py-2">${esc(s.first_in || '--:--')}</td>
+                                        <td class="px-2 py-2" style="color:#14B8A6;">${esc(s.exit_time || '--:--')}</td>
+                                        <td class="px-2 py-2 text-center">${Number(s.bathroom_count || 0)}${Number(s.bathroom_minutes || 0) > 0 ? ` (${s.bathroom_minutes}m)` : ''}</td>
+                                        <td class="px-2 py-2 text-center">${Number(s.notes_count || 0)}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>`;
+                body.innerHTML = sigsHtml + studsHtml;
+            }
+            document.getElementById('modal-daily-report-detail')?.classList.remove('hidden');
+        }
+
+        function triggerTextDownload(filename, content, mime = 'text/plain;charset=utf-8') {
+            const blob = new Blob([content], { type: mime });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = filename; a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function exportReportCsvObj(r) {
+            if (!r) return;
+            const rows = [['Data', 'Classe', 'Studente', 'Stato Finale', 'Ingresso', 'Uscita', 'Uscite WC', 'Minuti WC', 'Note']];
+            (r.students || []).forEach(s => {
+                rows.push([r.date, r.class_name, s.student_name, s.final_status, s.first_in || '', s.exit_time || '', s.bathroom_count || 0, s.bathroom_minutes || 0, s.notes_count || 0]);
+            });
+            const csv = rows.map(line => line.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+            triggerTextDownload(`SmartCheck_Resoconto_${r.class_name}_${r.date}.csv`, '\uFEFF' + csv, 'text/csv;charset=utf-8');
+        }
+        function downloadReportCsvByIdx(idx) {
+            const item = (afternoonState?.dailyReports || [])[idx];
+            if (item?.report) exportReportCsvObj(item.report);
+        }
+        function downloadReportJsonByIdx(idx) {
+            const item = (afternoonState?.dailyReports || [])[idx];
+            if (item?.report) triggerTextDownload(`SmartCheck_Resoconto_${item.class_name}_${item.date}.json`, JSON.stringify(item.report, null, 2), 'application/json');
+        }
+        function exportActiveReportCsv() { exportReportCsvObj(activeInspectedReport); }
+        function exportActiveReportJson() {
+            if (activeInspectedReport) triggerTextDownload(`SmartCheck_Resoconto_${activeInspectedReport.class_name}_${activeInspectedReport.date}.json`, JSON.stringify(activeInspectedReport, null, 2), 'application/json');
+        }
+
+        // ================= GESTIONE CORSI APPROVATI (SOLO ADMIN) =================
+        async function openAdminCourseModal(courseId = null) {
+            if (!currentUser || currentUser.role !== 'admin') return;
+            try {
+                adminCoursesCatalog = await api('/api/admin/courses');
+            } catch (e) { return toast('Errore Caricamento Corsi', e.message, 'error'); }
+
+            const existing = courseId ? (adminCoursesCatalog.courses || []).find(c => Number(c.id) === Number(courseId)) : null;
+            document.getElementById('ac-course-id').value = existing ? String(existing.id) : '';
+            document.getElementById('ac-modal-title').textContent = existing ? `Modifica Corso: ${existing.title}` : 'Nuovo Corso Approvato dalla Dirigente';
+            document.getElementById('ac-title').value = existing?.title || '';
+            document.getElementById('ac-protocol').value = existing?.protocol_ref || '';
+            document.getElementById('ac-desc').value = existing?.description || '';
+            document.getElementById('ac-room-type').value = existing?.default_room_type || 'classe';
+
+            acSelectedTeachers = new Set((existing?.teachers || []).map(t => Number(t.id)));
+            acSelectedStudents = new Set((existing?.students || []).map(s => Number(s.id)));
+
+            // Popola filtro classi studenti
+            const clsSel = document.getElementById('ac-filter-stu-class');
+            if (clsSel) {
+                const classes = [...new Set((adminCoursesCatalog.all_students || []).map(s => s.class_name).filter(Boolean))].sort();
+                clsSel.innerHTML = `<option value="">Tutte</option>` + classes.map(c => `<option value="${esc(c)}" ${c === currentClass ? 'selected' : ''}>${esc(c)}</option>`).join('');
+            }
+            document.getElementById('ac-search-teachers').value = '';
+            document.getElementById('ac-search-students').value = '';
+            renderAdminCoursePickers();
+            document.getElementById('modal-admin-course')?.classList.remove('hidden');
+        }
+
+        function closeAdminCourseModal() {
+            document.getElementById('modal-admin-course')?.classList.add('hidden');
+        }
+
+        function toggleAcTeacher(id) {
+            if (acSelectedTeachers.has(id)) acSelectedTeachers.delete(id);
+            else acSelectedTeachers.add(id);
+            renderAdminCoursePickers();
+        }
+        function toggleAcStudent(id) {
+            if (acSelectedStudents.has(id)) acSelectedStudents.delete(id);
+            else acSelectedStudents.add(id);
+            renderAdminCoursePickers();
+        }
+
+        function renderAdminCoursePickers() {
+            const tQ = (document.getElementById('ac-search-teachers')?.value || '').trim().toLowerCase();
+            const sQ = (document.getElementById('ac-search-students')?.value || '').trim().toLowerCase();
+            const sCls = document.getElementById('ac-filter-stu-class')?.value || '';
+
+            document.getElementById('ac-teachers-cnt').textContent = String(acSelectedTeachers.size);
+            document.getElementById('ac-students-cnt').textContent = String(acSelectedStudents.size);
+
+            const tBox = document.getElementById('ac-teachers-list');
+            if (tBox) {
+                const list = (adminCoursesCatalog.all_teachers || []).filter(t => !tQ || t.full_name.toLowerCase().includes(tQ));
+                tBox.innerHTML = list.map(t => {
+                    const on = acSelectedTeachers.has(t.id);
+                    return `<button type="button" onclick="toggleAcTeacher(${t.id})" class="w-full p-2 rounded-lg flex items-center justify-between gap-2 text-left font-mono text-xs transition" style="background:${on ? 'rgba(0,229,255,0.16)' : 'var(--bg-surface-2)'}; border:1px solid ${on ? 'var(--signal-cyan)' : 'var(--border-hair)'};">
+                        <span class="font-sans font-bold t-main truncate">${esc(t.full_name)} <span class="font-mono text-[9px] t-muted uppercase">(${esc(t.role)})</span></span>
+                        <span class="font-extrabold" style="color:${on ? 'var(--signal-cyan)' : 'var(--text-muted)'};">${on ? '✓' : '+'}</span>
+                    </button>`;
+                }).join('');
+            }
+
+            const sBox = document.getElementById('ac-students-list');
+            if (sBox) {
+                const list = (adminCoursesCatalog.all_students || []).filter(s => {
+                    if (sCls && s.class_name !== sCls) return false;
+                    if (sQ && !`${s.full_name} ${s.class_name}`.toLowerCase().includes(sQ)) return false;
+                    return true;
+                });
+                sBox.innerHTML = list.map(s => {
+                    const on = acSelectedStudents.has(s.id);
+                    return `<button type="button" onclick="toggleAcStudent(${s.id})" class="w-full p-2 rounded-lg flex items-center justify-between gap-2 text-left font-mono text-xs transition" style="background:${on ? 'rgba(16,233,136,0.16)' : 'var(--bg-surface-2)'}; border:1px solid ${on ? 'var(--signal-emerald)' : 'var(--border-hair)'};">
+                        <span class="font-sans font-bold t-main truncate">${esc(s.full_name)} <span class="font-mono text-[10px] t-accent">${esc(s.class_name || '')}</span></span>
+                        <span class="font-extrabold" style="color:${on ? 'var(--signal-emerald)' : 'var(--text-muted)'};">${on ? '✓' : '+'}</span>
+                    </button>`;
+                }).join('') || `<div class="p-4 text-center text-xs font-mono t-muted">Nessuno studente trovato.</div>`;
+            }
+        }
+
+        async function saveAdminCourse() {
+            const id = Number(document.getElementById('ac-course-id')?.value || 0);
+            const payload = {
+                title: (document.getElementById('ac-title')?.value || '').trim(),
+                protocol_ref: (document.getElementById('ac-protocol')?.value || '').trim(),
+                description: (document.getElementById('ac-desc')?.value || '').trim(),
+                default_room_type: document.getElementById('ac-room-type')?.value || 'classe',
+                teacher_ids: [...acSelectedTeachers],
+                student_ids: [...acSelectedStudents]
+            };
+            if (!payload.title) return toast('Nome corso obbligatorio', '', 'error');
+            try {
+                if (id) await api(`/api/admin/courses/${id}`, 'PUT', payload);
+                else await api('/api/admin/courses', 'POST', payload);
+                closeAdminCourseModal();
+                toast(id ? 'Corso Aggiornato!' : 'Corso Creato!', `${payload.title} · ${payload.teacher_ids.length} docenti, ${payload.student_ids.length} studenti`, 'success', 4500);
+                await loadAfternoonState();
+            } catch (e) { toast('Errore Salvataggio Corso', e.message, 'error'); }
+        }
+
+        async function deleteAdminCourse(courseId, title) {
+            if (!confirm(`Eliminare il corso "${title}" e le relative assegnazioni?`)) return;
+            try {
+                await api(`/api/admin/courses/${courseId}`, 'DELETE');
+                toast('Corso Eliminato', title, 'info');
+                await loadAfternoonState();
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        async function startAfternoonSession() {
+            const courseId = Number(document.getElementById('af-select-course')?.value || 0);
+            if (!courseId) return toast('Nessun corso selezionato', 'Solo l\'Admin può creare corsi approvati e assegnare i docenti', 'error');
+            try {
+                await api('/api/afternoon/sessions/start', 'POST', { course_id: courseId });
+                toast('Lezione Pomeridiana Avviata!', 'Gli studenti iscritti possono ora timbrare in Classe o Laboratorio', 'success', 4000);
                 await loadAfternoonState();
             } catch (e) { toast('Errore Apertura Corso', e.message, 'error'); }
         }
 
         async function stopAfternoonSession() {
-            if (!confirm('Chiudere la sessione pomeridiana attiva? Verrà segnata l\'uscita a chi è ancora presente.')) return;
+            if (!confirm('Chiudere la lezione pomeridiana attiva? Verrà segnata l\'uscita a chi è ancora presente.')) return;
             try {
                 await api('/api/afternoon/sessions/stop', 'POST', { session_id: activeAfternoonSession?.id, class_name: currentClass });
-                toast('Sessione Pomeridiana Chiusa', 'I lettori tornano in modalità ordinaria', 'info');
+                toast('Lezione Pomeridiana Chiusa', 'I lettori tornano in modalità ordinaria', 'info');
                 await loadAfternoonState();
             } catch (e) { toast('Errore', e.message, 'error'); }
         }
