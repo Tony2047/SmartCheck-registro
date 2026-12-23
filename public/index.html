@@ -661,7 +661,7 @@
 
                     <h1 class="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[0.95] t-main">
                         SMARTCHECK<span class="t-accent">_</span><br>
-                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v26</span>
+                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v27</span>
                     </h1>
 
                     <!-- LIVE OSCILLOSCOPE / SIGNAL SUBSTRATE -->
@@ -1180,17 +1180,17 @@
         </main>
 
         <!-- ================= 3B. VISTA TELEFONI — 24-SLOT HARDWARE VAULT ================= -->
-        <main id="section-mode-phones" class="hidden flex-grow w-full mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 pt-5 pb-24">
-            <div class="hw-panel hw-reticle rounded-2xl p-4 sm:p-6 mb-5 flex flex-wrap items-center justify-between gap-4">
+        <main id="section-mode-phones" class="hidden flex-grow w-full max-w-[74rem] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-24">
+            <div class="hw-panel hw-reticle rounded-2xl p-3.5 sm:p-4 mb-3.5 flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <div class="font-mono text-[10px] font-bold uppercase tracking-[0.22em] t-accent">RACK UNIT // PV-24</div>
-                    <h2 class="font-display text-2xl font-bold t-main mt-0.5">Cassetta Custodia Telefoni</h2>
+                    <h2 class="font-display text-xl sm:text-2xl font-bold t-main mt-0.5">Cassetta Custodia Telefoni</h2>
                     <p class="text-xs font-mono t-sub mt-0.5">Stato sensori celle di carico per banco (clicca uno slot per forzare stato da docente).</p>
                 </div>
                 <div id="phone-vault-progress" class="font-mono text-right"></div>
             </div>
             <div id="phone-box"></div>
-            <div id="phone-summary" class="grid md:grid-cols-2 gap-4 mt-5"></div>
+            <div id="phone-summary" class="grid md:grid-cols-2 gap-3.5 mt-4"></div>
         </main>
 
         <!-- ================= 3C. VISTA LABORATORI & PIANTA POSTAZIONI ================= -->
@@ -3366,6 +3366,18 @@
 
         function esc(val) { return String(val ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[c])); }
 
+        function formatShortSurname(fullName) {
+            const raw = String(fullName || '').trim();
+            if (!raw) return '---';
+            const parts = raw.split(/\s+/);
+            if (parts.length <= 1) return raw;
+            const prefixes = new Set(['di', 'de', 'del', 'della', 'dello', 'dei', 'degli', 'delle', 'da', 'dal', 'dalla', 'la', 'lo', 'le', 'li', 'san', 'santa', 'van', 'von']);
+            if (prefixes.has(parts[0].toLowerCase()) && parts.length >= 2) {
+                return parts[0] + ' ' + parts[1];
+            }
+            return parts[0];
+        }
+
         async function api(url, method = 'GET', body = null) {
             const opts = { method, headers: { 'Content-Type': 'application/json' } };
             if (body) opts.body = JSON.stringify(body);
@@ -4144,20 +4156,21 @@
             for (let n = 1; n <= 24; n++) {
                 const nm = phoneStudent(n), on = nm && phoneState[n];
                 const ledCls = !nm ? 'led-off' : (on ? 'led-emerald' : 'led-red');
+                const shortNm = nm ? formatShortSurname(nm) : '---';
                 slots += `
-                    <div onclick="phoneToggle(${n})" class="hw-inset p-2.5 rounded-xl flex flex-col items-center gap-2 transition ${nm ? 'cursor-pointer hover:border-[var(--accent)]' : 'opacity-35'}" style="${on ? 'border-color: var(--signal-emerald);' : ''}">
+                    <div onclick="phoneToggle(${n})" title="${esc(nm || 'Slot libero')}" class="hw-inset p-2 rounded-xl flex flex-col items-center gap-1.5 transition ${nm ? 'cursor-pointer hover:border-[var(--accent)]' : 'opacity-35'}" style="${on ? 'border-color: var(--signal-emerald);' : ''}">
                         <div class="w-full flex items-center justify-between font-mono text-[10px] font-bold">
                             <span class="t-muted">#${String(n).padStart(2,'0')}</span>
                             <span class="led ${ledCls}"></span>
                         </div>
-                        <div class="w-full aspect-[1/1.45] rounded-lg hw-surface-2 flex items-center justify-center text-2xl">
-                            ${on ? '<i class="fa-solid fa-mobile-screen-button" style="color:var(--signal-emerald);"></i>' : '<span class="font-mono text-[10px] t-muted">EMPTY</span>'}
+                        <div class="w-full h-14 sm:h-[4.25rem] md:h-[4.8rem] rounded-lg hw-surface-2 flex items-center justify-center text-xl">
+                            ${on ? '<i class="fa-solid fa-mobile-screen-button" style="color:var(--signal-emerald);"></i>' : '<span class="font-mono text-[9.5px] t-muted">EMPTY</span>'}
                         </div>
-                        <div class="w-full text-center font-mono text-[10px] font-bold truncate t-sub">${nm ? esc(nm.split(' ')[0]) : '---'}</div>
+                        <div class="w-full text-center font-mono text-[10px] font-bold truncate t-sub">${esc(shortNm)}</div>
                     </div>
                 `;
             }
-            box.innerHTML = `<div class="hw-panel p-4 sm:p-6 rounded-2xl grid grid-cols-3 sm:grid-cols-6 md:grid-cols-8 gap-2.5 sm:gap-3">${slots}</div>`;
+            box.innerHTML = `<div class="hw-panel p-3 sm:p-4 rounded-2xl grid grid-cols-3 sm:grid-cols-6 md:grid-cols-8 gap-2 sm:gap-2.5">${slots}</div>`;
 
             const row = (n, col) => `<div class="flex justify-between items-center py-2 border-b text-xs font-mono" style="border-color: var(--border-hair);"><span class="font-sans font-bold t-main">${esc(phoneStudent(n))}</span><span style="color:${col};">${phoneState[n] ? phoneState[n] : 'SLOT #' + n}</span></div>`;
             sum.innerHTML = `
@@ -5301,7 +5314,7 @@
                 : meta.students.slice(0, maxNames).map(s => {
                     const lg = meta.lastLogByStu[s.id];
                     const isNfc = lg && String(lg.source || '').startsWith('nfc:');
-                    const shortName = compact ? s.full_name.split(' ')[0] : s.full_name;
+                    const shortName = compact ? formatShortSurname(s.full_name) : s.full_name;
                     return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md hw-inset font-mono text-[10px] sm:text-[11px] font-bold t-main max-w-full truncate">${isNfc ? '<span class="led led-cyan" style="width:6px;height:6px;"></span>' : ''}<span class="truncate">${esc(shortName)}</span></span>`;
                 }).join('') + (meta.students.length > maxNames ? `<span class="px-2 py-0.5 rounded-md hw-inset font-mono text-[10px] font-extrabold t-accent">+${meta.students.length - maxNames}</span>` : '');
 
