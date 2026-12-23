@@ -684,7 +684,7 @@
 
                     <h1 class="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[0.95] t-main">
                         SMARTCHECK<span class="t-accent">_</span><br>
-                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v36</span>
+                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v38</span>
                     </h1>
 
                     <!-- LIVE OSCILLOSCOPE / SIGNAL SUBSTRATE -->
@@ -1825,9 +1825,9 @@
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <div id="fleet-filter-chips" class="flex items-center gap-1.5 flex-wrap font-mono text-[10px]"></div>
                     <div class="flex items-center gap-1.5 flex-wrap">
-                        <button type="button" id="btn-fleet-live-toggle" onclick="toggleFleetLivePolling()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-extrabold flex items-center gap-1.5" style="color:var(--signal-emerald); border-color:var(--signal-emerald);" title="Aggiornamento telemetria istante per istante ogni 2.5s">
+                        <button type="button" id="btn-fleet-live-toggle" onclick="toggleFleetLivePolling()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-extrabold flex items-center gap-1.5" style="color:var(--signal-emerald); border-color:var(--signal-emerald);" title="Aggiornamento telemetria istante per istante ogni 2s">
                             <span id="fleet-live-dot" class="led led-emerald animate-pulse"></span>
-                            <span id="fleet-live-label">LIVE 2.5s</span>
+                            <span id="fleet-live-label">LIVE 2s</span>
                         </button>
                         <span id="fleet-last-tick" class="text-[10px] font-mono t-muted hidden sm:inline">--:--:--</span>
                         <button type="button" onclick="toggleEspRegisterForm()" class="hw-key-accent px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase">+ REGISTRA NODO</button>
@@ -2758,22 +2758,28 @@
         </div>
     </div>
 
-    <!-- ================= MODALE ISPETTORE TELEMETRIA LIVE ESP32 (TEMPO REALE 2.5s) ================= -->
-    <div id="modal-esp-inspector" class="hidden fixed inset-0 z-[138] flex items-center justify-center hw-modal-backdrop p-3 sm:p-5" onclick="if(event.target===this) closeEspInspectorModal()">
-        <div class="hw-panel hw-reticle w-full max-w-4xl max-h-[92vh] p-5 sm:p-6 rounded-2xl flex flex-col overflow-hidden gap-4">
+    <!-- ================= SCHEDA DETTAGLIATA TELEMETRIA SINGOLO ESP32 (LIVE 2s) ================= -->
+    <div id="modal-esp-inspector" class="hidden fixed inset-0 z-[138] flex items-center justify-center hw-modal-backdrop p-2 sm:p-4" onclick="if(event.target===this) closeEspInspectorModal()">
+        <div class="hw-panel hw-reticle w-full max-w-6xl max-h-[94vh] p-4 sm:p-6 rounded-2xl flex flex-col overflow-hidden gap-3.5">
             <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b shrink-0" style="border-color: var(--border-hair);">
-                <div class="min-w-0">
-                    <div class="flex items-center gap-2 font-mono text-[10px] font-extrabold uppercase tracking-widest">
+                <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-2 font-mono text-[10px] font-extrabold uppercase tracking-widest">
                         <span class="led led-emerald animate-pulse" id="espi-led"></span>
-                        <span class="t-accent">LIVE TELEMETRY INSPECTOR // AUTO 2.5s</span>
+                        <span class="t-accent">SCHEDA TELEMETRIA SINGOLO ESP32</span>
                         <span id="espi-status-badge" class="px-2 py-0.5 rounded hw-inset t-main">ONLINE</span>
+                        <span id="espi-tick-badge" class="px-2 py-0.5 rounded hw-inset t-muted">--:--:--</span>
                     </div>
-                    <h2 id="espi-title" class="font-display text-xl sm:text-2xl font-bold t-main mt-0.5 truncate">--</h2>
+                    <h2 id="espi-title" class="font-display text-xl sm:text-2xl font-bold t-main mt-1 truncate">--</h2>
                     <p id="espi-subtitle" class="text-[11px] font-mono t-sub truncate">--</p>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" onclick="loadDevicesData()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold" title="Aggiorna ora"><i class="fa-solid fa-rotate"></i></button>
-                    <button type="button" onclick="closeEspInspectorModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
+                <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+                    <select id="espi-node-switcher" onchange="switchEspInspectorNode(this.value)" class="hidden hw-input px-2.5 py-1.5 rounded-lg font-mono text-[11px] font-bold" title="Passa rapidamente a un altro ESP32"></select>
+                    <button type="button" id="espi-live-btn" onclick="toggleFleetLivePolling()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-extrabold flex items-center gap-1.5" style="color:var(--signal-emerald); border-color:var(--signal-emerald);" title="Attiva o metti in pausa il monitoraggio live">
+                        <span id="espi-live-dot" class="led led-emerald animate-pulse"></span>
+                        <span id="espi-live-lbl">LIVE 2s</span>
+                    </button>
+                    <button type="button" onclick="loadDevicesData()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold" title="Aggiorna subito"><i class="fa-solid fa-rotate"></i></button>
+                    <button type="button" onclick="closeEspInspectorModal()" class="hw-key w-8 h-8 rounded-lg text-xs" title="Chiudi scheda">✕</button>
                 </div>
             </div>
 
@@ -7198,13 +7204,28 @@
         }
 
         // ================= 6. CONSOLE ADMIN (MULTI-FLOTTA, CLASSI/ANNI, UTENTI/NFC, AUDIT, AI) =================
+        let fleetFetchInFlight = false;
+        let fleetLastFetchClientMs = 0;
+        let fleetStaleSec = 8;
+        let fleetOfflineSec = 14;
+
         async function loadDevicesData() {
+            if (fleetFetchInFlight) return;
+            fleetFetchInFlight = true;
             try {
-                const r = await api('/api/devices');
-                schoolDevices = r.devices || [];
+                const r = await api('/api/devices?_t=' + Date.now());
+                fleetLastFetchClientMs = Date.now();
+                fleetStaleSec = Number(r.stale_threshold_sec || 8);
+                fleetOfflineSec = Number(r.offline_threshold_sec || 14);
+                schoolDevices = (r.devices || []).map(d => ({
+                    ...d,
+                    _base_sec_ago: (d.seconds_ago !== null && d.seconds_ago !== undefined) ? Number(d.seconds_ago) : null
+                }));
                 fleetList = r.fleets || [];
                 renderFleetDashboard();
-            } catch(e) {}
+            } catch(e) {} finally {
+                fleetFetchInFlight = false;
+            }
         }
         let adminUsersList = [];
         let adminPwdResetRequests = [];
@@ -8510,23 +8531,37 @@
 
         let fleetLiveEnabled = true;
         let fleetPollTimer = null;
+        let fleetTickTimer = null;
         let activeEspInspectorCode = null;
+
+        function isFleetUiVisible() {
+            const modal = document.getElementById('modal-admin-console');
+            const tabEl = document.getElementById('content-admin-fleet');
+            const inspEl = document.getElementById('modal-esp-inspector');
+            const inspOpen = inspEl && !inspEl.classList.contains('hidden');
+            const fleetOpen = modal && !modal.classList.contains('hidden') && tabEl && !tabEl.classList.contains('hidden');
+            return Boolean(fleetOpen || inspOpen);
+        }
 
         function stopFleetPolling() {
             if (fleetPollTimer) { clearInterval(fleetPollTimer); fleetPollTimer = null; }
+            if (fleetTickTimer) { clearInterval(fleetTickTimer); fleetTickTimer = null; }
         }
         function startFleetPolling() {
             stopFleetPolling();
             if (!fleetLiveEnabled) return;
+            // Poll reale dal server ogni 2 secondi
             fleetPollTimer = setInterval(() => {
-                const modal = document.getElementById('modal-admin-console');
-                const tabEl = document.getElementById('content-admin-fleet');
-                const inspEl = document.getElementById('modal-esp-inspector');
-                const inspOpen = inspEl && !inspEl.classList.contains('hidden');
-                const fleetOpen = modal && !modal.classList.contains('hidden') && tabEl && !tabEl.classList.contains('hidden');
-                if (!fleetOpen && !inspOpen) { stopFleetPolling(); return; }
+                if (!isFleetUiVisible()) { stopFleetPolling(); return; }
                 loadDevicesData();
-            }, 2500);
+            }, 2000);
+            // Ticker locale ogni 1 secondo: aggiorna 'Xs fa' e passa subito a ATTESA / OFFLINE passo passo!
+            fleetTickTimer = setInterval(() => {
+                if (!isFleetUiVisible()) { stopFleetPolling(); return; }
+                if (schoolDevices.length > 0 && fleetLastFetchClientMs > 0) {
+                    renderFleetDashboard();
+                }
+            }, 1000);
         }
         function toggleFleetLivePolling() {
             fleetLiveEnabled = !fleetLiveEnabled;
@@ -8538,7 +8573,16 @@
                 btn.style.borderColor = fleetLiveEnabled ? 'var(--signal-emerald)' : 'var(--border-strong)';
             }
             if (dot) dot.className = fleetLiveEnabled ? 'led led-emerald animate-pulse' : 'led led-off';
-            if (lbl) lbl.textContent = fleetLiveEnabled ? 'LIVE 2.5s' : 'IN PAUSA';
+            if (lbl) lbl.textContent = fleetLiveEnabled ? 'LIVE 2s' : 'IN PAUSA';
+            const eBtn = document.getElementById('espi-live-btn');
+            const eDot = document.getElementById('espi-live-dot');
+            const eLbl = document.getElementById('espi-live-lbl');
+            if (eBtn) {
+                eBtn.style.color = fleetLiveEnabled ? 'var(--signal-emerald)' : 'var(--text-muted)';
+                eBtn.style.borderColor = fleetLiveEnabled ? 'var(--signal-emerald)' : 'var(--border-strong)';
+            }
+            if (eDot) eDot.className = fleetLiveEnabled ? 'led led-emerald animate-pulse' : 'led led-off';
+            if (eLbl) eLbl.textContent = fleetLiveEnabled ? 'LIVE 2s' : 'IN PAUSA';
             if (fleetLiveEnabled) { loadDevicesData(); startFleetPolling(); }
             else stopFleetPolling();
         }
@@ -8994,16 +9038,125 @@
             };
         }
 
+        function getLiveDeviceSnapshot(d) {
+            const extraSec = fleetLastFetchClientMs > 0 ? Math.max(0, Math.floor((Date.now() - fleetLastFetchClientMs) / 1000)) : 0;
+            const secAgo = (d._base_sec_ago !== null && d._base_sec_ago !== undefined)
+                ? (d._base_sec_ago + extraSec)
+                : ((d.seconds_ago !== null && d.seconds_ago !== undefined) ? Number(d.seconds_ago) : null);
+            const tamp = Boolean(d.is_tampered || d.status === 'tamper');
+            let conn = 'offline';
+            if (secAgo !== null && secAgo <= fleetStaleSec) conn = 'online';
+            else if (secAgo !== null && secAgo <= fleetOfflineSec) conn = 'stale';
+            const effectiveStatus = tamp ? 'tamper' : conn;
+            return {
+                secAgo,
+                conn,
+                tamp,
+                isOnline: conn === 'online',
+                isStale: conn === 'stale',
+                isOffline: conn === 'offline',
+                effectiveStatus
+            };
+        }
+
+        function calcSeriesStats(arr, decimals = 1) {
+            const nums = (arr || []).filter(v => v !== null && v !== undefined && Number.isFinite(Number(v))).map(Number);
+            if (!nums.length) return null;
+            const min = Math.min(...nums);
+            const max = Math.max(...nums);
+            const avg = nums.reduce((a, b) => a + b, 0) / nums.length;
+            const fmt = n => decimals === 0 ? String(Math.round(n)) : n.toFixed(decimals);
+            return { min: fmt(min), max: fmt(max), avg: fmt(avg), count: nums.length };
+        }
+
+        function buildWifiSignalBarsHtml(rssi, isOffline) {
+            const q = isOffline ? 0 : rssiToPercent(rssi);
+            const activeBars = isOffline ? 0 : (q >= 80 ? 5 : (q >= 60 ? 4 : (q >= 40 ? 3 : (q >= 20 ? 2 : 1))));
+            const barCol = activeBars >= 4 ? 'var(--signal-emerald)' : (activeBars >= 2 ? 'var(--signal-cyan)' : 'var(--signal-amber)');
+            return `<div class="inline-flex items-end gap-0.5 h-4" title="Qualità segnale ${q}%">` +
+                [1, 2, 3, 4, 5].map(i => {
+                    const hPx = 4 + i * 2.5;
+                    const bg = i <= activeBars ? barCol : 'var(--border-strong)';
+                    return `<span style="width:4px;height:${hPx}px;background:${bg};border-radius:1.5px;display:inline-block;"></span>`;
+                }).join('') + `</div>`;
+        }
+
+        function rssiQualityLabel(rssi) {
+            const v = Number(rssi);
+            if (!Number.isFinite(v) || v === 0) return 'Assente';
+            if (v >= -55) return 'Eccellente';
+            if (v >= -67) return 'Buono';
+            if (v >= -75) return 'Discreto';
+            if (v >= -84) return 'Debole';
+            return 'Critico';
+        }
+
+        function resetReasonLabel(code) {
+            const map = {
+                PWR: 'PWR (Accensione / USB)',
+                EXT: 'EXT (Tasto Reset)',
+                SW:  'SW (Riavvio Software / Remoto)',
+                PNC: 'PNC (Crash / Panic)',
+                IWD: 'IWD (Interrupt Watchdog)',
+                TWD: 'TWD (Task Watchdog)',
+                WDT: 'WDT (Watchdog)',
+                BRN: 'BRN (Calo Tensione / Brownout)'
+            };
+            return map[String(code || '').toUpperCase()] || (code || '--');
+        }
+
         function openEspInspectorModal(deviceCode) {
             activeEspInspectorCode = deviceCode;
+            const modal = document.getElementById('modal-esp-inspector');
+            if (modal) modal.classList.remove('hidden');
+            // Render immediato (dopo aver rimosso hidden!) + refresh dal server
             renderEspInspectorModal();
-            document.getElementById('modal-esp-inspector')?.classList.remove('hidden');
+            loadDevicesData();
             startFleetPolling();
+        }
+
+        function switchEspInspectorNode(deviceCode) {
+            if (!deviceCode) return;
+            activeEspInspectorCode = deviceCode;
+            renderEspInspectorModal();
         }
 
         function closeEspInspectorModal() {
             activeEspInspectorCode = null;
             document.getElementById('modal-esp-inspector')?.classList.add('hidden');
+        }
+
+        function exportEspTelemetryJson(deviceCode) {
+            const d = schoolDevices.find(x => x.device_code === deviceCode);
+            if (!d) return;
+            const blob = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `telemetria_${d.device_code}_${getTodayStr()}.json`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            toast('Telemetria Esportata', `${d.device_code} salvata in JSON`, 'success');
+        }
+
+        function copyEspDiagnosticsText(deviceCode) {
+            const d = schoolDevices.find(x => x.device_code === deviceCode);
+            if (!d) return;
+            const t = d.telemetry || {};
+            const live = getLiveDeviceSnapshot(d);
+            const pwr = getPowerBadgeInfo(d);
+            const lines = [
+                `=== SMARTCHECK ESP32 TELEMETRIA: ${d.device_name} (${d.device_code}) ===`,
+                `Stato: ${live.effectiveStatus.toUpperCase()} | Ultimo heartbeat: ${formatAgo(live.secAgo)} (${d.last_seen_time || '--'})`,
+                `Posizione: ${d.location} | Flotta: ${d.fleet_id} | Classe: ${d.class_name || '-'} | FW: ${d.fw_version || '--'}`,
+                `Temperatura Chip: ${d.chip_temp_c ?? '--'} °C | Alimentazione: ${pwr.label} (${pwr.realAdc ? 'ADC GPIO34' : 'USB nominale'})`,
+                `Wi-Fi: ${d.rssi} dBm (${rssiToPercent(d.rssi)}%) | SSID: ${t.wifi_ssid || '--'} | Ch: ${t.wifi_channel ?? '--'} | IP Locale: ${t.local_ip || '--'} | MAC: ${t.mac_addr || '--'}`,
+                `CPU/Chip: ${t.chip_model || 'ESP32'} rev.${t.chip_rev ?? '-'} @ ${t.cpu_mhz || '--'} MHz | Flash: ${t.flash_mb || '--'} MB | SDK: ${t.sdk_ver || '--'}`,
+                `RAM: Libera ${d.free_heap ? Math.round(d.free_heap/1024)+'KB' : '--'} / Tot ${t.heap_size ? Math.round(t.heap_size/1024)+'KB' : '--'} | Min ${t.min_free_heap ? Math.round(t.min_free_heap/1024)+'KB' : '--'} | MaxAlloc ${t.max_alloc_heap ? Math.round(t.max_alloc_heap/1024)+'KB' : '--'}`,
+                `Uptime: ${formatUptimeSec(d.uptime_sec)} | RTT Vercel: ${t.http_latency_ms ?? '--'} ms | Riconnessioni Wi-Fi: ${t.wifi_reconnects ?? 0}`,
+                `PN532: ${t.pn532_ok === false ? 'ERRORE' : 'OK'} (${t.pn532_fw || '--'}) | Tessere lette: ${t.nfc_scans ?? 0} | Reset: ${resetReasonLabel(d.reset_reason || t.reset_reason)}`
+            ].join('\n');
+            navigator.clipboard?.writeText(lines).then(() => toast('Report Copiato', 'Diagnostica copiata negli appunti', 'success'));
         }
 
         function renderEspInspectorModal() {
@@ -9013,16 +9166,21 @@
             if (!d) return;
 
             const t = d.telemetry || {};
-            const tamp = d.is_tampered || d.status === 'tamper';
-            const off = d.status === 'offline';
-            const col = tamp ? 'var(--signal-red)' : (off ? 'var(--text-muted)' : 'var(--signal-emerald)');
+            const live = getLiveDeviceSnapshot(d);
+            const tamp = live.tamp;
+            const off = live.isOffline;
+            const stale = live.isStale;
+            const col = tamp ? 'var(--signal-red)' : (off ? 'var(--signal-red)' : (stale ? 'var(--signal-amber)' : 'var(--signal-emerald)'));
             const pwr = getPowerBadgeInfo(d);
             const rssiQ = rssiToPercent(d.rssi);
             const tempVal = d.chip_temp_c !== null && d.chip_temp_c !== undefined ? Number(d.chip_temp_c) : null;
-            const tempCol = tempVal === null ? 'var(--text-muted)' : (tempVal >= 68 ? 'var(--signal-red)' : (tempVal >= 55 ? 'var(--signal-amber)' : 'var(--signal-emerald)'));
+            const tempCol = off ? 'var(--text-muted)' : (tempVal === null ? 'var(--text-muted)' : (tempVal >= 68 ? 'var(--signal-red)' : (tempVal >= 55 ? 'var(--signal-amber)' : 'var(--signal-emerald)')));
+            const tempPct = tempVal !== null ? Math.max(4, Math.min(100, Math.round(((tempVal - 20) / 65) * 100))) : 0;
 
             const freeKb = d.free_heap ? Math.round(Number(d.free_heap) / 1024) : null;
             const totalKb = t.heap_size ? Math.round(Number(t.heap_size) / 1024) : null;
+            const usedKb = (totalKb !== null && freeKb !== null) ? Math.max(0, totalKb - freeKb) : null;
+            const ramUsedPct = (totalKb && usedKb !== null) ? Math.min(100, Math.round((usedKb / totalKb) * 100)) : null;
             const minKb = t.min_free_heap ? Math.round(Number(t.min_free_heap) / 1024) : null;
             const maxAllocKb = t.max_alloc_heap ? Math.round(Number(t.max_alloc_heap) / 1024) : null;
             const fragPct = (d.free_heap && t.max_alloc_heap)
@@ -9032,93 +9190,230 @@
             const hist = Array.isArray(t.history) ? t.history : [];
             const tempSeries = hist.map(x => x.temp);
             const rssiSeries = hist.map(x => x.rssi);
+            const heapSeries = hist.map(x => x.heap_kb);
             const latSeries = hist.map(x => x.lat);
+            const tempStats = calcSeriesStats(tempSeries, 1);
+            const rssiStats = calcSeriesStats(rssiSeries, 0);
+            const heapStats = calcSeriesStats(heapSeries, 0);
+            const latStats = calcSeriesStats(latSeries, 0);
 
-            document.getElementById('espi-title').textContent = `${d.device_name} (${d.device_code})`;
-            document.getElementById('espi-subtitle').textContent = `${d.location} · ${d.fleet_id} · ${d.device_type} · FW ${d.fw_version || '--'} · Aggiornato ${formatAgo(d.seconds_ago)}`;
+            const swEl = document.getElementById('espi-node-switcher');
+            if (swEl) {
+                if (schoolDevices.length > 1) {
+                    swEl.classList.remove('hidden');
+                    swEl.innerHTML = schoolDevices.map(x => `<option value="${esc(x.device_code)}" ${x.device_code === d.device_code ? 'selected' : ''}>${esc(x.device_name)} (${esc(x.device_code)})</option>`).join('');
+                } else {
+                    swEl.classList.add('hidden');
+                }
+            }
+
+            const tickBadge = document.getElementById('espi-tick-badge');
+            if (tickBadge) tickBadge.textContent = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+            document.getElementById('espi-title').textContent = `${d.device_name} · ${d.device_code}`;
+            document.getElementById('espi-subtitle').textContent = `${d.location} · ${d.fleet_id} · ${d.device_type} · Classe ${d.class_name || '-'} · FW ${d.fw_version || '--'}`;
             const stBadge = document.getElementById('espi-status-badge');
             if (stBadge) {
-                stBadge.textContent = tamp ? 'TAMPER ALERT' : (off ? 'OFFLINE' : 'ONLINE LIVE');
+                stBadge.textContent = tamp
+                    ? (off ? 'TAMPER · OFFLINE' : 'TAMPER ALERT')
+                    : (off ? `OFFLINE · ${formatAgo(live.secAgo).toUpperCase()}` : (stale ? `ATTESA SEGNALE · ${live.secAgo}s` : `ONLINE LIVE · ${live.secAgo}s fa`));
                 stBadge.style.color = col;
             }
             const led = document.getElementById('espi-led');
-            if (led) led.className = tamp ? 'led led-red animate-pulse' : (off ? 'led led-off' : 'led led-emerald animate-pulse');
+            if (led) led.className = tamp ? 'led led-red animate-pulse' : (off ? 'led led-red' : (stale ? 'led led-amber animate-pulse' : 'led led-emerald animate-pulse'));
+
+            const freshPct = live.secAgo === null ? 0 : Math.max(0, Math.min(100, Math.round(((fleetOfflineSec - Math.min(live.secAgo, fleetOfflineSec)) / fleetOfflineSec) * 100)));
+            const heartbeatStrip = `
+                <div class="hw-inset p-3 rounded-xl font-mono text-[11px] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5" style="border-left: 3px solid ${col};">
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <span class="font-extrabold uppercase" style="color:${col};">
+                            ${off ? '<i class="fa-solid fa-plug-circle-xmark mr-1"></i>DISPOSITIVO SCOLLEGATO' : (stale ? '<i class="fa-solid fa-wifi mr-1 animate-pulse"></i>SEGNALE IN RITARDO' : '<i class="fa-solid fa-heart-pulse mr-1"></i>CONNESSIONE ATTIVA')}
+                        </span>
+                        <span class="t-sub">Ultimo pacchetto: <strong class="t-main">${esc(formatAgo(live.secAgo))}</strong>${d.last_seen_time ? ` (${esc(d.last_seen_time)})` : ''}</span>
+                        <span class="t-muted hidden md:inline">· Soglia offline: ${fleetOfflineSec}s</span>
+                    </div>
+                    <div class="flex items-center gap-2 sm:w-52 shrink-0">
+                        <div class="flex-1 h-2 rounded-full overflow-hidden hw-surface-2">
+                            <div style="width:${freshPct}%; height:100%; background:${col}; transition:width 0.35s ease;"></div>
+                        </div>
+                        <span class="text-[10px] font-bold t-sub w-12 text-right">${off ? '0%' : freshPct + '%'}</span>
+                    </div>
+                </div>
+            `;
+
+            const pwrBarPct = off ? 0 : (pwr.isUsb ? 100 : Math.max(0, Math.min(100, pwr.pct)));
+
+            const recentSamplesRows = [...hist].reverse().slice(0, 12).map((pt, idx) => `
+                <tr class="${idx === 0 && !off ? 'font-bold' : ''}">
+                    <td class="px-3 py-1.5 t-sub">${esc(pt.t || '--')}</td>
+                    <td class="px-3 py-1.5" style="color:var(--signal-amber);">${pt.temp !== null && pt.temp !== undefined ? Number(pt.temp).toFixed(1) + '°C' : '--'}</td>
+                    <td class="px-3 py-1.5" style="color:var(--signal-cyan);">${pt.rssi !== null && pt.rssi !== undefined ? pt.rssi + ' dBm' : '--'}</td>
+                    <td class="px-3 py-1.5" style="color:var(--signal-emerald);">${pt.v !== null && pt.v !== undefined ? Number(pt.v).toFixed(2) + 'V' : '--'}</td>
+                    <td class="px-3 py-1.5 t-main">${pt.heap_kb !== null && pt.heap_kb !== undefined ? pt.heap_kb + ' KB' : '--'}</td>
+                    <td class="px-3 py-1.5 t-accent text-right">${pt.lat !== null && pt.lat !== undefined ? pt.lat + ' ms' : '--'}</td>
+                </tr>
+            `).join('');
 
             const body = document.getElementById('espi-body');
             if (body) {
                 body.innerHTML = `
-                    <!-- 4 KPI PRIMARI REAL-TIME -->
-                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 font-mono">
-                        <div class="hw-inset p-3.5 rounded-xl">
-                            <div class="text-[9.5px] t-muted uppercase">TEMP. SILICIO ESP32</div>
-                            <div class="text-2xl font-extrabold mt-1" style="color:${tempCol};">${tempVal !== null ? tempVal.toFixed(1) + '°C' : '--'}</div>
-                            <div class="text-[10px] t-sub mt-0.5">${tempVal === null ? 'Non disponibile' : (tempVal >= 68 ? 'Alta — verifica aerazione' : (tempVal >= 55 ? 'Normale sotto carico Wi-Fi' : 'Ottimale'))}</div>
+                    ${heartbeatStrip}
+
+                    ${tamp ? `
+                        <div class="p-3.5 rounded-xl font-mono text-xs flex items-center justify-between gap-2 flex-wrap" style="background:rgba(255,59,48,0.16); border:1.5px solid var(--signal-red); color:var(--signal-red);">
+                            <strong><i class="fa-solid fa-bell mr-1.5 animate-pulse"></i>ALLARME ANTIFURTO / TAMPER ATTIVO — MOTIVO: ${esc(d.tamper_reason || 'MANOMISSIONE')}</strong>
+                            <button type="button" onclick="toggleTamperTest('${esc(d.device_code)}')" class="hw-key px-3 py-1 rounded-lg text-[10px] font-extrabold" style="color:var(--signal-emerald);">RESETTA ORA</button>
                         </div>
-                        <div class="hw-inset p-3.5 rounded-xl">
-                            <div class="text-[9.5px] t-muted uppercase">SEGNALE WI-FI</div>
-                            <div class="text-2xl font-extrabold mt-1" style="color:var(--signal-cyan);">${d.rssi} <span class="text-xs">dBm</span></div>
-                            <div class="text-[10px] t-sub mt-0.5">Qualità ${rssiQ}% · Ch ${t.wifi_channel ?? '--'} · Δ ${t.rssi_delta ?? 0} dB</div>
+                    ` : ''}
+
+                    <!-- 4 INDICATORI LIVE CON BARRE VISIVE -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 font-mono ${off ? 'opacity-75' : ''}">
+                        <!-- 1. TEMPERATURA SILICIO -->
+                        <div class="hw-inset p-3.5 rounded-xl flex flex-col justify-between gap-2">
+                            <div class="flex items-center justify-between text-[9.5px] t-muted uppercase">
+                                <span><i class="fa-solid fa-temperature-half mr-1" style="color:var(--signal-amber);"></i>TEMP. SILICIO</span>
+                                <span>${tempStats ? `${tempStats.min}°–${tempStats.max}°` : '--'}</span>
+                            </div>
+                            <div class="text-2xl font-extrabold leading-none" style="color:${tempCol};">${off ? '--' : (tempVal !== null ? tempVal.toFixed(1) + '°C' : '--')}</div>
+                            <div class="w-full h-1.5 rounded-full overflow-hidden hw-surface-2">
+                                <div style="width:${off ? 0 : tempPct}%; height:100%; background:${tempCol}; transition:width 0.35s ease;"></div>
+                            </div>
+                            <div class="text-[10px] t-sub">${off ? (tempVal !== null ? 'Ultimo: ' + tempVal.toFixed(1) + '°C' : 'Scollegato') : (tempVal === null ? 'Non disponibile' : (tempVal >= 68 ? 'Alta — verifica aerazione' : (tempVal >= 55 ? 'Normale sotto carico Wi-Fi' : 'Temperatura ottimale')))}</div>
                         </div>
-                        <div class="hw-inset p-3.5 rounded-xl">
-                            <div class="text-[9.5px] t-muted uppercase">ALIMENTAZIONE</div>
-                            <div class="text-lg font-extrabold mt-1 flex items-center gap-1.5" style="color:${pwr.color};"><i class="fa-solid ${pwr.icon}"></i><span>${esc(pwr.label)}</span></div>
-                            <div class="text-[10px] t-sub mt-0.5">${pwr.realAdc ? 'Sensore ADC reale su GPIO 34' : 'Rilevamento USB nominale (senza partitore ADC)'}</div>
+
+                        <!-- 2. SEGNALE WI-FI -->
+                        <div class="hw-inset p-3.5 rounded-xl flex flex-col justify-between gap-2">
+                            <div class="flex items-center justify-between text-[9.5px] t-muted uppercase">
+                                <span><i class="fa-solid fa-wifi mr-1" style="color:var(--signal-cyan);"></i>SEGNALE WI-FI</span>
+                                ${buildWifiSignalBarsHtml(d.rssi, off)}
+                            </div>
+                            <div class="text-2xl font-extrabold leading-none" style="color:${off ? 'var(--signal-red)' : 'var(--signal-cyan)'};">${off ? 'OFFLINE' : `${d.rssi} <span class="text-xs font-bold">dBm</span>`}</div>
+                            <div class="w-full h-1.5 rounded-full overflow-hidden hw-surface-2">
+                                <div style="width:${off ? 0 : rssiQ}%; height:100%; background:var(--signal-cyan); transition:width 0.35s ease;"></div>
+                            </div>
+                            <div class="text-[10px] t-sub">${off ? `Ultimo: ${d.rssi} dBm (${rssiQ}%)` : `${rssiQualityLabel(d.rssi)} (${rssiQ}%) · CH ${t.wifi_channel ?? '--'} · Δ ${t.rssi_delta ?? 0} dB`}</div>
                         </div>
-                        <div class="hw-inset p-3.5 rounded-xl">
-                            <div class="text-[9.5px] t-muted uppercase">UPTIME &amp; LATENZA</div>
-                            <div class="text-xl font-extrabold t-main mt-1">${formatUptimeSec(d.uptime_sec)}</div>
-                            <div class="text-[10px] t-sub mt-0.5">Vercel RTT: <strong class="t-accent">${t.http_latency_ms ? t.http_latency_ms + ' ms' : '--'}</strong> · Reconn: ${t.wifi_reconnects ?? 0}</div>
+
+                        <!-- 3. ALIMENTAZIONE & TENSIONE -->
+                        <div class="hw-inset p-3.5 rounded-xl flex flex-col justify-between gap-2">
+                            <div class="flex items-center justify-between text-[9.5px] t-muted uppercase">
+                                <span><i class="fa-solid fa-bolt mr-1" style="color:var(--signal-emerald);"></i>ALIMENTAZIONE</span>
+                                <span class="font-bold" style="color:${off ? 'var(--signal-red)' : pwr.color};">${off ? 'OFF' : (pwr.isUsb ? 'USB' : pwr.pct + '%')}</span>
+                            </div>
+                            <div class="text-lg font-extrabold leading-tight flex items-center gap-1.5" style="color:${off ? 'var(--signal-red)' : pwr.color};">
+                                <i class="fa-solid ${off ? 'fa-plug-circle-xmark' : pwr.icon}"></i>
+                                <span>${off ? 'SCOLLEGATO' : esc(pwr.label)}</span>
+                            </div>
+                            <div class="w-full h-1.5 rounded-full overflow-hidden hw-surface-2">
+                                <div style="width:${pwrBarPct}%; height:100%; background:${pwr.color}; transition:width 0.35s ease;"></div>
+                            </div>
+                            <div class="text-[10px] t-sub">${off ? `Ultima: ${esc(pwr.label)}` : (pwr.realAdc ? 'Lettura reale ADC GPIO 34' : 'USB 5V nominale (ADC off)')}</div>
+                        </div>
+
+                        <!-- 4. MEMORIA RAM & UPTIME -->
+                        <div class="hw-inset p-3.5 rounded-xl flex flex-col justify-between gap-2">
+                            <div class="flex items-center justify-between text-[9.5px] t-muted uppercase">
+                                <span><i class="fa-solid fa-memory mr-1 t-accent"></i>RAM &amp; UPTIME</span>
+                                <span class="t-accent font-bold">${off ? '--' : (t.http_latency_ms ? t.http_latency_ms + ' ms' : '--')}</span>
+                            </div>
+                            <div class="text-xl font-extrabold t-main leading-none">${off ? 'SPENTO' : (freeKb !== null ? freeKb + ' KB <span class="text-[10px] font-normal t-sub">liberi</span>' : '--')}</div>
+                            <div class="w-full h-1.5 rounded-full overflow-hidden hw-surface-2">
+                                <div style="width:${off || ramUsedPct === null ? 0 : ramUsedPct}%; height:100%; background:${ramUsedPct > 80 ? 'var(--signal-red)' : 'var(--accent)'}; transition:width 0.35s ease;"></div>
+                            </div>
+                            <div class="text-[10px] t-sub">${off ? `Ultimo uptime: ${formatUptimeSec(d.uptime_sec)}` : `Uptime: <strong class="t-main">${formatUptimeSec(d.uptime_sec)}</strong>${ramUsedPct !== null ? ' · Uso ' + ramUsedPct + '%' : ''}`}</div>
                         </div>
                     </div>
 
-                    <!-- GRAFICI LIVE (ULTIMI 24 CAMPIONI) -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 font-mono">
-                        <div class="hw-inset p-3.5 rounded-xl space-y-2">
-                            <div class="flex items-center justify-between text-[10px]">
-                                <span class="font-extrabold uppercase" style="color:var(--signal-amber);">ANDAMENTO TEMPERATURA CHIP (°C)</span>
-                                <span class="t-muted">${hist.length} campioni</span>
-                            </div>
-                            ${buildSparklineSvg(tempSeries, 'var(--signal-amber)', 35, 70, 56)}
-                        </div>
-                        <div class="hw-inset p-3.5 rounded-xl space-y-2">
-                            <div class="flex items-center justify-between text-[10px]">
-                                <span class="font-extrabold uppercase" style="color:var(--signal-cyan);">ANDAMENTO SEGNALE WI-FI (dBm)</span>
-                                <span class="t-muted">${latSeries.filter(Boolean).length ? 'RTT ' + (t.http_latency_ms || '--') + 'ms' : hist.length + ' campioni'}</span>
-                            </div>
-                            ${buildSparklineSvg(rssiSeries, 'var(--signal-cyan)', -95, -40, 56)}
-                        </div>
-                    </div>
-
-                    <!-- SCHEDA COMPLETA HARDWARE, RETE E PERIFERICHE -->
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-[11px]">
+                    <!-- 4 GRAFICI LIVE (ULTIMI 24 CAMPIONI) -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 font-mono ${off ? 'opacity-65' : ''}">
                         <div class="hw-inset p-3.5 rounded-xl space-y-1.5">
-                            <div class="text-[10px] font-extrabold uppercase t-accent pb-1 border-b" style="border-color:var(--border-hair);">CPU, MEMORIA &amp; CHIP</div>
-                            <div class="flex justify-between gap-2"><span class="t-muted">Chip:</span><strong class="t-main">${esc(t.chip_model || 'ESP32')}${t.chip_rev !== null && t.chip_rev !== undefined ? ' rev.' + t.chip_rev : ''}</strong></div>
+                            <div class="flex items-center justify-between text-[10px]">
+                                <span class="font-extrabold uppercase" style="color:var(--signal-amber);">TEMPERATURA CHIP (°C)</span>
+                                <span class="t-muted">${tempStats ? `min ${tempStats.min}° · med ${tempStats.avg}° · max ${tempStats.max}°` : 'In attesa campioni'}</span>
+                            </div>
+                            ${buildSparklineSvg(tempSeries, off ? 'var(--text-muted)' : 'var(--signal-amber)', 35, 70, 52)}
+                        </div>
+                        <div class="hw-inset p-3.5 rounded-xl space-y-1.5">
+                            <div class="flex items-center justify-between text-[10px]">
+                                <span class="font-extrabold uppercase" style="color:var(--signal-cyan);">SEGNALE WI-FI (dBm)</span>
+                                <span class="t-muted">${rssiStats ? `min ${rssiStats.min} · med ${rssiStats.avg} · max ${rssiStats.max} dBm` : 'In attesa campioni'}</span>
+                            </div>
+                            ${buildSparklineSvg(rssiSeries, off ? 'var(--text-muted)' : 'var(--signal-cyan)', -95, -40, 52)}
+                        </div>
+                        <div class="hw-inset p-3.5 rounded-xl space-y-1.5">
+                            <div class="flex items-center justify-between text-[10px]">
+                                <span class="font-extrabold uppercase t-accent">MEMORIA RAM LIBERA (KB)</span>
+                                <span class="t-muted">${heapStats ? `min ${heapStats.min} · med ${heapStats.avg} · max ${heapStats.max} KB` : 'In attesa campioni'}</span>
+                            </div>
+                            ${buildSparklineSvg(heapSeries, off ? 'var(--text-muted)' : 'var(--accent)', 120, 260, 52)}
+                        </div>
+                        <div class="hw-inset p-3.5 rounded-xl space-y-1.5">
+                            <div class="flex items-center justify-between text-[10px]">
+                                <span class="font-extrabold uppercase" style="color:var(--signal-emerald);">LATENZA HTTPS → VERCEL (ms)</span>
+                                <span class="t-muted">${latStats ? `min ${latStats.min} · med ${latStats.avg} · max ${latStats.max} ms` : 'Richiede firmware v3.1.0'}</span>
+                            </div>
+                            ${buildSparklineSvg(latSeries, off ? 'var(--text-muted)' : 'var(--signal-emerald)', 0, 800, 52)}
+                        </div>
+                    </div>
+
+                    <!-- SCHEDA TECNICA COMPLETA A 3 COLONNE -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-[11px] ${off ? 'opacity-70' : ''}">
+                        <div class="hw-inset p-3.5 rounded-xl space-y-1.5">
+                            <div class="text-[10px] font-extrabold uppercase t-accent pb-1 border-b" style="border-color:var(--border-hair);"><i class="fa-solid fa-microchip mr-1.5"></i>HARDWARE, CPU &amp; MEMORIA</div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">Modello Chip:</span><strong class="t-main">${esc(t.chip_model || 'ESP32')}${t.chip_rev !== null && t.chip_rev !== undefined ? ' rev.' + t.chip_rev : ''}</strong></div>
                             <div class="flex justify-between gap-2"><span class="t-muted">Frequenza CPU:</span><strong class="t-main">${t.cpu_mhz ? t.cpu_mhz + ' MHz' : '--'}</strong></div>
-                            <div class="flex justify-between gap-2"><span class="t-muted">RAM Libera:</span><strong class="t-main">${freeKb !== null ? freeKb + ' KB' : '--'}${totalKb ? ' / ' + totalKb + ' KB' : ''}</strong></div>
-                            <div class="flex justify-between gap-2"><span class="t-muted">RAM Minima:</span><strong class="t-sub">${minKb !== null ? minKb + ' KB' : '--'}</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">Flash / Firmware:</span><strong class="t-main truncate">${t.flash_mb ? t.flash_mb + ' MB · ' : ''}${esc(d.fw_version || '--')}</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">SDK Espressif:</span><strong class="t-sub truncate">${esc(t.sdk_ver || '--')}</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">RAM Libera / Tot:</span><strong class="t-main">${freeKb !== null ? freeKb + ' KB' : '--'}${totalKb ? ' / ' + totalKb + ' KB' : ''}</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">RAM Minima Boot:</span><strong class="t-sub">${minKb !== null ? minKb + ' KB' : '--'}</strong></div>
                             <div class="flex justify-between gap-2"><span class="t-muted">Blocco Max / Frag:</span><strong class="t-sub">${maxAllocKb !== null ? maxAllocKb + ' KB' : '--'}${fragPct !== null ? ' (' + fragPct + '%)' : ''}</strong></div>
-                            <div class="flex justify-between gap-2"><span class="t-muted">Flash / SDK:</span><strong class="t-sub truncate">${t.flash_mb ? t.flash_mb + ' MB' : '--'} · ${esc(t.sdk_ver || '--')}</strong></div>
                         </div>
 
                         <div class="hw-inset p-3.5 rounded-xl space-y-1.5">
-                            <div class="text-[10px] font-extrabold uppercase pb-1 border-b" style="color:var(--signal-cyan); border-color:var(--border-hair);">RETE &amp; CONNETTIVITÀ</div>
+                            <div class="text-[10px] font-extrabold uppercase pb-1 border-b" style="color:var(--signal-cyan); border-color:var(--border-hair);"><i class="fa-solid fa-network-wired mr-1.5"></i>RETE WI-FI &amp; CLOUD</div>
                             <div class="flex justify-between gap-2"><span class="t-muted">SSID Wi-Fi:</span><strong class="t-main truncate">${esc(t.wifi_ssid || '--')}</strong></div>
-                            <div class="flex justify-between gap-2"><span class="t-muted">IP Locale:</span><strong class="t-main">${esc(t.local_ip || '--')}</strong></div>
-                            <div class="flex justify-between gap-2"><span class="t-muted">IP Pubblico:</span><strong class="t-sub truncate">${esc(d.ip_address || '--')}</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">Canale / Qualità:</span><strong class="t-main">CH ${t.wifi_channel ?? '--'} · ${rssiQ}%</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">IP Locale LAN:</span><strong class="t-main">${esc(t.local_ip || '--')}</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">IP Pubblico WAN:</span><strong class="t-sub truncate">${esc(d.ip_address || '--')}</strong></div>
                             <div class="flex justify-between gap-2"><span class="t-muted">Indirizzo MAC:</span><strong class="t-sub">${esc(t.mac_addr || '--')}</strong></div>
-                            <div class="flex justify-between gap-2"><span class="t-muted">Canale / Qualità:</span><strong class="t-sub">CH ${t.wifi_channel ?? '--'} · ${rssiQ}%</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">Latenza Vercel:</span><strong class="t-accent">${t.http_latency_ms ? t.http_latency_ms + ' ms' : '--'}</strong></div>
                             <div class="flex justify-between gap-2"><span class="t-muted">Riconnessioni:</span><strong class="t-sub">${t.wifi_reconnects ?? 0}</strong></div>
                         </div>
 
                         <div class="hw-inset p-3.5 rounded-xl space-y-1.5">
-                            <div class="text-[10px] font-extrabold uppercase pb-1 border-b" style="color:var(--signal-emerald); border-color:var(--border-hair);">NFC PN532 &amp; SENSORI</div>
-                            <div class="flex justify-between gap-2"><span class="t-muted">Stato PN532:</span><strong style="color:${t.pn532_ok === false ? 'var(--signal-red)' : 'var(--signal-emerald)'};">${t.pn532_ok === false ? 'ERRORE I2C' : (t.pn532_ok === true ? 'ATTIVO OK' : '--')}</strong></div>
+                            <div class="text-[10px] font-extrabold uppercase pb-1 border-b" style="color:var(--signal-emerald); border-color:var(--border-hair);"><i class="fa-solid fa-nfc-symbol mr-1.5"></i>PN532, SENSORI &amp; SICUREZZA</div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">Modulo NFC PN532:</span><strong style="color:${off ? 'var(--text-muted)' : (t.pn532_ok === false ? 'var(--signal-red)' : 'var(--signal-emerald)')};">${off ? 'OFFLINE' : (t.pn532_ok === false ? 'ERRORE I2C' : (t.pn532_ok === true ? 'ATTIVO OK' : '--'))}</strong></div>
                             <div class="flex justify-between gap-2"><span class="t-muted">Firmware PN532:</span><strong class="t-main">${esc(t.pn532_fw || '--')}</strong></div>
                             <div class="flex justify-between gap-2"><span class="t-muted">Tessere Lette:</span><strong class="t-accent">${t.nfc_scans ?? 0} dal boot</strong></div>
-                            <div class="flex justify-between gap-2"><span class="t-muted">Ultimo Reset:</span><strong class="t-main">${esc(d.reset_reason || t.reset_reason || '--')}</strong></div>
-                            <div class="flex justify-between gap-2"><span class="t-muted">Hall / Touch:</span><strong class="t-sub">${d.hall_value !== null && d.hall_value !== undefined ? d.hall_value : 'N/A'} / ${t.touch_val !== null && t.touch_val !== undefined ? t.touch_val : 'OFF'}</strong></div>
-                            <div class="flex justify-between gap-2"><span class="t-muted">Antifurto:</span><strong style="color:${tamp ? 'var(--signal-red)' : 'var(--signal-emerald)'};">${tamp ? esc(d.tamper_reason || 'ALLARME') : 'SICURO'}</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">Causa Ultimo Reset:</span><strong class="t-main truncate">${esc(resetReasonLabel(d.reset_reason || t.reset_reason))}</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">Sensore Hall / Touch:</span><strong class="t-sub">${d.hall_value !== null && d.hall_value !== undefined ? d.hall_value : 'N/A'} / ${t.touch_val !== null && t.touch_val !== undefined ? t.touch_val : 'OFF'}</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">Comando in Coda:</span><strong class="t-sub">${esc(d.pending_command || 'Nessuno')}</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">Stato Antifurto:</span><strong style="color:${tamp ? 'var(--signal-red)' : 'var(--signal-emerald)'};">${tamp ? esc(d.tamper_reason || 'ALLARME') : 'SICURO'}</strong></div>
+                        </div>
+                    </div>
+
+                    <!-- STREAM CAMPIONI TELEMETRIA RICEVUTI (ULTIMI 12 HEARTBEAT) -->
+                    <div class="hw-inset rounded-xl overflow-hidden font-mono text-[11px]">
+                        <div class="px-3.5 py-2 border-b flex items-center justify-between" style="border-color:var(--border-hair); background:var(--bg-surface-2);">
+                            <span class="text-[10px] font-extrabold uppercase t-sub"><i class="fa-solid fa-table-list mr-1.5 t-accent"></i>REGISTRO CAMPIONI TELEMETRIA (ULTIMI ${Math.min(12, hist.length)} HEARTBEAT)</span>
+                            <span class="text-[10px] t-muted">Dal più recente</span>
+                        </div>
+                        <div class="overflow-x-auto max-h-48 overflow-y-auto">
+                            <table class="w-full text-left">
+                                <thead class="text-[9.5px] uppercase t-muted border-b sticky top-0" style="background:var(--bg-surface); border-color:var(--border-hair);">
+                                    <tr>
+                                        <th class="px-3 py-1.5">Ora</th>
+                                        <th class="px-3 py-1.5">Temp Chip</th>
+                                        <th class="px-3 py-1.5">Wi-Fi RSSI</th>
+                                        <th class="px-3 py-1.5">Tensione</th>
+                                        <th class="px-3 py-1.5">RAM Libera</th>
+                                        <th class="px-3 py-1.5 text-right">Latenza RTT</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y" style="border-color:var(--border-hair);">
+                                    ${recentSamplesRows || '<tr><td colspan="6" class="px-3 py-4 text-center t-muted">Nessun campione storico ancora registrato</td></tr>'}
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                 `;
@@ -9132,6 +9427,8 @@
                         <button type="button" onclick="sendDeviceCommand('${esc(d.device_code)}', 'BUZZER_TEST')" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold"><i class="fa-solid fa-volume-high mr-1"></i>BUZZER</button>
                         <button type="button" onclick="sendDeviceCommand('${esc(d.device_code)}', 'REBOOT')" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold" style="color:var(--signal-amber);"><i class="fa-solid fa-rotate-right mr-1"></i>RIAVVIA ESP32</button>
                         <button type="button" onclick="toggleTamperTest('${esc(d.device_code)}')" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold" style="color:${tamp ? 'var(--signal-emerald)' : 'var(--signal-red)'};"><i class="fa-solid ${tamp ? 'fa-bell-slash' : 'fa-bell'} mr-1"></i>${tamp ? 'RESET ALLARME' : 'TEST ALLARME'}</button>
+                        <button type="button" onclick="copyEspDiagnosticsText('${esc(d.device_code)}')" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold" title="Copia report testuale"><i class="fa-regular fa-copy mr-1 t-accent"></i>COPIA</button>
+                        <button type="button" onclick="exportEspTelemetryJson('${esc(d.device_code)}')" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold" title="Scarica telemetria completa in JSON"><i class="fa-solid fa-download mr-1" style="color:var(--signal-cyan);"></i>JSON</button>
                     </div>
                     <button type="button" onclick="closeEspInspectorModal()" class="hw-key-accent px-4 py-1.5 rounded-lg font-mono text-[11px] uppercase">CHIUDI</button>
                 `;
@@ -9158,15 +9455,18 @@
                 ? schoolDevices
                 : schoolDevices.filter(d => (d.fleet_id || 'FLOTTA-AULE') === activeFleetFilter);
 
-            document.getElementById('metric-total-nodes').innerText = visible.length;
-            document.getElementById('metric-online-nodes').innerText = visible.filter(d => d.status === 'online').length;
-            document.getElementById('metric-battery-warning').innerText = visible.filter(d => {
-                const p = getPowerBadgeInfo(d);
+            const liveList = visible.map(d => ({ d, live: getLiveDeviceSnapshot(d) }));
+
+            document.getElementById('metric-total-nodes').innerText = liveList.length;
+            document.getElementById('metric-online-nodes').innerText = liveList.filter(x => x.live.isOnline || x.live.isStale).length;
+            document.getElementById('metric-battery-warning').innerText = liveList.filter(x => {
+                if (x.live.isOffline) return false;
+                const p = getPowerBadgeInfo(x.d);
                 return !p.isUsb && p.pct < 20;
             }).length;
-            document.getElementById('metric-tamper-alerts').innerText = visible.filter(d => d.is_tampered || d.status === 'tamper').length;
+            document.getElementById('metric-tamper-alerts').innerText = liveList.filter(x => x.live.tamp).length;
 
-            if (visible.length === 0) {
+            if (liveList.length === 0) {
                 container.innerHTML = `
                     <div class="md:col-span-2 lg:col-span-3 p-8 rounded-2xl hw-inset text-center space-y-2 font-mono">
                         <div class="text-sm font-extrabold t-main">Nessun nodo ESP32 fisico rilevato</div>
@@ -9177,31 +9477,47 @@
                 return;
             }
 
-            container.innerHTML = visible.map(d => {
+            container.innerHTML = liveList.map(({ d, live }) => {
                 const t = d.telemetry || {};
-                const tamp = d.is_tampered || d.status === 'tamper';
-                const off = d.status === 'offline';
+                const tamp = live.tamp;
+                const off = live.isOffline;
+                const stale = live.isStale;
                 const pwr = getPowerBadgeInfo(d);
-                const lowBatt = !pwr.isUsb && pwr.pct < 20;
-                const col = tamp ? 'var(--signal-red)' : (off ? 'var(--text-muted)' : (lowBatt ? 'var(--signal-amber)' : 'var(--signal-emerald)'));
-                const label = tamp ? 'TAMPER ALERT' : (off ? 'OFFLINE' : (lowBatt ? 'LOW BATT' : 'ONLINE'));
+                const lowBatt = !off && !pwr.isUsb && pwr.pct < 20;
+                const col = tamp
+                    ? 'var(--signal-red)'
+                    : (off ? 'var(--signal-red)' : (stale ? 'var(--signal-amber)' : (lowBatt ? 'var(--signal-amber)' : 'var(--signal-emerald)')));
+                const label = tamp
+                    ? (off ? 'TAMPER · OFFLINE' : 'TAMPER ALERT')
+                    : (off ? 'OFFLINE' : (stale ? 'ATTESA SEGNALE' : (lowBatt ? 'LOW BATT' : 'ONLINE')));
+
+                const hwBadge = off
+                    ? `<span class="px-1.5 py-0.5 rounded font-mono text-[9px] font-bold" style="background:rgba(255,59,48,0.18);color:var(--signal-red);"><i class="fa-solid fa-plug-circle-xmark mr-1"></i>SCOLLEGATO</span>`
+                    : (stale
+                        ? `<span class="px-1.5 py-0.5 rounded font-mono text-[9px] font-bold animate-pulse" style="background:rgba(255,159,10,0.18);color:var(--signal-amber);">ATTESA ${live.secAgo}s</span>`
+                        : `<span class="px-1.5 py-0.5 rounded font-mono text-[9px] font-bold" style="background:rgba(16,233,136,0.16);color:var(--signal-emerald);">LIVE HW</span>`);
+
+                const pwrBadge = off
+                    ? `<span class="px-1.5 py-0.5 rounded hw-surface-2 font-mono text-[9px] font-bold t-muted"><i class="fa-solid fa-power-off mr-1"></i>SPENTO</span>`
+                    : `<span class="px-1.5 py-0.5 rounded hw-surface-2 font-mono text-[9px] font-bold" style="color:${pwr.color};"><i class="fa-solid ${pwr.icon} mr-1"></i>${esc(pwr.label)}</span>`;
+
                 const rssiQ = rssiToPercent(d.rssi);
                 const tempVal = d.chip_temp_c !== null && d.chip_temp_c !== undefined ? Number(d.chip_temp_c) : null;
-                const tempCol = tempVal === null ? 'var(--text-muted)' : (tempVal >= 68 ? 'var(--signal-red)' : (tempVal >= 55 ? 'var(--signal-amber)' : 'var(--signal-emerald)'));
+                const tempCol = off ? 'var(--text-muted)' : (tempVal === null ? 'var(--text-muted)' : (tempVal >= 68 ? 'var(--signal-red)' : (tempVal >= 55 ? 'var(--signal-amber)' : 'var(--signal-emerald)')));
                 const freeKb = d.free_heap ? Math.round(Number(d.free_heap) / 1024) : null;
                 const hist = Array.isArray(t.history) ? t.history : [];
 
                 return `
-                    <div class="hw-inset p-4 rounded-xl flex flex-col justify-between gap-2.5" style="border-left: 3px solid ${col};">
-                        <div>
+                    <div class="hw-inset p-4 rounded-xl flex flex-col justify-between gap-2.5 transition hover:border-[var(--accent)] ${off ? 'opacity-85' : ''}" style="border-left: 3px solid ${col};">
+                        <div onclick="openEspInspectorModal('${esc(d.device_code)}')" class="cursor-pointer" title="Clicca per aprire la scheda telemetria dettagliata">
                             <div class="flex justify-between items-start gap-2 mb-1">
                                 <span class="font-display font-bold text-sm t-main leading-tight">${esc(d.device_name)}</span>
                                 <span class="font-mono text-[9px] font-extrabold uppercase shrink-0" style="color:${col};">${label}</span>
                             </div>
                             <div class="flex flex-wrap items-center gap-1.5 mb-2">
-                                <span class="px-1.5 py-0.5 rounded font-mono text-[9px] font-bold" style="background:rgba(16,233,136,0.16);color:var(--signal-emerald);">LIVE HW</span>
+                                ${hwBadge}
                                 <span class="px-1.5 py-0.5 rounded hw-surface-2 font-mono text-[9px] font-bold t-accent">${esc(d.fleet_id || 'FLOTTA-AULE')}</span>
-                                <span class="px-1.5 py-0.5 rounded hw-surface-2 font-mono text-[9px] font-bold" style="color:${pwr.color};"><i class="fa-solid ${pwr.icon} mr-1"></i>${esc(pwr.label)}</span>
+                                ${pwrBadge}
                                 ${d.class_name ? `<span class="px-1.5 py-0.5 rounded hw-surface-2 font-mono text-[9px] t-sub">${esc(d.class_name)}</span>` : ''}
                             </div>
                             <div class="text-[10px] font-mono t-muted mb-2.5 truncate">${esc(d.location)} · ${esc(d.device_code)} · FW ${esc(d.fw_version || '--')}</div>
@@ -9209,40 +9525,44 @@
                             <div class="grid grid-cols-2 gap-2 text-[10px] font-mono hw-surface-2 p-2.5 rounded-lg mb-2">
                                 <div>
                                     <span class="t-muted text-[9px] block">TEMP CHIP</span>
-                                    <strong style="color:${tempCol};">${tempVal !== null ? tempVal.toFixed(1) + '°C' : '--'}</strong>
+                                    <strong style="color:${tempCol};">${off ? '--' : (tempVal !== null ? tempVal.toFixed(1) + '°C' : '--')}</strong>
                                 </div>
                                 <div>
                                     <span class="t-muted text-[9px] block">WI-FI SEGNALE</span>
-                                    <strong style="color:var(--signal-cyan);">${d.rssi} dBm <span class="text-[9px] t-sub">(${rssiQ}%)</span></strong>
+                                    <strong style="color:${off ? 'var(--signal-red)' : 'var(--signal-cyan)'};">${off ? 'OFFLINE' : `${d.rssi} dBm <span class="text-[9px] t-sub">(${rssiQ}%)</span>`}</strong>
                                 </div>
                                 <div>
                                     <span class="t-muted text-[9px] block">RAM / CPU</span>
-                                    <strong class="t-main truncate block">${freeKb !== null ? freeKb + 'KB' : '--'}${t.cpu_mhz ? ' · ' + t.cpu_mhz + 'MHz' : ''}</strong>
+                                    <strong class="t-main truncate block">${off ? '--' : `${freeKb !== null ? freeKb + 'KB' : '--'}${t.cpu_mhz ? ' · ' + t.cpu_mhz + 'MHz' : ''}`}</strong>
                                 </div>
                                 <div>
                                     <span class="t-muted text-[9px] block">UPTIME / RTT</span>
-                                    <strong class="t-sub truncate block">${formatUptimeSec(d.uptime_sec)}${t.http_latency_ms ? ' · ' + t.http_latency_ms + 'ms' : ''}</strong>
+                                    <strong class="t-sub truncate block">${off ? 'SPENTO' : `${formatUptimeSec(d.uptime_sec)}${t.http_latency_ms ? ' · ' + t.http_latency_ms + 'ms' : ''}`}</strong>
                                 </div>
                                 <div>
                                     <span class="t-muted text-[9px] block">PN532 / LETTURE</span>
-                                    <strong style="color:${t.pn532_ok === false ? 'var(--signal-red)' : 'var(--signal-emerald)'};">${t.pn532_ok === false ? 'ERRORE' : 'OK'}${t.nfc_scans ? ' · ' + t.nfc_scans + ' tag' : ''}</strong>
+                                    <strong style="color:${off ? 'var(--text-muted)' : (t.pn532_ok === false ? 'var(--signal-red)' : 'var(--signal-emerald)')};">${off ? 'OFFLINE' : `${t.pn532_ok === false ? 'ERRORE' : 'OK'}${t.nfc_scans ? ' · ' + t.nfc_scans + ' tag' : ''}`}</strong>
                                 </div>
                                 <div>
-                                    <span class="t-muted text-[9px] block">HEARTBEAT / IP</span>
-                                    <strong class="t-sub truncate block">${esc(formatAgo(d.seconds_ago))}${t.local_ip ? ' · ' + esc(t.local_ip) : ''}</strong>
+                                    <span class="t-muted text-[9px] block">HEARTBEAT</span>
+                                    <strong class="truncate block" style="color:${off ? 'var(--signal-red)' : (stale ? 'var(--signal-amber)' : 'var(--text-secondary)')};">${esc(formatAgo(live.secAgo))}${d.last_seen_time ? ' · ' + esc(d.last_seen_time) : ''}</strong>
                                 </div>
-                                ${hist.length >= 2 ? `
+                                ${off ? `
+                                    <div class="col-span-2 pt-1.5 border-t text-[9.5px] t-muted" style="border-color:var(--border-hair);">
+                                        Ultimo dato prima dello spegnimento: <span class="t-sub">${tempVal !== null ? tempVal.toFixed(1) + '°C' : '--'} · ${d.rssi} dBm · ${freeKb !== null ? freeKb + 'KB' : '--'}</span>
+                                    </div>
+                                ` : (hist.length >= 2 ? `
                                     <div class="col-span-2 grid grid-cols-2 gap-2 pt-1.5 border-t" style="border-color:var(--border-hair);">
                                         <div><span class="text-[8.5px] t-muted block">TEMP LIVE</span>${buildSparklineSvg(hist.map(x => x.temp), 'var(--signal-amber)', 35, 70, 24)}</div>
                                         <div><span class="text-[8.5px] t-muted block">RSSI LIVE</span>${buildSparklineSvg(hist.map(x => x.rssi), 'var(--signal-cyan)', -95, -40, 24)}</div>
                                     </div>
-                                ` : ''}
+                                ` : '')}
                                 ${tamp ? `<div class="col-span-2 pt-1 border-t" style="border-color:var(--border-hair); color:var(--signal-red);"><strong>🚨 MOTIVO: ${esc(d.tamper_reason || 'MANOMISSIONE')}</strong></div>` : ''}
                             </div>
                         </div>
 
                         <div class="flex flex-wrap gap-1.5">
-                            <button type="button" onclick="openEspInspectorModal('${esc(d.device_code)}')" class="hw-key-accent flex-1 py-1.5 rounded-lg font-mono text-[10px] uppercase"><i class="fa-solid fa-wave-square mr-1"></i>TELEMETRIA</button>
+                            <button type="button" onclick="openEspInspectorModal('${esc(d.device_code)}')" class="hw-key-accent flex-1 py-1.5 rounded-lg font-mono text-[10px] uppercase"><i class="fa-solid fa-wave-square mr-1"></i>APRI SCHEDA</button>
                             <button type="button" onclick="sendDeviceCommand('${esc(d.device_code)}', 'PING')" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold">PING</button>
                             <button type="button" onclick="sendDeviceCommand('${esc(d.device_code)}', 'BUZZER_TEST')" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px]" title="Test Buzzer"><i class="fa-solid fa-volume-high"></i></button>
                             <button type="button" onclick="sendDeviceCommand('${esc(d.device_code)}', 'REBOOT')" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px]" title="Riavvia ESP32"><i class="fa-solid fa-rotate-right"></i></button>
@@ -9254,96 +9574,6 @@
             }).join('');
 
             renderEspInspectorModal();
-        }
-
-        async function sendDeviceCommand(code, command) {
-            try {
-                await api('/api/devices/command', 'POST', { device_code: code, command });
-                await loadDevicesData();
-                toast('Comando Accodato', `${command} → ${code} (eseguito al prossimo heartbeat)`, 'info');
-            } catch (e) { toast('Errore Comando', e.message, 'error'); }
-        }
-
-        async function deleteDeviceNode(code) {
-            if (!confirm(`Eliminare il nodo ${code} dalla flotta?`)) return;
-            try {
-                await api(`/api/devices/${encodeURIComponent(code)}`, 'DELETE');
-                await loadDevicesData();
-                toast('Nodo Rimosso', code, 'info');
-            } catch (e) { toast('Errore', e.message, 'error'); }
-        }
-
-        function formatAgo(sec) {
-            if (sec === null || sec === undefined) return 'Mai connesso';
-            if (sec < 60) return `${sec}s fa`;
-            if (sec < 3600) return `${Math.floor(sec / 60)}m fa`;
-            return `${Math.floor(sec / 3600)}h fa`;
-        }
-
-        function renderFleetDashboard() {
-            const container = document.getElementById('devices-grid-container');
-            const chips = document.getElementById('fleet-filter-chips');
-            if (!container) return;
-
-            if (chips) {
-                const allFleets = ['*', ...fleetList];
-                chips.innerHTML = allFleets.map(fl => {
-                    const on = activeFleetFilter === fl;
-                    const cnt = fl === '*' ? schoolDevices.length : schoolDevices.filter(d => (d.fleet_id || 'FLOTTA-AULE') === fl).length;
-                    return `<button type="button" onclick="setFleetFilter('${esc(fl)}')" class="${on ? 'hw-key-accent' : 'hw-key'} px-2.5 py-1 rounded-lg uppercase">${fl === '*' ? 'TUTTE' : esc(fl)} (${cnt})</button>`;
-                }).join('');
-            }
-
-            const visible = activeFleetFilter === '*'
-                ? schoolDevices
-                : schoolDevices.filter(d => (d.fleet_id || 'FLOTTA-AULE') === activeFleetFilter);
-
-            document.getElementById('metric-total-nodes').innerText = visible.length;
-            document.getElementById('metric-online-nodes').innerText = visible.filter(d => d.status === 'online').length;
-            document.getElementById('metric-battery-warning').innerText = visible.filter(d => d.battery_level < 20).length;
-            document.getElementById('metric-tamper-alerts').innerText = visible.filter(d => d.is_tampered || d.status === 'tamper').length;
-
-            container.innerHTML = visible.map(d => {
-                const tamp = d.is_tampered || d.status === 'tamper';
-                const off = d.status === 'offline';
-                const col = tamp ? 'var(--signal-red)' : (off ? 'var(--text-muted)' : (d.battery_level < 20 ? 'var(--signal-amber)' : 'var(--signal-emerald)'));
-                const label = tamp ? 'TAMPER ALERT' : (off ? 'OFFLINE' : (d.battery_level < 20 ? 'LOW BATT' : 'ONLINE'));
-                const modeBadge = d.is_dummy
-                    ? `<span class="px-1.5 py-0.5 rounded font-mono text-[9px] font-bold" style="background:rgba(255,159,10,0.16);color:var(--signal-amber);">DEMO</span>`
-                    : `<span class="px-1.5 py-0.5 rounded font-mono text-[9px] font-bold" style="background:rgba(16,233,136,0.16);color:var(--signal-emerald);">LIVE HW</span>`;
-
-                return `
-                    <div class="hw-inset p-4 rounded-xl flex flex-col justify-between" style="border-left: 3px solid ${col};">
-                        <div>
-                            <div class="flex justify-between items-start gap-2 mb-1">
-                                <span class="font-display font-bold text-sm t-main leading-tight">${esc(d.device_name)}</span>
-                                <span class="font-mono text-[9px] font-extrabold uppercase shrink-0" style="color:${col};">${label}</span>
-                            </div>
-                            <div class="flex flex-wrap items-center gap-1.5 mb-2">
-                                ${modeBadge}
-                                <span class="px-1.5 py-0.5 rounded hw-surface-2 font-mono text-[9px] font-bold t-accent">${esc(d.fleet_id || 'FLOTTA-AULE')}</span>
-                                <span class="px-1.5 py-0.5 rounded hw-surface-2 font-mono text-[9px] t-sub">${esc(d.device_type || 'door_nfc')}</span>
-                                ${d.class_name ? `<span class="px-1.5 py-0.5 rounded hw-surface-2 font-mono text-[9px] t-sub">${esc(d.class_name)}</span>` : ''}
-                            </div>
-                            <div class="text-[10px] font-mono t-muted mb-2.5">${esc(d.location)} · ${esc(d.device_code)} · FW ${esc(d.fw_version || '1.0.0')}</div>
-                            <div class="grid grid-cols-2 gap-2 text-[10px] font-mono hw-surface-2 p-2.5 rounded-lg mb-2.5">
-                                <div><span class="t-muted text-[9px] block">TEMP CHIP / HALL</span><strong style="color:var(--signal-amber);">${d.chip_temp_c !== null && d.chip_temp_c !== undefined ? Number(d.chip_temp_c).toFixed(1) + '°C' : '--'}${d.hall_value !== null && d.hall_value !== undefined ? ' · H:' + d.hall_value : ''}</strong></div>
-                                <div><span class="t-muted text-[9px] block">WI-FI RSSI</span><strong style="color:var(--signal-cyan);">${d.rssi} dBm</strong></div>
-                                <div><span class="t-muted text-[9px] block">RAM / RESET</span><strong class="t-main truncate block">${d.free_heap ? Math.round(Number(d.free_heap)/1024) + 'KB' : '--'}${d.reset_reason ? ' · ' + esc(d.reset_reason) : ''}</strong></div>
-                                <div><span class="t-muted text-[9px] block">HEARTBEAT / IP</span><strong class="t-sub truncate block">${d.is_dummy ? 'Simulato' : esc(formatAgo(d.seconds_ago))}${d.pending_command ? ' · ' + esc(d.pending_command) : ''}</strong></div>
-                                ${tamp ? `<div class="col-span-2 pt-1 border-t" style="border-color:var(--border-hair); color:var(--signal-red);"><strong>🚨 MOTIVO: ${esc(d.tamper_reason || 'MANOMISSIONE')}</strong></div>` : ''}
-                            </div>
-                        </div>
-                        <div class="flex flex-wrap gap-1.5">
-                            <button onclick="sendDeviceCommand('${esc(d.device_code)}', 'PING')" class="hw-key flex-1 py-1.5 rounded-lg font-mono text-[10px] font-bold">PING</button>
-                            <button onclick="sendDeviceCommand('${esc(d.device_code)}', 'BUZZER_TEST')" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px]" title="Test Buzzer"><i class="fa-solid fa-volume-high"></i></button>
-                            <button onclick="sendDeviceCommand('${esc(d.device_code)}', 'REBOOT')" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px]" title="Riavvia ESP32"><i class="fa-solid fa-rotate-right"></i></button>
-                            <button onclick="toggleTamperTest('${esc(d.device_code)}')" class="hw-key px-2.5 py-1.5 rounded-lg text-[10px]" style="color:${tamp ? 'var(--signal-emerald)' : 'var(--signal-amber)'};" title="${tamp ? 'Resetta Allarme Antifurto (ESP32 + Web)' : 'Attiva Test Allarme Antifurto (ESP32 + Web)'}"><i class="fa-solid ${tamp ? 'fa-bell-slash' : 'fa-bell'}"></i></button>
-                            <button onclick="deleteDeviceNode('${esc(d.device_code)}')" class="hw-key px-2.5 py-1.5 rounded-lg text-[10px]" style="color:var(--signal-red);" title="Elimina nodo"><i class="fa-solid fa-trash"></i></button>
-                        </div>
-                    </div>
-                `;
-            }).join('') || `<div class="col-span-full p-8 text-center font-mono text-xs t-muted hw-inset rounded-xl">Nessun dispositivo in questa flotta.</div>`;
         }
 
         async function toggleTamperTest(code) { await api('/api/devices/tamper', 'POST', { device_code: code }); await loadDevicesData(); await pollTamperSecurityStatus(); }
