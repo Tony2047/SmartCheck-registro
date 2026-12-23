@@ -684,7 +684,7 @@
 
                     <h1 class="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[0.95] t-main">
                         SMARTCHECK<span class="t-accent">_</span><br>
-                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v35</span>
+                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v36</span>
                     </h1>
 
                     <!-- LIVE OSCILLOSCOPE / SIGNAL SUBSTRATE -->
@@ -1824,10 +1824,15 @@
 
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <div id="fleet-filter-chips" class="flex items-center gap-1.5 flex-wrap font-mono text-[10px]"></div>
-                    <div class="flex items-center gap-1.5">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <button type="button" id="btn-fleet-live-toggle" onclick="toggleFleetLivePolling()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-extrabold flex items-center gap-1.5" style="color:var(--signal-emerald); border-color:var(--signal-emerald);" title="Aggiornamento telemetria istante per istante ogni 2.5s">
+                            <span id="fleet-live-dot" class="led led-emerald animate-pulse"></span>
+                            <span id="fleet-live-label">LIVE 2.5s</span>
+                        </button>
+                        <span id="fleet-last-tick" class="text-[10px] font-mono t-muted hidden sm:inline">--:--:--</span>
                         <button type="button" onclick="toggleEspRegisterForm()" class="hw-key-accent px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase">+ REGISTRA NODO</button>
                         <button type="button" onclick="toggleEspApiGuide()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold">API FIRMWARE</button>
-                        <button type="button" onclick="loadDevicesData()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px]"><i class="fa-solid fa-rotate"></i></button>
+                        <button type="button" onclick="loadDevicesData()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px]" title="Aggiorna ora"><i class="fa-solid fa-rotate"></i></button>
                     </div>
                 </div>
 
@@ -2263,7 +2268,7 @@
                         </div>
                         <div class="sm:col-span-4">
                             <label class="block text-[9.5px] uppercase font-bold t-accent mb-1">2. BILANCIATO (Predefinito)</label>
-                            <input type="text" id="ai-cfg-model-balanced" list="ai-models-datalist" value="gemini-3.8-flash" placeholder="es. gemini-3.8-flash" class="hw-input w-full px-3 py-1.5 rounded-lg text-xs font-bold">
+                            <input type="text" id="ai-cfg-model-balanced" list="ai-models-datalist" value="gemini-4-helium" placeholder="es. gemini-4-helium" class="hw-input w-full px-3 py-1.5 rounded-lg text-xs font-bold">
                         </div>
                         <div class="sm:col-span-4">
                             <label class="block text-[9.5px] uppercase font-bold mb-1" style="color:var(--signal-cyan);">3. VELOCE &amp; AI GUARD</label>
@@ -2271,6 +2276,7 @@
                         </div>
                         <datalist id="ai-models-datalist">
                             <option value="gemini-4-neon">Gemini 4 Neon</option>
+                            <option value="gemini-4-helium">Gemini 4 Helium</option>
                             <option value="gemini-4-argon">Gemini 4 Argon</option>
                             <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
                             <option value="gemini-3.7-flash">Gemini 3.7 Flash</option>
@@ -2317,7 +2323,7 @@
                     <div class="flex items-start gap-2.5">
                         <div class="px-2 py-1 rounded font-mono text-[10px] font-black shrink-0" style="background: var(--accent); color: var(--accent-fg);">AI</div>
                         <div class="hw-surface-2 p-3 rounded-xl text-xs t-main max-w-xl leading-relaxed">
-                            Terminale AI 3-Tier pronto: <strong>PRO</strong> (<code>gemini-4-neon</code>), <strong>BILANCIATO</strong> (<code>gemini-3.8-flash</code>) e <strong>VELOCE / AI GUARD</strong> (<code>gemini-3.5-flash-lite</code>). Se un modello ha quota 0 sul piano Free, il server scala automaticamente al livello successivo!
+                            Terminale AI 3-Tier pronto: <strong>PRO</strong> (<code>gemini-4-neon</code>), <strong>BILANCIATO</strong> (<code>gemini-4-helium</code>) e <strong>VELOCE / AI GUARD</strong> (<code>gemini-3.5-flash-lite</code>). Se un modello ha quota 0 sul piano Free, il server scala automaticamente al livello successivo!
                         </div>
                     </div>
                 </div>
@@ -2329,7 +2335,7 @@
                 </div>
                 <div class="flex items-center gap-2 shrink-0 flex-wrap sm:flex-nowrap">
                     <select id="ai-lab-active-model" class="hw-input px-2.5 py-2.5 rounded-xl font-mono text-[11px] font-bold sm:w-56 shrink-0" title="Scegli con quale modello chattare ora">
-                        <option value="tier:balanced">⚖️ Bilanciato (3.8 Flash)</option>
+                        <option value="tier:balanced">⚖️ Bilanciato (4 Helium)</option>
                         <option value="tier:pro">🧠 Pro (4 Neon)</option>
                         <option value="tier:fast">⚡ Veloce (3.5 Flash-Lite)</option>
                     </select>
@@ -2749,6 +2755,31 @@
             </div>
             <input type="text" id="lab-assign-search" oninput="renderLabBenchAssignList()" placeholder="Filtra studente..." class="hw-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs mb-3">
             <div id="lab-assign-students-list" class="flex-grow overflow-y-auto space-y-1.5 pr-1"></div>
+        </div>
+    </div>
+
+    <!-- ================= MODALE ISPETTORE TELEMETRIA LIVE ESP32 (TEMPO REALE 2.5s) ================= -->
+    <div id="modal-esp-inspector" class="hidden fixed inset-0 z-[138] flex items-center justify-center hw-modal-backdrop p-3 sm:p-5" onclick="if(event.target===this) closeEspInspectorModal()">
+        <div class="hw-panel hw-reticle w-full max-w-4xl max-h-[92vh] p-5 sm:p-6 rounded-2xl flex flex-col overflow-hidden gap-4">
+            <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b shrink-0" style="border-color: var(--border-hair);">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 font-mono text-[10px] font-extrabold uppercase tracking-widest">
+                        <span class="led led-emerald animate-pulse" id="espi-led"></span>
+                        <span class="t-accent">LIVE TELEMETRY INSPECTOR // AUTO 2.5s</span>
+                        <span id="espi-status-badge" class="px-2 py-0.5 rounded hw-inset t-main">ONLINE</span>
+                    </div>
+                    <h2 id="espi-title" class="font-display text-xl sm:text-2xl font-bold t-main mt-0.5 truncate">--</h2>
+                    <p id="espi-subtitle" class="text-[11px] font-mono t-sub truncate">--</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="loadDevicesData()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold" title="Aggiorna ora"><i class="fa-solid fa-rotate"></i></button>
+                    <button type="button" onclick="closeEspInspectorModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
+                </div>
+            </div>
+
+            <div id="espi-body" class="flex-1 overflow-y-auto space-y-4 pr-1"></div>
+
+            <div id="espi-footer" class="pt-3 border-t flex flex-wrap items-center justify-between gap-2 shrink-0" style="border-color: var(--border-hair);"></div>
         </div>
     </div>
 
@@ -8477,6 +8508,41 @@
             if (c) navigator.clipboard?.writeText(c).then(() => toast('Copiato', c, 'info'));
         }
 
+        let fleetLiveEnabled = true;
+        let fleetPollTimer = null;
+        let activeEspInspectorCode = null;
+
+        function stopFleetPolling() {
+            if (fleetPollTimer) { clearInterval(fleetPollTimer); fleetPollTimer = null; }
+        }
+        function startFleetPolling() {
+            stopFleetPolling();
+            if (!fleetLiveEnabled) return;
+            fleetPollTimer = setInterval(() => {
+                const modal = document.getElementById('modal-admin-console');
+                const tabEl = document.getElementById('content-admin-fleet');
+                const inspEl = document.getElementById('modal-esp-inspector');
+                const inspOpen = inspEl && !inspEl.classList.contains('hidden');
+                const fleetOpen = modal && !modal.classList.contains('hidden') && tabEl && !tabEl.classList.contains('hidden');
+                if (!fleetOpen && !inspOpen) { stopFleetPolling(); return; }
+                loadDevicesData();
+            }, 2500);
+        }
+        function toggleFleetLivePolling() {
+            fleetLiveEnabled = !fleetLiveEnabled;
+            const btn = document.getElementById('btn-fleet-live-toggle');
+            const dot = document.getElementById('fleet-live-dot');
+            const lbl = document.getElementById('fleet-live-label');
+            if (btn) {
+                btn.style.color = fleetLiveEnabled ? 'var(--signal-emerald)' : 'var(--text-muted)';
+                btn.style.borderColor = fleetLiveEnabled ? 'var(--signal-emerald)' : 'var(--border-strong)';
+            }
+            if (dot) dot.className = fleetLiveEnabled ? 'led led-emerald animate-pulse' : 'led led-off';
+            if (lbl) lbl.textContent = fleetLiveEnabled ? 'LIVE 2.5s' : 'IN PAUSA';
+            if (fleetLiveEnabled) { loadDevicesData(); startFleetPolling(); }
+            else stopFleetPolling();
+        }
+
         function openAdminConsoleModal() {
             if (currentUser?.role !== 'admin') return;
             document.getElementById('modal-admin-console')?.classList.remove('hidden');
@@ -8509,6 +8575,8 @@
 
         function closeAdminConsoleModal() {
             stopNfcPolling();
+            stopFleetPolling();
+            closeEspInspectorModal();
             document.getElementById('modal-admin-console')?.classList.add('hidden');
         }
 
@@ -8807,7 +8875,7 @@
             } else {
                 stopNfcPolling();
             }
-            if (tab === 'fleet') loadDevicesData();
+            if (tab === 'fleet') { loadDevicesData(); startFleetPolling(); } else { stopFleetPolling(); }
             if (tab === 'school') loadAdminSchoolPanel();
             if (tab === 'cv') loadClasseVivaStatus();
             if (tab === 'users') loadAdminUsers();
@@ -8835,6 +8903,357 @@
                 await loadDevicesData();
                 toast('Nodo Registrato', `${device_code} in ${fleet_id}`, 'success');
             } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        async function sendDeviceCommand(code, command) {
+            try {
+                await api('/api/devices/command', 'POST', { device_code: code, command });
+                await loadDevicesData();
+                toast('Comando Accodato', `${command} → ${code} (eseguito al prossimo heartbeat)`, 'info');
+            } catch (e) { toast('Errore Comando', e.message, 'error'); }
+        }
+
+        async function deleteDeviceNode(code) {
+            if (!confirm(`Eliminare il nodo ${code} dalla flotta?`)) return;
+            try {
+                await api(`/api/devices/${encodeURIComponent(code)}`, 'DELETE');
+                await loadDevicesData();
+                toast('Nodo Rimosso', code, 'info');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        function formatAgo(sec) {
+            if (sec === null || sec === undefined) return 'Mai connesso';
+            if (sec < 60) return `${sec}s fa`;
+            if (sec < 3600) return `${Math.floor(sec / 60)}m fa`;
+            return `${Math.floor(sec / 3600)}h fa`;
+        }
+
+        function formatUptimeSec(sec) {
+            const s = Math.max(0, Number(sec || 0));
+            if (!s) return '--';
+            const d = Math.floor(s / 86400);
+            const h = Math.floor((s % 86400) / 3600);
+            const m = Math.floor((s % 3600) / 60);
+            const r = Math.floor(s % 60);
+            if (d > 0) return `${d}g ${h}h ${m}m`;
+            if (h > 0) return `${h}h ${m}m ${r}s`;
+            if (m > 0) return `${m}m ${r}s`;
+            return `${r}s`;
+        }
+
+        function rssiToPercent(rssi) {
+            const v = Number(rssi);
+            if (!Number.isFinite(v) || v === 0) return 0;
+            if (v >= -50) return 100;
+            if (v <= -100) return 0;
+            return Math.round(2 * (v + 100));
+        }
+
+        function buildSparklineSvg(values, color, minFloor = null, maxCeil = null, height = 34) {
+            const pts = (values || []).filter(v => v !== null && v !== undefined && Number.isFinite(Number(v))).map(Number);
+            if (pts.length < 2) {
+                return `<div class="h-[${height}px] flex items-center justify-center text-[9px] font-mono t-muted">Raccolta campioni live...</div>`;
+            }
+            let minV = Math.min(...pts);
+            let maxV = Math.max(...pts);
+            if (minFloor !== null) minV = Math.min(minV, minFloor);
+            if (maxCeil !== null) maxV = Math.max(maxV, maxCeil);
+            const span = Math.max(0.5, maxV - minV);
+            const w = 220, pad = 3;
+            const coords = pts.map((v, idx) => {
+                const x = pad + (idx / Math.max(1, pts.length - 1)) * (w - pad * 2);
+                const y = (height - pad) - ((v - minV) / span) * (height - pad * 2);
+                return `${x.toFixed(1)},${y.toFixed(1)}`;
+            });
+            const lastPt = coords[coords.length - 1].split(',');
+            return `
+                <svg viewBox="0 0 ${w} ${height}" class="w-full" style="height:${height}px;" preserveAspectRatio="none">
+                    <polyline fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${coords.join(' ')}" />
+                    <circle cx="${lastPt[0]}" cy="${lastPt[1]}" r="3" fill="${color}" />
+                </svg>
+            `;
+        }
+
+        function getPowerBadgeInfo(d) {
+            const t = d.telemetry || {};
+            const src = String(t.power_source || (Number(d.battery_voltage || 5) >= 4.45 ? 'USB' : 'BATTERY')).toUpperCase();
+            const isUsb = src.includes('USB') || src.includes('EXT');
+            const volt = Number(t.battery_voltage ?? d.battery_voltage ?? (isUsb ? 5.0 : 0));
+            const pct = Number(t.battery_level ?? d.battery_level ?? 100);
+            const realAdc = Boolean(t.adc_sense_enabled);
+            return {
+                isUsb,
+                src,
+                voltStr: Number.isFinite(volt) && volt > 0 ? `${volt.toFixed(2)}V` : '--',
+                pct,
+                realAdc,
+                icon: isUsb ? 'fa-plug-circle-bolt' : (pct < 25 ? 'fa-battery-quarter' : (pct < 70 ? 'fa-battery-half' : 'fa-battery-full')),
+                color: isUsb ? 'var(--signal-emerald)' : (pct < 20 ? 'var(--signal-red)' : (pct < 45 ? 'var(--signal-amber)' : 'var(--signal-emerald)')),
+                label: isUsb ? `USB · ${Number.isFinite(volt) && volt > 0 ? volt.toFixed(2) + 'V' : '5.0V'}` : `BATT · ${volt.toFixed(2)}V (${pct}%)`
+            };
+        }
+
+        function openEspInspectorModal(deviceCode) {
+            activeEspInspectorCode = deviceCode;
+            renderEspInspectorModal();
+            document.getElementById('modal-esp-inspector')?.classList.remove('hidden');
+            startFleetPolling();
+        }
+
+        function closeEspInspectorModal() {
+            activeEspInspectorCode = null;
+            document.getElementById('modal-esp-inspector')?.classList.add('hidden');
+        }
+
+        function renderEspInspectorModal() {
+            const modal = document.getElementById('modal-esp-inspector');
+            if (!modal || modal.classList.contains('hidden') || !activeEspInspectorCode) return;
+            const d = schoolDevices.find(x => x.device_code === activeEspInspectorCode);
+            if (!d) return;
+
+            const t = d.telemetry || {};
+            const tamp = d.is_tampered || d.status === 'tamper';
+            const off = d.status === 'offline';
+            const col = tamp ? 'var(--signal-red)' : (off ? 'var(--text-muted)' : 'var(--signal-emerald)');
+            const pwr = getPowerBadgeInfo(d);
+            const rssiQ = rssiToPercent(d.rssi);
+            const tempVal = d.chip_temp_c !== null && d.chip_temp_c !== undefined ? Number(d.chip_temp_c) : null;
+            const tempCol = tempVal === null ? 'var(--text-muted)' : (tempVal >= 68 ? 'var(--signal-red)' : (tempVal >= 55 ? 'var(--signal-amber)' : 'var(--signal-emerald)'));
+
+            const freeKb = d.free_heap ? Math.round(Number(d.free_heap) / 1024) : null;
+            const totalKb = t.heap_size ? Math.round(Number(t.heap_size) / 1024) : null;
+            const minKb = t.min_free_heap ? Math.round(Number(t.min_free_heap) / 1024) : null;
+            const maxAllocKb = t.max_alloc_heap ? Math.round(Number(t.max_alloc_heap) / 1024) : null;
+            const fragPct = (d.free_heap && t.max_alloc_heap)
+                ? Math.max(0, Math.round((1 - (Number(t.max_alloc_heap) / Math.max(1, Number(d.free_heap)))) * 100))
+                : null;
+
+            const hist = Array.isArray(t.history) ? t.history : [];
+            const tempSeries = hist.map(x => x.temp);
+            const rssiSeries = hist.map(x => x.rssi);
+            const latSeries = hist.map(x => x.lat);
+
+            document.getElementById('espi-title').textContent = `${d.device_name} (${d.device_code})`;
+            document.getElementById('espi-subtitle').textContent = `${d.location} · ${d.fleet_id} · ${d.device_type} · FW ${d.fw_version || '--'} · Aggiornato ${formatAgo(d.seconds_ago)}`;
+            const stBadge = document.getElementById('espi-status-badge');
+            if (stBadge) {
+                stBadge.textContent = tamp ? 'TAMPER ALERT' : (off ? 'OFFLINE' : 'ONLINE LIVE');
+                stBadge.style.color = col;
+            }
+            const led = document.getElementById('espi-led');
+            if (led) led.className = tamp ? 'led led-red animate-pulse' : (off ? 'led led-off' : 'led led-emerald animate-pulse');
+
+            const body = document.getElementById('espi-body');
+            if (body) {
+                body.innerHTML = `
+                    <!-- 4 KPI PRIMARI REAL-TIME -->
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 font-mono">
+                        <div class="hw-inset p-3.5 rounded-xl">
+                            <div class="text-[9.5px] t-muted uppercase">TEMP. SILICIO ESP32</div>
+                            <div class="text-2xl font-extrabold mt-1" style="color:${tempCol};">${tempVal !== null ? tempVal.toFixed(1) + '°C' : '--'}</div>
+                            <div class="text-[10px] t-sub mt-0.5">${tempVal === null ? 'Non disponibile' : (tempVal >= 68 ? 'Alta — verifica aerazione' : (tempVal >= 55 ? 'Normale sotto carico Wi-Fi' : 'Ottimale'))}</div>
+                        </div>
+                        <div class="hw-inset p-3.5 rounded-xl">
+                            <div class="text-[9.5px] t-muted uppercase">SEGNALE WI-FI</div>
+                            <div class="text-2xl font-extrabold mt-1" style="color:var(--signal-cyan);">${d.rssi} <span class="text-xs">dBm</span></div>
+                            <div class="text-[10px] t-sub mt-0.5">Qualità ${rssiQ}% · Ch ${t.wifi_channel ?? '--'} · Δ ${t.rssi_delta ?? 0} dB</div>
+                        </div>
+                        <div class="hw-inset p-3.5 rounded-xl">
+                            <div class="text-[9.5px] t-muted uppercase">ALIMENTAZIONE</div>
+                            <div class="text-lg font-extrabold mt-1 flex items-center gap-1.5" style="color:${pwr.color};"><i class="fa-solid ${pwr.icon}"></i><span>${esc(pwr.label)}</span></div>
+                            <div class="text-[10px] t-sub mt-0.5">${pwr.realAdc ? 'Sensore ADC reale su GPIO 34' : 'Rilevamento USB nominale (senza partitore ADC)'}</div>
+                        </div>
+                        <div class="hw-inset p-3.5 rounded-xl">
+                            <div class="text-[9.5px] t-muted uppercase">UPTIME &amp; LATENZA</div>
+                            <div class="text-xl font-extrabold t-main mt-1">${formatUptimeSec(d.uptime_sec)}</div>
+                            <div class="text-[10px] t-sub mt-0.5">Vercel RTT: <strong class="t-accent">${t.http_latency_ms ? t.http_latency_ms + ' ms' : '--'}</strong> · Reconn: ${t.wifi_reconnects ?? 0}</div>
+                        </div>
+                    </div>
+
+                    <!-- GRAFICI LIVE (ULTIMI 24 CAMPIONI) -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 font-mono">
+                        <div class="hw-inset p-3.5 rounded-xl space-y-2">
+                            <div class="flex items-center justify-between text-[10px]">
+                                <span class="font-extrabold uppercase" style="color:var(--signal-amber);">ANDAMENTO TEMPERATURA CHIP (°C)</span>
+                                <span class="t-muted">${hist.length} campioni</span>
+                            </div>
+                            ${buildSparklineSvg(tempSeries, 'var(--signal-amber)', 35, 70, 56)}
+                        </div>
+                        <div class="hw-inset p-3.5 rounded-xl space-y-2">
+                            <div class="flex items-center justify-between text-[10px]">
+                                <span class="font-extrabold uppercase" style="color:var(--signal-cyan);">ANDAMENTO SEGNALE WI-FI (dBm)</span>
+                                <span class="t-muted">${latSeries.filter(Boolean).length ? 'RTT ' + (t.http_latency_ms || '--') + 'ms' : hist.length + ' campioni'}</span>
+                            </div>
+                            ${buildSparklineSvg(rssiSeries, 'var(--signal-cyan)', -95, -40, 56)}
+                        </div>
+                    </div>
+
+                    <!-- SCHEDA COMPLETA HARDWARE, RETE E PERIFERICHE -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-[11px]">
+                        <div class="hw-inset p-3.5 rounded-xl space-y-1.5">
+                            <div class="text-[10px] font-extrabold uppercase t-accent pb-1 border-b" style="border-color:var(--border-hair);">CPU, MEMORIA &amp; CHIP</div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">Chip:</span><strong class="t-main">${esc(t.chip_model || 'ESP32')}${t.chip_rev !== null && t.chip_rev !== undefined ? ' rev.' + t.chip_rev : ''}</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">Frequenza CPU:</span><strong class="t-main">${t.cpu_mhz ? t.cpu_mhz + ' MHz' : '--'}</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">RAM Libera:</span><strong class="t-main">${freeKb !== null ? freeKb + ' KB' : '--'}${totalKb ? ' / ' + totalKb + ' KB' : ''}</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">RAM Minima:</span><strong class="t-sub">${minKb !== null ? minKb + ' KB' : '--'}</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">Blocco Max / Frag:</span><strong class="t-sub">${maxAllocKb !== null ? maxAllocKb + ' KB' : '--'}${fragPct !== null ? ' (' + fragPct + '%)' : ''}</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">Flash / SDK:</span><strong class="t-sub truncate">${t.flash_mb ? t.flash_mb + ' MB' : '--'} · ${esc(t.sdk_ver || '--')}</strong></div>
+                        </div>
+
+                        <div class="hw-inset p-3.5 rounded-xl space-y-1.5">
+                            <div class="text-[10px] font-extrabold uppercase pb-1 border-b" style="color:var(--signal-cyan); border-color:var(--border-hair);">RETE &amp; CONNETTIVITÀ</div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">SSID Wi-Fi:</span><strong class="t-main truncate">${esc(t.wifi_ssid || '--')}</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">IP Locale:</span><strong class="t-main">${esc(t.local_ip || '--')}</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">IP Pubblico:</span><strong class="t-sub truncate">${esc(d.ip_address || '--')}</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">Indirizzo MAC:</span><strong class="t-sub">${esc(t.mac_addr || '--')}</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">Canale / Qualità:</span><strong class="t-sub">CH ${t.wifi_channel ?? '--'} · ${rssiQ}%</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">Riconnessioni:</span><strong class="t-sub">${t.wifi_reconnects ?? 0}</strong></div>
+                        </div>
+
+                        <div class="hw-inset p-3.5 rounded-xl space-y-1.5">
+                            <div class="text-[10px] font-extrabold uppercase pb-1 border-b" style="color:var(--signal-emerald); border-color:var(--border-hair);">NFC PN532 &amp; SENSORI</div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">Stato PN532:</span><strong style="color:${t.pn532_ok === false ? 'var(--signal-red)' : 'var(--signal-emerald)'};">${t.pn532_ok === false ? 'ERRORE I2C' : (t.pn532_ok === true ? 'ATTIVO OK' : '--')}</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">Firmware PN532:</span><strong class="t-main">${esc(t.pn532_fw || '--')}</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">Tessere Lette:</span><strong class="t-accent">${t.nfc_scans ?? 0} dal boot</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">Ultimo Reset:</span><strong class="t-main">${esc(d.reset_reason || t.reset_reason || '--')}</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">Hall / Touch:</span><strong class="t-sub">${d.hall_value !== null && d.hall_value !== undefined ? d.hall_value : 'N/A'} / ${t.touch_val !== null && t.touch_val !== undefined ? t.touch_val : 'OFF'}</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">Antifurto:</span><strong style="color:${tamp ? 'var(--signal-red)' : 'var(--signal-emerald)'};">${tamp ? esc(d.tamper_reason || 'ALLARME') : 'SICURO'}</strong></div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            const foot = document.getElementById('espi-footer');
+            if (foot) {
+                foot.innerHTML = `
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="sendDeviceCommand('${esc(d.device_code)}', 'PING')" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold">PING</button>
+                        <button type="button" onclick="sendDeviceCommand('${esc(d.device_code)}', 'BUZZER_TEST')" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold"><i class="fa-solid fa-volume-high mr-1"></i>BUZZER</button>
+                        <button type="button" onclick="sendDeviceCommand('${esc(d.device_code)}', 'REBOOT')" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold" style="color:var(--signal-amber);"><i class="fa-solid fa-rotate-right mr-1"></i>RIAVVIA ESP32</button>
+                        <button type="button" onclick="toggleTamperTest('${esc(d.device_code)}')" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold" style="color:${tamp ? 'var(--signal-emerald)' : 'var(--signal-red)'};"><i class="fa-solid ${tamp ? 'fa-bell-slash' : 'fa-bell'} mr-1"></i>${tamp ? 'RESET ALLARME' : 'TEST ALLARME'}</button>
+                    </div>
+                    <button type="button" onclick="closeEspInspectorModal()" class="hw-key-accent px-4 py-1.5 rounded-lg font-mono text-[11px] uppercase">CHIUDI</button>
+                `;
+            }
+        }
+
+        function renderFleetDashboard() {
+            const container = document.getElementById('devices-grid-container');
+            const chips = document.getElementById('fleet-filter-chips');
+            const tickEl = document.getElementById('fleet-last-tick');
+            if (tickEl) tickEl.textContent = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            if (!container) return;
+
+            if (chips) {
+                const allFleets = ['*', ...fleetList];
+                chips.innerHTML = allFleets.map(fl => {
+                    const on = activeFleetFilter === fl;
+                    const cnt = fl === '*' ? schoolDevices.length : schoolDevices.filter(d => (d.fleet_id || 'FLOTTA-AULE') === fl).length;
+                    return `<button type="button" onclick="setFleetFilter('${esc(fl)}')" class="${on ? 'hw-key-accent' : 'hw-key'} px-2.5 py-1 rounded-lg uppercase">${fl === '*' ? 'TUTTE' : esc(fl)} (${cnt})</button>`;
+                }).join('');
+            }
+
+            const visible = activeFleetFilter === '*'
+                ? schoolDevices
+                : schoolDevices.filter(d => (d.fleet_id || 'FLOTTA-AULE') === activeFleetFilter);
+
+            document.getElementById('metric-total-nodes').innerText = visible.length;
+            document.getElementById('metric-online-nodes').innerText = visible.filter(d => d.status === 'online').length;
+            document.getElementById('metric-battery-warning').innerText = visible.filter(d => {
+                const p = getPowerBadgeInfo(d);
+                return !p.isUsb && p.pct < 20;
+            }).length;
+            document.getElementById('metric-tamper-alerts').innerText = visible.filter(d => d.is_tampered || d.status === 'tamper').length;
+
+            if (visible.length === 0) {
+                container.innerHTML = `
+                    <div class="md:col-span-2 lg:col-span-3 p-8 rounded-2xl hw-inset text-center space-y-2 font-mono">
+                        <div class="text-sm font-extrabold t-main">Nessun nodo ESP32 fisico rilevato</div>
+                        <div class="text-xs t-sub">Appena un ESP32 con firmware SmartCheck invia il suo primo heartbeat, comparirà automaticamente qui con telemetria live.</div>
+                    </div>
+                `;
+                renderEspInspectorModal();
+                return;
+            }
+
+            container.innerHTML = visible.map(d => {
+                const t = d.telemetry || {};
+                const tamp = d.is_tampered || d.status === 'tamper';
+                const off = d.status === 'offline';
+                const pwr = getPowerBadgeInfo(d);
+                const lowBatt = !pwr.isUsb && pwr.pct < 20;
+                const col = tamp ? 'var(--signal-red)' : (off ? 'var(--text-muted)' : (lowBatt ? 'var(--signal-amber)' : 'var(--signal-emerald)'));
+                const label = tamp ? 'TAMPER ALERT' : (off ? 'OFFLINE' : (lowBatt ? 'LOW BATT' : 'ONLINE'));
+                const rssiQ = rssiToPercent(d.rssi);
+                const tempVal = d.chip_temp_c !== null && d.chip_temp_c !== undefined ? Number(d.chip_temp_c) : null;
+                const tempCol = tempVal === null ? 'var(--text-muted)' : (tempVal >= 68 ? 'var(--signal-red)' : (tempVal >= 55 ? 'var(--signal-amber)' : 'var(--signal-emerald)'));
+                const freeKb = d.free_heap ? Math.round(Number(d.free_heap) / 1024) : null;
+                const hist = Array.isArray(t.history) ? t.history : [];
+
+                return `
+                    <div class="hw-inset p-4 rounded-xl flex flex-col justify-between gap-2.5" style="border-left: 3px solid ${col};">
+                        <div>
+                            <div class="flex justify-between items-start gap-2 mb-1">
+                                <span class="font-display font-bold text-sm t-main leading-tight">${esc(d.device_name)}</span>
+                                <span class="font-mono text-[9px] font-extrabold uppercase shrink-0" style="color:${col};">${label}</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1.5 mb-2">
+                                <span class="px-1.5 py-0.5 rounded font-mono text-[9px] font-bold" style="background:rgba(16,233,136,0.16);color:var(--signal-emerald);">LIVE HW</span>
+                                <span class="px-1.5 py-0.5 rounded hw-surface-2 font-mono text-[9px] font-bold t-accent">${esc(d.fleet_id || 'FLOTTA-AULE')}</span>
+                                <span class="px-1.5 py-0.5 rounded hw-surface-2 font-mono text-[9px] font-bold" style="color:${pwr.color};"><i class="fa-solid ${pwr.icon} mr-1"></i>${esc(pwr.label)}</span>
+                                ${d.class_name ? `<span class="px-1.5 py-0.5 rounded hw-surface-2 font-mono text-[9px] t-sub">${esc(d.class_name)}</span>` : ''}
+                            </div>
+                            <div class="text-[10px] font-mono t-muted mb-2.5 truncate">${esc(d.location)} · ${esc(d.device_code)} · FW ${esc(d.fw_version || '--')}</div>
+
+                            <div class="grid grid-cols-2 gap-2 text-[10px] font-mono hw-surface-2 p-2.5 rounded-lg mb-2">
+                                <div>
+                                    <span class="t-muted text-[9px] block">TEMP CHIP</span>
+                                    <strong style="color:${tempCol};">${tempVal !== null ? tempVal.toFixed(1) + '°C' : '--'}</strong>
+                                </div>
+                                <div>
+                                    <span class="t-muted text-[9px] block">WI-FI SEGNALE</span>
+                                    <strong style="color:var(--signal-cyan);">${d.rssi} dBm <span class="text-[9px] t-sub">(${rssiQ}%)</span></strong>
+                                </div>
+                                <div>
+                                    <span class="t-muted text-[9px] block">RAM / CPU</span>
+                                    <strong class="t-main truncate block">${freeKb !== null ? freeKb + 'KB' : '--'}${t.cpu_mhz ? ' · ' + t.cpu_mhz + 'MHz' : ''}</strong>
+                                </div>
+                                <div>
+                                    <span class="t-muted text-[9px] block">UPTIME / RTT</span>
+                                    <strong class="t-sub truncate block">${formatUptimeSec(d.uptime_sec)}${t.http_latency_ms ? ' · ' + t.http_latency_ms + 'ms' : ''}</strong>
+                                </div>
+                                <div>
+                                    <span class="t-muted text-[9px] block">PN532 / LETTURE</span>
+                                    <strong style="color:${t.pn532_ok === false ? 'var(--signal-red)' : 'var(--signal-emerald)'};">${t.pn532_ok === false ? 'ERRORE' : 'OK'}${t.nfc_scans ? ' · ' + t.nfc_scans + ' tag' : ''}</strong>
+                                </div>
+                                <div>
+                                    <span class="t-muted text-[9px] block">HEARTBEAT / IP</span>
+                                    <strong class="t-sub truncate block">${esc(formatAgo(d.seconds_ago))}${t.local_ip ? ' · ' + esc(t.local_ip) : ''}</strong>
+                                </div>
+                                ${hist.length >= 2 ? `
+                                    <div class="col-span-2 grid grid-cols-2 gap-2 pt-1.5 border-t" style="border-color:var(--border-hair);">
+                                        <div><span class="text-[8.5px] t-muted block">TEMP LIVE</span>${buildSparklineSvg(hist.map(x => x.temp), 'var(--signal-amber)', 35, 70, 24)}</div>
+                                        <div><span class="text-[8.5px] t-muted block">RSSI LIVE</span>${buildSparklineSvg(hist.map(x => x.rssi), 'var(--signal-cyan)', -95, -40, 24)}</div>
+                                    </div>
+                                ` : ''}
+                                ${tamp ? `<div class="col-span-2 pt-1 border-t" style="border-color:var(--border-hair); color:var(--signal-red);"><strong>🚨 MOTIVO: ${esc(d.tamper_reason || 'MANOMISSIONE')}</strong></div>` : ''}
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="openEspInspectorModal('${esc(d.device_code)}')" class="hw-key-accent flex-1 py-1.5 rounded-lg font-mono text-[10px] uppercase"><i class="fa-solid fa-wave-square mr-1"></i>TELEMETRIA</button>
+                            <button type="button" onclick="sendDeviceCommand('${esc(d.device_code)}', 'PING')" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold">PING</button>
+                            <button type="button" onclick="sendDeviceCommand('${esc(d.device_code)}', 'BUZZER_TEST')" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px]" title="Test Buzzer"><i class="fa-solid fa-volume-high"></i></button>
+                            <button type="button" onclick="sendDeviceCommand('${esc(d.device_code)}', 'REBOOT')" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px]" title="Riavvia ESP32"><i class="fa-solid fa-rotate-right"></i></button>
+                            <button type="button" onclick="toggleTamperTest('${esc(d.device_code)}')" class="hw-key px-2.5 py-1.5 rounded-lg text-[10px]" style="color:${tamp ? 'var(--signal-emerald)' : 'var(--signal-amber)'};" title="${tamp ? 'Resetta Allarme Antifurto' : 'Test Allarme Antifurto'}"><i class="fa-solid ${tamp ? 'fa-bell-slash' : 'fa-bell'}"></i></button>
+                            <button type="button" onclick="deleteDeviceNode('${esc(d.device_code)}')" class="hw-key px-2.5 py-1.5 rounded-lg text-[10px]" style="color:var(--signal-red);" title="Elimina nodo"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            renderEspInspectorModal();
         }
 
         async function sendDeviceCommand(code, command) {
@@ -9802,7 +10221,7 @@
             if (Array.isArray(cfg?.cached_models) && cfg.cached_models.length > 0) cachedAiModelsList = cfg.cached_models;
 
             const proId = cfg?.model_pro || 'gemini-4-neon';
-            const balId = cfg?.model_balanced || 'gemini-3.8-flash';
+            const balId = cfg?.model_balanced || 'gemini-4-helium';
             const fastId = cfg?.model_fast || 'gemini-3.5-flash-lite';
 
             const dl = document.getElementById('ai-models-datalist');
@@ -9843,7 +10262,7 @@
                 const cfg = await api('/api/admin/ai/config');
                 const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null) el.value = v; };
                 setVal('ai-cfg-model-pro', cfg.model_pro || 'gemini-4-neon');
-                setVal('ai-cfg-model-balanced', cfg.model_balanced || 'gemini-3.8-flash');
+                setVal('ai-cfg-model-balanced', cfg.model_balanced || 'gemini-4-helium');
                 setVal('ai-cfg-model-fast', cfg.model_fast || 'gemini-3.5-flash-lite');
                 setVal('ai-cfg-limit', Number(cfg.daily_limit || 100));
                 setVal('ai-cfg-student-mode', cfg.student_ai_mode || 'whitelist');
@@ -9898,7 +10317,7 @@
         async function saveAdminGeminiConfig() {
             const api_key = (document.getElementById('ai-cfg-key')?.value || '').trim();
             const model_pro = (document.getElementById('ai-cfg-model-pro')?.value || 'gemini-4-neon').trim();
-            const model_balanced = (document.getElementById('ai-cfg-model-balanced')?.value || 'gemini-3.8-flash').trim();
+            const model_balanced = (document.getElementById('ai-cfg-model-balanced')?.value || 'gemini-4-helium').trim();
             const model_fast = (document.getElementById('ai-cfg-model-fast')?.value || 'gemini-3.5-flash-lite').trim();
             const only_admin = Boolean(document.getElementById('ai-cfg-only-admin')?.checked);
             const enabled = Boolean(document.getElementById('ai-cfg-enabled')?.checked);
@@ -9922,7 +10341,7 @@
         async function testAdminGeminiConfig() {
             const api_key = (document.getElementById('ai-cfg-key')?.value || '').trim();
             const selVal = document.getElementById('ai-lab-active-model')?.value || 'tier:balanced';
-            let model = (document.getElementById('ai-cfg-model-balanced')?.value || 'gemini-3.8-flash').trim();
+            let model = (document.getElementById('ai-cfg-model-balanced')?.value || 'gemini-4-helium').trim();
             if (selVal === 'tier:pro') model = (document.getElementById('ai-cfg-model-pro')?.value || 'gemini-4-neon').trim();
             else if (selVal === 'tier:fast') model = (document.getElementById('ai-cfg-model-fast')?.value || 'gemini-3.5-flash-lite').trim();
             else if (!selVal.startsWith('tier:')) model = selVal;
