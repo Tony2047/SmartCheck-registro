@@ -684,7 +684,7 @@
 
                     <h1 class="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[0.95] t-main">
                         SMARTCHECK<span class="t-accent">_</span><br>
-                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v32</span>
+                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v33</span>
                     </h1>
 
                     <!-- LIVE OSCILLOSCOPE / SIGNAL SUBSTRATE -->
@@ -1659,7 +1659,7 @@
                 <div>
                     <div class="font-mono text-[10px] font-bold uppercase tracking-widest" style="color: var(--signal-cyan);">RECOVERY // OTP</div>
                     <h3 class="font-display text-lg font-bold t-main">Recupero Password</h3>
-                    <p id="forgot-subtitle" class="text-[11px] font-mono t-sub mt-0.5">Ricevi un codice monouso via email</p>
+                    <p id="forgot-subtitle" class="text-[11px] font-mono t-sub mt-0.5">Ricevi link diretto e codice OTP via email</p>
                 </div>
                 <button type="button" onclick="closeForgotPasswordModal()" class="hw-key w-8 h-8 rounded-lg flex items-center justify-center text-xs">✕</button>
             </div>
@@ -1671,8 +1671,8 @@
                 </div>
 
                 <div>
-                    <label for="forgot-identifier" class="block text-[10px] font-mono uppercase font-bold t-sub mb-1.5">Username o Email Associata</label>
-                    <input type="text" id="forgot-identifier" autocomplete="username" placeholder="cognome.nome" class="hw-input w-full px-4 py-3 rounded-xl font-mono text-sm">
+                    <label for="forgot-identifier" class="block text-[10px] font-mono uppercase font-bold t-sub mb-1.5">Email Associata o Username</label>
+                    <input type="text" id="forgot-identifier" autocomplete="username" placeholder="tua.email@esempio.it oppure cognome.nome" class="hw-input w-full px-4 py-3 rounded-xl font-mono text-sm">
                 </div>
 
                 <div id="forgot-manual-note-wrap" class="hidden">
@@ -1684,7 +1684,7 @@
                 <p id="forgot-success-1" class="hidden text-xs font-mono font-bold text-center p-3 rounded-xl border" style="background: rgba(16,233,136,0.14); border-color: rgba(16,233,136,0.45); color: var(--signal-emerald);"></p>
 
                 <button type="button" id="btn-forgot-send" onclick="requestOtpReset()" class="hw-key-accent w-full py-3 rounded-xl font-mono text-xs uppercase tracking-wider flex items-center justify-center gap-2">
-                    <i class="fa-regular fa-paper-plane"></i> <span>INVIA CODICE OTP</span>
+                    <i class="fa-regular fa-paper-plane"></i> <span>INVIA LINK / CODICE VIA EMAIL</span>
                 </button>
                 <button type="button" id="btn-forgot-manual-send" onclick="submitManualPasswordResetRequest()" class="hidden hw-key-accent w-full py-3 rounded-xl font-mono text-xs uppercase tracking-wider flex items-center justify-center gap-2">
                     <i class="fa-solid fa-user-shield"></i> <span>INVIA RICHIESTA AD ADMIN / DIRIGENTE</span>
@@ -2080,6 +2080,19 @@
                     <div class="flex items-center gap-2 shrink-0">
                         <button type="button" onclick="copyResetCode()" class="hw-key-accent px-3.5 py-2 rounded-lg font-mono text-xs flex items-center gap-1.5"><i class="fa-regular fa-copy"></i> COPIA</button>
                         <button type="button" onclick="document.getElementById('admin-temp-pass-banner').classList.add('hidden')" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
+                    </div>
+                </div>
+
+                <!-- STATO SERVIZIO EMAIL BREVO (RESET AUTONOMO OTP + LINK DIRETTO) -->
+                <div class="p-3 rounded-xl hw-inset flex flex-wrap items-center justify-between gap-2 shrink-0 font-mono text-[11px]" style="border-left: 3px solid var(--signal-cyan);">
+                    <div class="flex items-center gap-2 flex-wrap min-w-0">
+                        <span class="t-sub font-bold"><i class="fa-solid fa-envelope-circle-check mr-1" style="color:var(--signal-cyan);"></i>EMAIL RESET (BREVO):</span>
+                        <span id="admin-mail-status-pill" class="px-2 py-0.5 rounded hw-surface-2 font-extrabold t-muted">VERIFICA...</span>
+                        <span id="admin-mail-from-label" class="text-[10px] t-muted truncate"></span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <input type="email" id="admin-mail-test-to" placeholder="email per test..." class="hw-input px-2.5 py-1 rounded-lg font-mono text-[11px] w-44">
+                        <button type="button" id="btn-admin-mail-test" onclick="sendAdminTestEmail()" class="hw-key px-2.5 py-1 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-cyan);">INVIA TEST</button>
                     </div>
                 </div>
 
@@ -2725,6 +2738,10 @@
                         <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">Banco (es. banco_05)</label>
                         <input type="text" id="edit-user-desk" placeholder="Vuoto = Libero" class="hw-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs">
                     </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">Email di Recupero (per Reset OTP autonomo)</label>
+                    <input type="email" id="edit-user-email" placeholder="studente@esempio.it" class="hw-input w-full px-3.5 py-2.5 rounded-xl font-mono text-xs lowercase">
                 </div>
                 <div>
                     <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">UID Badge NFC (es. 04A1B2C3)</label>
@@ -4217,7 +4234,7 @@
                 errEl?.classList.remove('hidden');
                 if (isResend && resendBtn) { resendBtn.disabled = false; resendBtn.innerText = 'Reinvia codice'; }
             } finally {
-                if (!isResend && sendBtn) { sendBtn.disabled = false; sendBtn.innerHTML = '<i class="fa-regular fa-paper-plane"></i> <span>INVIA CODICE OTP</span>'; }
+                if (!isResend && sendBtn) { sendBtn.disabled = false; sendBtn.innerHTML = '<i class="fa-regular fa-paper-plane"></i> <span>INVIA LINK / CODICE VIA EMAIL</span>'; }
             }
         }
         async function confirmOtpReset() {
@@ -7107,7 +7124,44 @@
         let adminUsersList = [];
         let adminPwdResetRequests = [];
 
+        async function loadAdminMailStatus() {
+            const pill = document.getElementById('admin-mail-status-pill');
+            const fromLbl = document.getElementById('admin-mail-from-label');
+            const toInp = document.getElementById('admin-mail-test-to');
+            if (!pill) return;
+            try {
+                const st = await api('/api/admin/mail/status');
+                if (st.configured) {
+                    pill.textContent = `ATTIVO (${String(st.provider || 'brevo').toUpperCase()})`;
+                    pill.style.color = 'var(--signal-emerald)';
+                    if (fromLbl) fromLbl.textContent = st.mail_from ? `Mittente: ${st.mail_from}` : '';
+                } else {
+                    pill.textContent = 'NON CONFIGURATO SU VERCEL';
+                    pill.style.color = 'var(--signal-amber)';
+                    if (fromLbl) fromLbl.textContent = 'Imposta BREVO_API_KEY + MAIL_FROM su Vercel';
+                }
+                if (toInp && !toInp.value && currentUser?.email) toInp.value = currentUser.email;
+            } catch (e) {}
+        }
+
+        async function sendAdminTestEmail() {
+            const toInp = document.getElementById('admin-mail-test-to');
+            const btn = document.getElementById('btn-admin-mail-test');
+            const to_email = (toInp?.value || currentUser?.email || '').trim().toLowerCase();
+            if (!to_email) return toast('Inserisci email', 'Scrivi l\'indirizzo a cui spedire il test Brevo', 'error');
+            if (btn) { btn.disabled = true; btn.textContent = 'INVIO...'; }
+            try {
+                const res = await api('/api/admin/mail/test', 'POST', { to_email });
+                toast('Email di Test Inviata!', `Controlla ${res.to_email} (anche Spam)`, 'success', 5500);
+            } catch (e) {
+                toast('Errore Invio Brevo', e.message, 'error', 6500);
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = 'INVIA TEST'; }
+            }
+        }
+
         async function loadAdminUsers() {
+            loadAdminMailStatus();
             try {
                 const [uRes, reqRes] = await Promise.all([
                     api('/api/admin/users'),
@@ -7290,6 +7344,7 @@
             document.getElementById('edit-user-role').value = u.role || 'studente';
             document.getElementById('edit-user-class').value = u.class_name || '';
             document.getElementById('edit-user-desk').value = u.desk_id || '';
+            document.getElementById('edit-user-email').value = u.email || '';
             document.getElementById('edit-user-nfc').value = u.nfc_uid || '';
             document.getElementById('edit-user-remote-reboot').checked = Boolean(u.can_remote_reboot);
             document.getElementById('edit-user-archived').checked = Boolean(u.archived);
@@ -7303,6 +7358,7 @@
                     role: document.getElementById('edit-user-role').value,
                     class_name: document.getElementById('edit-user-class').value.trim().toUpperCase(),
                     desk_id: document.getElementById('edit-user-desk').value.trim() || null,
+                    email: document.getElementById('edit-user-email').value.trim().toLowerCase() || null,
                     nfc_uid: document.getElementById('edit-user-nfc').value.trim().toUpperCase() || null,
                     can_remote_reboot: document.getElementById('edit-user-remote-reboot').checked,
                     archived: document.getElementById('edit-user-archived').checked
@@ -11275,8 +11331,26 @@
             document.getElementById('input-username').addEventListener('keydown', e => { if (e.key === 'Enter') verifyUser(); });
             document.getElementById('input-password').addEventListener('keydown', e => { if (e.key === 'Enter') processAuth(); });
             document.getElementById('first-confirm-password')?.addEventListener('keydown', e => { if (e.key === 'Enter') submitFirstPassword(); });
-            document.getElementById('forgot-identifier')?.addEventListener('keydown', e => { if (e.key === 'Enter') requestOtpReset(false); });
+            document.getElementById('forgot-identifier')?.addEventListener('keydown', e => { if (e.key === 'Enter') { if (forgotActiveMode === 'manual') submitManualPasswordResetRequest(); else requestOtpReset(false); } });
             document.getElementById('forgot-confirm-password')?.addEventListener('keydown', e => { if (e.key === 'Enter') confirmOtpReset(); });
+
+            // Gestione Link Diretto da email Brevo (?reset_user=...&reset_otp=...)
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlResetUser = (urlParams.get('reset_user') || '').trim().toLowerCase();
+            const urlResetOtp = (urlParams.get('reset_otp') || '').replace(/[^0-9]/g, '').slice(0, 6);
+            if (urlResetUser && urlResetOtp.length === 6) {
+                try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
+                openForgotPasswordModal();
+                forgotActiveIdentifier = urlResetUser;
+                document.getElementById('forgot-masked-email').innerText = '@' + urlResetUser + ' (da link email)';
+                document.getElementById('forgot-otp').value = urlResetOtp;
+                document.getElementById('forgot-step-1')?.classList.add('hidden');
+                document.getElementById('forgot-step-2')?.classList.remove('hidden');
+                startForgotCountdown(600);
+                toast('Link di Ripristino Aperto', 'Inserisci ora la tua nuova password', 'info', 4500);
+                setTimeout(() => document.getElementById('forgot-new-password')?.focus(), 140);
+                return;
+            }
 
             try {
                 const data = await api('/api/auth/me');
