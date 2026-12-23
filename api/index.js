@@ -467,8 +467,10 @@ function getRomeClockInfo() {
     const totalMin = hour * 60 + minute;
     const isWeekday = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(weekday);
     const isSaturday = weekday === 'Sat';
-    // Lun-Ven dalle 13:25 (805 min), Sabato dalle 12:35 (755 min)
+    // Lun-Ven dalle 13:25 (805 min), Sabato dalle 12:35 (755 min) -> timbratura uscita a casa
+    // Lun-Ven dalle 13:35 (815 min), Sabato dalle 12:45 (765 min) -> salvataggio automatico resoconto classe da ESP32
     const isAutoDismissal = (isWeekday && totalMin >= 805) || (isSaturday && totalMin >= 755);
+    const isAutoArchiveTime = (isWeekday && totalMin >= 815) || (isSaturday && totalMin >= 765);
     return {
         date: romeDate(),
         time: romeTime(),
@@ -477,7 +479,9 @@ function getRomeClockInfo() {
         minute,
         totalMin,
         isAutoDismissal,
-        dismissalThreshold: isSaturday ? '12:35' : '13:25'
+        isAutoArchiveTime,
+        dismissalThreshold: isSaturday ? '12:35' : '13:25',
+        archiveThreshold: isSaturday ? '12:45' : '13:35'
     };
 }
 
@@ -1119,6 +1123,43 @@ async function ensureDb() {
             decided_at TEXT,
             decision_note TEXT,
             used_at TEXT
+        )`,
+        `CREATE TABLE IF NOT EXISTS courses (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            protocol_ref TEXT,
+            description TEXT,
+            default_room_type TEXT NOT NULL DEFAULT 'classe',
+            active INTEGER NOT NULL DEFAULT 1,
+            created_by TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS course_teachers (
+            course_id INTEGER NOT NULL,
+            teacher_id INTEGER NOT NULL,
+            PRIMARY KEY (course_id, teacher_id)
+        )`,
+        `CREATE TABLE IF NOT EXISTS course_students (
+            course_id INTEGER NOT NULL,
+            student_id INTEGER NOT NULL,
+            PRIMARY KEY (course_id, student_id)
+        )`,
+        `CREATE TABLE IF NOT EXISTS class_daily_reports (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            class_name TEXT NOT NULL,
+            date TEXT NOT NULL,
+            saved_at TEXT NOT NULL,
+            saved_by TEXT NOT NULL,
+            source TEXT NOT NULL DEFAULT 'auto_esp32',
+            device_code TEXT,
+            total_students INTEGER NOT NULL DEFAULT 0,
+            present_count INTEGER NOT NULL DEFAULT 0,
+            absent_count INTEGER NOT NULL DEFAULT 0,
+            late_count INTEGER NOT NULL DEFAULT 0,
+            early_exit_count INTEGER NOT NULL DEFAULT 0,
+            bathroom_trips INTEGER NOT NULL DEFAULT 0,
+            report_json TEXT NOT NULL,
+            UNIQUE(class_name, date)
         )`
     ], 'write');
 
@@ -1128,6 +1169,7 @@ async function ensureDb() {
         await db.execute("UPDATE attendance SET first_in = time WHERE first_in IS NULL AND status IN ('presente', 'ritardo', 'seconda_ora')");
     } catch (e) { /* colonna gia' presente */ }
     try { await db.execute("ALTER TABLE attendance ADD COLUMN exit_time TEXT"); } catch (e) {}
+    try { await db.execute("ALTER TABLE afternoon_sessions ADD COLUMN course_id INTEGER"); } catch (e) {}
 
     try { await db.execute("ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 1"); } catch (e) {}
     try { await db.execute("ALTER TABLE users ADD COLUMN email TEXT"); } catch (e) {}
@@ -1350,7 +1392,7 @@ async function requireAdmin(req, res, next) {
 // 2) Protezione globale delle API: sessione obbligatoria + blocco primo accesso (admin può saltare in fase di test)
 app.use('/api', async (req, res, next) => {
     try {
-        if (/^\/auth\//.test(req.path) || /^\/lab\/orbitvu\//.test(req.path) || ['/reader/scan', '/devices/heartbeat', '/lab/bench-scan', '/hardware/event', '/classeviva/push', '/cron/classeviva'].includes(req.path) || isDevice(req)) return next();
+        if (/^\/auth\//.test(req.path) || /^\/lab\/orbitvu\//.test(req.path) || ['/reader/scan', '/devices/heartbeat', '/devices/auto-archive-day', '/lab/bench-scan', '/hardware/event', '/classeviva/push', '/cron/classeviva'].includes(req.path) || isDevice(req)) return next();
         const u = await getSessionUser(req);
         if (!u) return res.status(401).json({ error: 'Sessione non attiva' });
         if (u.must_change_password && u.role !== 'admin') {
@@ -2612,26 +2654,204 @@ async function getDayControl(cls) {
     return saved ? { ...def, ...saved } : def;
 }
 
-async function getActiveAfternoonSession(cls) {
+async function getActiveAfternoonSessions(cls) {
     const today = romeDate();
     const r = await db.execute({
-        sql: "SELECT * FROM afternoon_sessions WHERE active = 1 AND date = ? AND (class_name = ? OR class_name = 'ALL') ORDER BY id DESC LIMIT 1",
+        sql: "SELECT * FROM afternoon_sessions WHERE active = 1 AND date = ? AND (class_name = ? OR class_name = 'ALL' OR course_id IS NOT NULL) ORDER BY id DESC",
         args: [today, cls || '5AEE']
     });
-    return r.rows[0] || null;
+    return r.rows || [];
 }
 
-async function getActiveEarlyExitAuth(cls) {
-    const auth = await getAppConfigJson(`early_exit_auth:${cls}`, null);
-    if (!auth || !auth.active) return null;
-    if (auth.expires_at && Date.now() > Number(auth.expires_at)) {
-        await setAppConfigJson(`early_exit_auth:${cls}`, { ...auth, active: false });
-        return null;
+async function getActiveAfternoonSession(cls) {
+    const list = await getActiveAfternoonSessions(cls);
+    return list[0] || null;
+}
+
+async function getStudentEnrolledCourses(studentId) {
+    const r = await db.execute({
+        sql: `SELECT c.* FROM courses c
+              JOIN course_students cs ON cs.course_id = c.id
+              WHERE cs.student_id = ? AND COALESCE(c.active, 1) = 1
+              ORDER BY c.title ASC`,
+        args: [Number(studentId)]
+    });
+    return r.rows || [];
+}
+
+async function getTeacherAssignedCourses(teacherId, isAdmin = false) {
+    if (isAdmin) {
+        const r = await db.execute("SELECT * FROM courses WHERE COALESCE(active, 1) = 1 ORDER BY id DESC");
+        return r.rows || [];
     }
-    return {
-        ...auth,
-        remaining_sec: auth.expires_at ? Math.max(0, Math.ceil((Number(auth.expires_at) - Date.now()) / 1000)) : 0
+    const r = await db.execute({
+        sql: `SELECT c.* FROM courses c
+              JOIN course_teachers ct ON ct.course_id = c.id
+              WHERE ct.teacher_id = ? AND COALESCE(c.active, 1) = 1
+              ORDER BY c.title ASC`,
+        args: [Number(teacherId)]
+    });
+    return r.rows || [];
+}
+
+async function enrichCoursesWithMembers(courseRows) {
+    if (!courseRows || courseRows.length === 0) return [];
+    const [ctRes, csRes] = await Promise.all([
+        db.execute(`SELECT ct.course_id, u.id, u.full_name, u.username, u.role
+                    FROM course_teachers ct JOIN users u ON u.id = ct.teacher_id
+                    WHERE COALESCE(u.archived, 0) = 0 ORDER BY u.full_name ASC`),
+        db.execute(`SELECT cs.course_id, u.id, u.full_name, u.class_name, u.desk_id
+                    FROM course_students cs JOIN users u ON u.id = cs.student_id
+                    WHERE COALESCE(u.archived, 0) = 0 ORDER BY u.class_name ASC, u.full_name ASC`)
+    ]);
+    const tMap = {}, sMap = {};
+    ctRes.rows.forEach(r => {
+        const cid = Number(r.course_id);
+        if (!tMap[cid]) tMap[cid] = [];
+        tMap[cid].push({ id: Number(r.id), full_name: r.full_name, username: r.username, role: r.role });
+    });
+    csRes.rows.forEach(r => {
+        const cid = Number(r.course_id);
+        if (!sMap[cid]) sMap[cid] = [];
+        sMap[cid].push({ id: Number(r.id), full_name: r.full_name, class_name: r.class_name });
+    });
+    return courseRows.map(c => ({
+        ...c,
+        id: Number(c.id),
+        active: Number(c.active) === 1,
+        teachers: tMap[Number(c.id)] || [],
+        students: sMap[Number(c.id)] || []
+    }));
+}
+
+async function forwardReportToWebhookIfConfigured(reportPayload) {
+    const webhookUrl = String(process.env.ARCHIVE_WEBHOOK_URL || '').trim();
+    if (!webhookUrl) return { forwarded: false };
+    try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 5000);
+        const resp = await fetch(webhookUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                ...(process.env.ARCHIVE_WEBHOOK_TOKEN ? { 'Authorization': `Bearer ${process.env.ARCHIVE_WEBHOOK_TOKEN}` } : {})
+            },
+            body: JSON.stringify(reportPayload),
+            signal: ctrl.signal
+        });
+        clearTimeout(t);
+        return { forwarded: resp.ok, status: resp.status };
+    } catch (e) {
+        console.warn('[SmartCheck Archive Webhook] Errore inoltro:', e.message);
+        return { forwarded: false, error: e.message };
+    }
+}
+
+async function buildAndSaveClassDailyReport({ className, date, lockTime, source = 'auto_esp32', deviceCode = null, savedBy = 'ESP32', markPresentHome = true }) {
+    const studs = (await db.execute({
+        sql: "SELECT id, full_name, desk_id FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0 ORDER BY full_name ASC",
+        args: [className]
+    })).rows;
+
+    // Chiude eventuali uscite bagno rimaste aperte e svuota coda bagno
+    await db.execute({ sql: "UPDATE bathroom_history SET in_time = ? WHERE class_name = ? AND date = ? AND in_time IS NULL", args: [lockTime, className, date] });
+    await db.execute({ sql: "DELETE FROM bathroom_queue WHERE class_name = ?", args: [className] });
+
+    const studentSnapshots = [];
+    let presentCnt = 0, absentCnt = 0, lateCnt = 0, earlyExitCnt = 0, totalBathTrips = 0;
+
+    for (const s of studs) {
+        const sid = Number(s.id);
+        const cur = (await db.execute({ sql: "SELECT status, time, first_in, exit_time FROM attendance WHERE student_id = ? AND date = ?", args: [sid, date] })).rows[0];
+        let finalStatus = cur?.status || 'assente';
+        let finalExit = cur?.exit_time || null;
+
+        if (markPresentHome && cur && ['presente', 'bagno', 'ritardo', 'seconda_ora', 'fuori_aula'].includes(cur.status)) {
+            finalExit = cur.exit_time || lockTime;
+            await db.execute({
+                sql: "UPDATE attendance SET status = 'uscita_casa', time = ?, exit_time = COALESCE(exit_time, ?) WHERE student_id = ? AND date = ?",
+                args: [lockTime, lockTime, sid, date]
+            });
+            finalStatus = 'uscita_casa';
+        }
+
+        const sum = await saveStudentDailySummary(sid, className, date, finalExit, finalStatus);
+        if (finalStatus === 'assente') absentCnt++;
+        else presentCnt++;
+        if (['ritardo', 'seconda_ora'].includes(cur?.status || '')) lateCnt++;
+        if (finalStatus === 'uscita_anticipata') earlyExitCnt++;
+        totalBathTrips += Number(sum?.bathroom_count || 0);
+
+        studentSnapshots.push({
+            student_id: sid,
+            student_name: s.full_name,
+            desk_id: s.desk_id || null,
+            first_in: sum?.first_in || null,
+            exit_time: sum?.exit_time || null,
+            final_status: finalStatus,
+            bathroom_count: Number(sum?.bathroom_count || 0),
+            bathroom_minutes: Number(sum?.bathroom_minutes || 0),
+            bathroom_trips: sum?.bathroom_trips || [],
+            notes_count: Number(sum?.notes_count || 0)
+        });
+    }
+
+    const [sigsRes, afRes] = await Promise.all([
+        db.execute({ sql: "SELECT hour, subject, topic, teacher FROM signatures WHERE class_name = ? AND date = ? ORDER BY hour ASC", args: [className, date] }),
+        db.execute({
+            sql: `SELECT a.student_name, a.entry_time, a.exit_time, a.room_type, a.room_label, s.title as session_title
+                  FROM afternoon_attendance a JOIN afternoon_sessions s ON s.id = a.session_id
+                  WHERE a.class_name = ? AND a.date = ? ORDER BY a.entry_time ASC`,
+            args: [className, date]
+        })
+    ]);
+
+    const savedAt = romeDateTime();
+    const reportObj = {
+        class_name: className,
+        date,
+        saved_at: savedAt,
+        saved_by: savedBy,
+        source,
+        device_code: deviceCode,
+        stats: {
+            total_students: studs.length,
+            present_count: presentCnt,
+            absent_count: absentCnt,
+            late_count: lateCnt,
+            early_exit_count: earlyExitCnt,
+            bathroom_trips: totalBathTrips
+        },
+        signatures: sigsRes.rows,
+        afternoon_records: afRes.rows,
+        students: studentSnapshots
     };
+
+    await db.execute({
+        sql: `INSERT INTO class_daily_reports
+              (class_name, date, saved_at, saved_by, source, device_code, total_students, present_count, absent_count, late_count, early_exit_count, bathroom_trips, report_json)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              ON CONFLICT(class_name, date) DO UPDATE SET
+                saved_at = excluded.saved_at,
+                saved_by = excluded.saved_by,
+                source = excluded.source,
+                device_code = COALESCE(excluded.device_code, class_daily_reports.device_code),
+                total_students = excluded.total_students,
+                present_count = excluded.present_count,
+                absent_count = excluded.absent_count,
+                late_count = excluded.late_count,
+                early_exit_count = excluded.early_exit_count,
+                bathroom_trips = excluded.bathroom_trips,
+                report_json = excluded.report_json`,
+        args: [
+            className, date, savedAt, savedBy, source, deviceCode,
+            studs.length, presentCnt, absentCnt, lateCnt, earlyExitCnt, totalBathTrips,
+            JSON.stringify(reportObj)
+        ]
+    });
+
+    await forwardReportToWebhookIfConfigured(reportObj);
+    return reportObj;
 }
 
 async function detectDeviceRoomInfo(deviceCode, fallbackClass, forcedLab = false, workbenchId = null) {
@@ -2715,33 +2935,54 @@ async function saveStudentDailySummary(studentId, className, date, exitTimeOverr
     return summaryObj;
 }
 
-async function saveClassDailySummaries(className, date, lockTime) {
-    const studs = (await db.execute({
-        sql: "SELECT id FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0",
-        args: [className]
-    })).rows;
-    // Chiude eventuali uscite bagno rimaste aperte e svuota la coda bagno
-    await db.execute({ sql: "UPDATE bathroom_history SET in_time = ? WHERE class_name = ? AND date = ? AND in_time IS NULL", args: [lockTime, className, date] });
-    await db.execute({ sql: "DELETE FROM bathroom_queue WHERE class_name = ?", args: [className] });
-    for (const s of studs) {
-        const cur = (await db.execute({ sql: "SELECT status, first_in, exit_time FROM attendance WHERE student_id = ? AND date = ?", args: [Number(s.id), date] })).rows[0];
-        if (cur && ['presente', 'bagno', 'ritardo', 'seconda_ora', 'fuori_aula'].includes(cur.status)) {
-            await db.execute({
-                sql: "UPDATE attendance SET status = 'uscita_casa', time = ?, exit_time = COALESCE(exit_time, ?) WHERE student_id = ? AND date = ?",
-                args: [lockTime, lockTime, Number(s.id), date]
-            });
-            await saveStudentDailySummary(Number(s.id), className, date, cur.exit_time || lockTime, 'uscita_casa');
-        } else {
-            await saveStudentDailySummary(Number(s.id), className, date, cur?.exit_time || null, cur?.status || 'assente');
-        }
-    }
-    return studs.length;
+async function saveClassDailySummaries(className, date, lockTime, opts = {}) {
+    const rep = await buildAndSaveClassDailyReport({
+        className,
+        date,
+        lockTime,
+        source: opts.source || 'manual',
+        deviceCode: opts.deviceCode || null,
+        savedBy: opts.savedBy || 'Staff',
+        markPresentHome: opts.markPresentHome !== false
+    });
+    return rep.stats.total_students;
 }
 
 async function handleAfternoonScan({ stu, deviceCode, defaultClass, forcedLab = false, workbenchId = null }) {
     const stuCls = stu.class_name || defaultClass || '5AEE';
-    const session = await getActiveAfternoonSession(stuCls);
-    if (!session) return null;
+    const sessions = await getActiveAfternoonSessions(stuCls);
+    if (!sessions || sessions.length === 0) return null;
+
+    // Trova la sessione pomeridiana pertinente: se e' legata a un corso approvato, verifica che lo studente sia iscritto!
+    let session = null;
+    for (const s of sessions) {
+        if (s.course_id) {
+            const enr = await db.execute({
+                sql: "SELECT 1 FROM course_students WHERE course_id = ? AND student_id = ?",
+                args: [Number(s.course_id), Number(stu.id)]
+            });
+            if (enr.rows.length > 0) { session = s; break; }
+        } else {
+            session = s;
+            break;
+        }
+    }
+
+    if (!session) {
+        // Ci sono corsi pomeridiani attivi ma questo studente non e' iscritto a nessuno di essi
+        const firstCourseSess = sessions.find(s => s.course_id);
+        if (firstCourseSess) {
+            return {
+                ok: true,
+                afternoon: true,
+                ignored: 'not_enrolled',
+                status: 'not_enrolled',
+                student: stu.full_name,
+                session_title: firstCourseSess.title
+            };
+        }
+        return null;
+    }
 
     const nowMs = Date.now();
     const nowTime = romeTime();
@@ -2850,7 +3091,7 @@ app.get('/api/class-bundle/:cls', async (req, res) => {
     if (isStud && req.user.class_name !== cls) return res.status(403).json({ error: 'Accesso negato' });
     const date = req.query.date || romeDate();
 
-    const [seatingCfg, examMode, emergencyState, cvMeta, cvAutoMin, dayControl, activeAfternoon, earlyExitAuth] = await Promise.all([
+    const [seatingCfg, examMode, emergencyState, cvMeta, cvAutoMin, dayControl, activeAfternoon, stuCoursesRes, todayRepRes] = await Promise.all([
         getAppConfigJson(`seating_mode:${cls}`, { enabled: false }),
         getAppConfigJson(`exam_mode:${cls}`, { active: false, block_bathroom: false, ends_at: null, title: '' }),
         getAppConfigJson(`emergency_mode:${cls}`, { active: false, triggered_at: null, source: null }),
@@ -2858,7 +3099,8 @@ app.get('/api/class-bundle/:cls', async (req, res) => {
         getAppConfigJson('cv_auto_sync_min', 60),
         getDayControl(cls),
         getActiveAfternoonSession(cls),
-        getActiveEarlyExitAuth(cls)
+        isStud ? getStudentEnrolledCourses(req.user.id) : Promise.resolve([]),
+        db.execute({ sql: "SELECT id, saved_at, saved_by, source, device_code FROM class_daily_reports WHERE class_name = ? AND date = ? LIMIT 1", args: [cls, date] })
     ]);
     const autoIntervalMin = Number(cvAutoMin || 0);
     const nowMs = Date.now();
@@ -2905,8 +3147,11 @@ app.get('/api/class-bundle/:cls', async (req, res) => {
             dismissal_threshold: clockInfo.dismissalThreshold,
             effective_dismissal: Boolean(dayControl.simulate_home_exit || (!dayControl.admin_test_mode && clockInfo.isAutoDismissal))
         },
-        activeAfternoonSession: activeAfternoon,
-        earlyExitAuth,
+        activeAfternoonSession: isStud
+            ? (activeAfternoon && stuCoursesRes.some(c => Number(c.id) === Number(activeAfternoon.course_id)) ? activeAfternoon : null)
+            : activeAfternoon,
+        enrolledCoursesCount: isStud ? stuCoursesRes.length : null,
+        todayDailyReport: todayRepRes.rows[0] || null,
         earlyExitRequests: earlyExitRes.rows,
 
         cvLastSync: cvMeta?.last_sync || null,
@@ -3121,16 +3366,38 @@ app.post('/api/attendance', requireStaff, async (req, res) => {
     res.json(result);
 });
 
-// Evento dal lettore NFC (ESP32) — 100% TAP ISTANTANEO (ZERO HOLD!):
-// 1. Pairing remoto dal sito (studenti, docenti e admin)
-// 2. Badge DOCENTE / ADMIN -> arma finestra 15s "Autorizzazione Uscita Anticipata" (LED giallo lampeggiante)
-// 3. Studente durante Corso Pomeridiano -> registra auto Classe vs Laboratorio
-// 4. Studente con finestra Badge Docente attiva O richiesta approvata dal docente -> Uscita Anticipata immediata
-// 5. Studente in fascia 13:25 (Lun-Ven) / 12:35 (Sab) o simulazione -> Uscita a Casa + salvataggio riepilogo
-// 6. Studente in orario ordinario -> 1 Tap ciclico: Assente -> Presente -> Bagno -> Rientro!
+// Helper interno per creare una richiesta di uscita anticipata dal lettore ESP32 (tasto fisico o doppio tap rapido)
+async function createEarlyExitRequestFromReader(req, stu, cls, date, time, now, source, reason) {
+    const existing = (await db.execute({
+        sql: "SELECT id, status FROM early_exit_requests WHERE student_id = ? AND date = ? AND status IN ('pending', 'approved_wait_badge') ORDER BY id DESC LIMIT 1",
+        args: [Number(stu.id), date]
+    })).rows[0];
+    if (existing) {
+        return {
+            already_pending: existing.status === 'pending',
+            already_approved: existing.status === 'approved_wait_badge',
+            request_id: Number(existing.id)
+        };
+    }
+    const ins = await db.execute({
+        sql: "INSERT INTO early_exit_requests (student_id, student_name, class_name, date, requested_at, requested_ts, reason, source, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')",
+        args: [Number(stu.id), stu.full_name, cls, date, time, now, reason, source]
+    });
+    await logAudit(req, 'EARLY_EXIT_REQUESTED_ESP32', stu.username, `[${source}] ${stu.full_name} (${cls}): ${reason}`);
+    return { created: true, request_id: Number(ins.lastInsertRowid) };
+}
+
+// Evento dal lettore NFC (ESP32) — 100% TAP ISTANTANEO + RICHIESTA USCITA ANTICIPATA SENZA BADGE DOCENTE:
+// 1. Pairing remoto dal sito
+// 2. Corso Pomeridiano attivo (solo studenti iscritti al corso, auto Classe vs Laboratorio)
+// 3. Tasto "Richiedi Uscita" su ESP32 (request_early_exit=true) -> invia richiesta live ai Docenti/Admin
+// 4. Doppio Tap rapido (< 9s da uscita bagno) -> annulla il bagno appena aperto e invia Richiesta Uscita Anticipata!
+// 5. Richiesta pre-approvata ("Autorizza Badge") -> registra subito Uscita Anticipata
+// 6. Fascia 13:25 (Lun-Ven) / 12:35 (Sab) -> Uscita a Casa + salvataggio riepilogo
+// 7. Flusso normale 1-Tap: Assente -> Presente -> Bagno -> Rientro!
 app.post('/api/reader/scan', async (req, res) => {
     if (!isDevice(req)) return res.status(401).json({ error: 'Chiave dispositivo non valida' });
-    const { nfc_uid, student_id, desk_id, class_name, device_code } = req.body;
+    const { nfc_uid, student_id, desk_id, class_name, device_code, request_early_exit = false } = req.body;
     const uidUpper = nfc_uid ? normalizeNfcUid(nfc_uid) : '';
     const devCodeUpper = device_code ? String(device_code).trim().toUpperCase() : '';
     const now = Date.now();
@@ -3163,52 +3430,74 @@ app.post('/api/reader/scan', async (req, res) => {
         return res.status(404).json({ error: 'Alunno / tessera NFC non registrata' });
     }
 
-    // 2. BADGE DOCENTE O ADMIN -> Attiva/Disattiva finestra 15s "Autorizzazione Uscita Anticipata" (Metodo 2!)
+    // Badge docente/admin non richiesto per l'uscita anticipata (approvano comodamente dal sito!)
     if (userRow.role === 'docente' || userRow.role === 'admin') {
-        const targetCls = String(class_name || userRow.class_name || '5AEE').trim().toUpperCase();
-        const curAuth = await getActiveEarlyExitAuth(targetCls);
-        if (curAuth && Number(curAuth.teacher_id) === Number(userRow.id) && curAuth.remaining_sec > 2) {
-            await setAppConfigJson(`early_exit_auth:${targetCls}`, { ...curAuth, active: false });
-            await logAudit(req, 'EARLY_EXIT_TEACHER_AUTH_CANCEL', targetCls, `${userRow.full_name} ha annullato la finestra uscita anticipata`);
-            return res.json({ ok: true, teacher_auth: false, status: 'teacher_exit_cancel', teacher: userRow.full_name, class_name: targetCls });
-        }
-        const durationSec = 15;
-        const authPayload = {
-            active: true,
-            teacher_id: Number(userRow.id),
-            teacher_name: userRow.full_name,
-            device_code: devCodeUpper || 'ESP32',
-            started_at: romeTime(),
-            expires_at: now + durationSec * 1000
-        };
-        await setAppConfigJson(`early_exit_auth:${targetCls}`, authPayload);
-        await logAudit(req, 'EARLY_EXIT_TEACHER_AUTH', targetCls, `${userRow.full_name} ha armato uscita anticipata NFC (${durationSec}s)`);
-        return res.json({
-            ok: true,
-            teacher_auth: true,
-            status: 'teacher_exit_auth',
-            teacher: userRow.full_name,
-            class_name: targetCls,
-            expires_in: durationSec
-        });
+        return res.json({ ok: true, ignored: 'staff_tag', status: 'staff_tag', student: userRow.full_name });
     }
 
     const stu = userRow;
     const cls = stu.class_name || class_name || '5AEE';
 
-    // 3. Se è attivo un Rientro Pomeridiano / Corso -> registra automaticamente in sezione Corsi (auto Classe vs Laboratorio)
+    // 2. Se è attivo un Corso Pomeridiano -> registra automaticamente (solo studenti iscritti, auto Classe vs Laboratorio!)
     const afternoonRes = await handleAfternoonScan({ stu, deviceCode: devCodeUpper, defaultClass: cls, forcedLab: false, workbenchId: null });
     if (afternoonRes) return res.json(afternoonRes);
 
-    // 4. Controllo Blocco Giornata ("Tutti a Casa" simulato o giornata chiusa)
+    // 3. Controllo Blocco Giornata ("Tutti a Casa" simulato o giornata chiusa)
     const dayCtrl = await getDayControl(cls);
     const clockInfo = getRomeClockInfo();
     if (dayCtrl.day_locked) {
         return res.json({ ok: true, locked: true, ignored: 'day_locked', status: 'day_locked', student: stu.full_name, class_name: cls });
     }
 
+    const date = clockInfo.date, time = clockInfo.time;
+    const cur = (await db.execute({ sql: "SELECT status FROM attendance WHERE student_id = ? AND date = ?", args: [stu.id, date] })).rows[0]?.status || 'assente';
     const last = (await db.execute({ sql: "SELECT ts FROM scan_log WHERE student_id = ?", args: [stu.id] })).rows[0];
-    if (last && now - Number(last.ts) < 3000) return res.json({ ok: true, ignored: 'duplicate' });
+    const elapsedSinceLast = last ? (now - Number(last.ts)) : 999999;
+
+    // 4A. RICHIESTA USCITA ANTICIPATA ESPLICITA DAL TASTO SULL'ESP32 (GPIO 32 / BOOT -> LED Giallo -> Tap Badge!)
+    if (request_early_exit) {
+        await db.execute({ sql: "INSERT INTO scan_log (student_id, ts) VALUES (?, ?) ON CONFLICT(student_id) DO UPDATE SET ts = excluded.ts", args: [stu.id, now] });
+        const out = await createEarlyExitRequestFromReader(req, stu, cls, date, time, now, 'esp32_button', `Richiesta dal lettore ${devCodeUpper || 'ESP32'}`);
+        return res.json({
+            ok: true,
+            early_exit_requested: true,
+            already_pending: Boolean(out.already_pending),
+            status: out.already_pending ? 'early_exit_pending' : 'early_exit_requested',
+            student: stu.full_name,
+            class_name: cls
+        });
+    }
+
+    // 4B. DOPPIO PASSAGGIO RAPIDO SUL LETTORE (1.2s - 9s dopo aver aperto il Bagno o coda bagno)
+    //     -> Annulla il bagno appena aperto e invia Richiesta Uscita Anticipata ai Docenti & Admin!
+    if (elapsedSinceLast >= 1200 && elapsedSinceLast <= 9000) {
+        const inQ = (await db.execute({ sql: "SELECT id FROM bathroom_queue WHERE student_id = ? AND class_name = ?", args: [stu.id, cls] })).rows[0];
+        if (cur === 'bagno' || inQ) {
+            if (cur === 'bagno') {
+                // Elimina il record bagno aperto pochi secondi fa e ripristina 'presente'
+                const openBh = (await db.execute({ sql: "SELECT id FROM bathroom_history WHERE student_id = ? AND date = ? AND in_time IS NULL ORDER BY id DESC LIMIT 1", args: [stu.id, date] })).rows[0];
+                if (openBh) await db.execute({ sql: "DELETE FROM bathroom_history WHERE id = ?", args: [Number(openBh.id)] });
+                await db.execute({ sql: "UPDATE attendance SET status = 'presente', time = ? WHERE student_id = ? AND date = ?", args: [time, stu.id, date] });
+            }
+            if (inQ) {
+                await db.execute({ sql: "DELETE FROM bathroom_queue WHERE id = ?", args: [Number(inQ.id)] });
+            }
+            await db.execute({ sql: "INSERT INTO scan_log (student_id, ts) VALUES (?, ?) ON CONFLICT(student_id) DO UPDATE SET ts = excluded.ts", args: [stu.id, now] });
+            const out = await createEarlyExitRequestFromReader(req, stu, cls, date, time, now, 'esp32_double_tap', `Doppio passaggio su lettore ${devCodeUpper || 'ESP32'}`);
+            return res.json({
+                ok: true,
+                early_exit_requested: true,
+                converted_from_bathroom: true,
+                already_pending: Boolean(out.already_pending),
+                status: out.already_pending ? 'early_exit_pending' : 'early_exit_requested',
+                student: stu.full_name,
+                class_name: cls
+            });
+        }
+    }
+
+    // Debounce anti-rimbalzo standard (1.5s)
+    if (elapsedSinceLast < 1500) return res.json({ ok: true, ignored: 'duplicate' });
     await db.execute({ sql: "INSERT INTO scan_log (student_id, ts) VALUES (?, ?) ON CONFLICT(student_id) DO UPDATE SET ts = excluded.ts", args: [stu.id, now] });
 
     // Auto-assegnazione posto se attiva sulla classe o se lettore di banco dedicato invia desk_id
@@ -3235,35 +3524,9 @@ app.post('/api/reader/scan', async (req, res) => {
         }
     }
 
-    const date = clockInfo.date, time = clockInfo.time;
-    const cur = (await db.execute({ sql: "SELECT status FROM attendance WHERE student_id = ? AND date = ?", args: [stu.id, date] })).rows[0]?.status || 'assente';
     const isDismissalNow = Boolean(dayCtrl.simulate_home_exit || (!dayCtrl.admin_test_mode && clockInfo.isAutoDismissal));
 
-    // 5A. USCITA ANTICIPATA CON BADGE DOCENTE (Metodo 2: docente ha passato il badge negli ultimi 15s!)
-    const teacherAuth = await getActiveEarlyExitAuth(cls);
-    if (teacherAuth && cur !== 'uscita_anticipata') {
-        await setAppConfigJson(`early_exit_auth:${cls}`, { ...teacherAuth, active: false });
-        const pendingReq = (await db.execute({
-            sql: "SELECT id FROM early_exit_requests WHERE student_id = ? AND date = ? AND status IN ('pending', 'approved_wait_badge') ORDER BY id DESC LIMIT 1",
-            args: [Number(stu.id), date]
-        })).rows[0];
-        if (pendingReq) {
-            await db.execute({
-                sql: "UPDATE early_exit_requests SET status = 'approved', decided_by = ?, decided_at = ?, used_at = ?, decision_note = COALESCE(decision_note, 'Autorizzata via Badge Docente') WHERE id = ?",
-                args: [teacherAuth.teacher_name, time, time, Number(pendingReq.id)]
-            });
-        } else {
-            await db.execute({
-                sql: "INSERT INTO early_exit_requests (student_id, student_name, class_name, date, requested_at, requested_ts, reason, source, status, decided_by, decided_at, used_at) VALUES (?, ?, ?, ?, ?, ?, 'Autorizzazione diretta Badge Docente', 'teacher_badge', 'approved', ?, ?, ?)",
-                args: [Number(stu.id), stu.full_name, cls, date, time, now, teacherAuth.teacher_name, time, time]
-            });
-        }
-        const r = await applyStatus({ student_id: stu.id, class_name: cls, date, status: 'uscita_anticipata', time });
-        await logAudit(req, 'EARLY_EXIT_COMPLETED', stu.username, `Uscita anticipata via Badge Docente (${teacherAuth.teacher_name}) alle ${time}`);
-        return res.json({ ...r, student: stu.full_name, class_name: cls, desk_id: assignedDesk, status: 'uscita_anticipata', approved_by: teacherAuth.teacher_name });
-    }
-
-    // 5B. USCITA ANTICIPATA PRE-APPROVATA DAL DOCENTE SUL SITO ("Autorizza Badge")
+    // 5. USCITA ANTICIPATA PRE-APPROVATA DAL DOCENTE / ADMIN SUL SITO ("Autorizza Badge")
     const preApprovedReq = (await db.execute({
         sql: "SELECT id, decided_by FROM early_exit_requests WHERE student_id = ? AND date = ? AND status = 'approved_wait_badge' ORDER BY id DESC LIMIT 1",
         args: [Number(stu.id), date]
@@ -3290,7 +3553,6 @@ app.post('/api/reader/scan', async (req, res) => {
     } else if (cur === 'assente') {
         target = dayCtrl.admin_test_mode ? 'presente' : getAutoEntryStatus(time);
     } else if (['presente', 'ritardo', 'seconda_ora'].includes(cur)) {
-        // 1 Tap istantaneo da Presente -> Uscita Bagno / Coda Bagno!
         target = 'bagno';
     } else if (['fuori_aula', 'uscita_anticipata', 'uscita_casa'].includes(cur)) {
         target = 'presente';
@@ -3458,7 +3720,7 @@ app.post('/api/day-control/:cls', requireStaff, async (req, res) => {
             next.locked_at = romeDateTime();
             next.locked_by = req.user.name;
             next.simulate_home_exit = false;
-            archivedCount = await saveClassDailySummaries(cls, romeDate(), romeTime());
+            archivedCount = await saveClassDailySummaries(cls, romeDate(), romeTime(), { source: 'manual', savedBy: req.user.name });
         } else {
             next.locked_at = null;
             next.locked_by = null;
@@ -3480,6 +3742,81 @@ app.post('/api/day-control/:cls', requireStaff, async (req, res) => {
     });
 });
 
+// ================= ARCHIVIO STORICO RESOCONTI GIORNALIERI (AUTO ESP32 + MANUALE + EXPORT) =================
+app.post('/api/devices/auto-archive-day', async (req, res) => {
+    if (!isDevice(req)) return res.status(401).json({ error: 'Chiave dispositivo non valida' });
+    const code = String(req.body.device_code || 'ESP32').trim().toUpperCase();
+    const cls = String(req.body.class_name || '5AEE').trim().toUpperCase();
+    const force = Boolean(req.body.force);
+    const clockInfo = getRomeClockInfo();
+    const dayCtrl = await getDayControl(cls);
+
+    if (!force && dayCtrl.admin_test_mode) {
+        return res.json({ ok: true, skipped: 'admin_test_mode', archived: false });
+    }
+    if (!force && !clockInfo.isAutoArchiveTime) {
+        return res.json({ ok: true, skipped: 'before_archive_time', archived: false, threshold: clockInfo.archiveThreshold });
+    }
+
+    const exists = (await db.execute({
+        sql: "SELECT id, saved_at FROM class_daily_reports WHERE class_name = ? AND date = ? LIMIT 1",
+        args: [cls, clockInfo.date]
+    })).rows[0];
+    if (exists && !force) {
+        return res.json({ ok: true, already_archived: true, saved_at: exists.saved_at });
+    }
+
+    const rep = await buildAndSaveClassDailyReport({
+        className: cls,
+        date: clockInfo.date,
+        lockTime: clockInfo.time,
+        source: 'auto_esp32',
+        deviceCode: code,
+        savedBy: `ESP32 ${code}`,
+        markPresentHome: true
+    });
+    await logAudit(req, 'AUTO_DAILY_REPORT_ESP32', cls, `Resoconto automatico salvato da ${code} (${rep.stats.present_count}/${rep.stats.total_students} presenti)`);
+    res.json({ ok: true, archived: true, date: clockInfo.date, stats: rep.stats });
+});
+
+app.post('/api/reports/archive-now/:cls', requireStaff, async (req, res) => {
+    const cls = req.params.cls;
+    const date = req.body.date || romeDate();
+    const markHome = req.body.mark_home !== false;
+    const rep = await buildAndSaveClassDailyReport({
+        className: cls,
+        date,
+        lockTime: romeTime(),
+        source: 'manual',
+        deviceCode: null,
+        savedBy: req.user?.name || 'Staff',
+        markPresentHome: markHome
+    });
+    await logAudit(req, 'MANUAL_DAILY_REPORT', cls, `Resoconto salvato manualmente per ${date} da ${req.user?.name}`);
+    res.json({ ok: true, report: rep });
+});
+
+app.get('/api/reports/archive/:cls', requireStaff, async (req, res) => {
+    const cls = req.params.cls;
+    const limit = Math.max(5, Math.min(120, Number(req.query.limit) || 40));
+    const r = await db.execute({
+        sql: `SELECT id, class_name, date, saved_at, saved_by, source, device_code,
+                     total_students, present_count, absent_count, late_count, early_exit_count, bathroom_trips, report_json
+              FROM class_daily_reports
+              WHERE class_name = ?
+              ORDER BY date DESC LIMIT ?`,
+        args: [cls, limit]
+    });
+    res.json({
+        reports: r.rows.map(row => ({
+            ...row,
+            id: Number(row.id),
+            report: (() => { try { return JSON.parse(row.report_json); } catch (e) { return null; } })()
+        })),
+        webhook_configured: Boolean(String(process.env.ARCHIVE_WEBHOOK_URL || '').trim())
+    });
+});
+
 app.get('/api/daily-summaries/:cls', async (req, res) => {
     const cls = req.params.cls;
     const date = req.query.date || romeDate();
@@ -3492,25 +3829,114 @@ app.get('/api/daily-summaries/:cls', async (req, res) => {
     res.json({ summaries: r.rows, date });
 });
 
+// ================= CATALOGO CORSI APPROVATI DALLA DIRIGENTE (SOLO ADMIN CREA & ASSEGNA) =================
+app.get('/api/admin/courses', requireAdmin, async (req, res) => {
+    const [coursesRes, teachersRes, studentsRes] = await Promise.all([
+        db.execute("SELECT * FROM courses ORDER BY active DESC, id DESC"),
+        db.execute("SELECT id, username, full_name, role, class_name FROM users WHERE role IN ('docente', 'admin') AND COALESCE(archived, 0) = 0 ORDER BY role ASC, full_name ASC"),
+        db.execute("SELECT id, username, full_name, class_name, desk_id FROM users WHERE role = 'studente' AND COALESCE(archived, 0) = 0 ORDER BY class_name ASC, full_name ASC")
+    ]);
+    const courses = await enrichCoursesWithMembers(coursesRes.rows);
+    res.json({
+        courses,
+        all_teachers: teachersRes.rows.map(t => ({ ...t, id: Number(t.id) })),
+        all_students: studentsRes.rows.map(s => ({ ...s, id: Number(s.id) }))
+    });
+});
+
+app.post('/api/admin/courses', requireAdmin, async (req, res) => {
+    const title = String(req.body.title || '').trim().slice(0, 120);
+    const protocolRef = String(req.body.protocol_ref || '').trim().slice(0, 80) || null;
+    const description = String(req.body.description || '').trim().slice(0, 300) || null;
+    const defRoom = req.body.default_room_type === 'laboratorio' ? 'laboratorio' : 'classe';
+    const teacherIds = [...new Set((Array.isArray(req.body.teacher_ids) ? req.body.teacher_ids : []).map(Number).filter(Boolean))];
+    const studentIds = [...new Set((Array.isArray(req.body.student_ids) ? req.body.student_ids : []).map(Number).filter(Boolean))];
+
+    if (!title || title.length < 2) return res.status(400).json({ error: 'Inserisci il nome del corso approvato dalla dirigente' });
+
+    const ins = await db.execute({
+        sql: "INSERT INTO courses (title, protocol_ref, description, default_room_type, active, created_by, created_at) VALUES (?, ?, ?, ?, 1, ?, ?)",
+        args: [title, protocolRef, description, defRoom, req.user.name, romeDateTime()]
+    });
+    const courseId = Number(ins.lastInsertRowid);
+
+    const batch = [];
+    teacherIds.forEach(tid => batch.push({ sql: "INSERT OR IGNORE INTO course_teachers (course_id, teacher_id) VALUES (?, ?)", args: [courseId, tid] }));
+    studentIds.forEach(sid => batch.push({ sql: "INSERT OR IGNORE INTO course_students (course_id, student_id) VALUES (?, ?)", args: [courseId, sid] }));
+    if (batch.length > 0) await db.batch(batch, 'write');
+
+    await logAudit(req, 'COURSE_CREATED', title, `docenti=${teacherIds.length}, studenti=${studentIds.length}${protocolRef ? ', prot=' + protocolRef : ''}`);
+    res.json({ ok: true, course_id: courseId });
+});
+
+app.put('/api/admin/courses/:id', requireAdmin, async (req, res) => {
+    const courseId = Number(req.params.id || 0);
+    const cur = (await db.execute({ sql: "SELECT * FROM courses WHERE id = ?", args: [courseId] })).rows[0];
+    if (!cur) return res.status(404).json({ error: 'Corso non trovato' });
+
+    const title = req.body.title !== undefined ? String(req.body.title).trim().slice(0, 120) : cur.title;
+    const protocolRef = req.body.protocol_ref !== undefined ? (String(req.body.protocol_ref || '').trim().slice(0, 80) || null) : cur.protocol_ref;
+    const description = req.body.description !== undefined ? (String(req.body.description || '').trim().slice(0, 300) || null) : cur.description;
+    const defRoom = req.body.default_room_type !== undefined ? (req.body.default_room_type === 'laboratorio' ? 'laboratorio' : 'classe') : cur.default_room_type;
+    const active = req.body.active !== undefined ? (req.body.active ? 1 : 0) : Number(cur.active);
+
+    const batch = [{
+        sql: "UPDATE courses SET title = ?, protocol_ref = ?, description = ?, default_room_type = ?, active = ? WHERE id = ?",
+        args: [title, protocolRef, description, defRoom, active, courseId]
+    }];
+
+    if (Array.isArray(req.body.teacher_ids)) {
+        const tids = [...new Set(req.body.teacher_ids.map(Number).filter(Boolean))];
+        batch.push({ sql: "DELETE FROM course_teachers WHERE course_id = ?", args: [courseId] });
+        tids.forEach(tid => batch.push({ sql: "INSERT OR IGNORE INTO course_teachers (course_id, teacher_id) VALUES (?, ?)", args: [courseId, tid] }));
+    }
+    if (Array.isArray(req.body.student_ids)) {
+        const sids = [...new Set(req.body.student_ids.map(Number).filter(Boolean))];
+        batch.push({ sql: "DELETE FROM course_students WHERE course_id = ?", args: [courseId] });
+        sids.forEach(sid => batch.push({ sql: "INSERT OR IGNORE INTO course_students (course_id, student_id) VALUES (?, ?)", args: [courseId, sid] }));
+    }
+
+    await db.batch(batch, 'write');
+    await logAudit(req, 'COURSE_UPDATED', title, `corso #${courseId} aggiornato`);
+    res.json({ ok: true });
+});
+
+app.delete('/api/admin/courses/:id', requireAdmin, async (req, res) => {
+    const courseId = Number(req.params.id || 0);
+    await db.batch([
+        { sql: "DELETE FROM course_teachers WHERE course_id = ?", args: [courseId] },
+        { sql: "DELETE FROM course_students WHERE course_id = ?", args: [courseId] },
+        { sql: "UPDATE afternoon_sessions SET active = 0 WHERE course_id = ?", args: [courseId] },
+        { sql: "DELETE FROM courses WHERE id = ?", args: [courseId] }
+    ], 'write');
+    await logAudit(req, 'COURSE_DELETED', `course:${courseId}`, "Corso rimosso dall'admin");
+    res.json({ ok: true });
+});
+
+// ================= STATO CORSI POMERIDIANI (STUDENTE VEDE SOLO I SUOI CORSI; DOCENTE I SUOI; ADMIN TUTTO) =================
 app.get('/api/afternoon/state/:cls', async (req, res) => {
     const cls = req.params.cls;
     const date = req.query.date || romeDate();
     const isStud = req.user && req.user.role === 'studente';
+    const isAdmin = req.user && req.user.role === 'admin';
     if (isStud && req.user.class_name !== cls) return res.status(403).json({ error: 'Accesso negato' });
 
-    const activeSession = await getActiveAfternoonSession(cls);
-    const sessionsRes = await db.execute({
-        sql: "SELECT * FROM afternoon_sessions WHERE class_name IN (?, 'ALL') ORDER BY id DESC LIMIT 25",
-        args: [cls]
-    });
-
     if (isStud) {
+        const enrolledRaw = await getStudentEnrolledCourses(req.user.id);
+        const enrolledCourses = await enrichCoursesWithMembers(enrolledRaw);
+        if (enrolledCourses.length === 0) {
+            return res.json({ role: 'studente', hasCourses: false, courses: [], activeSession: null, sessions: [], records: [], summaries: [] });
+        }
+        const enrolledIds = new Set(enrolledCourses.map(c => Number(c.id)));
+        const activeAll = await getActiveAfternoonSessions(cls);
+        const activeForMe = activeAll.find(s => s.course_id && enrolledIds.has(Number(s.course_id))) || null;
+
         const myRecs = await db.execute({
-            sql: `SELECT a.*, s.title as session_title, s.active as session_active, s.opened_by
+            sql: `SELECT a.*, s.title as session_title, s.course_id, s.active as session_active, s.opened_by
                   FROM afternoon_attendance a
                   JOIN afternoon_sessions s ON s.id = a.session_id
                   WHERE a.student_id = ?
-                  ORDER BY a.date DESC, a.id DESC LIMIT 40`,
+                  ORDER BY a.date DESC, a.id DESC LIMIT 50`,
             args: [Number(req.user.id)]
         });
         const mySummaries = await db.execute({
@@ -3519,68 +3945,105 @@ app.get('/api/afternoon/state/:cls', async (req, res) => {
         });
         return res.json({
             role: 'studente',
-            activeSession,
-            sessions: sessionsRes.rows,
+            hasCourses: true,
+            courses: enrolledCourses,
+            activeSession: activeForMe,
             records: myRecs.rows,
             summaries: mySummaries.rows
         });
     }
 
-    const sessionIdParam = req.query.session_id ? Number(req.query.session_id) : (activeSession ? Number(activeSession.id) : null);
-    let recsRes;
+    // ADMIN / DOCENTE
+    const myCoursesRaw = await getTeacherAssignedCourses(req.user.id, isAdmin);
+    const myCourses = await enrichCoursesWithMembers(myCoursesRaw);
+    const allowedCourseIds = new Set(myCourses.map(c => Number(c.id)));
+
+    const activeAll = await getActiveAfternoonSessions(cls);
+    const visibleActive = isAdmin
+        ? (activeAll[0] || null)
+        : (activeAll.find(s => !s.course_id || allowedCourseIds.has(Number(s.course_id))) || null);
+
+    const sessionsAllRes = await db.execute("SELECT * FROM afternoon_sessions ORDER BY id DESC LIMIT 40");
+    const sessionsVisible = isAdmin
+        ? sessionsAllRes.rows
+        : sessionsAllRes.rows.filter(s => !s.course_id || allowedCourseIds.has(Number(s.course_id)));
+
+    const sessionIdParam = req.query.session_id
+        ? Number(req.query.session_id)
+        : (visibleActive ? Number(visibleActive.id) : (sessionsVisible[0] ? Number(sessionsVisible[0].id) : null));
+
+    let recsRes = { rows: [] };
     if (sessionIdParam) {
         recsRes = await db.execute({
-            sql: `SELECT a.*, s.title as session_title
+            sql: `SELECT a.*, s.title as session_title, s.course_id
                   FROM afternoon_attendance a
                   JOIN afternoon_sessions s ON s.id = a.session_id
                   WHERE a.session_id = ?
                   ORDER BY a.entry_time ASC, a.student_name ASC`,
             args: [sessionIdParam]
         });
-    } else {
-        recsRes = await db.execute({
-            sql: `SELECT a.*, s.title as session_title
-                  FROM afternoon_attendance a
-                  JOIN afternoon_sessions s ON s.id = a.session_id
-                  WHERE a.date = ? AND (s.class_name = ? OR s.class_name = 'ALL')
-                  ORDER BY a.id DESC`,
-            args: [date, cls]
-        });
     }
 
-    const summariesRes = await db.execute({
-        sql: "SELECT * FROM daily_summaries WHERE class_name = ? AND date = ? ORDER BY student_name ASC",
-        args: [cls, date]
-    });
+    const [summariesRes, reportsRes] = await Promise.all([
+        db.execute({ sql: "SELECT * FROM daily_summaries WHERE class_name = ? AND date = ? ORDER BY student_name ASC", args: [cls, date] }),
+        db.execute({
+            sql: `SELECT id, class_name, date, saved_at, saved_by, source, device_code,
+                         total_students, present_count, absent_count, late_count, early_exit_count, bathroom_trips, report_json
+                  FROM class_daily_reports WHERE class_name = ? ORDER BY date DESC LIMIT 30`,
+            args: [cls]
+        })
+    ]);
 
     res.json({
         role: req.user?.role || 'docente',
-        activeSession,
+        isAdmin,
+        courses: myCourses,
+        activeSession: visibleActive,
         selectedSessionId: sessionIdParam,
-        sessions: sessionsRes.rows,
+        sessions: sessionsVisible,
         records: recsRes.rows,
-        summaries: summariesRes.rows
+        summaries: summariesRes.rows,
+        dailyReports: reportsRes.rows.map(row => ({
+            ...row,
+            id: Number(row.id),
+            report: (() => { try { return JSON.parse(row.report_json); } catch (e) { return null; } })()
+        })),
+        webhookConfigured: Boolean(String(process.env.ARCHIVE_WEBHOOK_URL || '').trim())
     });
 });
 
 app.post('/api/afternoon/sessions/start', requireStaff, async (req, res) => {
-    const scope = String(req.body.class_name || '5AEE').trim().toUpperCase();
-    const title = String(req.body.title || 'Corso / Rientro Pomeridiano').trim().slice(0, 100);
+    const courseId = Number(req.body.course_id || 0);
+    if (!courseId) {
+        return res.status(400).json({ error: "Seleziona un corso approvato dalla Dirigente (creato dall'Admin)" });
+    }
+    const course = (await db.execute({ sql: "SELECT * FROM courses WHERE id = ? AND COALESCE(active, 1) = 1", args: [courseId] })).rows[0];
+    if (!course) return res.status(404).json({ error: 'Corso non trovato o disattivato' });
+
+    if (req.user.role !== 'admin') {
+        const assigned = await db.execute({
+            sql: "SELECT 1 FROM course_teachers WHERE course_id = ? AND teacher_id = ?",
+            args: [courseId, Number(req.user.id)]
+        });
+        if (assigned.rows.length === 0) {
+            return res.status(403).json({ error: "Solo i docenti assegnati a questo corso (o l'Admin) possono avviare l'appello pomeridiano" });
+        }
+    }
+
     const today = romeDate();
     const nowTime = romeTime();
 
-    // Chiude eventuali sessioni attive precedenti sullo stesso ambito
     await db.execute({
-        sql: "UPDATE afternoon_sessions SET active = 0, closed_at = ? WHERE active = 1 AND date = ? AND (class_name = ? OR class_name = 'ALL')",
-        args: [nowTime, today, scope]
+        sql: "UPDATE afternoon_sessions SET active = 0, closed_at = ? WHERE active = 1 AND date = ? AND course_id = ?",
+        args: [nowTime, today, courseId]
     });
 
     const ins = await db.execute({
-        sql: "INSERT INTO afternoon_sessions (class_name, date, title, active, opened_by, opened_at) VALUES (?, ?, ?, 1, ?, ?)",
-        args: [scope, today, title, req.user.name, nowTime]
+        sql: "INSERT INTO afternoon_sessions (class_name, date, title, active, opened_by, opened_at, course_id) VALUES ('ALL', ?, ?, 1, ?, ?, ?)",
+        args: [today, course.title, req.user.name, nowTime, courseId]
     });
     const session = (await db.execute({ sql: "SELECT * FROM afternoon_sessions WHERE id = ?", args: [Number(ins.lastInsertRowid)] })).rows[0];
-    await logAudit(req, 'AFTERNOON_SESSION_START', scope, `Aperto rientro pomeridiano: ${title}`);
+    await logAudit(req, 'AFTERNOON_SESSION_START', course.title, `Aperto appello pomeridiano per corso #${courseId}`);
     res.json({ ok: true, session });
 });
 
@@ -4221,7 +4684,7 @@ app.post('/api/devices/heartbeat', async (req, res) => {
     // Feedback fisico live da mostrare su LED RGB / OLED / Buzzer dell'ESP32
     const today = romeDate();
     const targetCls = clsName || '5AEE';
-    const [exMode, emMode, wcOcc, wcQ, labOut, nfcPair, dayCtrl, activeAf, earlyAuth, pendExitRes] = await Promise.all([
+    const [exMode, emMode, wcOcc, wcQ, labOut, nfcPair, dayCtrl, activeAf, pendExitRes, todayRepRes] = await Promise.all([
         getAppConfigJson(`exam_mode:${targetCls}`, { active: false }),
         getAppConfigJson(`emergency_mode:${targetCls}`, { active: false }),
         db.execute({ sql: "SELECT u.full_name FROM attendance a JOIN users u ON a.student_id = u.id WHERE a.class_name = ? AND a.date = ? AND a.status = 'bagno' LIMIT 1", args: [targetCls, today] }),
@@ -4230,18 +4693,40 @@ app.post('/api/devices/heartbeat', async (req, res) => {
         getActiveNfcPairing(),
         getDayControl(targetCls),
         getActiveAfternoonSession(targetCls),
-        getActiveEarlyExitAuth(targetCls),
-        db.execute({ sql: "SELECT COUNT(*) as c FROM early_exit_requests WHERE date = ? AND status = 'pending'", args: [today] })
+        db.execute({ sql: "SELECT COUNT(*) as c FROM early_exit_requests WHERE date = ? AND status = 'pending'", args: [today] }),
+        db.execute({ sql: "SELECT id FROM class_daily_reports WHERE class_name = ? AND date = ? LIMIT 1", args: [targetCls, today] })
     ]);
     const clockInfo = getRomeClockInfo();
     const isDismissalNow = Boolean(dayCtrl.simulate_home_exit || (!dayCtrl.admin_test_mode && clockInfo.isAutoDismissal));
+
+    // SALVATAGGIO AUTOMATICO AUTONOMO STORICO GIORNATA DA ESP32 (Lun-Ven >= 13:35, Sab >= 12:45, fuori da Modalita' Test Admin)
+    let dayArchivedToday = todayRepRes.rows.length > 0;
+    let autoArchivedNow = false;
+    if (!dayArchivedToday && !dayCtrl.admin_test_mode && clockInfo.isAutoArchiveTime && ['door_nfc', 'desk_nfc'].includes(devType)) {
+        try {
+            await buildAndSaveClassDailyReport({
+                className: targetCls,
+                date: today,
+                lockTime: clockInfo.time,
+                source: 'auto_esp32',
+                deviceCode: code,
+                savedBy: `ESP32 ${code}`,
+                markPresentHome: true
+            });
+            await logAudit(req, 'AUTO_DAILY_REPORT_ESP32', targetCls, `Archiviazione automatica completata dal nodo ${code}`);
+            dayArchivedToday = true;
+            autoArchivedNow = true;
+        } catch (e) {
+            console.error('[AUTO ARCHIVE ESP32]', e);
+        }
+    }
+
     const wcBusy = wcOcc.rows.length > 0;
     const emKind = emMode?.active ? (emMode.mode === 'drill' ? 'drill' : 'real') : null;
     const pairingForThis = Boolean(nfcPair && (!nfcPair.device_code || String(nfcPair.device_code).toUpperCase() === code));
 
     let scanMode = 'normal';
     if (pairingForThis) scanMode = 'pairing';
-    else if (earlyAuth) scanMode = 'early_exit_auth';
     else if (activeAf) scanMode = 'afternoon';
     else if (dayCtrl.day_locked) scanMode = 'locked';
     else if (isDismissalNow) scanMode = 'dismissal';
@@ -4252,15 +4737,13 @@ app.post('/api/devices/heartbeat', async (req, res) => {
             ? 'AMBER_BLINK'
             : (pairingForThis
                 ? 'PAIRING_BLUE'
-                : (earlyAuth
-                    ? 'EARLY_EXIT_AUTH'
-                    : (activeAf
-                        ? 'AFTERNOON_CYAN'
-                        : (dayCtrl.day_locked
-                            ? 'DAY_LOCKED'
-                            : (isDismissalNow
-                                ? 'DISMISSAL_AMBER'
-                                : (exMode?.active ? 'AMBER_SOLID' : (wcBusy ? 'CYAN_PULSE' : 'GREEN_READY'))))))));
+                : (activeAf
+                    ? 'AFTERNOON_CYAN'
+                    : (dayCtrl.day_locked
+                        ? 'DAY_LOCKED'
+                        : (isDismissalNow
+                            ? 'DISMISSAL_AMBER'
+                            : (exMode?.active ? 'AMBER_SOLID' : (wcBusy ? 'CYAN_PULSE' : 'GREEN_READY')))))));
 
     res.json({
         ok: true,
@@ -4272,13 +4755,13 @@ app.post('/api/devices/heartbeat', async (req, res) => {
             scan_mode: scanMode,
             pairing_active: pairingForThis,
             pairing_target: pairingForThis ? (nfcPair.target_name || '') : null,
-            early_exit_auth_active: Boolean(earlyAuth),
-            early_exit_auth_teacher: earlyAuth ? earlyAuth.teacher_name : null,
             pending_exit_requests: Number(pendExitRes.rows[0]?.c || 0),
             afternoon_active: Boolean(activeAf),
             afternoon_title: activeAf ? activeAf.title : null,
             day_locked: Boolean(dayCtrl.day_locked),
             dismissal_active: isDismissalNow,
+            day_archived_today: dayArchivedToday,
+            auto_archived_now: autoArchivedNow,
             wc_occupied: wcBusy,
             wc_student: wcBusy ? wcOcc.rows[0].full_name : null,
             wc_queue_len: Number(wcQ.rows[0]?.c || 0),
