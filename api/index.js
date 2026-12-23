@@ -1488,9 +1488,8 @@ async function ensureDb() {
         }
     } catch (e) {}
     try {
-        await db.execute("UPDATE esp_devices SET fleet_id='FLOTTA-LAB', device_type='lab_cabinet', is_dummy=1 WHERE device_code='ESP32-LAB-CAB' AND last_seen IS NULL");
-        await db.execute("UPDATE esp_devices SET fleet_id='FLOTTA-BAGNI', device_type='wc_sensor', is_dummy=1 WHERE device_code='ESP32-WC-P1' AND last_seen IS NULL");
-        await db.execute("UPDATE esp_devices SET fleet_id='FLOTTA-AULE', device_type='door_nfc', is_dummy=1 WHERE device_code='ESP32-5AEE-DOOR' AND last_seen IS NULL");
+        // Rimuove automaticamente i vecchi nodi DEMO/simulati: restano solo gli ESP32 fisici reali
+        await db.execute("DELETE FROM esp_devices WHERE is_dummy = 1 OR (device_code IN ('ESP32-5AEE-DOOR', 'ESP32-LAB-CAB', 'ESP32-WC-P1') AND last_seen IS NULL)");
     } catch (e) {}
 
     await db.execute("CREATE TABLE IF NOT EXISTS app_config (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
@@ -1575,18 +1574,6 @@ async function ensureDb() {
             });
         });
 
-        const devices = [
-            ['ESP32-5AEE-DOOR', 'Terminale NFC Aula 5AEE', 'Ingresso 5AEE', 'online', 96, 4.14, -52, 0, 'FLOTTA-AULE', 'door_nfc', '5AEE', '1.0.0', 1],
-            ['ESP32-LAB-CAB', 'Gateway Armadio Componenti', 'Lab. Elettronica', 'online', 100, 4.20, -47, 0, 'FLOTTA-LAB', 'lab_cabinet', '5AEE', '1.0.0', 1],
-            ['ESP32-WC-P1', 'Sensore Presenza Bagno', 'Corridoio Piano 1', 'online', 84, 3.99, -65, 0, 'FLOTTA-BAGNI', 'wc_sensor', '5AEE', '1.0.0', 1]
-        ];
-        devices.forEach(d => {
-            seedQueries.push({
-                sql: 'INSERT INTO esp_devices (device_code, device_name, location, status, battery_level, battery_voltage, rssi, is_tampered, fleet_id, device_type, class_name, fw_version, is_dummy) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                args: d
-            });
-        });
-
         await db.batch(seedQueries, 'write');
     }
 
@@ -1609,6 +1596,25 @@ async function ensureDb() {
                 sql: "INSERT OR IGNORE INTO users (username, password_hash, full_name, role, class_name, desk_id, workbench_id, must_change_password, can_remote_reboot) VALUES (?, ?, ?, 'kiosk', '5AEE', NULL, NULL, 0, 0)",
                 args: ['lab.elettronica', hashPassword('lab2026'), 'Dipartimento di Elettronica (Laboratorio)']
             });
+        }
+    } catch (e) {}
+
+    // Migrazione one-shot modello AI Bilanciato: gemini-3.8-flash -> gemini-4-helium
+    try {
+        const aiRow = (await db.execute("SELECT value FROM app_config WHERE key = 'ai_config'")).rows[0];
+        if (aiRow?.value) {
+            const parsedAi = JSON.parse(aiRow.value);
+            if (!parsedAi.helium_migrated_v1) {
+                if (!parsedAi.model_balanced || parsedAi.model_balanced === 'gemini-3.8-flash') {
+                    parsedAi.model_balanced = 'gemini-4-helium';
+                    parsedAi.model = 'gemini-4-helium';
+                }
+                parsedAi.helium_migrated_v1 = true;
+                await db.execute({
+                    sql: "UPDATE app_config SET value = ? WHERE key = 'ai_config'",
+                    args: [JSON.stringify(parsedAi)]
+                });
+            }
         }
     } catch (e) {}
 
@@ -5223,22 +5229,66 @@ app.post('/api/devices/heartbeat', async (req, res) => {
     const uptime = req.body.uptime_sec !== undefined ? Number(req.body.uptime_sec) : Number(cur?.uptime_sec ?? 0);
     const heap = req.body.free_heap !== undefined ? Number(req.body.free_heap) : Number(cur?.free_heap ?? 0);
 
+    let prevTelem = {};
+    try { prevTelem = cur?.telemetry_json ? JSON.parse(cur.telemetry_json) : {}; } catch (e) { prevTelem = {}; }
+
     const chipTempC = (req.body.chip_temp_c !== undefined && req.body.chip_temp_c !== null) ? Number(req.body.chip_temp_c) : (cur?.chip_temp_c ?? null);
     const hallValue = (req.body.hall_value !== undefined && req.body.hall_value !== null) ? Number(req.body.hall_value) : (cur?.hall_value ?? null);
     const resetReason = req.body.reset_reason !== undefined ? String(req.body.reset_reason).slice(0, 40) : (cur?.reset_reason || null);
     const tamperReason = tampered
         ? (String(req.body.tamper_reason || cur?.tamper_reason || 'MANOMISSIONE_RILEVATA').slice(0, 80))
         : null;
+
+    const powerSource = String(
+        req.body.power_source || prevTelem.power_source || (battV >= 4.45 ? 'USB' : 'BATTERY')
+    ).trim().toUpperCase().slice(0, 16);
+    const adcSenseEnabled = req.body.adc_sense_enabled !== undefined ? Boolean(req.body.adc_sense_enabled) : Boolean(prevTelem.adc_sense_enabled);
+    const heapSize = req.body.heap_size !== undefined ? Number(req.body.heap_size) : (prevTelem.heap_size ?? null);
+    const maxAllocHeap = req.body.max_alloc_heap !== undefined ? Number(req.body.max_alloc_heap) : (prevTelem.max_alloc_heap ?? null);
+    const httpLatencyMs = req.body.http_latency_ms !== undefined ? Number(req.body.http_latency_ms) : (prevTelem.http_latency_ms ?? null);
+
+    // Rolling history degli ultimi 24 campioni per grafici sparkline in tempo reale
+    const prevHist = Array.isArray(prevTelem.history) ? prevTelem.history : [];
+    const sampleTime = new Date().toLocaleTimeString('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const nextHist = [...prevHist.slice(-23), {
+        t: sampleTime,
+        temp: chipTempC !== null ? Math.round(chipTempC * 10) / 10 : null,
+        rssi: Number.isFinite(rssi) ? rssi : null,
+        v: Number.isFinite(battV) ? Math.round(battV * 100) / 100 : null,
+        heap_kb: heap > 0 ? Math.round(heap / 1024) : null,
+        lat: httpLatencyMs !== null && Number.isFinite(httpLatencyMs) ? Math.round(httpLatencyMs) : null
+    }];
+
     const telemetryObj = {
         chip_temp_c: chipTempC,
         hall_value: hallValue,
         reset_reason: resetReason,
-        rssi_delta: req.body.rssi_delta !== undefined ? Number(req.body.rssi_delta) : null,
-        pn532_ok: req.body.pn532_ok !== undefined ? Boolean(req.body.pn532_ok) : null,
-        cpu_mhz: req.body.cpu_mhz !== undefined ? Number(req.body.cpu_mhz) : null,
-        min_free_heap: req.body.min_free_heap !== undefined ? Number(req.body.min_free_heap) : null,
-        touch_val: req.body.touch_val !== undefined ? Number(req.body.touch_val) : null,
-        tamper_reason: tamperReason
+        power_source: powerSource,
+        adc_sense_enabled: adcSenseEnabled,
+        battery_voltage: battV,
+        battery_level: battLvl,
+        rssi_delta: req.body.rssi_delta !== undefined ? Number(req.body.rssi_delta) : (prevTelem.rssi_delta ?? null),
+        wifi_ssid: req.body.wifi_ssid !== undefined ? String(req.body.wifi_ssid).slice(0, 48) : (prevTelem.wifi_ssid || null),
+        wifi_channel: req.body.wifi_channel !== undefined ? Number(req.body.wifi_channel) : (prevTelem.wifi_channel ?? null),
+        mac_addr: req.body.mac_addr !== undefined ? String(req.body.mac_addr).slice(0, 24) : (prevTelem.mac_addr || null),
+        local_ip: req.body.local_ip !== undefined ? String(req.body.local_ip).slice(0, 32) : (prevTelem.local_ip || null),
+        wifi_reconnects: req.body.wifi_reconnects !== undefined ? Number(req.body.wifi_reconnects) : (prevTelem.wifi_reconnects ?? 0),
+        http_latency_ms: httpLatencyMs,
+        pn532_ok: req.body.pn532_ok !== undefined ? Boolean(req.body.pn532_ok) : (prevTelem.pn532_ok ?? null),
+        pn532_fw: req.body.pn532_fw !== undefined ? String(req.body.pn532_fw).slice(0, 24) : (prevTelem.pn532_fw || null),
+        nfc_scans: req.body.nfc_scans !== undefined ? Number(req.body.nfc_scans) : (prevTelem.nfc_scans ?? 0),
+        cpu_mhz: req.body.cpu_mhz !== undefined ? Number(req.body.cpu_mhz) : (prevTelem.cpu_mhz ?? null),
+        heap_size: heapSize,
+        free_heap: heap,
+        min_free_heap: req.body.min_free_heap !== undefined ? Number(req.body.min_free_heap) : (prevTelem.min_free_heap ?? null),
+        max_alloc_heap: maxAllocHeap,
+        flash_mb: req.body.flash_mb !== undefined ? Number(req.body.flash_mb) : (prevTelem.flash_mb ?? null),
+        chip_model: req.body.chip_model !== undefined ? String(req.body.chip_model).slice(0, 32) : (prevTelem.chip_model || null),
+        chip_rev: req.body.chip_rev !== undefined ? Number(req.body.chip_rev) : (prevTelem.chip_rev ?? null),
+        sdk_ver: req.body.sdk_ver !== undefined ? String(req.body.sdk_ver).slice(0, 32) : (prevTelem.sdk_ver || null),
+        touch_val: req.body.touch_val !== undefined ? Number(req.body.touch_val) : (prevTelem.touch_val ?? null),
+        tamper_reason: tamperReason,
+        history: nextHist
     };
 
     await db.execute({
@@ -5375,29 +5425,28 @@ app.post('/api/devices/heartbeat', async (req, res) => {
 });
 
 app.get('/api/devices', requireAdmin, async (req, res) => {
-    const r = await db.execute("SELECT * FROM esp_devices ORDER BY fleet_id ASC, device_code ASC");
+    const r = await db.execute("SELECT * FROM esp_devices WHERE COALESCE(is_dummy, 0) = 0 ORDER BY fleet_id ASC, device_code ASC");
     const now = Date.now();
     const devices = r.rows.map(d => {
-        const isDummy = Number(d.is_dummy) === 1;
         const lastSeen = d.last_seen ? Number(d.last_seen) : null;
         const tampered = Number(d.is_tampered) === 1;
-        let status = d.status || 'offline';
-        if (!isDummy) {
-            if (tampered) status = 'tamper';
-            else if (!lastSeen || (now - lastSeen) > OFFLINE_THRESHOLD_MS) status = 'offline';
-            else status = 'online';
-        }
+        let status = 'offline';
+        if (tampered) status = 'tamper';
+        else if (lastSeen && (now - lastSeen) <= OFFLINE_THRESHOLD_MS) status = 'online';
+        let telemetry = {};
+        try { telemetry = d.telemetry_json ? JSON.parse(d.telemetry_json) : {}; } catch (e) { telemetry = {}; }
         return {
             ...d,
-            is_dummy: isDummy,
+            is_dummy: false,
             is_tampered: tampered ? 1 : 0,
             last_seen: lastSeen,
             seconds_ago: lastSeen ? Math.max(0, Math.floor((now - lastSeen) / 1000)) : null,
-            status
+            status,
+            telemetry
         };
     });
     const fleets = [...new Set(devices.map(d => d.fleet_id || 'FLOTTA-AULE'))].sort();
-    res.json({ devices, fleets });
+    res.json({ devices, fleets, server_time: romeDateTime() });
 });
 
 app.post('/api/devices/register', requireAdmin, async (req, res) => {
@@ -6510,7 +6559,7 @@ async function getGeminiConfig() {
     const apiKey = envKey || dbKey;
 
     const modelPro = envModelPro || saved?.model_pro || saved?.model_smart || saved?.model || 'gemini-4-neon';
-    const modelBalanced = envModelBalanced || saved?.model_balanced || 'gemini-3.8-flash';
+    const modelBalanced = envModelBalanced || saved?.model_balanced || 'gemini-4-helium';
     const modelFast = envModelFast || saved?.model_fast || 'gemini-3.5-flash-lite';
     const modelGuard = saved?.model_guard || modelFast;
     const enabled = saved?.enabled !== undefined ? Boolean(saved.enabled) : true;
@@ -6646,7 +6695,7 @@ async function callGeminiText({
     const baseModel = tier === 'guard'
         ? cfg.modelGuard
         : (tier === 'fast' ? cfg.modelFast : (tier === 'pro' ? cfg.modelPro : cfg.modelBalanced));
-    const chosen = sanitizeModelId(modelOverride || baseModel) || 'gemini-3.8-flash';
+    const chosen = sanitizeModelId(modelOverride || baseModel) || 'gemini-4-helium';
 
     const fallbackPool = [chosen, cfg.modelBalanced, cfg.modelFast, 'gemini-2.5-flash', 'gemini-2.5-flash-lite']
         .map(sanitizeModelId)
@@ -6885,7 +6934,7 @@ app.post('/api/admin/ai/config', requireAdmin, async (req, res) => {
     const cur = await getAppConfigJson('ai_config', {});
     const rawKey = String(req.body.api_key || '').trim();
     const modelPro = sanitizeModelId(req.body.model_pro || cur?.model_pro || 'gemini-4-neon') || 'gemini-4-neon';
-    const modelBalanced = sanitizeModelId(req.body.model_balanced || cur?.model_balanced || 'gemini-3.8-flash') || 'gemini-3.8-flash';
+    const modelBalanced = sanitizeModelId(req.body.model_balanced || cur?.model_balanced || 'gemini-4-helium') || 'gemini-4-helium';
     const modelFast = sanitizeModelId(req.body.model_fast || cur?.model_fast || 'gemini-3.5-flash-lite') || 'gemini-3.5-flash-lite';
     const enabled = req.body.enabled !== undefined ? Boolean(req.body.enabled) : (cur?.enabled !== false);
     const onlyAdmin = req.body.only_admin !== undefined ? Boolean(req.body.only_admin) : (cur?.only_admin !== undefined ? Boolean(cur.only_admin) : true);
