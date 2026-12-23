@@ -329,6 +329,54 @@ async function cvFetchNoticeboard(token, studentId, hdrs) {
     return Array.isArray(resp.data?.items) ? resp.data.items : [];
 }
 
+async function cvFetchNoticeDetail(token, studentId, evtCode, pubId, hdrs) {
+    try {
+        const base = getCvBaseUrl();
+        const resp = await cvHttpRequest(
+            `${base}/students/${studentId}/noticeboard/read/${encodeURIComponent(evtCode || 'CF')}/${encodeURIComponent(pubId)}/101`,
+            'POST',
+            { ...(hdrs || CV_HEADER_PROFILES[0].headers), 'Z-Auth-Token': token },
+            {},
+            9000
+        );
+        if (!resp.ok) return null;
+        return resp.data?.item || resp.data || null;
+    } catch (e) {
+        return null;
+    }
+}
+
+function cvHttpBinaryGet(urlStr, headers = {}, timeoutMs = 18000) {
+    return new Promise((resolve, reject) => {
+        let parsed;
+        try { parsed = new URL(urlStr); } catch (e) { return reject(e); }
+        const lib = parsed.protocol === 'http:' ? http : https;
+        const req = lib.request({
+            protocol: parsed.protocol,
+            hostname: parsed.hostname,
+            port: parsed.port || (parsed.protocol === 'http:' ? 80 : 443),
+            path: parsed.pathname + parsed.search,
+            method: 'GET',
+            headers,
+            timeout: timeoutMs
+        }, (res) => {
+            const chunks = [];
+            res.on('data', c => chunks.push(c));
+            res.on('end', () => {
+                resolve({
+                    status: res.statusCode || 0,
+                    ok: res.statusCode >= 200 && res.statusCode < 300,
+                    headers: res.headers || {},
+                    buffer: Buffer.concat(chunks)
+                });
+            });
+        });
+        req.on('timeout', () => req.destroy(new Error('Timeout download allegato ClasseViva')));
+        req.on('error', reject);
+        req.end();
+    });
+}
+
 function formatYmdCompact(d) {
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -1219,6 +1267,16 @@ async function ensureDb() {
             total_messages INTEGER NOT NULL DEFAULT 0,
             flagged_count INTEGER NOT NULL DEFAULT 0,
             archive_json TEXT NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS ai_user_messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            role TEXT NOT NULL,
+            content TEXT NOT NULL,
+            model TEXT,
+            date TEXT NOT NULL,
+            time TEXT NOT NULL,
+            ts INTEGER NOT NULL
         )`
     ], 'write');
 
@@ -1247,6 +1305,14 @@ async function ensureDb() {
     try { await db.execute("ALTER TABLE esp_devices ADD COLUMN free_heap INTEGER DEFAULT 0"); } catch (e) {}
     try { await db.execute("ALTER TABLE esp_devices ADD COLUMN pending_command TEXT"); } catch (e) {}
     try { await db.execute("ALTER TABLE esp_devices ADD COLUMN is_dummy INTEGER NOT NULL DEFAULT 0"); } catch (e) {}
+    try { await db.execute("ALTER TABLE esp_devices ADD COLUMN chip_temp_c REAL"); } catch (e) {}
+    try { await db.execute("ALTER TABLE esp_devices ADD COLUMN hall_value INTEGER"); } catch (e) {}
+    try { await db.execute("ALTER TABLE esp_devices ADD COLUMN reset_reason TEXT"); } catch (e) {}
+    try { await db.execute("ALTER TABLE esp_devices ADD COLUMN tamper_reason TEXT"); } catch (e) {}
+    try { await db.execute("ALTER TABLE esp_devices ADD COLUMN telemetry_json TEXT"); } catch (e) {}
+    try { await db.execute("ALTER TABLE notices ADD COLUMN cv_evt_code TEXT"); } catch (e) {}
+    try { await db.execute("ALTER TABLE notices ADD COLUMN cv_pub_id TEXT"); } catch (e) {}
+    try { await db.execute("ALTER TABLE notices ADD COLUMN attachments_json TEXT"); } catch (e) {}
     try { await db.execute("ALTER TABLE agenda ADD COLUMN source TEXT NOT NULL DEFAULT 'local'"); } catch (e) {}
     try { await db.execute("ALTER TABLE agenda ADD COLUMN external_id TEXT"); } catch (e) {}
     try { await db.execute("ALTER TABLE lab_inventory ADD COLUMN broken_qty INTEGER NOT NULL DEFAULT 0"); } catch (e) {}
@@ -4892,7 +4958,10 @@ app.post('/api/devices/heartbeat', async (req, res) => {
 
     const now = Date.now();
     const cur = (await db.execute({ sql: 'SELECT * FROM esp_devices WHERE device_code = ?', args: [code] })).rows[0];
-    const tampered = req.body.is_tampered ? 1 : 0;
+    const pendingCmd = cur?.pending_command || null;
+    const reqTampered = req.body.is_tampered ? 1 : 0;
+    const wasTampered = Boolean(cur && Number(cur.is_tampered) === 1);
+    const tampered = pendingCmd === 'CLEAR_TAMPER' ? 0 : (reqTampered || wasTampered ? 1 : 0);
     const status = tampered ? 'tamper' : 'online';
 
     const name = String(req.body.device_name || cur?.device_name || code).trim();
@@ -4908,12 +4977,28 @@ app.post('/api/devices/heartbeat', async (req, res) => {
     const uptime = req.body.uptime_sec !== undefined ? Number(req.body.uptime_sec) : Number(cur?.uptime_sec ?? 0);
     const heap = req.body.free_heap !== undefined ? Number(req.body.free_heap) : Number(cur?.free_heap ?? 0);
 
-    const pendingCmd = cur?.pending_command || null;
+    const chipTempC = (req.body.chip_temp_c !== undefined && req.body.chip_temp_c !== null) ? Number(req.body.chip_temp_c) : (cur?.chip_temp_c ?? null);
+    const hallValue = (req.body.hall_value !== undefined && req.body.hall_value !== null) ? Number(req.body.hall_value) : (cur?.hall_value ?? null);
+    const resetReason = req.body.reset_reason !== undefined ? String(req.body.reset_reason).slice(0, 40) : (cur?.reset_reason || null);
+    const tamperReason = tampered
+        ? (String(req.body.tamper_reason || cur?.tamper_reason || 'MANOMISSIONE_RILEVATA').slice(0, 80))
+        : null;
+    const telemetryObj = {
+        chip_temp_c: chipTempC,
+        hall_value: hallValue,
+        reset_reason: resetReason,
+        rssi_delta: req.body.rssi_delta !== undefined ? Number(req.body.rssi_delta) : null,
+        pn532_ok: req.body.pn532_ok !== undefined ? Boolean(req.body.pn532_ok) : null,
+        cpu_mhz: req.body.cpu_mhz !== undefined ? Number(req.body.cpu_mhz) : null,
+        min_free_heap: req.body.min_free_heap !== undefined ? Number(req.body.min_free_heap) : null,
+        touch_val: req.body.touch_val !== undefined ? Number(req.body.touch_val) : null,
+        tamper_reason: tamperReason
+    };
 
     await db.execute({
         sql: `INSERT INTO esp_devices
-              (device_code, device_name, location, status, battery_level, battery_voltage, rssi, is_tampered, fleet_id, device_type, class_name, ip_address, fw_version, last_seen, uptime_sec, free_heap, pending_command, is_dummy)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 0)
+              (device_code, device_name, location, status, battery_level, battery_voltage, rssi, is_tampered, fleet_id, device_type, class_name, ip_address, fw_version, last_seen, uptime_sec, free_heap, chip_temp_c, hall_value, reset_reason, tamper_reason, telemetry_json, pending_command, is_dummy)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 0)
               ON CONFLICT(device_code) DO UPDATE SET
                 device_name = excluded.device_name,
                 location = excluded.location,
@@ -4930,13 +5015,18 @@ app.post('/api/devices/heartbeat', async (req, res) => {
                 last_seen = excluded.last_seen,
                 uptime_sec = excluded.uptime_sec,
                 free_heap = excluded.free_heap,
+                chip_temp_c = excluded.chip_temp_c,
+                hall_value = excluded.hall_value,
+                reset_reason = excluded.reset_reason,
+                tamper_reason = excluded.tamper_reason,
+                telemetry_json = excluded.telemetry_json,
                 pending_command = NULL,
                 is_dummy = 0`,
-        args: [code, name, location, status, battLvl, battV, rssi, tampered, fleetId, devType, clsName, ip, fw, now, uptime, heap]
+        args: [code, name, location, status, battLvl, battV, rssi, tampered, fleetId, devType, clsName, ip, fw, now, uptime, heap, chipTempC, hallValue, resetReason, tamperReason, JSON.stringify(telemetryObj)]
     });
 
-    if (tampered && (!cur || Number(cur.is_tampered) === 0)) {
-        await logAudit(req, 'DEVICE_TAMPER_REAL', code, `Allarme fisico su ${name} (${fleetId} · ${location})`);
+    if (tampered && !wasTampered) {
+        await logAudit(req, 'DEVICE_TAMPER_REAL', code, `ALLARME ANTIFURTO su ${name} (${location}) — Motivo: ${tamperReason || 'manomissione'}`);
     }
 
     // Feedback fisico live da mostrare su LED RGB / OLED / Buzzer dell'ESP32
@@ -5092,11 +5182,13 @@ app.post('/api/devices/register', requireAdmin, async (req, res) => {
 app.post('/api/devices/command', requireAdmin, async (req, res) => {
     const code = String(req.body.device_code || '').trim().toUpperCase();
     const command = String(req.body.command || '').trim().toUpperCase();
-    if (!code || !['PING', 'REBOOT', 'BUZZER_TEST', 'CLEAR_TAMPER'].includes(command)) {
+    if (!code || !['PING', 'REBOOT', 'BUZZER_TEST', 'CLEAR_TAMPER', 'TEST_TAMPER'].includes(command)) {
         return res.status(400).json({ error: 'Comando non valido' });
     }
     if (command === 'CLEAR_TAMPER') {
-        await db.execute({ sql: "UPDATE esp_devices SET is_tampered = 0, status = 'online', pending_command = ? WHERE device_code = ?", args: [command, code] });
+        await db.execute({ sql: "UPDATE esp_devices SET is_tampered = 0, tamper_reason = NULL, status = 'online', pending_command = ? WHERE device_code = ?", args: [command, code] });
+    } else if (command === 'TEST_TAMPER') {
+        await db.execute({ sql: "UPDATE esp_devices SET is_tampered = 1, tamper_reason = 'TEST_ALLARME_ADMIN', status = 'tamper', pending_command = ? WHERE device_code = ?", args: [command, code] });
     } else {
         await db.execute({ sql: 'UPDATE esp_devices SET pending_command = ? WHERE device_code = ?', args: [command, code] });
     }
@@ -5111,15 +5203,55 @@ app.delete('/api/devices/:code', requireAdmin, async (req, res) => {
     res.json({ ok: true });
 });
 
-app.post('/api/devices/tamper', requireAdmin, async (req, res) => {
-    const r = await db.execute({ sql: "SELECT is_tampered FROM esp_devices WHERE device_code = ?", args: [req.body.device_code] });
+app.post('/api/devices/tamper', requireAdminOrDirigente, async (req, res) => {
+    const code = String(req.body.device_code || '').trim().toUpperCase();
+    const r = await db.execute({ sql: "SELECT is_tampered FROM esp_devices WHERE device_code = ?", args: [code] });
     if (r.rows[0]) {
         const next = Number(r.rows[0].is_tampered) ? 0 : 1;
         await db.execute({
-            sql: "UPDATE esp_devices SET is_tampered = ?, status = ? WHERE device_code = ?",
-            args: [next, next ? 'tamper' : 'online', req.body.device_code]
+            sql: "UPDATE esp_devices SET is_tampered = ?, tamper_reason = ?, status = ?, pending_command = ? WHERE device_code = ?",
+            args: [next, next ? 'TEST_ALLARME_WEB' : null, next ? 'tamper' : 'online', next ? 'TEST_TAMPER' : 'CLEAR_TAMPER', code]
         });
-        await logAudit(req, 'TAMPER_TOGGLE', req.body.device_code, next ? 'Allarme attivato' : 'Allarme rientrato');
+        await logAudit(req, 'TAMPER_TOGGLE', code, next ? 'Allarme antifurto attivato (test)' : 'Allarme antifurto resettato');
+    }
+    res.json({ ok: true });
+});
+
+// ================= ALLARMI ANTIFURTO / TAMPER LIVE (SOLO ADMIN & DIRIGENTE) =================
+app.get('/api/security/tamper-status', requireAdminOrDirigente, async (req, res) => {
+    const r = await db.execute("SELECT device_code, device_name, location, class_name, fleet_id, tamper_reason, chip_temp_c, hall_value, rssi, reset_reason, last_seen, telemetry_json FROM esp_devices WHERE is_tampered = 1 ORDER BY last_seen DESC");
+    const alerts = r.rows.map(d => {
+        let telem = null;
+        try { telem = d.telemetry_json ? JSON.parse(d.telemetry_json) : null; } catch (e) {}
+        return {
+            device_code: d.device_code,
+            device_name: d.device_name,
+            location: d.location,
+            class_name: d.class_name,
+            fleet_id: d.fleet_id,
+            tamper_reason: d.tamper_reason || 'MANOMISSIONE_RILEVATA',
+            chip_temp_c: d.chip_temp_c,
+            hall_value: d.hall_value,
+            rssi: d.rssi,
+            reset_reason: d.reset_reason,
+            last_seen: d.last_seen ? Number(d.last_seen) : null,
+            telemetry: telem
+        };
+    });
+    res.json({ active: alerts.length > 0, count: alerts.length, alerts });
+});
+
+app.post('/api/security/tamper-reset', requireAdminOrDirigente, async (req, res) => {
+    const code = String(req.body.device_code || 'ALL').trim().toUpperCase();
+    if (code === 'ALL') {
+        await db.execute("UPDATE esp_devices SET is_tampered = 0, tamper_reason = NULL, status = 'online', pending_command = 'CLEAR_TAMPER' WHERE is_tampered = 1");
+        await logAudit(req, 'TAMPER_ALARM_RESET_ALL', 'ALL_ESP32', `Tutti gli allarmi antifurto resettati da ${req.user.role} (${req.user.name})`);
+    } else {
+        await db.execute({
+            sql: "UPDATE esp_devices SET is_tampered = 0, tamper_reason = NULL, status = 'online', pending_command = 'CLEAR_TAMPER' WHERE device_code = ?",
+            args: [code]
+        });
+        await logAudit(req, 'TAMPER_ALARM_RESET', code, `Allarme antifurto resettato da ${req.user.role} (${req.user.name})`);
     }
     res.json({ ok: true });
 });
@@ -5170,7 +5302,7 @@ app.post('/api/remote-devices/command', requireRemoteReboot, async (req, res) =>
     if (!dev) return res.status(404).json({ error: 'Dispositivo ESP32 non trovato' });
 
     if (command === 'CLEAR_TAMPER') {
-        await db.execute({ sql: "UPDATE esp_devices SET is_tampered = 0, status = 'online', pending_command = ? WHERE device_code = ?", args: [command, code] });
+        await db.execute({ sql: "UPDATE esp_devices SET is_tampered = 0, tamper_reason = NULL, status = 'online', pending_command = ? WHERE device_code = ?", args: [command, code] });
     } else {
         await db.execute({ sql: 'UPDATE esp_devices SET pending_command = ? WHERE device_code = ?', args: [command, code] });
     }
@@ -5248,6 +5380,44 @@ app.post('/api/notices', requireStaff, async (req, res) => {
 app.delete('/api/notices/:id', requireStaff, async (req, res) => {
     await db.execute({ sql: 'DELETE FROM notices WHERE id = ?', args: [req.params.id] });
     res.json({ ok: true });
+});
+
+app.get('/api/notices/:id/attachment/:attachNum', async (req, res) => {
+    const noticeId = Number(req.params.id || 0);
+    const attachNum = Math.max(1, Number(req.params.attachNum || 1));
+    const row = (await db.execute({ sql: 'SELECT * FROM notices WHERE id = ?', args: [noticeId] })).rows[0];
+    if (!row) return res.status(404).json({ error: 'Circolare non trovata' });
+    if (row.source !== 'classeviva') return res.status(400).json({ error: 'Questa comunicazione non ha allegati ClasseViva' });
+
+    const pubId = String(row.cv_pub_id || String(row.external_id || '').replace(/^cv_nb_/, '')).trim();
+    const evtCode = String(row.cv_evt_code || 'CF').trim();
+    if (!pubId) return res.status(400).json({ error: 'ID pubblicazione ClasseViva mancante' });
+
+    const creds = await getCvCredentials();
+    if (!creds) return res.status(503).json({ error: 'Credenziali ClasseViva non configurate per il download allegati' });
+
+    let fileName = `Circolare_${pubId}_all${attachNum}.pdf`;
+    try {
+        const list = JSON.parse(row.attachments_json || '[]');
+        const found = list.find(a => Number(a.attachNum) === attachNum);
+        if (found?.fileName) fileName = found.fileName.replace(/[^a-zA-Z0-9._ -]/g, '_');
+    } catch (e) {}
+
+    try {
+        const auth = await cvLogin(creds.uid, creds.pass);
+        const base = getCvBaseUrl();
+        const url = `${base}/students/${auth.studentId}/noticeboard/attach/${encodeURIComponent(evtCode)}/${encodeURIComponent(pubId)}/${attachNum}`;
+        const dl = await cvHttpBinaryGet(url, { ...(auth.headers || CV_HEADER_PROFILES[0].headers), 'Z-Auth-Token': auth.token });
+        if (!dl.ok || !dl.buffer || dl.buffer.length === 0) {
+            return res.status(502).json({ error: `Allegato non scaricabile da ClasseViva (HTTP ${dl.status})` });
+        }
+        const ct = dl.headers['content-type'] || 'application/pdf';
+        res.setHeader('Content-Type', ct);
+        res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+        res.send(dl.buffer);
+    } catch (e) {
+        res.status(502).json({ error: e.message || 'Errore download allegato ClasseViva' });
+    }
 });
 
 // ================= TICKET GUASTI & PRENOTAZIONI LABORATORIO =================
@@ -5499,20 +5669,51 @@ async function performClasseVivaSync(req, requestedClass = null, triggerSource =
             }
         }
 
-        for (const nb of noticeItems.slice(0, 25)) {
+        let detailFetches = 0;
+        for (const nb of noticeItems.slice(0, 30)) {
             const extId = `cv_nb_${nb.pubId}`;
+            const evtCode = String(nb.evtCode || 'CF').trim();
+            const pubId = String(nb.pubId || '').trim();
             const title = String(nb.cntTitle || 'Comunicazione ClasseViva').trim();
             const pubDate = String(nb.pubDT || '').slice(0, 10) || romeDate();
             const category = String(nb.cntCategory || 'Circolare CV').trim();
-            const body = `Comunicazione ufficiale pubblicata su ClasseViva (Cod. ${nb.evtCode || 'CF'} · #${nb.pubId}).${nb.cntHasAttach ? ' Contiene allegato PDF sul registro.' : ''}`;
+            const rawAtt = Array.isArray(nb.attachments) ? nb.attachments : [];
+            let attList = rawAtt.map((a, idx) => ({
+                attachNum: Number(a.attachNum || (idx + 1)),
+                fileName: String(a.fileName || `Allegato_${idx + 1}.pdf`).trim()
+            }));
+            if (attList.length === 0 && nb.cntHasAttach) {
+                attList = [{ attachNum: 1, fileName: `Circolare_${pubId}.pdf` }];
+            }
 
-            const exists = await db.execute({ sql: 'SELECT id FROM notices WHERE external_id = ?', args: [extId] });
-            if (exists.rows.length === 0) {
+            const exists = (await db.execute({ sql: 'SELECT id, body, attachments_json FROM notices WHERE external_id = ?', args: [extId] })).rows[0];
+            let body = `Comunicazione ufficiale pubblicata su ClasseViva (Cod. ${evtCode} · #${pubId}).${attList.length > 0 ? ' Allegati: ' + attList.map(a => a.fileName).join(', ') + '.' : ''}`;
+
+            if ((!exists || !exists.attachments_json) && detailFetches < 8) {
+                detailFetches++;
+                const det = await cvFetchNoticeDetail(auth.token, auth.studentId, evtCode, pubId, auth.headers);
+                const detText = String(det?.text || det?.cntText || '').trim();
+                if (detText) body = detText.slice(0, 4000);
+                if (Array.isArray(det?.attachments) && det.attachments.length > 0) {
+                    attList = det.attachments.map((a, idx) => ({
+                        attachNum: Number(a.attachNum || (idx + 1)),
+                        fileName: String(a.fileName || `Allegato_${idx + 1}.pdf`).trim()
+                    }));
+                }
+            }
+
+            const attJson = attList.length > 0 ? JSON.stringify(attList) : null;
+            if (!exists) {
                 await db.execute({
-                    sql: "INSERT INTO notices (class_name, title, body, category, date, author, source, external_id) VALUES ('ALL', ?, ?, ?, ?, 'ClasseViva', 'classeviva', ?)",
-                    args: [title, body, category, pubDate, extId]
+                    sql: "INSERT INTO notices (class_name, title, body, category, date, author, source, external_id, cv_evt_code, cv_pub_id, attachments_json) VALUES ('ALL', ?, ?, ?, ?, 'ClasseViva', 'classeviva', ?, ?, ?, ?)",
+                    args: [title, body, category, pubDate, extId, evtCode, pubId, attJson]
                 });
                 noticesAdded++;
+            } else {
+                await db.execute({
+                    sql: "UPDATE notices SET title = ?, body = CASE WHEN LENGTH(?) > LENGTH(COALESCE(body,'')) THEN ? ELSE body END, category = ?, date = ?, cv_evt_code = ?, cv_pub_id = ?, attachments_json = COALESCE(?, attachments_json) WHERE id = ?",
+                    args: [title, body, body, category, pubDate, evtCode, pubId, attJson, Number(exists.id)]
+                });
             }
         }
 
@@ -5728,18 +5929,26 @@ app.post('/api/classeviva/push', async (req, res) => {
     for (const nb of noticeItems.slice(0, 30)) {
         const extId = String(nb.external_id || `cv_nb_${nb.pubId || ''}`).trim();
         if (!extId || extId === 'cv_nb_') continue;
+        const evtCode = String(nb.evtCode || nb.cv_evt_code || 'CF').trim();
+        const pubId = String(nb.pubId || nb.cv_pub_id || extId.replace(/^cv_nb_/, '')).trim();
         const title = String(nb.title || 'Comunicazione ClasseViva').trim();
         const body = String(nb.body || '').trim();
         const category = String(nb.category || 'Circolare CV').trim();
         const pubDate = String(nb.date || romeDate()).trim();
+        const attJson = Array.isArray(nb.attachments) && nb.attachments.length > 0 ? JSON.stringify(nb.attachments) : null;
 
-        const exists = await db.execute({ sql: 'SELECT id FROM notices WHERE external_id = ?', args: [extId] });
-        if (exists.rows.length === 0) {
+        const exists = (await db.execute({ sql: 'SELECT id FROM notices WHERE external_id = ?', args: [extId] })).rows[0];
+        if (!exists) {
             await db.execute({
-                sql: "INSERT INTO notices (class_name, title, body, category, date, author, source, external_id) VALUES ('ALL', ?, ?, ?, ?, 'ClasseViva', 'classeviva', ?)",
-                args: [title, body, category, pubDate, extId]
+                sql: "INSERT INTO notices (class_name, title, body, category, date, author, source, external_id, cv_evt_code, cv_pub_id, attachments_json) VALUES ('ALL', ?, ?, ?, ?, 'ClasseViva', 'classeviva', ?, ?, ?, ?)",
+                args: [title, body, category, pubDate, extId, evtCode, pubId, attJson]
             });
             noticesAdded++;
+        } else {
+            await db.execute({
+                sql: "UPDATE notices SET body = CASE WHEN LENGTH(?) > LENGTH(COALESCE(body,'')) THEN ? ELSE body END, cv_evt_code = ?, cv_pub_id = ?, attachments_json = COALESCE(?, attachments_json) WHERE id = ?",
+                args: [body, body, evtCode, pubId, attJson, Number(exists.id)]
+            });
         }
     }
 
@@ -5817,7 +6026,7 @@ app.post('/api/hardware/event', async (req, res) => {
 });
 
 
-// ================= MOTORE AI GEMINI (MULTI-MODELLO DINAMICO + SICUREZZA TEST & QUOTA) =================
+// ================= MOTORE AI GEMINI 3-TIER (PRO / BILANCIATO / VELOCE-GUARD) + AI STUDENTI SCOLASTICA =================
 async function getAiDailyUsage(date = romeDate()) {
     const u = await getAppConfigJson(`ai_usage:${date}`, { count: 0, last_at: null });
     return { count: Number(u?.count || 0), last_at: u?.last_at || null, date };
@@ -5832,36 +6041,54 @@ async function incrementAiDailyUsage(date = romeDate()) {
 
 async function getGeminiConfig() {
     const envKey = String(process.env.GEMINI_API_KEY || '').trim();
-    const envModelSmart = String(process.env.GEMINI_MODEL || '').trim();
+    const envModelPro = String(process.env.GEMINI_MODEL_PRO || process.env.GEMINI_MODEL || '').trim();
+    const envModelBalanced = String(process.env.GEMINI_MODEL_BALANCED || '').trim();
     const envModelFast = String(process.env.GEMINI_MODEL_FAST || '').trim();
-    const envModelGuard = String(process.env.GEMINI_MODEL_GUARD || '').trim();
     const saved = await getAppConfigJson('ai_config', null);
     const dbKey = saved?.api_key_enc ? decryptSecret(saved.api_key_enc) : '';
     const apiKey = envKey || dbKey;
 
-    const modelSmart = envModelSmart || saved?.model_smart || saved?.model || 'gemini-2.5-pro';
-    const modelFast = envModelFast || saved?.model_fast || 'gemini-2.5-flash-lite';
-    const modelGuard = envModelGuard || saved?.model_guard || modelFast;
+    const modelPro = envModelPro || saved?.model_pro || saved?.model_smart || saved?.model || 'gemini-4-neon';
+    const modelBalanced = envModelBalanced || saved?.model_balanced || 'gemini-3.8-flash';
+    const modelFast = envModelFast || saved?.model_fast || 'gemini-3.5-flash-lite';
+    const modelGuard = saved?.model_guard || modelFast;
     const enabled = saved?.enabled !== undefined ? Boolean(saved.enabled) : true;
-    // Sicurezza test: se usi la chiave da DB o senza env esplicito, di default e' "Solo Admin" finche' non lo apri agli altri!
     const onlyAdmin = saved?.only_admin !== undefined ? Boolean(saved.only_admin) : !Boolean(envKey);
-    const dailyLimit = Math.max(5, Math.min(5000, Number(saved?.daily_limit ?? 50)));
+    const studentAiMode = ['off', 'whitelist', 'all'].includes(saved?.student_ai_mode) ? saved.student_ai_mode : 'whitelist';
+    const allowedStudents = Array.isArray(saved?.allowed_student_usernames)
+        ? saved.allowed_student_usernames.map(s => String(s).trim().toLowerCase()).filter(Boolean)
+        : ['navarroli.antonio'];
+    const dailyLimit = Math.max(5, Math.min(5000, Number(saved?.daily_limit ?? 100)));
     const cachedModels = Array.isArray(saved?.cached_models) ? saved.cached_models : [];
 
     return {
         apiKey,
-        model: modelSmart,
-        modelSmart,
+        model: modelBalanced,
+        modelPro,
+        modelBalanced,
         modelFast,
         modelGuard,
         enabled,
         onlyAdmin,
+        studentAiMode,
+        allowedStudents,
         dailyLimit,
         cachedModels,
         configured: Boolean(apiKey),
         fromEnv: Boolean(envKey),
         llmUrl: String(process.env.LLM_API_URL || '').trim()
     };
+}
+
+function canUserUseAi(user, cfg) {
+    if (!user || !cfg || !cfg.configured || !cfg.enabled) return false;
+    if (user.role === 'admin') return true;
+    if (user.role === 'studente') {
+        if (cfg.studentAiMode === 'off') return false;
+        if (cfg.studentAiMode === 'all') return !cfg.onlyAdmin;
+        return cfg.allowedStudents.includes(String(user.username || '').toLowerCase());
+    }
+    return !cfg.onlyAdmin;
 }
 
 function sanitizeModelId(raw) {
@@ -5885,7 +6112,7 @@ async function fetchAvailableGeminiModels(apiKey) {
                 const methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
                 const id = String(m.name || '').replace(/^models\//, '').toLowerCase();
                 if (!methods.includes('generateContent')) return false;
-                if (/(embedding|imagen|veo|lyria|aqa|tts|audio-only|robotics)/i.test(id)) return false;
+                if (/(embedding|imagen|veo|lyria|aqa|tts|audio-only|robotics|transcribe|-image)/i.test(id)) return false;
                 return true;
             })
             .map(m => ({
@@ -5895,15 +6122,13 @@ async function fetchAvailableGeminiModels(apiKey) {
                 output_limit: Number(m.outputTokenLimit || 0)
             }));
 
-        // Ordina mettendo in cima le versioni piu' recenti (4.x -> 3.5 -> 3.1 -> 3.0 -> 2.5 -> 2.0)
         usable.sort((a, b) => {
             const score = (id) => {
                 const m = id.match(/gemini-(\d+)(?:\.(\d+))?/i);
                 const maj = m ? Number(m[1]) : 0;
                 const min = m && m[2] ? Number(m[2]) : 0;
-                const proBoost = /pro/i.test(id) ? 0.4 : (/flash-lite/i.test(id) ? 0.2 : (/flash/i.test(id) ? 0.3 : 0.1));
-                const expPenalty = /(exp|001|002|1206)/i.test(id) ? -0.05 : 0;
-                return maj * 100 + min * 10 + proBoost + expPenalty;
+                const boost = /neon|pro/i.test(id) ? 0.5 : (/flash-lite/i.test(id) ? 0.2 : (/flash/i.test(id) ? 0.35 : 0.4));
+                return maj * 100 + min * 10 + boost;
             };
             return score(b.id) - score(a.id) || a.id.localeCompare(b.id);
         });
@@ -5916,14 +6141,15 @@ async function fetchAvailableGeminiModels(apiKey) {
 
 async function callGeminiText({
     systemInstruction,
-    userPrompt,
+    contents = null,
+    userPrompt = '',
     jsonMode = false,
-    temperature = 0.2,
-    timeoutMs = 20000,
+    temperature = 0.25,
+    timeoutMs = 24000,
     apiKeyOverride = null,
     modelOverride = null,
-    tier = 'smart',
-    requesterRole = 'admin',
+    tier = 'balanced',
+    requester = null,
     bypassGuards = false
 }) {
     const cfg = await getGeminiConfig();
@@ -5932,10 +6158,10 @@ async function callGeminiText({
 
     if (!bypassGuards) {
         if (!cfg.enabled) {
-            return { ok: false, blocked: 'disabled', error: 'Motore AI momentaneamente spento dall\'Amministratore (Kill-Switch attivo)' };
+            return { ok: false, blocked: 'disabled', error: "Motore AI momentaneamente spento dall'Amministratore (Kill-Switch attivo)" };
         }
-        if (cfg.onlyAdmin && requesterRole !== 'admin') {
-            return { ok: false, blocked: 'only_admin', error: 'AI in Modalità Test Privata (attiva solo per Admin)' };
+        if (requester && !canUserUseAi(requester, cfg)) {
+            return { ok: false, blocked: 'not_allowed', error: 'Accesso AI non ancora abilitato per questo account (Modalità Test Privata)' };
         }
         const usage = await getAiDailyUsage();
         if (usage.count >= cfg.dailyLimit) {
@@ -5945,21 +6171,26 @@ async function callGeminiText({
 
     const baseModel = tier === 'guard'
         ? cfg.modelGuard
-        : (tier === 'fast' ? cfg.modelFast : cfg.modelSmart);
-    const chosen = sanitizeModelId(modelOverride || baseModel) || 'gemini-2.5-flash';
+        : (tier === 'fast' ? cfg.modelFast : (tier === 'pro' ? cfg.modelPro : cfg.modelBalanced));
+    const chosen = sanitizeModelId(modelOverride || baseModel) || 'gemini-3.8-flash';
 
-    const fallbackPool = [chosen, cfg.modelFast, cfg.modelSmart, 'gemini-2.5-flash', 'gemini-2.5-flash-lite']
+    const fallbackPool = [chosen, cfg.modelBalanced, cfg.modelFast, 'gemini-2.5-flash', 'gemini-2.5-flash-lite']
         .map(sanitizeModelId)
         .filter(Boolean);
     const modelsToTry = [...new Set(fallbackPool)];
     let lastErr = 'Errore sconosciuto Gemini API';
+    let firstFailedInfo = null;
+
+    const finalContents = Array.isArray(contents) && contents.length > 0
+        ? contents
+        : [{ role: 'user', parts: [{ text: userPrompt }] }];
 
     for (const model of modelsToTry) {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), timeoutMs);
         try {
             const payload = {
-                contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+                contents: finalContents,
                 generationConfig: {
                     temperature,
                     ...(jsonMode ? { responseMimeType: 'application/json' } : {})
@@ -5980,14 +6211,21 @@ async function callGeminiText({
             if (!resp.ok) {
                 const msg = data?.error?.message || `HTTP ${resp.status}`;
                 lastErr = `${model}: ${msg}`;
-                // Se il modello scelto non esiste sull'account (404), prova il successivo
-                if (resp.status === 404 || /not found|not supported/i.test(msg)) continue;
+                if (!firstFailedInfo && model === chosen) firstFailedInfo = `${model} (${resp.status === 429 ? 'quota Free 0/esaurita' : 'non disponibile'})`;
+                if ([404, 429, 503].includes(resp.status) || /not found|not supported|quota|limit:\s*0|resource_exhausted/i.test(msg)) {
+                    continue;
+                }
                 return { ok: false, error: lastErr, status: resp.status };
             }
             const text = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
             if (text) {
                 if (!bypassGuards) await incrementAiDailyUsage().catch(() => {});
-                return { ok: true, text, model };
+                return {
+                    ok: true,
+                    text,
+                    model,
+                    fallback_notice: (model !== chosen && firstFailedInfo) ? `Auto-fallback da ${firstFailedInfo} → ${model}` : null
+                };
             }
             lastErr = `${model}: risposta vuota`;
         } catch (e) {
@@ -5998,15 +6236,16 @@ async function callGeminiText({
     return { ok: false, error: lastErr };
 }
 
-// Invia a Gemini SOLO telemetria tecnica operativa (MAI email, password, cookie, chiavi o dati sensibili personali!)
 async function buildLiveTelemetryForAi(cls) {
     const today = romeDate();
-    const [devs, loans, tickets, wcQ, resetReqs] = await Promise.all([
-        db.execute('SELECT device_code, device_name, fleet_id, class_name, status, battery_level, rssi, fw_version, is_tampered FROM esp_devices'),
+    const [devs, loans, tickets, wcQ, resetReqs, noticesRes, agRes] = await Promise.all([
+        db.execute('SELECT device_code, device_name, fleet_id, class_name, status, battery_level, rssi, fw_version, is_tampered, tamper_reason, chip_temp_c, reset_reason FROM esp_devices'),
         db.execute({ sql: "SELECT unit_label, workbench_id, taken_at FROM lab_loans WHERE status = 'out' AND class_name = ?", args: [cls] }),
         db.execute("SELECT target_name, issue, severity, created_at FROM lab_tickets WHERE status = 'open' LIMIT 15"),
         db.execute({ sql: 'SELECT COUNT(*) as c FROM bathroom_queue WHERE class_name = ?', args: [cls] }),
-        db.execute("SELECT COUNT(*) as c FROM password_reset_requests WHERE status = 'pending'")
+        db.execute("SELECT COUNT(*) as c FROM password_reset_requests WHERE status = 'pending'"),
+        db.execute({ sql: "SELECT id, date, category, title, body, source, attachments_json FROM notices WHERE class_name IN ('ALL', ?) ORDER BY date DESC, id DESC LIMIT 25", args: [cls] }),
+        db.execute({ sql: "SELECT date, subject, type, description FROM agenda WHERE class_name = ? ORDER BY id DESC LIMIT 15", args: [cls] })
     ]);
     return {
         classe_corrente: cls,
@@ -6017,7 +6256,37 @@ async function buildLiveTelemetryForAi(cls) {
         strumenti_lab_fuori: loans.rows,
         ticket_guasti_aperti: tickets.rows,
         studenti_in_coda_bagno: Number(wcQ.rows[0]?.c || 0),
-        richieste_reset_password_pendenti: Number(resetReqs.rows[0]?.c || 0)
+        richieste_reset_password_pendenti: Number(resetReqs.rows[0]?.c || 0),
+        agenda_classe: agRes.rows,
+        circolari_bacheca: noticesRes.rows.map(n => ({
+            data: n.date,
+            categoria: n.category,
+            titolo: n.title,
+            testo: String(n.body || '').slice(0, 450),
+            allegati: (() => { try { return JSON.parse(n.attachments_json || '[]').map(a => a.fileName); } catch (e) { return []; } })()
+        }))
+    };
+}
+
+async function buildStudentSchoolContextForAi(cls, studentName) {
+    const today = romeDate();
+    const [noticesRes, agRes] = await Promise.all([
+        db.execute({ sql: "SELECT date, category, title, body, attachments_json FROM notices WHERE class_name IN ('ALL', ?) ORDER BY date DESC, id DESC LIMIT 25", args: [cls] }),
+        db.execute({ sql: "SELECT date, subject, type, description FROM agenda WHERE class_name = ? ORDER BY id DESC LIMIT 20", args: [cls] })
+    ]);
+    return {
+        studente: studentName,
+        classe: cls,
+        data_oggi: today,
+        ora: romeTime(),
+        agenda_classe: agRes.rows,
+        circolari_scuola: noticesRes.rows.map(n => ({
+            data: n.date,
+            categoria: n.category,
+            titolo: n.title,
+            testo: String(n.body || '').slice(0, 500),
+            allegati: (() => { try { return JSON.parse(n.attachments_json || '[]').map(a => a.fileName); } catch (e) { return []; } })()
+        }))
     };
 }
 
@@ -6026,12 +6295,14 @@ app.get('/api/admin/ai/config', requireAdmin, async (req, res) => {
     res.json({
         configured: cfg.configured,
         from_env: cfg.fromEnv,
-        model: cfg.modelSmart,
-        model_smart: cfg.modelSmart,
+        model_pro: cfg.modelPro,
+        model_balanced: cfg.modelBalanced,
         model_fast: cfg.modelFast,
         model_guard: cfg.modelGuard,
         enabled: cfg.enabled,
         only_admin: cfg.onlyAdmin,
+        student_ai_mode: cfg.studentAiMode,
+        allowed_student_usernames: cfg.allowedStudents,
         daily_limit: cfg.dailyLimit,
         usage_today: usage.count,
         cached_models: cfg.cachedModels,
@@ -6064,31 +6335,44 @@ app.post('/api/admin/ai/config', requireAdmin, async (req, res) => {
     }
     const cur = await getAppConfigJson('ai_config', {});
     const rawKey = String(req.body.api_key || '').trim();
-    const modelSmart = sanitizeModelId(req.body.model_smart || req.body.model || cur?.model_smart || cur?.model || 'gemini-2.5-pro') || 'gemini-2.5-pro';
-    const modelFast = sanitizeModelId(req.body.model_fast || cur?.model_fast || 'gemini-2.5-flash-lite') || 'gemini-2.5-flash-lite';
-    const modelGuard = sanitizeModelId(req.body.model_guard || modelFast) || modelFast;
+    const modelPro = sanitizeModelId(req.body.model_pro || cur?.model_pro || 'gemini-4-neon') || 'gemini-4-neon';
+    const modelBalanced = sanitizeModelId(req.body.model_balanced || cur?.model_balanced || 'gemini-3.8-flash') || 'gemini-3.8-flash';
+    const modelFast = sanitizeModelId(req.body.model_fast || cur?.model_fast || 'gemini-3.5-flash-lite') || 'gemini-3.5-flash-lite';
     const enabled = req.body.enabled !== undefined ? Boolean(req.body.enabled) : (cur?.enabled !== false);
     const onlyAdmin = req.body.only_admin !== undefined ? Boolean(req.body.only_admin) : (cur?.only_admin !== undefined ? Boolean(cur.only_admin) : true);
-    const dailyLimit = Math.max(5, Math.min(5000, Number(req.body.daily_limit ?? cur?.daily_limit ?? 50)));
+    const studentAiMode = ['off', 'whitelist', 'all'].includes(req.body.student_ai_mode)
+        ? req.body.student_ai_mode
+        : (cur?.student_ai_mode || 'whitelist');
+    let allowedStudents = Array.isArray(cur?.allowed_student_usernames) ? cur.allowed_student_usernames : ['navarroli.antonio'];
+    if (req.body.allowed_student_usernames !== undefined) {
+        const rawList = Array.isArray(req.body.allowed_student_usernames)
+            ? req.body.allowed_student_usernames
+            : String(req.body.allowed_student_usernames || '').split(/[\s,;]+/);
+        allowedStudents = [...new Set(rawList.map(x => String(x || '').trim().toLowerCase()).filter(Boolean))];
+    }
+    const dailyLimit = Math.max(5, Math.min(5000, Number(req.body.daily_limit ?? cur?.daily_limit ?? 100)));
 
     const nextCfg = {
         ...cur,
-        model: modelSmart,
-        model_smart: modelSmart,
+        model: modelBalanced,
+        model_pro: modelPro,
+        model_balanced: modelBalanced,
         model_fast: modelFast,
-        model_guard: modelGuard,
+        model_guard: modelFast,
         enabled,
         only_admin: onlyAdmin,
+        student_ai_mode: studentAiMode,
+        allowed_student_usernames: allowedStudents,
         daily_limit: dailyLimit,
         api_key_enc: rawKey ? encryptSecret(rawKey) : (cur?.api_key_enc || null),
         updated_at: romeDateTime()
     };
     if (!nextCfg.api_key_enc && !(process.env.GEMINI_API_KEY || '').trim()) {
-        return res.status(400).json({ error: 'Inserisci una chiave API di Google Gemini (es. AIza...)' });
+        return res.status(400).json({ error: 'Inserisci una chiave API Google Gemini' });
     }
     await setAppConfigJson('ai_config', nextCfg);
-    await logAudit(req, 'AI_GEMINI_CONFIG_SAVED', `${modelSmart} / ${modelFast}`, `enabled=${enabled}, only_admin=${onlyAdmin}, limit=${dailyLimit}/g`);
-    res.json({ ok: true, model_smart: modelSmart, model_fast: modelFast, enabled, only_admin: onlyAdmin, daily_limit: dailyLimit });
+    await logAudit(req, 'AI_GEMINI_CONFIG_SAVED', `${modelPro} | ${modelBalanced} | ${modelFast}`, `enabled=${enabled}, only_admin=${onlyAdmin}, students=${studentAiMode}(${allowedStudents.length}), limit=${dailyLimit}/g`);
+    res.json({ ok: true, model_pro: modelPro, model_balanced: modelBalanced, model_fast: modelFast, enabled, only_admin: onlyAdmin, student_ai_mode: studentAiMode, allowed_student_usernames: allowedStudents, daily_limit: dailyLimit });
 });
 
 app.post('/api/admin/ai/test', requireAdmin, async (req, res) => {
@@ -6100,21 +6384,20 @@ app.post('/api/admin/ai/test', requireAdmin, async (req, res) => {
         apiKeyOverride: rawKey,
         modelOverride: model,
         timeoutMs: 14000,
-        requesterRole: 'admin',
         bypassGuards: true
     });
     if (!out.ok) return res.status(502).json({ error: out.error });
-    res.json({ ok: true, model: out.model, reply: out.text });
+    res.json({ ok: true, model: out.model, reply: out.text, fallback_notice: out.fallback_notice || null });
 });
 
 async function handleAiStatusReq(req, res) {
     const [cfg, usage] = await Promise.all([getGeminiConfig(), getAiDailyUsage()]);
     const isAdmin = req.user?.role === 'admin';
-    const usableByMe = cfg.configured && cfg.enabled && (!cfg.onlyAdmin || isAdmin);
+    const usableByMe = canUserUseAi(req.user, cfg);
     const mode = usableByMe ? 'gemini' : (cfg.llmUrl ? 'custom_llm' : 'local_rules');
     const model = usableByMe
-        ? `${cfg.modelSmart} · ${cfg.modelFast}`
-        : (!cfg.enabled ? 'AI SPENTA (KILL-SWITCH)' : (cfg.onlyAdmin && !isAdmin ? 'AI IN TEST PRIVATO (SOLO ADMIN)' : 'Motore Locale (aggiungi Gemini API)'));
+        ? `${cfg.modelPro} · ${cfg.modelBalanced} · ${cfg.modelFast}`
+        : (!cfg.enabled ? 'AI SPENTA (KILL-SWITCH)' : 'AI NON ABILITATA SU QUESTO ACCOUNT');
     res.json({
         mode,
         model,
@@ -6122,9 +6405,10 @@ async function handleAiStatusReq(req, res) {
         enabled: cfg.enabled,
         only_admin: cfg.onlyAdmin,
         usable_by_me: usableByMe,
+        is_student: req.user?.role === 'studente',
         from_env: cfg.fromEnv,
-        raw_model: cfg.modelSmart,
-        model_smart: cfg.modelSmart,
+        model_pro: cfg.modelPro,
+        model_balanced: cfg.modelBalanced,
         model_fast: cfg.modelFast,
         model_guard: cfg.modelGuard,
         daily_limit: cfg.dailyLimit,
@@ -6133,76 +6417,109 @@ async function handleAiStatusReq(req, res) {
     });
 }
 
+app.get('/api/ai/history', async (req, res) => {
+    const meId = Number(req.user.id);
+    const r = await db.execute({
+        sql: 'SELECT id, role, content, model, date, time FROM ai_user_messages WHERE user_id = ? ORDER BY id DESC LIMIT 40',
+        args: [meId]
+    });
+    res.json({ messages: r.rows.reverse().map(m => ({ ...m, id: Number(m.id) })) });
+});
+
+app.delete('/api/ai/history', async (req, res) => {
+    await db.execute({ sql: 'DELETE FROM ai_user_messages WHERE user_id = ?', args: [Number(req.user.id)] });
+    res.json({ ok: true });
+});
+
 async function handleAiProblemSolver(req, res) {
     const query = String(req.body.query || '').trim().slice(0, 1500);
     const cls = String(req.body.class_name || req.user?.class_name || '5AEE').trim();
-    const tier = req.body.model_tier === 'fast' ? 'fast' : 'smart';
-    const explicitModel = sanitizeModelId(req.body.model_id || '');
+    const isStud = req.user?.role === 'studente';
+    const isAdmin = req.user?.role === 'admin';
+    const tier = ['pro', 'balanced', 'fast'].includes(req.body.model_tier) ? req.body.model_tier : 'balanced';
+    const explicitModel = isAdmin ? sanitizeModelId(req.body.model_id || '') : '';
     if (!query) return res.status(400).json({ error: 'Scrivi una domanda o descrivi il problema' });
 
     const cfg = await getGeminiConfig();
     if (!cfg.configured && !cfg.llmUrl) {
         return res.json({ mode: 'local_rules', fallback: true });
     }
-    if (!cfg.enabled) {
-        return res.json({ mode: 'local_rules', fallback: true, ai_error: 'AI disattivata temporaneamente dall\'Admin (Kill-Switch)' });
-    }
-    if (cfg.onlyAdmin && req.user?.role !== 'admin') {
-        return res.json({ mode: 'local_rules', fallback: true, ai_error: 'AI in Modalità Test Privata (abilitata solo per Admin)' });
+    if (!canUserUseAi(req.user, cfg)) {
+        return res.status(403).json({ error: !cfg.enabled ? "AI momentaneamente spenta dall'Amministratore" : 'Assistente AI non ancora abilitato per il tuo account.' });
     }
 
-    const telemetry = await buildLiveTelemetryForAi(cls);
-    const sys = [
-        'Sei l\'assistente AI tecnico di SmartCheck OS in un Istituto Tecnico Industriale.',
-        'Il tuo compito è analizzare in modo preciso e affidabile i problemi segnalati da Admin, Dirigente e Docenti (lettori ESP32/PN532, WiFi, tag NFC, presenze, uscite anticipate, corsi pomeridiani, coda bagno, armadio laboratorio, reset password) dando passi concreti, sicuri e verificabili.',
-        'Rispondi in italiano, in modo chiaro, strutturato e senza inventare dati assenti dalla telemetria allegata.'
-    ].join(' ');
+    const meId = Number(req.user.id);
+    const prevRows = (await db.execute({
+        sql: 'SELECT role, content FROM ai_user_messages WHERE user_id = ? ORDER BY id DESC LIMIT 8',
+        args: [meId]
+    })).rows.reverse();
+
+    let sys = '';
+    let contextBlock = '';
+    if (isStud) {
+        const stuCtx = await buildStudentSchoolContextForAi(cls, req.user.name);
+        sys = [
+            "Sei l'assistente AI scolastico personale di SmartCheck OS per gli studenti di un Istituto Tecnico Industriale.",
+            'REGOLA FONDAMENTALE DI CONTESTO: Puoi rispondere ESCLUSIVAMENTE a domande attinenti alla scuola, allo studio (elettronica, elettrotecnica, sistemi automatici, TPSEE, matematica, fisica, italiano, inglese, storia, chimica, meccanica), ai compiti/verifiche in agenda, alle circolari scolastiche (recenti o passate fornite nel contesto) e al funzionamento di SmartCheck.',
+            'Se lo studente fa domande fuori dal contesto scolastico (pettegolezzi, vita privata, politica, contenuti inappropriati, richieste non didattiche), rifiuta con gentilezza in 1-2 righe ricordando che questa chat è dedicata esclusivamente allo studio e alle attività scolastiche.',
+            'Rispondi in italiano chiaro, didattico e conciso. Se ti chiedono di una circolare, usa il contesto delle circolari allegate citando data e titolo senza inventare dettagli assenti.'
+        ].join(' ');
+        contextBlock = `CONTESTO SCOLASTICO LIVE (CLASSE ${cls}):\n${JSON.stringify(stuCtx)}`;
+    } else {
+        const telemetry = await buildLiveTelemetryForAi(cls);
+        sys = [
+            "Sei l'assistente AI tecnico e scolastico di SmartCheck OS in un Istituto Tecnico Industriale.",
+            'Aiuti Admin, Dirigente e Docenti a risolvere problemi tecnici (ESP32, PN532, Wi-Fi, NFC, tamper/antifurto, telemetria, presenze, uscite anticipate, laboratorio, reset password) e rispondi a domande su agenda e circolari (recenti o passate presenti nel contesto allegato).',
+            'Rispondi in italiano, in modo preciso, strutturato e concreto senza inventare dati assenti.'
+        ].join(' ');
+        contextBlock = `RUOLO OPERATORE: ${req.user?.role || 'staff'}\nTELEMETRIA & CIRCOLARI LIVE:\n${JSON.stringify(telemetry)}`;
+    }
+
+    const contents = prevRows.map(m => ({
+        role: m.role === 'model' ? 'model' : 'user',
+        parts: [{ text: String(m.content || '').slice(0, 1200) }]
+    }));
+    contents.push({
+        role: 'user',
+        parts: [{ text: `${contextBlock}\n\nDOMANDA DELL'UTENTE:\n${query}` }]
+    });
+
+    const today = romeDate();
+    const nowTime = romeTime();
 
     if (cfg.configured) {
-        const targetModel = explicitModel || (tier === 'fast' ? cfg.modelFast : cfg.modelSmart);
         const out = await callGeminiText({
             systemInstruction: sys,
-            userPrompt: `RUOLO OPERATORE: ${req.user?.role || 'staff'}\nTELEMETRIA TECNICA LIVE (ANONIMIZZATA):\n${JSON.stringify(telemetry)}\n\nPROBLEMA / DOMANDA:\n${query}`,
-            temperature: tier === 'fast' ? 0.2 : 0.25,
-            timeoutMs: 24000,
-            modelOverride: targetModel,
+            contents,
+            temperature: tier === 'fast' ? 0.2 : 0.3,
+            timeoutMs: 25000,
+            modelOverride: explicitModel || null,
             tier,
-            requesterRole: req.user?.role || 'docente'
+            requester: req.user
         });
         if (out.ok) {
-            return res.json({ mode: 'gemini', model: out.model, answer: out.text });
+            const nowMs = Date.now();
+            await db.batch([
+                {
+                    sql: 'INSERT INTO ai_user_messages (user_id, role, content, model, date, time, ts) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                    args: [meId, 'user', query, null, today, nowTime, nowMs]
+                },
+                {
+                    sql: 'INSERT INTO ai_user_messages (user_id, role, content, model, date, time, ts) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                    args: [meId, 'model', out.text, out.model, today, nowTime, nowMs + 1]
+                }
+            ], 'write');
+            return res.json({ mode: 'gemini', model: out.model, answer: out.text, fallback_notice: out.fallback_notice || null });
         }
         console.warn('[Gemini Help fallback]:', out.error);
         return res.json({ mode: 'local_rules', fallback: true, ai_error: out.error });
     }
 
-    if (cfg.llmUrl) {
-        try {
-            const headers = { 'Content-Type': 'application/json' };
-            if (process.env.LLM_API_KEY) headers['Authorization'] = `Bearer ${process.env.LLM_API_KEY.trim()}`;
-            const resp = await fetch(cfg.llmUrl, {
-                method: 'POST',
-                headers,
-                body: JSON.stringify({
-                    model: (process.env.LLM_MODEL || 'local-model').trim(),
-                    messages: [
-                        { role: 'system', content: `${sys}\nTELEMETRIA LIVE: ${JSON.stringify(telemetry)}` },
-                        { role: 'user', content: query }
-                    ]
-                })
-            });
-            const data = await resp.json().catch(() => ({}));
-            const answer = data?.choices?.[0]?.message?.content || '';
-            if (answer.trim()) return res.json({ mode: 'custom_llm', answer: answer.trim() });
-        } catch (e) {
-            console.warn('[LLM Help fallback]:', e.message);
-        }
-    }
     res.json({ mode: 'local_rules', fallback: true });
 }
 
-app.get('/api/ai/status', requireStaff, handleAiStatusReq);
-app.post('/api/ai/help', requireStaff, handleAiProblemSolver);
+app.get('/api/ai/status', handleAiStatusReq);
+app.post('/api/ai/help', handleAiProblemSolver);
 app.get('/api/admin/ai/status', requireAdmin, handleAiStatusReq);
 app.post('/api/admin/ai/chat', requireAdmin, handleAiProblemSolver);
 
@@ -6233,10 +6550,10 @@ function heuristicChatModeration(body) {
 
 // Chiamata SOLO per chat con ai_monitored === 1 (Admin <-> Docente e Dirigente <-> Docente).
 // MAI chiamata sulle chat Docente <-> Docente!
-async function moderateChatMessageWithAI(body, recentMessages, channelType, requesterRole = 'docente') {
+async function moderateChatMessageWithAI(body, recentMessages, channelType, requester = null) {
     const quick = heuristicChatModeration(body);
     const cfg = await getGeminiConfig();
-    if (!cfg.configured || !cfg.enabled || (cfg.onlyAdmin && requesterRole !== 'admin')) return quick;
+    if (!cfg.configured || !cfg.enabled || (cfg.onlyAdmin && requester?.role !== 'admin')) return quick;
 
     const historyText = (recentMessages || []).slice(-6).map(m => `${m.sender_role} (${m.sender_name}): ${m.body}`).join('\n');
     const sys = [
@@ -6258,7 +6575,7 @@ ${body}`,
         temperature: 0,
         timeoutMs: 7500,
         tier: 'guard',
-        requesterRole
+        requester
     });
 
     if (out.ok) {
@@ -6525,7 +6842,7 @@ app.post('/api/chat/thread/:id/messages', requireStaff, async (req, res) => {
             sql: 'SELECT sender_name, sender_role, body FROM chat_messages WHERE thread_id = ? ORDER BY id DESC LIMIT 6',
             args: [threadId]
         })).rows.reverse();
-        moderation = await moderateChatMessageWithAI(body, recent, thread.channel_type, req.user.role);
+        moderation = await moderateChatMessageWithAI(body, recent, thread.channel_type, req.user);
     }
 
     const today = romeDate();
