@@ -1160,6 +1160,65 @@ async function ensureDb() {
             bathroom_trips INTEGER NOT NULL DEFAULT 0,
             report_json TEXT NOT NULL,
             UNIQUE(class_name, date)
+        )`,
+        `CREATE TABLE IF NOT EXISTS password_reset_requests (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            username TEXT NOT NULL,
+            full_name TEXT NOT NULL,
+            role TEXT NOT NULL,
+            class_name TEXT,
+            note TEXT,
+            status TEXT NOT NULL DEFAULT 'pending',
+            requested_at TEXT NOT NULL,
+            requested_ts INTEGER NOT NULL,
+            handled_by TEXT,
+            handled_at TEXT,
+            ip TEXT
+        )`,
+        `CREATE TABLE IF NOT EXISTS chat_threads (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            channel_type TEXT NOT NULL,
+            user_a INTEGER NOT NULL,
+            user_b INTEGER NOT NULL,
+            ai_monitored INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            last_message_at TEXT,
+            last_message_ts INTEGER NOT NULL DEFAULT 0,
+            last_message_preview TEXT,
+            UNIQUE(user_a, user_b, channel_type)
+        )`,
+        `CREATE TABLE IF NOT EXISTS chat_messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            thread_id INTEGER NOT NULL,
+            sender_id INTEGER NOT NULL,
+            sender_name TEXT NOT NULL,
+            sender_role TEXT NOT NULL,
+            body TEXT NOT NULL,
+            date TEXT NOT NULL,
+            time TEXT NOT NULL,
+            ts INTEGER NOT NULL,
+            ai_flagged INTEGER NOT NULL DEFAULT 0,
+            ai_category TEXT,
+            ai_warning TEXT,
+            read_by_other INTEGER NOT NULL DEFAULT 0
+        )`,
+        `CREATE TABLE IF NOT EXISTS chat_favorites (
+            user_id INTEGER NOT NULL,
+            peer_id INTEGER NOT NULL,
+            created_at TEXT NOT NULL,
+            PRIMARY KEY (user_id, peer_id)
+        )`,
+        `CREATE TABLE IF NOT EXISTS chat_daily_archives (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            date TEXT NOT NULL UNIQUE,
+            saved_at TEXT NOT NULL,
+            saved_by TEXT NOT NULL,
+            source TEXT NOT NULL DEFAULT 'auto_esp32',
+            total_threads INTEGER NOT NULL DEFAULT 0,
+            total_messages INTEGER NOT NULL DEFAULT 0,
+            flagged_count INTEGER NOT NULL DEFAULT 0,
+            archive_json TEXT NOT NULL
         )`
     ], 'write');
 
@@ -1177,6 +1236,7 @@ async function ensureDb() {
     try { await db.execute("ALTER TABLE users ADD COLUMN session_version INTEGER NOT NULL DEFAULT 1"); } catch (e) {}
     try { await db.execute("ALTER TABLE users ADD COLUMN nfc_uid TEXT"); } catch (e) {}
     try { await db.execute("ALTER TABLE users ADD COLUMN archived INTEGER NOT NULL DEFAULT 0"); } catch (e) {}
+    try { await db.execute("ALTER TABLE users ADD COLUMN can_remote_reboot INTEGER NOT NULL DEFAULT 0"); } catch (e) {}
     try { await db.execute("ALTER TABLE esp_devices ADD COLUMN fleet_id TEXT NOT NULL DEFAULT 'FLOTTA-AULE'"); } catch (e) {}
     try { await db.execute("ALTER TABLE esp_devices ADD COLUMN device_type TEXT NOT NULL DEFAULT 'door_nfc'"); } catch (e) {}
     try { await db.execute("ALTER TABLE esp_devices ADD COLUMN class_name TEXT DEFAULT '5AEE'"); } catch (e) {}
@@ -1337,6 +1397,17 @@ async function ensureDb() {
         await db.batch(seedQueries, 'write');
     }
 
+    // Garantisce la presenza di un account Dirigente Scolastico pronto all'uso (se non esiste ancora)
+    try {
+        const dirCheck = await db.execute("SELECT id FROM users WHERE role = 'dirigente' AND COALESCE(archived, 0) = 0 LIMIT 1");
+        if (dirCheck.rows.length === 0) {
+            await db.execute({
+                sql: "INSERT OR IGNORE INTO users (username, password_hash, full_name, role, class_name, desk_id, workbench_id, must_change_password, can_remote_reboot) VALUES (?, ?, ?, 'dirigente', '5AEE', NULL, NULL, 1, 1)",
+                args: ['dirigente', hashPassword('dirigente'), 'Dirigente Scolastico']
+            });
+        }
+    } catch (e) {}
+
     dbReady = true;
 }
 
@@ -1355,7 +1426,7 @@ async function getSessionUser(req) {
     const parsed = verifyToken(req.cookies?.sc_session);
     if (!parsed) return null;
     const r = await db.execute({
-        sql: 'SELECT id, username, full_name as name, role, class_name, desk_id, workbench_id, must_change_password, email, session_version FROM users WHERE id = ?',
+        sql: 'SELECT id, username, full_name as name, role, class_name, desk_id, workbench_id, must_change_password, email, session_version, COALESCE(can_remote_reboot, 0) as can_remote_reboot FROM users WHERE id = ?',
         args: [parsed.id]
     });
     const row = r.rows[0];
@@ -1372,6 +1443,7 @@ async function getSessionUser(req) {
         workbench_id: row.workbench_id,
         email: row.email || null,
         session_version: currentVer,
+        can_remote_reboot: row.role === 'admin' || row.role === 'dirigente' || Number(row.can_remote_reboot) === 1,
         must_change_password: Number(row.must_change_password) === 1
     };
 }
@@ -1380,13 +1452,25 @@ async function requireStaff(req, res, next) {
     if (isDevice(req)) return next();
     const u = req.user || await getSessionUser(req);
     if (u && (u.role === 'admin' || (!u.must_change_password && u.role !== 'studente'))) return next();
-    res.status(403).json({ error: 'Permessi docenti/admin richiesti' });
+    res.status(403).json({ error: 'Permessi docenti/dirigenza/admin richiesti' });
 }
 
 async function requireAdmin(req, res, next) {
     const u = req.user || await getSessionUser(req);
     if (u && u.role === 'admin') return next();
     res.status(403).json({ error: 'Permessi amministratore richiesti' });
+}
+
+async function requireAdminOrDirigente(req, res, next) {
+    const u = req.user || await getSessionUser(req);
+    if (u && (u.role === 'admin' || u.role === 'dirigente')) return next();
+    res.status(403).json({ error: 'Permessi Dirigente o Amministratore richiesti' });
+}
+
+async function requireRemoteReboot(req, res, next) {
+    const u = req.user || await getSessionUser(req);
+    if (u && (u.role === 'admin' || u.role === 'dirigente' || (u.role === 'docente' && u.can_remote_reboot))) return next();
+    res.status(403).json({ error: 'Non sei autorizzato al riavvio remoto dei dispositivi ESP32' });
 }
 
 // 2) Protezione globale delle API: sessione obbligatoria + blocco primo accesso (admin può saltare in fase di test)
@@ -1458,7 +1542,7 @@ app.post('/api/auth/login', async (req, res) => {
     }
 
     const r = await db.execute({
-        sql: `SELECT id, username, password_hash, full_name as name, role, class_name, desk_id, workbench_id, must_change_password, email, session_version
+        sql: `SELECT id, username, password_hash, full_name as name, role, class_name, desk_id, workbench_id, must_change_password, email, session_version, COALESCE(can_remote_reboot, 0) as can_remote_reboot
               FROM users
               WHERE COALESCE(archived, 0) = 0
                 AND (LOWER(username) = ? OR (email IS NOT NULL AND email != '' AND LOWER(email) = ?))
@@ -1500,6 +1584,7 @@ app.post('/api/auth/login', async (req, res) => {
         workbench_id: row.workbench_id,
         email: row.email || null,
         session_version: sessionVersion,
+        can_remote_reboot: row.role === 'admin' || row.role === 'dirigente' || Number(row.can_remote_reboot) === 1,
         must_change_password: mustChange
     };
 
@@ -1814,6 +1899,60 @@ app.post('/api/auth/forgot/confirm', async (req, res) => {
     res.json({ ok: true, username: user.username });
 });
 
+// Richiesta reset password senza email: inviata in coda ad Admin e Dirigente dal Login
+app.post('/api/auth/forgot/manual-request', async (req, res) => {
+    const ip = getClientIp(req);
+    const rlKey = `pwdreq:${ip}`;
+    const rl = await checkRateLimit(rlKey);
+    if (rl.blocked) {
+        return res.status(429).json({ error: `Troppi invii. Riprova tra ${Math.ceil(rl.retryAfter / 60)} minuti.` });
+    }
+
+    const identifier = String(req.body.identifier || req.body.username || '').trim().toLowerCase();
+    const note = String(req.body.note || '').trim().slice(0, 160) || null;
+    if (!identifier) return res.status(400).json({ error: 'Inserisci il tuo nome utente o email' });
+
+    const r = await db.execute({
+        sql: `SELECT id, username, full_name, role, class_name
+              FROM users
+              WHERE COALESCE(archived, 0) = 0
+                AND (LOWER(username) = ? OR (email IS NOT NULL AND email != '' AND LOWER(email) = ?))
+              LIMIT 1`,
+        args: [identifier, identifier]
+    });
+    const user = r.rows[0];
+    if (!user) {
+        await recordRateFailure(rlKey, 10);
+        return res.status(404).json({ error: 'Account non trovato. Controlla il nome utente (es. cognome.nome).' });
+    }
+
+    const existing = (await db.execute({
+        sql: "SELECT id FROM password_reset_requests WHERE user_id = ? AND status = 'pending' LIMIT 1",
+        args: [Number(user.id)]
+    })).rows[0];
+    if (existing) {
+        return res.json({
+            ok: true,
+            already_pending: true,
+            username: user.username,
+            message: "Hai già una richiesta di reset in coda: rivolgiti all'Amministratore o alla Dirigente per il codice temporaneo."
+        });
+    }
+
+    await db.execute({
+        sql: `INSERT INTO password_reset_requests (user_id, username, full_name, role, class_name, note, status, requested_at, requested_ts, ip)
+              VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)`,
+        args: [Number(user.id), user.username, user.full_name, user.role, user.class_name || '', note, romeDateTime(), Date.now(), ip]
+    });
+    await logAudit(req, 'PASSWORD_RESET_REQUESTED', user.username, `Richiesta reset manuale dal login (${user.role})${note ? ': ' + note : ''}`);
+    res.json({
+        ok: true,
+        username: user.username,
+        full_name: user.full_name,
+        message: "Richiesta inviata! L'Amministratore o la Dirigente genereranno il tuo codice temporaneo monouso."
+    });
+});
+
 app.post('/api/auth/logout', (req, res) => {
     res.clearCookie('sc_session', { path: '/' });
     res.json({ ok: true });
@@ -1831,20 +1970,58 @@ app.post('/api/auth/logout-all', async (req, res) => {
     res.json({ ok: true });
 });
 
-// ================= GESTIONE UTENTI & RESET PASSWORD (SOLO ADMIN) =================
-app.get('/api/admin/users', requireAdmin, async (req, res) => {
-    const r = await db.execute(`
-        SELECT id, username, full_name, role, class_name, desk_id, workbench_id, nfc_uid, COALESCE(archived, 0) as archived, must_change_password, email, password_updated_at
-        FROM users
-        ORDER BY COALESCE(archived, 0) ASC, CASE role WHEN 'admin' THEN 1 WHEN 'docente' THEN 2 ELSE 3 END, class_name ASC, full_name ASC
-    `);
+// ================= GESTIONE UTENTI, DIRIGENTE, PERMESSI RIAVVIO & RESET PASSWORD =================
+app.get('/api/admin/users', requireAdminOrDirigente, async (req, res) => {
+    const isAdmin = req.user.role === 'admin';
+    const sql = isAdmin
+        ? `SELECT id, username, full_name, role, class_name, desk_id, workbench_id, nfc_uid, COALESCE(archived, 0) as archived, COALESCE(can_remote_reboot, 0) as can_remote_reboot, must_change_password, email, password_updated_at
+           FROM users
+           ORDER BY COALESCE(archived, 0) ASC, CASE role WHEN 'admin' THEN 1 WHEN 'dirigente' THEN 2 WHEN 'docente' THEN 3 ELSE 4 END, class_name ASC, full_name ASC`
+        : `SELECT id, username, full_name, role, class_name, desk_id, workbench_id, nfc_uid, COALESCE(archived, 0) as archived, COALESCE(can_remote_reboot, 0) as can_remote_reboot, must_change_password, email, password_updated_at
+           FROM users
+           WHERE role != 'admin'
+           ORDER BY COALESCE(archived, 0) ASC, CASE role WHEN 'dirigente' THEN 1 WHEN 'docente' THEN 2 ELSE 3 END, class_name ASC, full_name ASC`;
+    const r = await db.execute(sql);
     res.json({
         users: r.rows.map(u => ({
             ...u,
             id: Number(u.id),
             archived: Number(u.archived) === 1,
+            can_remote_reboot: u.role === 'admin' || u.role === 'dirigente' || Number(u.can_remote_reboot) === 1,
             must_change_password: Number(u.must_change_password) === 1
         }))
+    });
+});
+
+app.post('/api/admin/users', requireAdmin, async (req, res) => {
+    const fullName = String(req.body.full_name || '').trim().slice(0, 80);
+    const role = ['admin', 'dirigente', 'docente', 'studente'].includes(req.body.role) ? req.body.role : 'docente';
+    const className = String(req.body.class_name || '5AEE').trim().toUpperCase().slice(0, 16);
+    const rawUsername = String(req.body.username || '').trim().toLowerCase() || slugUsername(fullName);
+    const email = String(req.body.email || '').trim().toLowerCase() || null;
+    const canReboot = role === 'admin' || role === 'dirigente' || (role === 'docente' && Boolean(req.body.can_remote_reboot));
+    const tempPass = String(req.body.temp_password || '').trim() || generateTempPassword();
+
+    if (!fullName || fullName.length < 2) return res.status(400).json({ error: 'Inserisci nome e cognome' });
+    const uErr = validateUsername(rawUsername);
+    if (uErr) return res.status(400).json({ error: uErr });
+
+    const dup = await db.execute({ sql: 'SELECT id FROM users WHERE LOWER(username) = ?', args: [rawUsername] });
+    if (dup.rows.length > 0) return res.status(409).json({ error: `Username @${rawUsername} già esistente` });
+
+    const ins = await db.execute({
+        sql: `INSERT INTO users (username, password_hash, full_name, role, class_name, desk_id, workbench_id, must_change_password, email, can_remote_reboot, archived)
+              VALUES (?, ?, ?, ?, ?, NULL, NULL, 1, ?, ?, 0)`,
+        args: [rawUsername, hashPassword(tempPass), fullName, role, className, email, canReboot ? 1 : 0]
+    });
+    await logAudit(req, 'ADMIN_USER_CREATED', rawUsername, `role=${role}, name=${fullName}, remote_reboot=${canReboot}`);
+    res.json({
+        ok: true,
+        id: Number(ins.lastInsertRowid),
+        username: rawUsername,
+        full_name: fullName,
+        role,
+        temp_password: tempPass
     });
 });
 
@@ -1855,10 +2032,14 @@ app.put('/api/admin/users/:id', requireAdmin, async (req, res) => {
     if (!cur) return res.status(404).json({ error: 'Utente non trovato' });
 
     const fullName = req.body.full_name !== undefined ? String(req.body.full_name).trim() : cur.full_name;
+    const role = (req.body.role !== undefined && ['admin', 'dirigente', 'docente', 'studente'].includes(req.body.role)) ? req.body.role : cur.role;
     const className = req.body.class_name !== undefined ? String(req.body.class_name).trim() : cur.class_name;
     const deskId = req.body.desk_id !== undefined ? (String(req.body.desk_id || '').trim() || null) : cur.desk_id;
     const nfcUid = req.body.nfc_uid !== undefined ? (String(req.body.nfc_uid || '').trim().toUpperCase() || null) : (cur.nfc_uid || null);
     const archived = req.body.archived !== undefined ? (req.body.archived ? 1 : 0) : Number(cur.archived || 0);
+    const canReboot = req.body.can_remote_reboot !== undefined
+        ? (req.body.can_remote_reboot ? 1 : 0)
+        : (role === 'admin' || role === 'dirigente' ? 1 : Number(cur.can_remote_reboot || 0));
 
     if (nfcUid) {
         const dup = await db.execute({ sql: 'SELECT id, full_name FROM users WHERE UPPER(nfc_uid) = ? AND id != ?', args: [nfcUid, targetId] });
@@ -1868,11 +2049,24 @@ app.put('/api/admin/users/:id', requireAdmin, async (req, res) => {
     }
 
     await db.execute({
-        sql: 'UPDATE users SET full_name = ?, class_name = ?, desk_id = ?, nfc_uid = ?, archived = ? WHERE id = ?',
-        args: [fullName, className, deskId, nfcUid, archived, targetId]
+        sql: 'UPDATE users SET full_name = ?, role = ?, class_name = ?, desk_id = ?, nfc_uid = ?, archived = ?, can_remote_reboot = ? WHERE id = ?',
+        args: [fullName, role, className, deskId, nfcUid, archived, canReboot, targetId]
     });
-    await logAudit(req, 'ADMIN_USER_UPDATED', cur.username, `classe=${className}, banco=${deskId || 'libero'}, nfc=${nfcUid || '-'}`);
+    await logAudit(req, 'ADMIN_USER_UPDATED', cur.username, `role=${role}, classe=${className}, reboot=${canReboot}, nfc=${nfcUid || '-'}`);
     res.json({ ok: true });
+});
+
+app.post('/api/admin/users/:id/remote-reboot', requireAdminOrDirigente, async (req, res) => {
+    const targetId = Number(req.params.id);
+    const cur = (await db.execute({ sql: 'SELECT id, username, full_name, role, COALESCE(can_remote_reboot, 0) as can_remote_reboot FROM users WHERE id = ?', args: [targetId] })).rows[0];
+    if (!cur) return res.status(404).json({ error: 'Utente non trovato' });
+    if (cur.role !== 'docente') {
+        return res.status(400).json({ error: 'Il permesso individuale di riavvio remoto si imposta solo per i Docenti (Admin e Dirigente lo hanno già di default).' });
+    }
+    const nextVal = req.body.enabled !== undefined ? (req.body.enabled ? 1 : 0) : (Number(cur.can_remote_reboot) === 1 ? 0 : 1);
+    await db.execute({ sql: 'UPDATE users SET can_remote_reboot = ? WHERE id = ?', args: [nextVal, targetId] });
+    await logAudit(req, 'REMOTE_REBOOT_PERM_CHANGED', cur.username, `${cur.full_name}: riavvio remoto ${nextVal ? 'AUTORIZZATO' : 'REVOCATO'}`);
+    res.json({ ok: true, can_remote_reboot: nextVal === 1 });
 });
 
 // ================= GESTIONE CLASSI, IMPORT STUDENTI & PASSAGGIO ANNO SCOLASTICO =================
@@ -2316,24 +2510,37 @@ app.post('/api/admin/academic-year/rollback', requireAdmin, async (req, res) => 
     res.json({ ok: true, restored_year: data.school_year, students_restored: (data.students || []).length });
 });
 
-app.post('/api/admin/users/:id/reset-password', requireAdmin, async (req, res) => {
+app.post('/api/admin/users/:id/reset-password', requireAdminOrDirigente, async (req, res) => {
     const targetId = Number(req.params.id);
     if (!targetId) return res.status(400).json({ error: 'ID utente non valido' });
 
     const r = await db.execute({
-        sql: 'SELECT id, username, full_name FROM users WHERE id = ?',
+        sql: 'SELECT id, username, full_name, role FROM users WHERE id = ?',
         args: [targetId]
     });
     const target = r.rows[0];
     if (!target) return res.status(404).json({ error: 'Utente non trovato' });
+    if (req.user.role === 'dirigente' && target.role === 'admin') {
+        return res.status(403).json({ error: 'Solo un Amministratore può resettare un account Admin' });
+    }
 
-    const tempPassword = generateTempPassword();
-    await db.execute({
-        sql: 'UPDATE users SET password_hash = ?, must_change_password = 1, password_updated_at = NULL, session_version = COALESCE(session_version, 1) + 1 WHERE id = ?',
-        args: [hashPassword(tempPassword), targetId]
-    });
+    const customTemp = String(req.body.custom_password || '').trim();
+    if (customTemp && customTemp.length < 4) {
+        return res.status(400).json({ error: 'La password temporanea personalizzata deve avere almeno 4 caratteri' });
+    }
+    const tempPassword = customTemp || generateTempPassword();
+    await db.batch([
+        {
+            sql: 'UPDATE users SET password_hash = ?, must_change_password = 1, password_updated_at = NULL, session_version = COALESCE(session_version, 1) + 1 WHERE id = ?',
+            args: [hashPassword(tempPassword), targetId]
+        },
+        {
+            sql: "UPDATE password_reset_requests SET status = 'completed', handled_by = ?, handled_at = ? WHERE user_id = ? AND status = 'pending'",
+            args: [req.user.name, romeDateTime(), targetId]
+        }
+    ], 'write');
 
-    await logAudit(req, 'ADMIN_PASSWORD_RESET', target.username, `Reset amministrativo su ${target.full_name} e revoca sessioni`);
+    await logAudit(req, 'ADMIN_PASSWORD_RESET', target.username, `Reset password da ${req.user.role} (${req.user.name}) su ${target.full_name}`);
     res.json({
         ok: true,
         id: Number(target.id),
@@ -2341,6 +2548,55 @@ app.post('/api/admin/users/:id/reset-password', requireAdmin, async (req, res) =
         full_name: target.full_name,
         temp_password: tempPassword
     });
+});
+
+app.get('/api/admin/password-reset-requests', requireAdminOrDirigente, async (req, res) => {
+    const isAdmin = req.user.role === 'admin';
+    const sql = isAdmin
+        ? "SELECT * FROM password_reset_requests ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END, id DESC LIMIT 40"
+        : "SELECT * FROM password_reset_requests WHERE role != 'admin' ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END, id DESC LIMIT 40";
+    const r = await db.execute(sql);
+    const requests = r.rows.map(x => ({ ...x, id: Number(x.id), user_id: Number(x.user_id) }));
+    res.json({
+        requests,
+        pendingCount: requests.filter(x => x.status === 'pending').length
+    });
+});
+
+app.post('/api/admin/password-reset-requests/:id/approve', requireAdminOrDirigente, async (req, res) => {
+    const reqId = Number(req.params.id || 0);
+    const row = (await db.execute({ sql: 'SELECT * FROM password_reset_requests WHERE id = ?', args: [reqId] })).rows[0];
+    if (!row) return res.status(404).json({ error: 'Richiesta non trovata' });
+    if (req.user.role === 'dirigente' && row.role === 'admin') {
+        return res.status(403).json({ error: 'Solo Admin può approvare reset su account Admin' });
+    }
+
+    const customTemp = String(req.body.custom_password || '').trim();
+    const tempPassword = (customTemp && customTemp.length >= 4) ? customTemp : generateTempPassword();
+    await db.batch([
+        {
+            sql: 'UPDATE users SET password_hash = ?, must_change_password = 1, password_updated_at = NULL, session_version = COALESCE(session_version, 1) + 1 WHERE id = ?',
+            args: [hashPassword(tempPassword), Number(row.user_id)]
+        },
+        {
+            sql: "UPDATE password_reset_requests SET status = 'completed', handled_by = ?, handled_at = ? WHERE id = ?",
+            args: [req.user.name, romeDateTime(), reqId]
+        }
+    ], 'write');
+    await logAudit(req, 'PASSWORD_RESET_REQ_APPROVED', row.username, `Codice temporaneo generato da ${req.user.name}`);
+    res.json({ ok: true, username: row.username, full_name: row.full_name, temp_password: tempPassword });
+});
+
+app.post('/api/admin/password-reset-requests/:id/reject', requireAdminOrDirigente, async (req, res) => {
+    const reqId = Number(req.params.id || 0);
+    const row = (await db.execute({ sql: 'SELECT * FROM password_reset_requests WHERE id = ?', args: [reqId] })).rows[0];
+    if (!row) return res.status(404).json({ error: 'Richiesta non trovata' });
+    await db.execute({
+        sql: "UPDATE password_reset_requests SET status = 'rejected', handled_by = ?, handled_at = ? WHERE id = ?",
+        args: [req.user.name, romeDateTime(), reqId]
+    });
+    await logAudit(req, 'PASSWORD_RESET_REQ_REJECTED', row.username, `Richiesta respinta da ${req.user.name}`);
+    res.json({ ok: true });
 });
 
 // ================= GESTIONE COMPLETA TAG NFC & PAIRING REMOTO (ZERO PULSANTI) =================
@@ -2851,6 +3107,8 @@ async function buildAndSaveClassDailyReport({ className, date, lockTime, source 
     });
 
     await forwardReportToWebhookIfConfigured(reportObj);
+    // Archivia automaticamente anche tutte le chat della giornata (incluse le chat Docente <-> Docente!)
+    await archiveDailyChats({ date, savedBy, source }).catch(e => console.warn('[AUTO CHAT ARCHIVE]', e.message));
     return reportObj;
 }
 
@@ -4720,6 +4978,13 @@ app.post('/api/devices/heartbeat', async (req, res) => {
             console.error('[AUTO ARCHIVE ESP32]', e);
         }
     }
+    // Se il resoconto classe era gia' stato salvato ma le chat del giorno no (es. messaggi arrivati dopo), salva in autonomia!
+    if (!dayCtrl.admin_test_mode && clockInfo.isAutoArchiveTime) {
+        const chatArch = (await db.execute({ sql: "SELECT id FROM chat_daily_archives WHERE date = ? LIMIT 1", args: [today] })).rows[0];
+        if (!chatArch) {
+            await archiveDailyChats({ date: today, savedBy: `ESP32 ${code}`, source: 'auto_esp32' }).catch(() => {});
+        }
+    }
 
     const wcBusy = wcOcc.rows.length > 0;
     const emKind = emMode?.active ? (emMode.mode === 'drill' ? 'drill' : 'real') : null;
@@ -4857,6 +5122,60 @@ app.post('/api/devices/tamper', requireAdmin, async (req, res) => {
         await logAudit(req, 'TAMPER_TOGGLE', req.body.device_code, next ? 'Allarme attivato' : 'Allarme rientrato');
     }
     res.json({ ok: true });
+});
+
+// ================= CONTROLLO & RIAVVIO REMOTO ESP32 (ADMIN, DIRIGENTE & SOLI DOCENTI AUTORIZZATI) =================
+app.get('/api/remote-devices', requireRemoteReboot, async (req, res) => {
+    const r = await db.execute("SELECT * FROM esp_devices ORDER BY fleet_id ASC, device_code ASC");
+    const now = Date.now();
+    const devices = r.rows.map(d => {
+        const isDummy = Number(d.is_dummy) === 1;
+        const lastSeen = d.last_seen ? Number(d.last_seen) : null;
+        const tampered = Number(d.is_tampered) === 1;
+        let status = d.status || 'offline';
+        if (!isDummy) {
+            if (tampered) status = 'tamper';
+            else if (!lastSeen || (now - lastSeen) > OFFLINE_THRESHOLD_MS) status = 'offline';
+            else status = 'online';
+        }
+        return {
+            device_code: d.device_code,
+            device_name: d.device_name,
+            fleet_id: d.fleet_id || 'FLOTTA-AULE',
+            device_type: d.device_type || 'door_nfc',
+            class_name: d.class_name || '',
+            location: d.location || '',
+            status,
+            rssi: Number(d.rssi || 0),
+            fw_version: d.fw_version || '--',
+            pending_command: d.pending_command || null,
+            last_seen: lastSeen,
+            seconds_ago: lastSeen ? Math.max(0, Math.floor((now - lastSeen) / 1000)) : null,
+            is_dummy: isDummy
+        };
+    });
+    res.json({ devices });
+});
+
+app.post('/api/remote-devices/command', requireRemoteReboot, async (req, res) => {
+    const code = String(req.body.device_code || '').trim().toUpperCase();
+    const command = String(req.body.command || 'REBOOT').trim().toUpperCase();
+    const allowed = (req.user.role === 'admin' || req.user.role === 'dirigente')
+        ? ['REBOOT', 'PING', 'BUZZER_TEST', 'CLEAR_TAMPER']
+        : ['REBOOT', 'PING', 'BUZZER_TEST'];
+    if (!code || !allowed.includes(command)) {
+        return res.status(400).json({ error: 'Comando non valido o non autorizzato per il tuo ruolo' });
+    }
+    const dev = (await db.execute({ sql: 'SELECT device_code, device_name, class_name FROM esp_devices WHERE device_code = ?', args: [code] })).rows[0];
+    if (!dev) return res.status(404).json({ error: 'Dispositivo ESP32 non trovato' });
+
+    if (command === 'CLEAR_TAMPER') {
+        await db.execute({ sql: "UPDATE esp_devices SET is_tampered = 0, status = 'online', pending_command = ? WHERE device_code = ?", args: [command, code] });
+    } else {
+        await db.execute({ sql: 'UPDATE esp_devices SET pending_command = ? WHERE device_code = ?', args: [command, code] });
+    }
+    await logAudit(req, `REMOTE_DEVICE_${command}`, code, `Comando ${command} inviato da ${req.user.role} (${req.user.name}) su ${dev.device_name}`);
+    res.json({ ok: true, device_code: code, command });
 });
 
 
@@ -5498,84 +5817,634 @@ app.post('/api/hardware/event', async (req, res) => {
 });
 
 
-// ================= AI LAB CHAT (IBRIDO: LLM REALE SE CONFIGURATO + MOTORE TELEMETRIA LOCALE) =================
-app.get('/api/admin/ai/status', requireAdmin, (req, res) => {
-    const hasGemini = Boolean((process.env.GEMINI_API_KEY || '').trim());
-    const hasLlm = Boolean((process.env.LLM_API_URL || '').trim());
-    res.json({
-        mode: hasGemini ? 'gemini' : (hasLlm ? 'custom_llm' : 'local_rules'),
-        model: hasGemini ? (process.env.GEMINI_MODEL || 'gemini-2.0-flash') : (hasLlm ? (process.env.LLM_MODEL || 'local-model') : 'SmartCheck Telemetry Engine (Regole Locali)')
-    });
-});
+// ================= MOTORE AI GEMINI (CONFIGURABILE DA ENV O CONSOLE ADMIN) =================
+async function getGeminiConfig() {
+    const envKey = String(process.env.GEMINI_API_KEY || '').trim();
+    const envModel = String(process.env.GEMINI_MODEL || '').trim();
+    const saved = await getAppConfigJson('ai_config', null);
+    const dbKey = saved?.api_key_enc ? decryptSecret(saved.api_key_enc) : '';
+    const apiKey = envKey || dbKey;
+    const model = envModel || saved?.model || 'gemini-2.5-flash';
+    return {
+        apiKey,
+        model,
+        configured: Boolean(apiKey),
+        fromEnv: Boolean(envKey),
+        llmUrl: String(process.env.LLM_API_URL || '').trim()
+    };
+}
 
-app.post('/api/admin/ai/chat', requireAdmin, async (req, res) => {
-    const query = String(req.body.query || '').trim();
-    const cls = String(req.body.class_name || '5AEE').trim();
-    if (!query) return res.status(400).json({ error: 'Domanda vuota' });
+async function callGeminiText({ systemInstruction, userPrompt, jsonMode = false, temperature = 0.2, timeoutMs = 11000, apiKeyOverride = null, modelOverride = null }) {
+    const cfg = await getGeminiConfig();
+    const apiKey = String(apiKeyOverride || cfg.apiKey || '').trim();
+    const preferredModel = String(modelOverride || cfg.model || 'gemini-2.5-flash').trim();
+    if (!apiKey) return { ok: false, error: 'Chiave API Gemini non configurata' };
 
-    const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
-    const llmUrl = (process.env.LLM_API_URL || '').trim();
-    if (!geminiKey && !llmUrl) {
-        return res.json({ mode: 'local_rules', fallback: true });
+    const modelsToTry = [...new Set([preferredModel, 'gemini-2.5-flash', 'gemini-2.0-flash'])];
+    let lastErr = 'Errore sconosciuto Gemini API';
+
+    for (const model of modelsToTry) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+            const payload = {
+                contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+                generationConfig: {
+                    temperature,
+                    ...(jsonMode ? { responseMimeType: 'application/json' } : {})
+                }
+            };
+            if (systemInstruction) {
+                payload.systemInstruction = { parts: [{ text: systemInstruction }] };
+            }
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const resp = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+                signal: ctrl.signal
+            });
+            clearTimeout(timer);
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok) {
+                const msg = data?.error?.message || `HTTP ${resp.status}`;
+                lastErr = `${model}: ${msg}`;
+                if (resp.status === 404 || /not found|not supported/i.test(msg)) continue;
+                return { ok: false, error: lastErr, status: resp.status };
+            }
+            const text = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+            if (text) return { ok: true, text, model };
+            lastErr = `${model}: risposta vuota`;
+        } catch (e) {
+            clearTimeout(timer);
+            lastErr = `${model}: ${e.name === 'AbortError' ? 'Timeout' : e.message}`;
+        }
     }
+    return { ok: false, error: lastErr };
+}
 
+async function buildLiveTelemetryForAi(cls) {
     const today = romeDate();
-    const [devs, loans, tickets, wcQ, ag] = await Promise.all([
-        db.execute('SELECT device_code, device_name, fleet_id, status, battery_level, is_tampered FROM esp_devices'),
+    const [devs, loans, tickets, wcQ, resetReqs, ag] = await Promise.all([
+        db.execute('SELECT device_code, device_name, fleet_id, class_name, status, battery_level, rssi, fw_version, is_tampered FROM esp_devices'),
         db.execute({ sql: "SELECT unit_label, workbench_id, student_name, taken_at FROM lab_loans WHERE status = 'out' AND class_name = ?", args: [cls] }),
-        db.execute("SELECT target_name, issue, severity FROM lab_tickets WHERE status = 'open'"),
+        db.execute("SELECT target_name, issue, severity, created_at FROM lab_tickets WHERE status = 'open' LIMIT 15"),
         db.execute({ sql: 'SELECT student_name, booked_at FROM bathroom_queue WHERE class_name = ?', args: [cls] }),
-        db.execute({ sql: 'SELECT date, subject, type, description FROM agenda WHERE class_name = ? ORDER BY id DESC LIMIT 12', args: [cls] })
+        db.execute("SELECT COUNT(*) as c FROM password_reset_requests WHERE status = 'pending'"),
+        db.execute({ sql: 'SELECT date, subject, type, description FROM agenda WHERE class_name = ? ORDER BY id DESC LIMIT 8', args: [cls] })
     ]);
-
-    const contextSummary = JSON.stringify({
-        classe: cls,
+    return {
+        classe_corrente: cls,
         data: today,
+        ora: romeTime(),
         dispositivi_esp32: devs.rows,
         strumenti_lab_fuori: loans.rows,
         ticket_guasti_aperti: tickets.rows,
         coda_bagno: wcQ.rows,
+        richieste_reset_password_pendenti: Number(resetReqs.rows[0]?.c || 0),
         agenda_recente: ag.rows
-    });
+    };
+}
 
-    const sys = 'Sei l\'assistente diagnostico di SmartCheck OS in un Istituto Tecnico Industriale. Rispondi in italiano, in modo conciso e pratico usando SOLO i dati telemetrici forniti.';
-    try {
-        let answer = '';
-        if (geminiKey) {
-            const model = (process.env.GEMINI_MODEL || 'gemini-2.0-flash').trim();
-            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    contents: [{ parts: [{ text: `${sys}\n\nTELEMETRIA LIVE:\n${contextSummary}\n\nDOMANDA OPERATORE:\n${query}` }] }]
-                })
-            });
-            const data = await resp.json().catch(() => ({}));
-            answer = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        } else if (llmUrl) {
+app.get('/api/admin/ai/config', requireAdmin, async (req, res) => {
+    const cfg = await getGeminiConfig();
+    res.json({
+        configured: cfg.configured,
+        from_env: cfg.fromEnv,
+        model: cfg.model,
+        key_masked: cfg.apiKey ? `${cfg.apiKey.slice(0, 6)}...${cfg.apiKey.slice(-4)}` : null
+    });
+});
+
+app.post('/api/admin/ai/config', requireAdmin, async (req, res) => {
+    if (req.body.clear) {
+        await db.execute("DELETE FROM app_config WHERE key = 'ai_config'");
+        await logAudit(req, 'AI_GEMINI_CONFIG_CLEARED', 'Gemini API', 'Chiave API rimossa dal database');
+        return res.json({ ok: true, cleared: true });
+    }
+    const cur = await getAppConfigJson('ai_config', {});
+    const rawKey = String(req.body.api_key || '').trim();
+    const model = String(req.body.model || cur?.model || 'gemini-2.5-flash').trim().slice(0, 60);
+    const nextCfg = {
+        model,
+        api_key_enc: rawKey ? encryptSecret(rawKey) : (cur?.api_key_enc || null),
+        updated_at: romeDateTime()
+    };
+    if (!nextCfg.api_key_enc && !(process.env.GEMINI_API_KEY || '').trim()) {
+        return res.status(400).json({ error: 'Inserisci una chiave API di Google Gemini (es. AIza...)' });
+    }
+    await setAppConfigJson('ai_config', nextCfg);
+    await logAudit(req, 'AI_GEMINI_CONFIG_SAVED', model, 'Configurazione Gemini API aggiornata');
+    res.json({ ok: true, model });
+});
+
+app.post('/api/admin/ai/test', requireAdmin, async (req, res) => {
+    const rawKey = String(req.body.api_key || '').trim() || null;
+    const model = String(req.body.model || '').trim() || null;
+    const out = await callGeminiText({
+        systemInstruction: 'Rispondi in massimo 10 parole in italiano confermando che il collegamento Gemini con SmartCheck funziona.',
+        userPrompt: 'Test connessione SmartCheck OS.',
+        apiKeyOverride: rawKey,
+        modelOverride: model,
+        timeoutMs: 9000
+    });
+    if (!out.ok) return res.status(502).json({ error: out.error });
+    res.json({ ok: true, model: out.model, reply: out.text });
+});
+
+async function handleAiStatusReq(req, res) {
+    const cfg = await getGeminiConfig();
+    const mode = cfg.configured ? 'gemini' : (cfg.llmUrl ? 'custom_llm' : 'local_rules');
+    const model = cfg.configured
+        ? `${cfg.model} (Gemini API)`
+        : (cfg.llmUrl ? (process.env.LLM_MODEL || 'local-model') : 'SmartCheck Telemetry Engine (Locale — aggiungi Gemini API)');
+    res.json({ mode, model, configured: cfg.configured, from_env: cfg.fromEnv, raw_model: cfg.model });
+}
+
+async function handleAiProblemSolver(req, res) {
+    const query = String(req.body.query || '').trim().slice(0, 1200);
+    const cls = String(req.body.class_name || req.user?.class_name || '5AEE').trim();
+    if (!query) return res.status(400).json({ error: 'Scrivi una domanda o descrivi il problema' });
+
+    const cfg = await getGeminiConfig();
+    if (!cfg.configured && !cfg.llmUrl) {
+        return res.json({ mode: 'local_rules', fallback: true });
+    }
+
+    const telemetry = await buildLiveTelemetryForAi(cls);
+    const sys = [
+        'Sei il piccolo assistente AI tecnico di SmartCheck OS in un Istituto Tecnico Industriale.',
+        "Il tuo compito è aiutare Admin, Dirigente e Docenti a risolvere rapidamente problemi pratici: lettori ESP32/PN532 offline o bloccati, tag NFC, presenze, uscite anticipate, corsi pomeridiani, coda bagno, armadio laboratorio, reset password e uso del registro.",
+        'Rispondi in italiano, in modo chiaro, concreto e conciso (punti brevi operativi). Usa la telemetria live allegata per diagnosi reali e non inventare dati assenti.'
+    ].join(' ');
+
+    if (cfg.configured) {
+        const out = await callGeminiText({
+            systemInstruction: sys,
+            userPrompt: `RUOLO OPERATORE: ${req.user?.role || 'staff'} (${req.user?.name || ''})
+TELEMETRIA LIVE:
+${JSON.stringify(telemetry)}
+
+PROBLEMA / DOMANDA:
+${query}`,
+            temperature: 0.25,
+            timeoutMs: 12000
+        });
+        if (out.ok) {
+            return res.json({ mode: 'gemini', model: out.model, answer: out.text });
+        }
+        console.warn('[Gemini Help fallback]:', out.error);
+        return res.json({ mode: 'local_rules', fallback: true, ai_error: out.error });
+    }
+
+    if (cfg.llmUrl) {
+        try {
             const headers = { 'Content-Type': 'application/json' };
             if (process.env.LLM_API_KEY) headers['Authorization'] = `Bearer ${process.env.LLM_API_KEY.trim()}`;
-            const resp = await fetch(llmUrl, {
+            const resp = await fetch(cfg.llmUrl, {
                 method: 'POST',
                 headers,
                 body: JSON.stringify({
                     model: (process.env.LLM_MODEL || 'local-model').trim(),
                     messages: [
-                        { role: 'system', content: `${sys}\nTELEMETRIA LIVE: ${contextSummary}` },
+                        { role: 'system', content: `${sys}
+TELEMETRIA LIVE: ${JSON.stringify(telemetry)}` },
                         { role: 'user', content: query }
                     ]
                 })
             });
             const data = await resp.json().catch(() => ({}));
-            answer = data?.choices?.[0]?.message?.content || '';
+            const answer = data?.choices?.[0]?.message?.content || '';
+            if (answer.trim()) return res.json({ mode: 'custom_llm', answer: answer.trim() });
+        } catch (e) {
+            console.warn('[LLM Help fallback]:', e.message);
         }
-        if (answer.trim()) {
-            return res.json({ mode: geminiKey ? 'gemini' : 'custom_llm', answer: answer.trim() });
-        }
-    } catch (e) {
-        console.warn('[AI Chat fallback]:', e.message);
     }
     res.json({ mode: 'local_rules', fallback: true });
+}
+
+app.get('/api/ai/status', requireStaff, handleAiStatusReq);
+app.post('/api/ai/help', requireStaff, handleAiProblemSolver);
+app.get('/api/admin/ai/status', requireAdmin, handleAiStatusReq);
+app.post('/api/admin/ai/chat', requireAdmin, handleAiProblemSolver);
+
+// ================= SISTEMA CHAT INTERNE + AI MODERAZIONE + SALVATAGGIO FINE GIORNATA =================
+function resolveAllowedChatChannel(roleA, roleB) {
+    const pair = [roleA, roleB].sort().join(':');
+    if (pair === 'admin:docente') return { channel_type: 'admin_docente', ai_monitored: 1 };
+    if (pair === 'dirigente:docente') return { channel_type: 'dirigente_docente', ai_monitored: 1 };
+    if (pair === 'admin:dirigente') return { channel_type: 'admin_dirigente', ai_monitored: 0 };
+    if (pair === 'docente:docente') return { channel_type: 'docente_docente', ai_monitored: 0 };
+    return null;
+}
+
+function heuristicChatModeration(body) {
+    const text = String(body || '').trim();
+    const low = text.toLowerCase();
+    if (/(vaffancul|stronzo|bastard|idiota|cretino|coglion|deficien|schifos|merda|puttana|troia)/i.test(low)) {
+        return { flagged: true, category: 'linguaggio_inappropriato', warning: 'Linguaggio offensivo o non idoneo a una chat scolastica di servizio.' };
+    }
+    if (/(password\s*[:=]\s*\S+|pin\s*[:=]\s*\d{4,}|codice\s+fiscale\s+[a-z0-9]{16}|carta\s+di\s+credito|iban\s+it)/i.test(low)) {
+        return { flagged: true, category: 'dati_sensibili', warning: 'Evita di condividere password o dati personali/finanziari sensibili in chat.' };
+    }
+    if (/(spettegol|pettegolezz|fatti\s+privati|vita\s+privata|divorzio|amante|politica|partito|elezioni|vota\s+per|scommess|schedina|fantacalcio|partita\s+di\s+ieri)/i.test(low)) {
+        return { flagged: true, category: 'fuori_tema', warning: 'Questa chat è riservata alla risoluzione di problematiche e comunicazioni scolastiche.' };
+    }
+    return { flagged: false, category: null, warning: null };
+}
+
+// Chiamata SOLO per chat con ai_monitored === 1 (Admin <-> Docente e Dirigente <-> Docente).
+// MAI chiamata sulle chat Docente <-> Docente!
+async function moderateChatMessageWithAI(body, recentMessages, channelType) {
+    const quick = heuristicChatModeration(body);
+    const cfg = await getGeminiConfig();
+    if (!cfg.configured) return quick;
+
+    const historyText = (recentMessages || []).slice(-6).map(m => `${m.sender_role} (${m.sender_name}): ${m.body}`).join('\n');
+    const sys = [
+        'Sei il moderatore AI discreto di una chat scolastica interna riservata a problematiche tecniche, organizzative o didattiche tra Dirigente/Admin e Docenti.',
+        "Valuta se l'ULTIMO messaggio introduce tematiche di cui NON si dovrebbe parlare in questo canale: insulti/attacchi personali, pettegolezzi o commenti inappropriati su colleghi/alunni/famiglie, politica/argomenti personali completamente estranei alla scuola, condivisione impropria di password/dati clinici/sensibili, o toni offensivi.",
+        'Non segnalare normali segnalazioni tecniche, problemi con studenti/classi trattati in modo professionale, richieste su registro/NFC/ESP32/laboratori o saluti brevi.',
+        'Rispondi SOLO in JSON con schema: {"flagged": boolean, "category": "none"|"fuori_tema"|"linguaggio_inappropriato"|"dati_sensibili"|"pettegolezzi", "warning": "breve avviso educato in italiano (vuoto se flagged=false)"}'
+    ].join(' ');
+
+    const out = await callGeminiText({
+        systemInstruction: sys,
+        userPrompt: `CANALE: ${channelType}
+MESSAGGI RECENTI:
+${historyText || '(nessuno)'}
+
+ULTIMO MESSAGGIO DA VALUTARE:
+${body}`,
+        jsonMode: true,
+        temperature: 0,
+        timeoutMs: 6500
+    });
+
+    if (out.ok) {
+        try {
+            const cleaned = out.text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+            const parsed = JSON.parse(cleaned);
+            if (typeof parsed.flagged === 'boolean') {
+                return {
+                    flagged: parsed.flagged,
+                    category: parsed.flagged ? String(parsed.category || 'avviso_ai').slice(0, 40) : null,
+                    warning: parsed.flagged ? String(parsed.warning || 'Tematica segnalata come non idonea al canale di servizio.').slice(0, 220) : null
+                };
+            }
+        } catch (e) {}
+    }
+    return quick;
+}
+
+async function archiveDailyChats({ date = romeDate(), savedBy = 'ESP32', source = 'auto_esp32' } = {}) {
+    const msgsRes = await db.execute({
+        sql: `SELECT m.*, t.channel_type, t.ai_monitored, t.user_a, t.user_b,
+                     ua.full_name as user_a_name, ua.role as user_a_role,
+                     ub.full_name as user_b_name, ub.role as user_b_role
+              FROM chat_messages m
+              JOIN chat_threads t ON t.id = m.thread_id
+              JOIN users ua ON ua.id = t.user_a
+              JOIN users ub ON ub.id = t.user_b
+              WHERE m.date = ?
+              ORDER BY m.thread_id ASC, m.id ASC`,
+        args: [date]
+    });
+
+    const threadsMap = {};
+    let flaggedCount = 0;
+    for (const row of msgsRes.rows) {
+        const tid = Number(row.thread_id);
+        if (!threadsMap[tid]) {
+            threadsMap[tid] = {
+                thread_id: tid,
+                channel_type: row.channel_type,
+                ai_monitored: Number(row.ai_monitored) === 1,
+                participants: [
+                    { id: Number(row.user_a), name: row.user_a_name, role: row.user_a_role },
+                    { id: Number(row.user_b), name: row.user_b_name, role: row.user_b_role }
+                ],
+                messages: []
+            };
+        }
+        if (Number(row.ai_flagged) === 1) flaggedCount++;
+        threadsMap[tid].messages.push({
+            id: Number(row.id),
+            sender_id: Number(row.sender_id),
+            sender_name: row.sender_name,
+            sender_role: row.sender_role,
+            time: row.time,
+            body: row.body,
+            ai_flagged: Number(row.ai_flagged) === 1,
+            ai_category: row.ai_category || null,
+            ai_warning: row.ai_warning || null
+        });
+    }
+
+    const threadsList = Object.values(threadsMap);
+    const savedAt = romeDateTime();
+    const archiveObj = {
+        date,
+        saved_at: savedAt,
+        saved_by: savedBy,
+        source,
+        total_threads: threadsList.length,
+        total_messages: msgsRes.rows.length,
+        flagged_count: flaggedCount,
+        threads: threadsList
+    };
+
+    await db.execute({
+        sql: `INSERT INTO chat_daily_archives (date, saved_at, saved_by, source, total_threads, total_messages, flagged_count, archive_json)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+              ON CONFLICT(date) DO UPDATE SET
+                saved_at = excluded.saved_at,
+                saved_by = excluded.saved_by,
+                source = excluded.source,
+                total_threads = excluded.total_threads,
+                total_messages = excluded.total_messages,
+                flagged_count = excluded.flagged_count,
+                archive_json = excluded.archive_json`,
+        args: [date, savedAt, savedBy, source, threadsList.length, msgsRes.rows.length, flaggedCount, JSON.stringify(archiveObj)]
+    });
+
+    await forwardReportToWebhookIfConfigured({ type: 'chat_daily_archive', ...archiveObj });
+    return archiveObj;
+}
+
+app.get('/api/chat/overview', requireStaff, async (req, res) => {
+    const meId = Number(req.user.id);
+    const myRole = req.user.role;
+
+    const [usersRes, favRes, threadsRes, unreadRes, aiCfg] = await Promise.all([
+        db.execute("SELECT id, username, full_name, role, class_name FROM users WHERE role IN ('admin', 'dirigente', 'docente') AND COALESCE(archived, 0) = 0 ORDER BY CASE role WHEN 'dirigente' THEN 1 WHEN 'admin' THEN 2 ELSE 3 END, full_name ASC"),
+        db.execute({ sql: 'SELECT peer_id FROM chat_favorites WHERE user_id = ?', args: [meId] }),
+        db.execute({
+            sql: `SELECT t.*,
+                         ua.full_name as user_a_name, ua.role as user_a_role,
+                         ub.full_name as user_b_name, ub.role as user_b_role
+                  FROM chat_threads t
+                  JOIN users ua ON ua.id = t.user_a
+                  JOIN users ub ON ub.id = t.user_b
+                  WHERE t.user_a = ? OR t.user_b = ?
+                  ORDER BY t.last_message_ts DESC, t.id DESC`,
+            args: [meId, meId]
+        }),
+        db.execute({
+            sql: `SELECT thread_id, COUNT(*) as c
+                  FROM chat_messages
+                  WHERE read_by_other = 0 AND sender_id != ?
+                    AND thread_id IN (SELECT id FROM chat_threads WHERE user_a = ? OR user_b = ?)
+                  GROUP BY thread_id`,
+            args: [meId, meId, meId]
+        }),
+        getGeminiConfig()
+    ]);
+
+    const favSet = new Set(favRes.rows.map(r => Number(r.peer_id)));
+    const unreadMap = {};
+    unreadRes.rows.forEach(r => { unreadMap[Number(r.thread_id)] = Number(r.c || 0); });
+
+    const contacts = [];
+    for (const u of usersRes.rows) {
+        const uid = Number(u.id);
+        if (uid === meId) continue;
+        const ch = resolveAllowedChatChannel(myRole, u.role);
+        if (!ch) continue;
+        contacts.push({
+            id: uid,
+            username: u.username,
+            full_name: u.full_name,
+            role: u.role,
+            channel_type: ch.channel_type,
+            ai_monitored: ch.ai_monitored === 1,
+            is_favorite: favSet.has(uid)
+        });
+    }
+
+    const threads = threadsRes.rows.map(t => {
+        const isA = Number(t.user_a) === meId;
+        const peerId = isA ? Number(t.user_b) : Number(t.user_a);
+        const peerName = isA ? t.user_b_name : t.user_a_name;
+        const peerRole = isA ? t.user_b_role : t.user_a_role;
+        return {
+            id: Number(t.id),
+            channel_type: t.channel_type,
+            ai_monitored: Number(t.ai_monitored) === 1,
+            peer_id: peerId,
+            peer_name: peerName,
+            peer_role: peerRole,
+            is_favorite: favSet.has(peerId),
+            last_message_at: t.last_message_at || null,
+            last_message_ts: Number(t.last_message_ts || 0),
+            last_message_preview: t.last_message_preview || '',
+            unread_count: unreadMap[Number(t.id)] || 0
+        };
+    });
+
+    const totalUnread = threads.reduce((acc, t) => acc + t.unread_count, 0);
+    res.json({
+        me: { id: meId, role: myRole, name: req.user.name },
+        ai_guard_engine: aiCfg.configured ? `Gemini (${aiCfg.model})` : 'Guardia Locale (aggiungi Gemini API)',
+        contacts,
+        threads,
+        total_unread: totalUnread
+    });
+});
+
+app.post('/api/chat/thread', requireStaff, async (req, res) => {
+    const meId = Number(req.user.id);
+    const peerId = Number(req.body.peer_id || 0);
+    if (!peerId || peerId === meId) return res.status(400).json({ error: 'Destinatario non valido' });
+
+    const peer = (await db.execute({
+        sql: "SELECT id, full_name, role FROM users WHERE id = ? AND role IN ('admin', 'dirigente', 'docente') AND COALESCE(archived, 0) = 0",
+        args: [peerId]
+    })).rows[0];
+    if (!peer) return res.status(404).json({ error: 'Utente destinatario non trovato' });
+
+    const ch = resolveAllowedChatChannel(req.user.role, peer.role);
+    if (!ch) return res.status(403).json({ error: 'Canale chat non previsto tra questi due ruoli' });
+
+    const userA = Math.min(meId, peerId);
+    const userB = Math.max(meId, peerId);
+    let thread = (await db.execute({
+        sql: 'SELECT * FROM chat_threads WHERE user_a = ? AND user_b = ? AND channel_type = ?',
+        args: [userA, userB, ch.channel_type]
+    })).rows[0];
+
+    if (!thread) {
+        const ins = await db.execute({
+            sql: 'INSERT INTO chat_threads (channel_type, user_a, user_b, ai_monitored, created_at, last_message_ts) VALUES (?, ?, ?, ?, ?, 0)',
+            args: [ch.channel_type, userA, userB, ch.ai_monitored, romeDateTime()]
+        });
+        thread = (await db.execute({ sql: 'SELECT * FROM chat_threads WHERE id = ?', args: [Number(ins.lastInsertRowid)] })).rows[0];
+    }
+
+    res.json({
+        ok: true,
+        thread: {
+            id: Number(thread.id),
+            channel_type: thread.channel_type,
+            ai_monitored: Number(thread.ai_monitored) === 1,
+            peer_id: Number(peer.id),
+            peer_name: peer.full_name,
+            peer_role: peer.role
+        }
+    });
+});
+
+app.get('/api/chat/thread/:id/messages', requireStaff, async (req, res) => {
+    const threadId = Number(req.params.id || 0);
+    const meId = Number(req.user.id);
+    const thread = (await db.execute({ sql: 'SELECT * FROM chat_threads WHERE id = ?', args: [threadId] })).rows[0];
+    if (!thread) return res.status(404).json({ error: 'Conversazione non trovata' });
+    if (Number(thread.user_a) !== meId && Number(thread.user_b) !== meId) {
+        return res.status(403).json({ error: 'Non sei partecipante di questa conversazione' });
+    }
+
+    await db.execute({
+        sql: 'UPDATE chat_messages SET read_by_other = 1 WHERE thread_id = ? AND sender_id != ? AND read_by_other = 0',
+        args: [threadId, meId]
+    });
+
+    const msgs = await db.execute({
+        sql: 'SELECT * FROM chat_messages WHERE thread_id = ? ORDER BY id ASC LIMIT 200',
+        args: [threadId]
+    });
+    res.json({
+        thread_id: threadId,
+        channel_type: thread.channel_type,
+        ai_monitored: Number(thread.ai_monitored) === 1,
+        messages: msgs.rows.map(m => ({
+            ...m,
+            id: Number(m.id),
+            sender_id: Number(m.sender_id),
+            ai_flagged: Number(m.ai_flagged) === 1
+        }))
+    });
+});
+
+app.post('/api/chat/thread/:id/messages', requireStaff, async (req, res) => {
+    const threadId = Number(req.params.id || 0);
+    const meId = Number(req.user.id);
+    const body = String(req.body.body || '').trim().slice(0, 1500);
+    if (!body) return res.status(400).json({ error: 'Messaggio vuoto' });
+
+    const thread = (await db.execute({ sql: 'SELECT * FROM chat_threads WHERE id = ?', args: [threadId] })).rows[0];
+    if (!thread) return res.status(404).json({ error: 'Conversazione non trovata' });
+    if (Number(thread.user_a) !== meId && Number(thread.user_b) !== meId) {
+        return res.status(403).json({ error: 'Non sei partecipante di questa conversazione' });
+    }
+
+    // Moderazione AI interna ATTIVA SOLO per Admin <-> Docente e Dirigente <-> Docente!
+    // Le chat Docente <-> Docente NON vengono MAI visionate dall'AI.
+    let moderation = { flagged: false, category: null, warning: null };
+    if (Number(thread.ai_monitored) === 1 && ['admin_docente', 'dirigente_docente'].includes(thread.channel_type)) {
+        const recent = (await db.execute({
+            sql: 'SELECT sender_name, sender_role, body FROM chat_messages WHERE thread_id = ? ORDER BY id DESC LIMIT 6',
+            args: [threadId]
+        })).rows.reverse();
+        moderation = await moderateChatMessageWithAI(body, recent, thread.channel_type);
+    }
+
+    const today = romeDate();
+    const nowTime = romeTime();
+    const nowMs = Date.now();
+
+    const ins = await db.execute({
+        sql: `INSERT INTO chat_messages (thread_id, sender_id, sender_name, sender_role, body, date, time, ts, ai_flagged, ai_category, ai_warning, read_by_other)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+        args: [
+            threadId, meId, req.user.name, req.user.role, body, today, nowTime, nowMs,
+            moderation.flagged ? 1 : 0, moderation.category || null, moderation.warning || null
+        ]
+    });
+
+    await db.execute({
+        sql: 'UPDATE chat_threads SET last_message_at = ?, last_message_ts = ?, last_message_preview = ? WHERE id = ?',
+        args: [`${today} ${nowTime}`, nowMs, body.slice(0, 90), threadId]
+    });
+
+    if (moderation.flagged) {
+        await logAudit(req, 'CHAT_AI_MODERATION_ALERT', `thread:${threadId} (${thread.channel_type})`, `[${moderation.category}] ${moderation.warning}`);
+    }
+
+    res.json({
+        ok: true,
+        message: {
+            id: Number(ins.lastInsertRowid),
+            thread_id: threadId,
+            sender_id: meId,
+            sender_name: req.user.name,
+            sender_role: req.user.role,
+            body,
+            date: today,
+            time: nowTime,
+            ts: nowMs,
+            ai_flagged: Boolean(moderation.flagged),
+            ai_category: moderation.category,
+            ai_warning: moderation.warning
+        }
+    });
+});
+
+app.post('/api/chat/favorites/toggle', requireStaff, async (req, res) => {
+    const meId = Number(req.user.id);
+    const peerId = Number(req.body.peer_id || 0);
+    if (!peerId || peerId === meId) return res.status(400).json({ error: 'Utente non valido' });
+
+    const exists = (await db.execute({
+        sql: 'SELECT 1 FROM chat_favorites WHERE user_id = ? AND peer_id = ?',
+        args: [meId, peerId]
+    })).rows[0];
+    if (exists) {
+        await db.execute({ sql: 'DELETE FROM chat_favorites WHERE user_id = ? AND peer_id = ?', args: [meId, peerId] });
+        return res.json({ ok: true, is_favorite: false });
+    }
+    await db.execute({
+        sql: 'INSERT OR IGNORE INTO chat_favorites (user_id, peer_id, created_at) VALUES (?, ?, ?)',
+        args: [meId, peerId, romeDateTime()]
+    });
+    res.json({ ok: true, is_favorite: true });
+});
+
+app.post('/api/chat/archive-now', requireAdminOrDirigente, async (req, res) => {
+    const date = String(req.body.date || romeDate()).trim();
+    const arch = await archiveDailyChats({ date, savedBy: req.user.name, source: 'manual' });
+    await logAudit(req, 'CHAT_DAILY_ARCHIVED', date, `Archiviati ${arch.total_messages} messaggi in ${arch.total_threads} chat (flag AI: ${arch.flagged_count})`);
+    res.json({ ok: true, archive: arch });
+});
+
+app.get('/api/chat/archives', requireStaff, async (req, res) => {
+    const isTop = req.user.role === 'admin' || req.user.role === 'dirigente';
+    const meId = Number(req.user.id);
+    const r = await db.execute('SELECT * FROM chat_daily_archives ORDER BY date DESC LIMIT 45');
+    const archives = r.rows.map(row => {
+        let parsed = null;
+        try { parsed = JSON.parse(row.archive_json); } catch (e) {}
+        if (!isTop && parsed && Array.isArray(parsed.threads)) {
+            const mine = parsed.threads.filter(t => (t.participants || []).some(p => Number(p.id) === meId));
+            parsed = {
+                ...parsed,
+                threads: mine,
+                total_threads: mine.length,
+                total_messages: mine.reduce((a, t) => a + (t.messages || []).length, 0)
+            };
+        }
+        return {
+            id: Number(row.id),
+            date: row.date,
+            saved_at: row.saved_at,
+            saved_by: row.saved_by,
+            source: row.source,
+            total_threads: parsed ? parsed.total_threads : Number(row.total_threads || 0),
+            total_messages: parsed ? parsed.total_messages : Number(row.total_messages || 0),
+            flagged_count: Number(row.flagged_count || 0),
+            archive: parsed
+        };
+    });
+    res.json({ archives });
 });
 
 app.use((err, req, res, next) => {
