@@ -684,7 +684,7 @@
 
                     <h1 class="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[0.95] t-main">
                         SMARTCHECK<span class="t-accent">_</span><br>
-                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v30</span>
+                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v31</span>
                     </h1>
 
                     <!-- LIVE OSCILLOSCOPE / SIGNAL SUBSTRATE -->
@@ -2277,6 +2277,10 @@
                                 <input type="checkbox" id="ai-cfg-enabled" checked class="accent-[var(--signal-emerald)]">
                                 <span>AI ATTIVA</span>
                             </label>
+                            <label class="flex items-center gap-1.5 cursor-pointer font-bold" style="color:var(--signal-cyan);" title="Abilita l'accesso diretto all'AI dal Kiosk / LIM">
+                                <input type="checkbox" id="ai-cfg-kiosk" checked class="accent-[var(--signal-cyan)]">
+                                <span>🖥️ KIOSK AI</span>
+                            </label>
                             <div class="flex items-center gap-1">
                                 <span class="t-muted">MAX</span>
                                 <input type="number" id="ai-cfg-limit" value="100" min="5" max="5000" class="hw-input w-14 px-1.5 py-0.5 rounded text-center text-xs font-bold">
@@ -2875,7 +2879,10 @@
                     <div class="font-display text-xl sm:text-2xl font-bold t-main leading-tight">Classe <span id="lim-class-name">--</span> · A.S. <span class="school-year-label">2026/2027</span></div>
                 </div>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" id="btn-lim-ai-live" onclick="openAiHelperModal('kiosk')" class="hw-key-accent px-3.5 py-1.5 rounded-xl font-mono text-[11px] uppercase tracking-wider flex items-center gap-1.5" title="Apri Assistente AI direttamente sul Kiosk / LIM">
+                    <i class="fa-solid fa-wand-magic-sparkles text-xs"></i> <span>AI LIVE</span>
+                </button>
                 <button type="button" id="btn-lim-autoslide" onclick="toggleLimAutoSlide()" class="hw-key px-3 py-1.5 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5" title="Scorrimento automatico schede sulla LIM">
                     <i class="fa-solid fa-play text-[10px] t-accent"></i> <span>AUTO-SLIDE ON</span>
                 </button>
@@ -3431,7 +3438,7 @@
     </div>
 
     <!-- ================= MODALE ASSISTENTE AI PERSONALE (STAFF & STUDENTI ABILITATI) ================= -->
-    <div id="modal-ai-helper" class="hidden fixed inset-0 z-[136] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4" onclick="if(event.target===this) closeAiHelperModal()">
+    <div id="modal-ai-helper" class="hidden fixed inset-0 z-[160] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4" onclick="if(event.target===this) closeAiHelperModal()">
         <div class="hw-panel hw-reticle w-full max-w-3xl h-[86vh] max-h-[840px] p-5 sm:p-6 rounded-2xl flex flex-col overflow-hidden gap-3">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b shrink-0" style="border-color:var(--border-hair);">
                 <div class="flex items-center gap-3 min-w-0">
@@ -9444,6 +9451,7 @@
         // ================= CONFIGURAZIONE GEMINI 3-TIER + AI PERSONALE (STAFF & STUDENTI) + ALLARME ANTIFURTO ESP32 =================
         let cachedAiModelsList = [];
         let lastAiStatusCache = null;
+        let aiHelperSourceMode = 'app';
 
         async function refreshUserAiButtonVisibility() {
             if (!currentUser) return;
@@ -9466,6 +9474,8 @@
                 const lbl = document.getElementById('mob-lbl-ai-all');
                 if (lbl) lbl.textContent = isStaff ? 'AI Help' : 'AI Scuola';
             }
+            const limAiBtn = document.getElementById('btn-lim-ai-live');
+            if (limAiBtn) limAiBtn.classList.toggle('hidden', !(canUse && (lastAiStatusCache?.kiosk_ai_enabled !== false)));
         }
 
         function populateAiModelSelectors(cfg) {
@@ -9527,6 +9537,8 @@
 
                 if (chkOnlyAdmin) chkOnlyAdmin.checked = Boolean(cfg.only_admin);
                 if (chkEnabled) chkEnabled.checked = cfg.enabled !== false;
+                const chkKiosk = document.getElementById('ai-cfg-kiosk');
+                if (chkKiosk) chkKiosk.checked = cfg.kiosk_ai_enabled !== false;
                 if (usagePill) {
                     usagePill.textContent = `Oggi: ${Number(cfg.usage_today || 0)} / ${Number(cfg.daily_limit || 100)}`;
                     usagePill.style.color = Number(cfg.usage_today || 0) >= Number(cfg.daily_limit || 100) ? 'var(--signal-red)' : 'var(--signal-cyan)';
@@ -9571,13 +9583,14 @@
             const model_fast = (document.getElementById('ai-cfg-model-fast')?.value || 'gemini-3.5-flash-lite').trim();
             const only_admin = Boolean(document.getElementById('ai-cfg-only-admin')?.checked);
             const enabled = Boolean(document.getElementById('ai-cfg-enabled')?.checked);
+            const kiosk_ai_enabled = Boolean(document.getElementById('ai-cfg-kiosk')?.checked);
             const daily_limit = Number(document.getElementById('ai-cfg-limit')?.value || 100);
             const student_ai_mode = document.getElementById('ai-cfg-student-mode')?.value || 'whitelist';
             const allowed_student_usernames = (document.getElementById('ai-cfg-student-list')?.value || '').trim();
             try {
                 await api('/api/admin/ai/config', 'POST', {
                     api_key, model_pro, model_balanced, model_fast,
-                    only_admin, enabled, daily_limit, student_ai_mode, allowed_student_usernames
+                    only_admin, enabled, kiosk_ai_enabled, daily_limit, student_ai_mode, allowed_student_usernames
                 });
                 const inp = document.getElementById('ai-cfg-key');
                 if (inp) inp.value = '';
@@ -9620,8 +9633,9 @@
             return `<div class="flex items-start gap-2.5"><div class="px-2 py-1 rounded font-mono text-[10px] font-black shrink-0" style="background:var(--accent);color:var(--accent-fg);">AI</div><div class="hw-surface-2 p-3 rounded-xl text-xs t-main max-w-xl leading-relaxed">${formatAiTextSafe(text)}${meta}</div></div>`;
         }
 
-        async function openAiHelperModal() {
+        async function openAiHelperModal(source = 'app') {
             if (!currentUser) return;
+            aiHelperSourceMode = source === 'kiosk' ? 'kiosk' : 'app';
             const isStud = currentUser.role === 'studente';
             document.getElementById('modal-ai-helper')?.classList.remove('hidden');
 
@@ -9714,7 +9728,7 @@
             if (!query) return;
 
             const selVal = document.getElementById('ai-helper-model-select')?.value || 'tier:balanced';
-            const payload = { query, class_name: currentClass || currentUser?.class_name || '5AEE' };
+            const payload = { query, class_name: currentClass || currentUser?.class_name || '5AEE', source: aiHelperSourceMode };
             if (selVal.startsWith('tier:')) payload.model_tier = selVal.slice(5);
             else payload.model_id = selVal;
 
