@@ -684,7 +684,7 @@
 
                     <h1 class="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[0.95] t-main">
                         SMARTCHECK<span class="t-accent">_</span><br>
-                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v34</span>
+                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v35</span>
                     </h1>
 
                     <!-- LIVE OSCILLOSCOPE / SIGNAL SUBSTRATE -->
@@ -2120,6 +2120,7 @@
                         <select id="acu-role" class="hw-input sm:col-span-1 px-3 py-2 rounded-lg font-mono text-xs font-bold">
                             <option value="docente">Docente</option>
                             <option value="dirigente">Dirigente</option>
+                            <option value="kiosk">Kiosk Laboratorio</option>
                             <option value="admin">Admin</option>
                             <option value="studente">Studente</option>
                         </select>
@@ -2440,12 +2441,12 @@
         </div>
     </div>
 
-    <div id="modal-notices" class="hidden fixed inset-0 z-[75] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4">
-        <div class="hw-panel hw-reticle w-full max-w-2xl max-h-[85vh] p-5 sm:p-7 rounded-2xl flex flex-col overflow-hidden">
-            <div class="flex justify-between items-center mb-4 pb-3 border-b" style="border-color: var(--border-hair);">
+    <div id="modal-notices" class="hidden fixed inset-0 z-[75] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4" onclick="if(event.target===this) toggleNoticeModal()">
+        <div class="hw-panel hw-reticle w-full max-w-3xl max-h-[88vh] p-5 sm:p-7 rounded-2xl flex flex-col overflow-hidden">
+            <div class="flex flex-wrap justify-between items-center gap-3 mb-3 pb-3 border-b" style="border-color: var(--border-hair);">
                 <div>
-                    <h2 class="font-display text-xl font-bold t-main">Circolari & Bacheca</h2>
-                    <p class="text-[11px] font-mono t-sub">Comunicazioni d'istituto & sincronizzazione ClasseViva</p>
+                    <h2 class="font-display text-xl font-bold t-main">Circolari &amp; Bacheca</h2>
+                    <p class="text-[11px] font-mono t-sub">Clicca <strong>Espandi / Leggi</strong> su qualsiasi circolare per leggerla singolarmente</p>
                 </div>
                 <div class="flex items-center gap-2">
                     <button id="btn-sync-cv-notices" onclick="syncClasseVivaNow()" class="hidden hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold flex items-center gap-1.5" style="color:var(--signal-cyan);">
@@ -2455,7 +2456,45 @@
                     <button onclick="toggleNoticeModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
                 </div>
             </div>
-            <div class="overflow-y-auto flex-grow space-y-3" id="modal-notices-list"></div>
+            <div class="relative mb-3 shrink-0">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 t-muted text-xs"></i>
+                <input type="text" id="notices-search-input" oninput="renderNoticesList()" placeholder="Cerca per titolo, numero circolare o contenuto..." class="hw-input w-full pl-9 pr-4 py-2 rounded-xl font-mono text-xs">
+            </div>
+            <div class="overflow-y-auto flex-grow space-y-3 pr-1" id="modal-notices-list"></div>
+        </div>
+    </div>
+
+    <!-- ================= LETTORE SINGOLA CIRCOLARE (ESPANDI / LEGGI) ================= -->
+    <div id="modal-notice-reader" class="hidden fixed inset-0 z-[118] flex items-center justify-center hw-modal-backdrop p-3 sm:p-5" onclick="if(event.target===this) closeNoticeReaderModal()">
+        <div class="hw-panel hw-reticle w-full max-w-3xl max-h-[90vh] p-5 sm:p-7 rounded-2xl flex flex-col overflow-hidden gap-4">
+            <div class="flex items-start justify-between gap-3 pb-3.5 border-b shrink-0" style="border-color: var(--border-hair);">
+                <div class="min-w-0 flex-1 space-y-1.5">
+                    <div id="nr-meta-row" class="flex flex-wrap items-center gap-2 text-[10px] font-mono uppercase font-extrabold"></div>
+                    <h2 id="nr-title" class="font-display text-lg sm:text-2xl font-bold t-main leading-snug">--</h2>
+                </div>
+                <button type="button" onclick="closeNoticeReaderModal()" class="hw-key w-9 h-9 rounded-lg text-xs shrink-0">✕</button>
+            </div>
+
+            <div id="nr-body" class="flex-1 overflow-y-auto hw-inset rounded-xl p-4 sm:p-6 text-sm sm:text-[15px] leading-7 t-main whitespace-pre-line select-text break-words"></div>
+
+            <div id="nr-attachments-wrap" class="hidden p-3.5 rounded-xl hw-inset space-y-2 shrink-0" style="border-left: 3px solid var(--signal-cyan);">
+                <div class="font-mono text-[10px] font-extrabold uppercase tracking-wider" style="color:var(--signal-cyan);"><i class="fa-solid fa-paperclip mr-1"></i>ALLEGATI DISPONIBILI</div>
+                <div id="nr-attachments-list" class="flex flex-wrap items-center gap-2"></div>
+            </div>
+
+            <div class="pt-3 border-t flex flex-wrap items-center justify-between gap-2 shrink-0" style="border-color: var(--border-hair);">
+                <div class="flex items-center gap-1.5">
+                    <button type="button" id="nr-btn-prev" onclick="stepNoticeReader(-1)" class="hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold disabled:opacity-35">← Prec.</button>
+                    <span id="nr-counter" class="font-mono text-[11px] t-muted px-1.5">1 / 1</span>
+                    <button type="button" id="nr-btn-next" onclick="stepNoticeReader(1)" class="hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold disabled:opacity-35">Succ. →</button>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="nr-btn-ai" class="hw-key px-3.5 py-2 rounded-xl font-mono text-[11px] font-bold t-accent flex items-center gap-1.5">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i><span>Chiedi all'AI</span>
+                    </button>
+                    <button type="button" onclick="closeNoticeReaderModal()" class="hw-key-accent px-4 py-2 rounded-xl font-mono text-[11px] uppercase">CHIUDI</button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -2753,6 +2792,7 @@
                         <option value="studente">Studente</option>
                         <option value="docente">Docente</option>
                         <option value="dirigente">Dirigente Scolastico</option>
+                        <option value="kiosk">Kiosk Laboratorio</option>
                         <option value="admin">Amministratore</option>
                     </select>
                 </div>
@@ -3182,7 +3222,6 @@
             <button type="button" id="btn-save-new-notice" onclick="saveNewNotice()" class="hw-key-accent w-full py-3 rounded-xl font-mono text-xs uppercase tracking-wider">PUBBLICA IN BACHECA</button>
         </div>
     </div>
-    <input type="file" id="existing-notice-file-picker" class="hidden" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.txt" onchange="uploadAttachmentForExistingNotice(this)">
 
 
     <!-- ================= VISUAL CLASSROOM STUDIO: MAPPA AULA + ALUNNI + BANCHI (ADMIN) ================= -->
@@ -4078,6 +4117,10 @@
         }
 
         async function enterPlatformAfterAuth(showWelcome = false) {
+            if (currentUser?.role === 'kiosk') {
+                window.location.href = '/kiosk.html';
+                return;
+            }
             document.getElementById('view-login')?.classList.add('hidden');
             document.getElementById('view-first-password')?.classList.add('hidden');
             if (currentUser.role === 'studente') {
@@ -7300,7 +7343,7 @@
             box.innerHTML = filtered.length === 0
                 ? `<div class="p-6 text-center text-xs font-mono t-muted hw-inset rounded-xl">Nessun utente trovato.</div>`
                 : filtered.map(u => {
-                    const roleColor = u.role === 'admin' ? 'var(--accent)' : (u.role === 'dirigente' ? '#EC4899' : (u.role === 'docente' ? 'var(--signal-cyan)' : 'var(--signal-emerald)'));
+                    const roleColor = u.role === 'admin' ? 'var(--accent)' : (u.role === 'dirigente' ? '#EC4899' : (u.role === 'kiosk' ? 'var(--signal-amber)' : (u.role === 'docente' ? 'var(--signal-cyan)' : 'var(--signal-emerald)')));
                     const rebootBtn = u.role === 'docente'
                         ? `<button type="button" onclick="toggleUserRemoteReboot(${u.id}, false)" class="hw-key px-2 py-1.5 rounded-lg font-mono text-[10px] font-bold" style="color:${u.can_remote_reboot ? 'var(--signal-amber)' : 'var(--text-muted)'}; border-color:${u.can_remote_reboot ? 'var(--signal-amber)' : 'var(--border-hair)'};" title="Autorizza/Revoca Riavvio Remoto ESP32"><i class="fa-solid fa-power-off mr-1"></i>ESP ${u.can_remote_reboot ? 'ON' : 'OFF'}</button>`
                         : ((u.role === 'admin' || u.role === 'dirigente') ? `<span class="px-2 py-1 rounded hw-inset font-mono text-[9px] font-bold" style="color:var(--signal-amber);">ESP AUTO</span>` : '');
@@ -9380,7 +9423,7 @@
                 renderNoticesList();
             }
         }
-        let pendingAttachNoticeId = null;
+        let activeReaderNoticeId = null;
 
         function readFileAsBase64(file) {
             return new Promise((resolve, reject) => {
@@ -9425,35 +9468,33 @@
             document.getElementById('btn-clear-notice-file')?.classList.add('hidden');
         }
 
-        function triggerAttachToExistingNotice(noticeId) {
-            pendingAttachNoticeId = Number(noticeId);
-            const picker = document.getElementById('existing-notice-file-picker');
-            if (picker) { picker.value = ''; picker.click(); }
+        function parseNoticeAttachments(n) {
+            let atts = [];
+            try { atts = n?.attachments_json ? JSON.parse(n.attachments_json) : []; } catch (e) {}
+            return Array.isArray(atts) ? atts.filter(a => a && (a.fileName || a.attachNum)) : [];
         }
 
-        async function uploadAttachmentForExistingNotice(input) {
-            const f = input?.files?.[0];
-            const nid = pendingAttachNoticeId;
-            pendingAttachNoticeId = null;
-            if (!f || !nid) return;
-            if (f.size > 2.8 * 1024 * 1024) {
-                return toast('File troppo grande', 'Dimensione massima consentita: 2.8 MB', 'error');
-            }
-            setLoading(true, 'CARICAMENTO ALLEGATO...');
-            try {
-                const data_base64 = await readFileAsBase64(f);
-                await api(`/api/notices/${nid}/attachment`, 'POST', {
-                    file_name: f.name,
-                    mime_type: f.type || 'application/pdf',
-                    data_base64
-                });
-                await syncClassroomData();
-                toast('Allegato Salvato!', `${f.name} è ora scaricabile da tutti`, 'success');
-            } catch (e) {
-                toast('Errore Caricamento', e.message, 'error');
-            } finally {
-                setLoading(false);
-            }
+        function formatNoticeBodyHtml(rawText) {
+            const safe = esc(rawText || 'Nessun testo disponibile per questa circolare.');
+            return safe.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" class="underline font-semibold" style="color:var(--signal-cyan);">$1</a>');
+        }
+
+        function renderAttachmentButtonsHtml(noticeId, atts) {
+            return (atts || []).map(a => {
+                const num = Number(a.attachNum || 101);
+                const fn = String(a.fileName || 'Allegato.pdf');
+                const safeFnJs = esc(fn).replace(/'/g, '');
+                const isPreviewable = /\.(pdf|png|jpe?g|webp)$/i.test(fn) || /pdf|image/i.test(String(a.mimeType || ''));
+                return `
+                    <span class="inline-flex items-center gap-1">
+                        <button type="button" onclick="event.stopPropagation(); downloadNoticeAttachment(${Number(noticeId)}, ${num}, '${safeFnJs}', false)" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold inline-flex items-center gap-1.5" style="color:var(--signal-cyan);">
+                            <i class="fa-solid fa-file-arrow-down"></i><span>${esc(fn)}</span>
+                            ${a.cached ? `<span class="text-[8px] px-1 rounded" style="background:rgba(16,233,136,0.16);color:var(--signal-emerald);">OK</span>` : ''}
+                        </button>
+                        ${isPreviewable ? `<button type="button" onclick="event.stopPropagation(); downloadNoticeAttachment(${Number(noticeId)}, ${num}, '${safeFnJs}', true)" class="hw-key px-2 py-1.5 rounded-lg font-mono text-[10px]" title="Apri anteprima nel browser" style="color:var(--text-secondary);"><i class="fa-regular fa-eye"></i></button>` : ''}
+                    </span>
+                `;
+            }).join('');
         }
 
         async function downloadNoticeAttachment(noticeId, attachNum, fileName, preview = false) {
@@ -9468,7 +9509,7 @@
                         const j = await resp.json();
                         if (j?.error) errMsg = j.error;
                     } catch (e) {}
-                    return toast('Download non riuscito', errMsg, 'error', 6500);
+                    return toast('Download non riuscito', errMsg, 'error', 7000);
                 }
                 const blob = await resp.blob();
                 if (!blob || blob.size === 0) {
@@ -9500,57 +9541,113 @@
             }
         }
 
+        function openNoticeReaderModal(noticeId) {
+            const list = onlineNotices || [];
+            const idx = list.findIndex(x => Number(x.id) === Number(noticeId));
+            if (idx < 0) return;
+            const n = list[idx];
+            activeReaderNoticeId = Number(n.id);
+
+            const isCv = n.source === 'classeviva';
+            const col = isCv ? 'var(--signal-cyan)' : 'var(--accent)';
+            const metaRow = document.getElementById('nr-meta-row');
+            if (metaRow) {
+                metaRow.innerHTML = `
+                    <span class="px-2 py-0.5 rounded hw-surface-2" style="color:${col};">${esc(n.category || 'Circolare')}</span>
+                    ${isCv ? `<span class="px-2 py-0.5 rounded text-[9px] font-black" style="background:rgba(0,229,255,0.16);color:var(--signal-cyan);">CLASSEVIVA</span>` : '<span class="px-2 py-0.5 rounded text-[9px] font-black hw-surface-2 t-accent">BACHECA INTERNA</span>'}
+                    <span class="t-sub">${esc(n.date || '')}${n.author ? ' · ' + esc(n.author) : ''}</span>
+                `;
+            }
+            const titleEl = document.getElementById('nr-title');
+            if (titleEl) titleEl.textContent = n.title || 'Comunicazione';
+
+            const bodyEl = document.getElementById('nr-body');
+            if (bodyEl) bodyEl.innerHTML = formatNoticeBodyHtml(n.body);
+
+            const atts = parseNoticeAttachments(n);
+            const attWrap = document.getElementById('nr-attachments-wrap');
+            const attListEl = document.getElementById('nr-attachments-list');
+            if (attWrap && attListEl) {
+                if (atts.length > 0) {
+                    attWrap.classList.remove('hidden');
+                    attListEl.innerHTML = renderAttachmentButtonsHtml(n.id, atts);
+                } else {
+                    attWrap.classList.add('hidden');
+                    attListEl.innerHTML = '';
+                }
+            }
+
+            const prevBtn = document.getElementById('nr-btn-prev');
+            const nextBtn = document.getElementById('nr-btn-next');
+            const cntEl = document.getElementById('nr-counter');
+            if (prevBtn) prevBtn.disabled = idx <= 0;
+            if (nextBtn) nextBtn.disabled = idx >= list.length - 1;
+            if (cntEl) cntEl.textContent = `${idx + 1} / ${list.length}`;
+
+            const aiBtn = document.getElementById('nr-btn-ai');
+            if (aiBtn) {
+                aiBtn.onclick = () => {
+                    closeNoticeReaderModal();
+                    askAiAboutNotice(n.title || '', n.date || '');
+                };
+            }
+
+            document.getElementById('modal-notice-reader')?.classList.remove('hidden');
+        }
+
+        function closeNoticeReaderModal() {
+            activeReaderNoticeId = null;
+            document.getElementById('modal-notice-reader')?.classList.add('hidden');
+        }
+
+        function stepNoticeReader(delta) {
+            const list = onlineNotices || [];
+            const idx = list.findIndex(x => Number(x.id) === Number(activeReaderNoticeId));
+            const nextIdx = idx + delta;
+            if (nextIdx >= 0 && nextIdx < list.length) {
+                openNoticeReaderModal(list[nextIdx].id);
+            }
+        }
+
         function renderNoticesList() {
             const box = document.getElementById('modal-notices-list');
             if (!box) return;
             const canDel = currentUser && currentUser.role !== 'studente';
-            box.innerHTML = (onlineNotices || []).length === 0
-                ? `<div class="p-8 text-center t-muted font-mono text-xs hw-inset rounded-xl">Nessuna comunicazione in bacheca.</div>`
-                : onlineNotices.map(n => {
+            const q = (document.getElementById('notices-search-input')?.value || '').trim().toLowerCase();
+            const filtered = (onlineNotices || []).filter(n => !q || `${n.title || ''} ${n.body || ''} ${n.category || ''} ${n.date || ''}`.toLowerCase().includes(q));
+
+            box.innerHTML = filtered.length === 0
+                ? `<div class="p-8 text-center t-muted font-mono text-xs hw-inset rounded-xl">${q ? 'Nessuna circolare trovata per questa ricerca.' : 'Nessuna comunicazione in bacheca.'}</div>`
+                : filtered.map(n => {
                     const isCv = n.source === 'classeviva';
                     const col = isCv ? 'var(--signal-cyan)' : 'var(--accent)';
-                    let atts = [];
-                    try { atts = n.attachments_json ? JSON.parse(n.attachments_json) : []; } catch (e) {}
-                    if (atts.length === 0 && isCv && /allegat/i.test(String(n.body || ''))) {
-                        atts = [{ attachNum: 101, fileName: `Circolare_${n.cv_pub_id || n.id}.pdf`, cached: false }];
-                    }
-                    const attBtns = atts.map(a => {
-                        const num = Number(a.attachNum || 101);
-                        const fn = String(a.fileName || 'Allegato.pdf');
-                        const safeFnJs = esc(fn).replace(/'/g, '');
-                        const isPreviewable = /\.(pdf|png|jpe?g|webp)$/i.test(fn) || /pdf|image/i.test(String(a.mimeType || ''));
-                        return `
-                            <span class="inline-flex items-center gap-1">
-                                <button type="button" onclick="downloadNoticeAttachment(${Number(n.id)}, ${num}, '${safeFnJs}', false)" class="hw-key px-2.5 py-1 rounded-lg font-mono text-[10px] font-bold inline-flex items-center gap-1.5" style="color:var(--signal-cyan);">
-                                    <i class="fa-solid fa-file-arrow-down"></i><span>${esc(fn)}</span>
-                                    ${a.cached ? `<span class="text-[8px] px-1 rounded" style="background:rgba(16,233,136,0.16);color:var(--signal-emerald);">OK</span>` : ''}
-                                </button>
-                                ${isPreviewable ? `<button type="button" onclick="downloadNoticeAttachment(${Number(n.id)}, ${num}, '${safeFnJs}', true)" class="hw-key px-2 py-1 rounded-lg font-mono text-[10px]" title="Apri anteprima nel browser" style="color:var(--text-secondary);"><i class="fa-regular fa-eye"></i></button>` : ''}
-                            </span>
-                        `;
-                    }).join('');
-                    const addAttBtn = canDel
-                        ? `<button type="button" onclick="triggerAttachToExistingNotice(${Number(n.id)})" class="hw-key px-2.5 py-1 rounded-lg font-mono text-[10px] font-bold inline-flex items-center gap-1 t-sub" title="Carica un PDF o immagine allegata su questa circolare"><i class="fa-solid fa-paperclip"></i><span>+ Allega file</span></button>`
-                        : '';
+                    const atts = parseNoticeAttachments(n);
+                    const attBtns = renderAttachmentButtonsHtml(n.id, atts);
                     const safeTitleAttr = esc(n.title || '').replace(/'/g, '');
-                    const aiAskBtn = `<button type="button" onclick="askAiAboutNotice('${safeTitleAttr}', '${esc(n.date || '')}')" class="hw-key px-2.5 py-1 rounded-lg font-mono text-[10px] font-bold inline-flex items-center gap-1.5 t-accent"><i class="fa-solid fa-wand-magic-sparkles"></i><span>Chiedi all'AI</span></button>`;
+                    const previewBody = String(n.body || '').trim();
+                    const isLong = previewBody.length > 170 || previewBody.includes('\n');
                     return `
-                        <div class="p-4 rounded-xl hw-inset flex justify-between items-start gap-3" style="border-left: 3px solid ${col};">
+                        <div onclick="openNoticeReaderModal(${Number(n.id)})" class="p-4 rounded-xl hw-inset flex justify-between items-start gap-3 cursor-pointer hover:border-[var(--accent)] transition" style="border-left: 4px solid ${col};">
                             <div class="min-w-0 flex-1">
                                 <div class="flex flex-wrap items-center gap-2 text-[10px] font-mono uppercase font-extrabold">
                                     <span style="color:${col};">${esc(n.category || 'Circolare')}</span>
                                     ${isCv ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-black" style="background:rgba(0,229,255,0.16);color:var(--signal-cyan);">CLASSEVIVA</span>` : ''}
+                                    ${atts.length > 0 ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-black hw-surface-2" style="color:var(--signal-cyan);"><i class="fa-solid fa-paperclip mr-1"></i>${atts.length}</span>` : ''}
                                     <span class="t-muted">${esc(n.date || '')} · ${esc(n.author || '')}</span>
                                 </div>
-                                <h4 class="font-display font-bold t-main text-sm mt-1">${esc(n.title)}</h4>
-                                <p class="text-xs t-sub mt-1 leading-relaxed whitespace-pre-line">${esc(n.body)}</p>
-                                <div class="flex flex-wrap items-center gap-1.5 mt-2.5">
+                                <h4 class="font-display font-bold t-main text-sm sm:text-base mt-1 leading-snug">${esc(n.title)}</h4>
+                                <p class="text-xs sm:text-[13px] t-sub mt-1.5 leading-relaxed whitespace-pre-line ${isLong ? 'line-clamp-3' : ''}">${esc(previewBody)}</p>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-3">
+                                    <button type="button" onclick="event.stopPropagation(); openNoticeReaderModal(${Number(n.id)})" class="hw-key-accent px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase inline-flex items-center gap-1.5">
+                                        <i class="fa-solid fa-up-right-and-down-left-from-center text-[9px]"></i><span>ESPANDI / LEGGI</span>
+                                    </button>
                                     ${attBtns}
-                                    ${addAttBtn}
-                                    ${aiAskBtn}
+                                    <button type="button" onclick="event.stopPropagation(); askAiAboutNotice('${safeTitleAttr}', '${esc(n.date || '')}')" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold inline-flex items-center gap-1.5 t-accent">
+                                        <i class="fa-solid fa-wand-magic-sparkles"></i><span>Chiedi all'AI</span>
+                                    </button>
                                 </div>
                             </div>
-                            ${canDel ? `<button onclick="deleteNoticeItem('${n.id}')" class="text-xs p-1 shrink-0" style="color:var(--signal-red);"><i class="fa-solid fa-trash"></i></button>` : ''}
+                            ${canDel ? `<button type="button" onclick="event.stopPropagation(); deleteNoticeItem('${n.id}')" class="text-xs p-1.5 shrink-0 hover:scale-110 transition" style="color:var(--signal-red);" title="Elimina circolare"><i class="fa-solid fa-trash"></i></button>` : ''}
                         </div>
                     `;
                 }).join('');
