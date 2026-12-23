@@ -1601,6 +1601,17 @@ async function ensureDb() {
         }
     } catch (e) {}
 
+    // Garantisce la presenza di un account Kiosk proprietario indipendente da Admin per il Laboratorio di Elettronica
+    try {
+        const kioskCheck = await db.execute("SELECT id FROM users WHERE LOWER(username) = 'lab.elettronica' LIMIT 1");
+        if (kioskCheck.rows.length === 0) {
+            await db.execute({
+                sql: "INSERT OR IGNORE INTO users (username, password_hash, full_name, role, class_name, desk_id, workbench_id, must_change_password, can_remote_reboot) VALUES (?, ?, ?, 'kiosk', '5AEE', NULL, NULL, 0, 0)",
+                args: ['lab.elettronica', hashPassword('lab2026'), 'Dipartimento di Elettronica (Laboratorio)']
+            });
+        }
+    } catch (e) {}
+
     dbReady = true;
 }
 
@@ -1644,8 +1655,15 @@ async function getSessionUser(req) {
 async function requireStaff(req, res, next) {
     if (isDevice(req)) return next();
     const u = req.user || await getSessionUser(req);
-    if (u && (u.role === 'admin' || (!u.must_change_password && u.role !== 'studente'))) return next();
+    if (u && (u.role === 'admin' || (!u.must_change_password && ['dirigente', 'docente'].includes(u.role)))) return next();
     res.status(403).json({ error: 'Permessi docenti/dirigenza/admin richiesti' });
+}
+
+async function requireLabOperator(req, res, next) {
+    if (isDevice(req)) return next();
+    const u = req.user || await getSessionUser(req);
+    if (u && (u.role === 'admin' || u.role === 'kiosk' || (!u.must_change_password && ['dirigente', 'docente'].includes(u.role)))) return next();
+    res.status(403).json({ error: 'Permessi laboratorio o docenti richiesti' });
 }
 
 async function requireAdmin(req, res, next) {
@@ -1672,7 +1690,7 @@ app.use('/api', async (req, res, next) => {
         if (/^\/auth\//.test(req.path) || /^\/lab\/orbitvu\//.test(req.path) || ['/reader/scan', '/devices/heartbeat', '/devices/auto-archive-day', '/lab/bench-scan', '/hardware/event', '/classeviva/push', '/cron/classeviva'].includes(req.path) || isDevice(req)) return next();
         const u = await getSessionUser(req);
         if (!u) return res.status(401).json({ error: 'Sessione non attiva' });
-        if (u.must_change_password && u.role !== 'admin') {
+        if (u.must_change_password && u.role !== 'admin' && u.role !== 'kiosk') {
             return res.status(403).json({
                 error: 'Devi impostare la tua password personale al primo accesso',
                 must_change_password: true
@@ -2177,11 +2195,11 @@ app.get('/api/admin/users', requireAdminOrDirigente, async (req, res) => {
     const sql = isAdmin
         ? `SELECT id, username, full_name, role, class_name, desk_id, workbench_id, nfc_uid, COALESCE(archived, 0) as archived, COALESCE(can_remote_reboot, 0) as can_remote_reboot, must_change_password, email, password_updated_at
            FROM users
-           ORDER BY COALESCE(archived, 0) ASC, CASE role WHEN 'admin' THEN 1 WHEN 'dirigente' THEN 2 WHEN 'docente' THEN 3 ELSE 4 END, class_name ASC, full_name ASC`
+           ORDER BY COALESCE(archived, 0) ASC, CASE role WHEN 'admin' THEN 1 WHEN 'dirigente' THEN 2 WHEN 'docente' THEN 3 WHEN 'kiosk' THEN 4 ELSE 5 END, class_name ASC, full_name ASC`
         : `SELECT id, username, full_name, role, class_name, desk_id, workbench_id, nfc_uid, COALESCE(archived, 0) as archived, COALESCE(can_remote_reboot, 0) as can_remote_reboot, must_change_password, email, password_updated_at
            FROM users
            WHERE role != 'admin'
-           ORDER BY COALESCE(archived, 0) ASC, CASE role WHEN 'dirigente' THEN 1 WHEN 'docente' THEN 2 ELSE 3 END, class_name ASC, full_name ASC`;
+           ORDER BY COALESCE(archived, 0) ASC, CASE role WHEN 'dirigente' THEN 1 WHEN 'docente' THEN 2 WHEN 'kiosk' THEN 3 ELSE 4 END, class_name ASC, full_name ASC`;
     const r = await db.execute(sql);
     res.json({
         users: r.rows.map(u => ({
@@ -2196,7 +2214,7 @@ app.get('/api/admin/users', requireAdminOrDirigente, async (req, res) => {
 
 app.post('/api/admin/users', requireAdmin, async (req, res) => {
     const fullName = String(req.body.full_name || '').trim().slice(0, 80);
-    const role = ['admin', 'dirigente', 'docente', 'studente'].includes(req.body.role) ? req.body.role : 'docente';
+    const role = ['admin', 'dirigente', 'docente', 'kiosk', 'studente'].includes(req.body.role) ? req.body.role : 'docente';
     const className = String(req.body.class_name || '5AEE').trim().toUpperCase().slice(0, 16);
     const rawUsername = String(req.body.username || '').trim().toLowerCase() || slugUsername(fullName);
     const email = String(req.body.email || '').trim().toLowerCase() || null;
@@ -2210,10 +2228,11 @@ app.post('/api/admin/users', requireAdmin, async (req, res) => {
     const dup = await db.execute({ sql: 'SELECT id FROM users WHERE LOWER(username) = ?', args: [rawUsername] });
     if (dup.rows.length > 0) return res.status(409).json({ error: `Username @${rawUsername} già esistente` });
 
+    const mustChg = role === 'kiosk' ? 0 : 1;
     const ins = await db.execute({
         sql: `INSERT INTO users (username, password_hash, full_name, role, class_name, desk_id, workbench_id, must_change_password, email, can_remote_reboot, archived)
-              VALUES (?, ?, ?, ?, ?, NULL, NULL, 1, ?, ?, 0)`,
-        args: [rawUsername, hashPassword(tempPass), fullName, role, className, email, canReboot ? 1 : 0]
+              VALUES (?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?, 0)`,
+        args: [rawUsername, hashPassword(tempPass), fullName, role, className, mustChg, email, canReboot ? 1 : 0]
     });
     await logAudit(req, 'ADMIN_USER_CREATED', rawUsername, `role=${role}, name=${fullName}, remote_reboot=${canReboot}`);
     res.json({
@@ -2233,7 +2252,7 @@ app.put('/api/admin/users/:id', requireAdmin, async (req, res) => {
     if (!cur) return res.status(404).json({ error: 'Utente non trovato' });
 
     const fullName = req.body.full_name !== undefined ? String(req.body.full_name).trim() : cur.full_name;
-    const role = (req.body.role !== undefined && ['admin', 'dirigente', 'docente', 'studente'].includes(req.body.role)) ? req.body.role : cur.role;
+    const role = (req.body.role !== undefined && ['admin', 'dirigente', 'docente', 'kiosk', 'studente'].includes(req.body.role)) ? req.body.role : cur.role;
     const className = req.body.class_name !== undefined ? String(req.body.class_name).trim() : cur.class_name;
     const deskId = req.body.desk_id !== undefined ? (String(req.body.desk_id || '').trim() || null) : cur.desk_id;
     const nfcUid = req.body.nfc_uid !== undefined ? (String(req.body.nfc_uid || '').trim().toUpperCase() || null) : (cur.nfc_uid || null);
@@ -3594,6 +3613,9 @@ async function handleAfternoonScan({ stu, deviceCode, defaultClass, forcedLab = 
 }
 
 app.get('/api/class-bundle/:cls', async (req, res) => {
+    if (req.user && req.user.role === 'kiosk') {
+        return res.status(403).json({ error: 'Account riservato esclusivamente al Terminale Kiosk Laboratorio (/kiosk.html)' });
+    }
     const cls = req.params.cls;
     const isStud = req.user && req.user.role === 'studente';
     if (isStud && req.user.class_name !== cls) return res.status(403).json({ error: 'Accesso negato' });
@@ -4825,7 +4847,7 @@ app.get('/api/lab/state/:cls', async (req, res) => {
 });
 
 // Assegnazione manuale gruppi ai banchi di laboratorio: SOLO DOCENTI & ADMIN
-app.post('/api/lab/assign-bench', requireStaff, async (req, res) => {
+app.post('/api/lab/assign-bench', requireLabOperator, async (req, res) => {
     const studentId = Number(req.body.student_id);
     const workbenchId = req.body.workbench_id ? String(req.body.workbench_id).trim() : null;
     if (!studentId) return res.status(400).json({ error: 'Studente non specificato' });
@@ -4841,7 +4863,7 @@ app.post('/api/lab/assign-bench', requireStaff, async (req, res) => {
     res.json({ ok: true });
 });
 
-app.post('/api/lab/clear-benches', requireStaff, async (req, res) => {
+app.post('/api/lab/clear-benches', requireLabOperator, async (req, res) => {
     const cls = String(req.body.class_name || '').trim();
     if (!cls) return res.status(400).json({ error: 'Classe mancante' });
     await db.execute({ sql: "UPDATE users SET workbench_id = NULL WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0", args: [cls] });
@@ -4960,7 +4982,7 @@ app.post('/api/lab/checkin', async (req, res) => {
     res.json({ ok: true, unitLabel: loan.unit_label });
 });
 
-app.post('/api/lab/inventory', requireStaff, async (req, res) => {
+app.post('/api/lab/inventory', requireLabOperator, async (req, res) => {
     const name = String(req.body.name || '').trim();
     const model = String(req.body.model || '').trim() || null;
     const shelf = String(req.body.shelf_position || 'Ripiano A1').trim();
@@ -5660,31 +5682,6 @@ app.post('/api/notices', requireStaff, async (req, res) => {
     res.json({ ok: true, id: noticeId, attachments_saved: decodedAtts.length });
 });
 
-app.post('/api/notices/:id/attachment', requireStaff, async (req, res) => {
-    const noticeId = Number(req.params.id || 0);
-    const row = (await db.execute({ sql: 'SELECT id, attachments_json FROM notices WHERE id = ?', args: [noticeId] })).rows[0];
-    if (!row) return res.status(404).json({ error: 'Circolare non trovata' });
-
-    const b64 = String(req.body.data_base64 || '').replace(/^data:[^;]+;base64,/, '').trim();
-    if (!b64) return res.status(400).json({ error: 'File allegato mancante' });
-    const buf = Buffer.from(b64, 'base64');
-    if (buf.length === 0) return res.status(400).json({ error: 'File allegato vuoto' });
-    if (buf.length > MAX_NOTICE_ATTACH_BYTES) return res.status(413).json({ error: 'Allegato troppo grande (massimo 3 MB)' });
-
-    let existingList = [];
-    try { existingList = row.attachments_json ? JSON.parse(row.attachments_json) : []; } catch (e) {}
-    const requestedNum = Number(req.body.attach_num || 0);
-    let attachNum = requestedNum > 0 ? requestedNum : 1;
-    if (!requestedNum) {
-        const used = new Set(existingList.map(a => Number(a.attachNum || 0)));
-        while (used.has(attachNum)) attachNum++;
-    }
-    const fileName = sanitizeAttachFileName(req.body.file_name || req.body.fileName, `Allegato_${attachNum}.pdf`);
-    await saveNoticeAttachmentRecord(noticeId, attachNum, fileName, req.body.mime_type || req.body.mimeType || '', buf);
-    await logAudit(req, 'NOTICE_ATTACHMENT_UPLOADED', `notice:${noticeId}`, `${fileName} (${Math.round(buf.length / 1024)} KB)`);
-    res.json({ ok: true, notice_id: noticeId, attach_num: attachNum, file_name: fileName });
-});
-
 app.delete('/api/notices/:id', requireStaff, async (req, res) => {
     await db.batch([
         { sql: 'DELETE FROM notice_attachments WHERE notice_id = ?', args: [req.params.id] },
@@ -5746,7 +5743,7 @@ app.get('/api/notices/:id/attachment/:attachNum', async (req, res) => {
 
     const creds = await getCvCredentials();
     if (!creds) {
-        return res.status(503).json({ error: 'Allegato non ancora in cache e credenziali ClasseViva non configurate su Vercel. Puoi allegare il PDF manualmente dalla bacheca.' });
+        return res.status(503).json({ error: 'Allegato non ancora sincronizzato in cache. Esegui il workflow GitHub Actions (classeviva-autosync.yml) per importare automaticamente testo e PDF da ClasseViva.' });
     }
 
     let fileName = `Circolare_${pubId}_all${attachNum}.pdf`;
@@ -5760,7 +5757,7 @@ app.get('/api/notices/:id/attachment/:attachNum', async (req, res) => {
         const auth = await cvLogin(creds.uid, creds.pass);
         const dl = await cvDownloadNoticeAttachment(auth, evtCode, pubId, attachNum, fileName);
         if (!dl.ok || !dl.buffer || dl.buffer.length === 0) {
-            return res.status(502).json({ error: `Allegato non scaricabile da ClasseViva (HTTP ${dl.status || 502}). Se l'allegato è bloccato da Spaggiari, un Docente/Admin può caricarlo con "+ Allega file".` });
+            return res.status(502).json({ error: `Allegato non scaricabile direttamente da ClasseViva (HTTP ${dl.status || 502}). Riprova dopo il prossimo sync automatico da GitHub Actions.` });
         }
         const safeName = sanitizeAttachFileName(dl.fileName || fileName, fileName);
         // Salva in cache Turso così i prossimi download saranno istantanei per tutta la scuola!
@@ -5774,7 +5771,7 @@ app.get('/api/notices/:id/attachment/:attachNum', async (req, res) => {
     } catch (e) {
         res.status(502).json({
             error: e.wafBlocked
-                ? 'Spaggiari blocca il download diretto dall\'IP di Vercel (403 WAF). Esegui il sync dal bridge/GitHub Actions oppure allega il PDF col tasto "+ Allega file".'
+                ? 'Spaggiari blocca il download diretto dall\'IP di Vercel (403 WAF). Aggiorna ed esegui il workflow GitHub Actions (classeviva-autosync.yml) per salvare automaticamente gli allegati in cache.'
                 : (e.message || 'Errore download allegato ClasseViva')
         });
     }
@@ -6270,7 +6267,7 @@ app.post('/api/classeviva/push', async (req, res) => {
     const agendaItems = Array.isArray(req.body.agenda) ? req.body.agenda : [];
     const noticeItems = Array.isArray(req.body.notices) ? req.body.notices : [];
 
-    let agendaAdded = 0, noticesAdded = 0;
+    let agendaAdded = 0, noticesAdded = 0, attachmentsCached = 0;
 
     const pushValid = agendaItems.filter(ev => {
         const extId = String(ev.external_id || `cv_ag_${ev.evtId || ''}`).trim();
@@ -6338,8 +6335,18 @@ app.post('/api/classeviva/push', async (req, res) => {
             noticesAdded++;
         } else {
             await db.execute({
-                sql: "UPDATE notices SET body = CASE WHEN LENGTH(?) > LENGTH(COALESCE(body,'')) THEN ? ELSE body END, cv_evt_code = ?, cv_pub_id = ?, attachments_json = COALESCE(?, attachments_json) WHERE id = ?",
-                args: [body, body, evtCode, pubId, attJson, noticeId]
+                sql: `UPDATE notices
+                      SET title = CASE WHEN LENGTH(?) > 0 THEN ? ELSE title END,
+                          body = CASE
+                              WHEN body IS NULL OR body = '' OR body LIKE 'Comunicazione ufficiale pubblicata su ClasseViva%' OR LENGTH(?) > LENGTH(COALESCE(body,'')) THEN ?
+                              ELSE body
+                          END,
+                          category = CASE WHEN LENGTH(?) > 0 THEN ? ELSE category END,
+                          cv_evt_code = ?,
+                          cv_pub_id = ?,
+                          attachments_json = COALESCE(?, attachments_json)
+                      WHERE id = ?`,
+                args: [title, title, body, body, category, category, evtCode, pubId, attJson, noticeId]
             });
         }
 
@@ -6351,7 +6358,7 @@ app.post('/api/classeviva/push', async (req, res) => {
                     const b64 = String(a.data_base64).replace(/^data:[^;]+;base64,/, '').trim();
                     const buf = Buffer.from(b64, 'base64');
                     if (buf.length > 0 && buf.length <= MAX_NOTICE_ATTACH_BYTES) {
-                        await saveNoticeAttachmentRecord(noticeId, Number(a.attachNum || (101 + idx)), a.fileName || a.file_name, a.mimeType || a.mime_type || '', buf);
+                        if (await saveNoticeAttachmentRecord(noticeId, Number(a.attachNum || (101 + idx)), a.fileName || a.file_name, a.mimeType || a.mime_type || '', buf)) attachmentsCached++;
                     }
                 } catch (e) {}
             }
@@ -6370,7 +6377,7 @@ app.post('/api/classeviva/push', async (req, res) => {
         configured: true
     });
     await logAudit(req, 'CV_BRIDGE_PUSH', targetCls, `agenda=${agendaItems.length} (+${agendaAdded}), bacheca=${noticeItems.length} (+${noticesAdded})`, u);
-    res.json({ ok: true, synced_at: romeDateTime(), agenda_added: agendaAdded, notices_added: noticesAdded });
+    res.json({ ok: true, synced_at: romeDateTime(), agenda_added: agendaAdded, notices_added: noticesAdded, attachments_cached: attachmentsCached });
 });
 
 // ================= HARDWARE PHYSICAL EVENT BUS (AZIONE FISICA -> EFFETTO SOFTWARE) =================
@@ -6492,7 +6499,7 @@ function canUserUseAi(user, cfg, isKioskReq = false) {
     if (!cfg || !cfg.configured || !cfg.enabled) return false;
     if (isKioskReq) {
         if (!cfg.kioskAiEnabled) return false;
-        if (!user) return true; // Terminale Kiosk con x-device-key
+        if (!user || user.role === 'kiosk') return true; // Account dedicato Kiosk Laboratorio o x-device-key
         if (user.role === 'admin') return true;
         if (user.role === 'dirigente' || user.role === 'docente') return !cfg.onlyAdmin;
         if (cfg.studentAiMode === 'off') return false;
@@ -6931,7 +6938,7 @@ app.delete('/api/ai/history', async (req, res) => {
 
 async function handleAiProblemSolver(req, res) {
     const query = String(req.body.query || '').trim().slice(0, 1500);
-    const isKioskDevice = isDevice(req) && !req.user;
+    const isKioskDevice = (isDevice(req) && !req.user) || req.user?.role === 'kiosk';
     const isKiosk = Boolean(isKioskDevice || req.body.source === 'kiosk' || req.path === '/kiosk/ai');
     const isStud = req.user?.role === 'studente';
     const isAdmin = req.user?.role === 'admin';
