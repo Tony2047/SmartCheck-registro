@@ -16,7 +16,7 @@ app.use(cookieParser());
 // al primo avvio e da quel momento si leggono/modificano solo da Turso (tabella app_config), mai dall'HTML.
 const SEED_CONFIG = {
     'school_year': '2026/2027',
-    'classes': [{"dept": "ELETTRONICA", "icon": "fa-microchip", "badge": "Tecnologico", "accent": "blue", "classes": ["1AEE", "2AEE", "3AEE", "4AEE", "5AEE"]}, {"dept": "MECCANICA", "icon": "fa-gears", "badge": "Meccatronica", "accent": "amber", "classes": ["1AMM", "2AMM", "3AMM", "4AMM", "5AMM", "4 MAUT", "4 MROB", "5 MA/R", "1 MA/R", "2 MA/R", "3 MA/R"]}, {"dept": "CHIMICA", "icon": "fa-flask-vial", "badge": "Biotecnologie", "accent": "emerald", "classes": ["1ACM", "2ACM", "3ACM", "4ACM", "5ACM"]}],
+    'classes': [{"dept": "ELETTRONICA", "icon": "fa-microchip", "badge": "Tecnologico", "accent": "blue", "classes": ["1AEE", "2AEE", "3AEE", "4AEE", "5AEE"]}, {"dept": "MECCANICA", "icon": "fa-gears", "badge": "Meccatronica", "accent": "amber", "classes": ["1AMM", "2AMM", "3AMM", "4AMM", "5AMM"]}, {"dept": "AUTOMAZIONE & ROBOTICA", "icon": "fa-robot", "badge": "Automazione", "accent": "violet", "classes": ["1 MA/R", "2 MA/R", "3 MA/R", "4 MA/R", "5 MAUT", "1 MROB", "5 MROB"]}, {"dept": "CHIMICA", "icon": "fa-flask-vial", "badge": "Biotecnologie", "accent": "emerald", "classes": ["1CMQ", "2ACM", "3ACM", "4ACM", "5ACM"]}],
     'subjects': ["Chimica analitica","Chimica organica","Complementi di matematica","Diritto","DPOI","Elettrotecnica","Fisica","Geografia","Inglese","Italiano","Matematica","Religione","Scienze","Scienze motorie","Sistemi Automatici","Sistemi e automazione","STA","Storia","Supplenza","Tecnologie chimiche","Tecnologie informatiche","Tecnologie meccaniche","TPSEE","TTRG"],
     'layout:5AEE': {"wings": [{"name": "ALA SINISTRA", "rows": [[7], [15, 23], [10, 1], [12, 21]]}, {"name": "FILA CENTRALE", "rows": [[9, 8], [2, 14], [22, 4], [3, 18]]}, {"name": "ALA DESTRA", "rows": [[5, 6], [20, 11], [17, 13], [19, 16]]}]}
 };
@@ -1692,6 +1692,21 @@ async function ensureDb() {
         }
     } catch (e) {}
 
+    // Migrazione one-shot elenco classi 2026/2027 allineato 1:1 all'orario ufficiale (22 classi, inclusi 5AEE e 1AEE)
+    try {
+        const clsMig = (await db.execute("SELECT value FROM app_config WHERE key = 'classes_timetable_2026_migrated_v1'")).rows[0];
+        if (!clsMig) {
+            await db.execute({
+                sql: "INSERT INTO app_config (key, value) VALUES ('classes', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                args: [JSON.stringify(SEED_CONFIG.classes)]
+            });
+            await db.execute({
+                sql: "INSERT INTO app_config (key, value) VALUES ('classes_timetable_2026_migrated_v1', 'true') ON CONFLICT(key) DO UPDATE SET value = 'true'",
+                args: []
+            });
+        }
+    } catch (e) {}
+
     // Seed orario settimanale ufficiale (22 classi dal PDF) + prima copia di backup in timetable_versions
     try {
         const curTt = (await db.execute("SELECT value FROM app_config WHERE key = 'timetable_current'")).rows[0];
@@ -2471,7 +2486,7 @@ app.post('/api/admin/classes', requireAdmin, async (req, res) => {
             dept: deptName,
             icon: String(req.body.icon || 'fa-graduation-cap'),
             badge: String(req.body.badge || 'Indirizzo'),
-            accent: ['blue', 'amber', 'emerald'].includes(req.body.accent) ? req.body.accent : 'blue',
+            accent: ['blue', 'amber', 'emerald', 'violet'].includes(req.body.accent) ? req.body.accent : 'blue',
             classes: []
         };
         depts.push(deptObj);
