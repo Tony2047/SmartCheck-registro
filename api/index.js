@@ -21,6 +21,70 @@ const SEED_CONFIG = {
     'layout:5AEE': {"wings": [{"name": "ALA SINISTRA", "rows": [[7], [15, 23], [10, 1], [12, 21]]}, {"name": "FILA CENTRALE", "rows": [[9, 8], [2, 14], [22, 4], [3, 18]]}, {"name": "ALA DESTRA", "rows": [[5, 6], [20, 11], [17, 13], [19, 16]]}]}
 };
 
+// Orario settimanale ufficiale estratto dal PDF di segreteria (dal 09/11/2026 — tutte le 22 classi)
+const SEED_TIMETABLE = {"version_label": "Orario ITI Pratola Peligna dal 09/11/2026", "effective_date": "2026-11-09", "source": "pdf_segreteria_ufficiale", "slots": [{"hour": 1, "start": "08:25", "end": "09:45"}, {"hour": 2, "start": "09:45", "end": "10:45"}, {"hour": 3, "start": "10:45", "end": "11:45"}, {"hour": 4, "start": "11:45", "end": "12:45"}, {"hour": 5, "start": "12:45", "end": "13:35"}], "classes": {"1 MA/R": {"lun": ["MATEMATICA", "RELIGIONE", "SCIENZE", "FONDAMENTI MECC.", "CHIMICA"], "mar": ["INGLESE", "MATEMATICA", "TECNOLOGIE INFO.", "SCIENZE MOTORIE", "STORIA"], "mer": ["ITALIANO", "TECNOLOGIE MAT.", "GEOGRAFIA", "SCIENZE", "CHIMICA"], "gio": ["INGLESE", "TECNOLOGIE MAT.", "STORIA", "FISICA", "DIRITTO"], "ven": ["MATEMATICA", "TECNOLOGIE INFO.", "TECNOLOGIE INFO.", "FISICA", "SCIENZE MOT. IN AULA"], "sab": ["ITALIANO", "ITALIANO", "FONDAMENTI MECC.", "DIRITTO", ""]}, "2 MA/R": {"lun": ["ITALIANO STORIA", "MATEMATICA", "DIRITTO", "SCIENZE MOT. IN AULA", "RELIGIONE"], "mar": ["S.T.A. MECCANICA", "FISICA", "FISICA", "SCIENZE MOTORIE", "SCIENZE"], "mer": ["INGLESE", "ITALIANO STORIA", "MATEMATICA", "MATEMATICA", "DIRITTO"], "gio": ["ITALIANO STORIA", "ITALIANO STORIA", "MATEMATICA", "T.T.R.G.", "T.T.R.G."], "ven": ["S.T.A. MECCANICA", "FISICA", "SCIENZE", "CHIMICA", "ITALIANO STORIA"], "sab": ["INGLESE", "T.T.R.G.", "CHIMICA", "CHIMICA", ""]}, "3 MA/R": {"lun": ["ITALIANO STORIA", "INGLESE", "SISTEMI E AUTOM.", "RELIGIONE", "SCIENZE MOT. IN AULA"], "mar": ["D.P.O.I.", "SCIENZE MOTORIE", "SISTEMI E AUTOM.", "SISTEMI E AUTOM.", "ITALIANO STORIA"], "mer": ["MECCANICA", "ROBOTICA/DPPV", "MATEMATICA", "TECNOLOGIE MECC.", "TECNOLOGIE MECC."], "gio": ["ITALIANO STORIA", "ITALIANO STORIA", "TECNOLOGIE MECC.", "COMPLEMENTI MAT.", "INGLESE"], "ven": ["D.P.O.I.", "INGLESE", "ROBOTICA/DPPV", "ROBOTICA/DPPV", "MATEMATICA"], "sab": ["MECCANICA", "TECNOLOGIE MECC.", "MATEMATICA", "ITALIANO STORIA", ""]}, "4 MA/R": {"lun": ["SISTEMI E AUTOM.", "SCIENZE MOT. IN AULA", "ROBOTICA/DPPV", "TECNOLOGIE MECC.", "TECNOLOGIE MECC."], "mar": ["D.P.O.I.", "TECNOLOGIE MECC.", "TECNOLOGIE MECC.", "ITALIANO STORIA", "INGLESE"], "mer": ["MECCANICA", "INGLESE", "ROBOTICA/DPPV", "ROBOTICA/DPPV", "COMPLEMENTI MAT."], "gio": ["D.P.O.I.", "MATEMATICA", "INGLESE", "ITALIANO STORIA", "ITALIANO STORIA"], "ven": ["MECCANICA", "ITALIANO STORIA", "ITALIANO STORIA", "MATEMATICA", "RELIGIONE"], "sab": ["SISTEMI E AUTOM.", "SCIENZE MOTORIE", "ITALIANO STORIA", "MATEMATICA", ""]}, "5 MAUT": {"lun": ["MECCANICA", "MATEMATICA", "INGLESE", "SISTEMI E AUTOM.", "ITALIANO STORIA"], "mar": ["DPPV", "D.P.O.I.", "MATEMATICA", "INGLESE", "SISTEMI E AUTOM."], "mer": ["ITALIANO STORIA", "TECNOLOGIE MECC.", "TECNOLOGIE MECC.", "SCIENZE MOT. IN AULA", "TECNOLOGIE MECC."], "gio": ["MECCANICA", "SISTEMI E AUTOM.", "SCIENZE MOTORIE", "ITALIANO STORIA", "RELIGIONE"], "ven": ["DPPV", "TECNOLOGIE MECC.", "INGLESE", "MATEMATICA", "D.P.O.I."], "sab": ["ITALIANO STORIA", "ITALIANO STORIA", "D.P.O.I.", "D.P.O.I.", ""]}, "2ACM": {"lun": ["INGLESE", "FISICA", "FISICA", "MATEMATICA", "CHIMICA"], "mar": ["ITALIANO STORIA", "MATEMATICA", "SCIENZE", "T.T.R.G.", "T.T.R.G."], "mer": ["S.T.A. CHIMICA", "FISICA", "SCIENZE MOT. IN AULA", "DIRITTO", "RELIGIONE"], "gio": ["INGLESE", "ITALIANO STORIA", "ITALIANO STORIA", "T.T.R.G.", "CHIMICA"], "ven": ["S.T.A. CHIMICA", "ITALIANO STORIA", "MATEMATICA", "SCIENZE", "DIRITTO"], "sab": ["ITALIANO STORIA", "CHIMICA", "MATEMATICA", "SCIENZE MOTORIE", ""]}, "3ACM": {"lun": ["CHIMICA ANALIT", "CHIMICA ANALIT", "TECNOLOGIE CHIMICHE", "TECNOLOGIE CHIMICHE", "RELIGIONE"], "mar": ["MATEM E COMPL", "TECNOLOGIE CHIMICHE", "INGLESE", "CHIMICA ORGANICA", "CHIMICA ORGANICA"], "mer": ["CHIMICA ANALIT", "CHIMICA ANALIT", "ITALIANO STORIA", "ITALIANO STORIA", "SCIENZE MOT. IN AULA"], "gio": ["MATEM E COMPL", "ITALIANO STORIA", "CHIMICA ANALITICA", "INGLESE", "CHIMICA ANALITICA"], "ven": ["CHIMICA ORGANICA", "ITALIANO STORIA", "SCIENZE MOTORIE", "ITALIANO STORIA", "INGLESE"], "sab": ["CHIMICA ORGANICA", "ITALIANO STORIA", "TECNOLOGIE CHIMICHE", "MATEM E COMPL", ""]}, "4ACM": {"lun": ["CHIMICA ANALIT", "CHIMICA ANALIT", "CHIMICA ORGANICA", "CHIMICA ORGANICA", "CHIMICA ORGANICA"], "mar": ["TECNOLOGIE CHIMICHE", "SCIENZE MOTORIE", "MATEM E COMPL", "INGLESE", "ITALIANO STORIA"], "mer": ["ITALIANO STORIA", "ITALIANO STORIA", "CHIMICA ORGANICA", "RELIGIONE", "CHIMICA ANALITICA"], "gio": ["CHIMICA ANALIT", "ITALIANO STORIA", "TECNOLOGIE CH", "MATEM E COMPL", "MATEM E COMPL"], "ven": ["ITALIANO STORIA", "INGLESE", "SCIENZE MOT. IN AULA", "TECNOLOGIE CH", "CHIMICA ANALITICA"], "sab": ["TECNOLOGIE CHIMICHE", "CHIMICA ORGANICA", "MATEM E COMPL", "INGLESE", ""]}, "5ACM": {"lun": ["TECNOLOGIE CHIMICHE", "ITALIANO STORIA", "SCIENZE MOTORIE", "RELIGIONE", "ITALIANO STORIA"], "mar": ["CHIMICA ANALIT", "CHIMICA ANALIT", "CHIMICA ANALIT", "CHIMICA ORGANICA", "SCIENZE MOT. IN AULA"], "mer": ["CHIMICA ANALIT", "CHIMICA ANALIT", "CHIMICA ORGANICA", "CHIMICA ORGANICA", "CHIMICA ANALITICA"], "gio": ["TECNOLOGIE CHIMICHE", "TECNOLOGIE CH", "ITALIANO STORIA", "ITALIANO STORIA", "INGLESE"], "ven": ["MATEMATICA", "CHIMICA ANALITICA", "TECNOLOGIE CH", "ITALIANO STORIA", "INGLESE"], "sab": ["MATEMATICA", "INGLESE", "ITALIANO STORIA", "TECNOLOGIE CHIMICHE", ""]}, "1AEE": {"lun": ["FONDAMENTI ELETTR.", "FONDAMENTI", "MATEMATICA", "DIRITTO", "STORIA"], "mar": ["ITALIANO", "ITALIANO", "GEOGRAFIA", "FISICA", "MATEMATICA"], "mer": ["INGLESE", "TECNOLOGIE INFO.", "TECNOLOGIE INFO.", "SCIENZE MOT. IN AULA", "MATEMATICA"], "gio": ["FONDAMENTI ELETTR.", "RELIGIONE", "DIRITTO", "SCIENZE MOTORIE", "CHIMICA"], "ven": ["INGLESE", "STORIA", "SCIENZE", "TECNOLOGIE INFO.", "FISICA"], "sab": ["ITALIANO", "MATEMATICA", "CHIMICA", "SCIENZE", ""]}, "2AEE": {"lun": ["MATEMATICA", "T.T.R.G.", "T.T.R.G.", "FISICA", "DIRITTO"], "mar": ["MATEMATICA", "INGLESE", "ITALIANO STORIA", "CHIMICA", "CHIMICA"], "mer": ["ITALIANO STORIA", "SCIENZE", "CHIMICA", "MATEMATICA", "FISICA"], "gio": ["S.T.A. ELETTRONICA", "INGLESE", "T.T.R.G.", "FISICA", "SCIENZE MOTORIE"], "ven": ["ITALIANO STORIA", "SCIENZE", "RELIGIONE", "DIRITTO", "SCIENZE MOT. IN AULA"], "sab": ["S.T.A. ELETTRONICA", "INGLESE", "ITALIANO STORIA", "ITALIANO STORIA", ""]}, "3AEE": {"lun": ["TPSEE", "RELIGIONE", "INGLESE", "MATEM E COMPL", "MATEM E COMPL"], "mar": ["ITALIANO STORIA", "ITALIANO STORIA", "SISTEMI AUTOMATICI", "SISTEMI AUTOMATICI", "INGLESE"], "mer": ["TPSEE", "ITALIANO STORIA", "SISTEMI AUTOMATICI", "ELETTROTECNICA", "ELETTROTECNICA"], "gio": ["ITALIANO STORIA", "INGLESE", "TPSEE", "TPSEE", "SCIENZE MOTORIE"], "ven": ["ELETTROTECNICA", "ELETTROTECNICA", "SISTEMI AUTOMATICI", "SCIENZE MOT. IN AULA", "ITALIANO STORIA"], "sab": ["ELETTROTECNICA", "ELETTROTECNICA", "MATEM E COMPL", "MATEM E COMPL", ""]}, "4AEE": {"lun": ["MATEM E COMPL", "SISTEMI AUTOMATI", "SISTEMI AUTOMATI", "TPSEE", "TPSEE"], "mar": ["ELETTROTECNICA", "ELETTROTECNICA", "INGLESE", "TPSEE", "MATEM E COMPL"], "mer": ["ELETTROTECNICA", "ELETTROTECNICA", "SCIENZE MOT. IN AULA", "STORIA", "STORIA"], "gio": ["SISTEMI AUTOMATICI", "ITALIANO", "INGLESE", "SCIENZE MOTORIE", "TPSEE"], "ven": ["SISTEMI AUTOMATICI", "ITALIANO", "ITALIANO", "RELIGIONE", "ELETTROTECNICA"], "sab": ["MATEM E COMPL", "TPSEE", "INGLESE", "ITALIANO", ""]}, "5AEE": {"lun": ["ELETTROTECNICA", "SISTEMI AUTOMATICI", "ITALIANO STORIA", "TPSEE", "TPSEE"], "mar": ["ELETTROTECNICA", "ELETTROTECNICA", "SCIENZE MOTORIE", "INGLESE", "SISTEMI AUTOMATICI"], "mer": ["MATEMATICA", "SISTEMI AUTOMATICI", "TPSEE", "ITALIANO STORIA", "ITALIANO STORIA"], "gio": ["ITALIANO STORIA", "TPSEE", "INGLESE", "ELETTROTECNICA", "ELETTROTECNICA"], "ven": ["MATEMATICA", "SCIENZE MOT. IN AULA", "TPSEE", "TPSEE", "RELIGIONE"], "sab": ["ITALIANO STORIA", "INGLESE", "SISTEMI AUTOMATICI", "SISTEMI AUTOMATICI", ""]}, "1CMQ": {"lun": ["ITALIANO STORIA", "SCIENZE MOTORIE", "RELIGIONE", "S.T.A. CHIMICA", "FISICA"], "mar": ["MATEMATICA", "SCIENZE", "T.T.R.G.", "TECNOLOGIE INFO.", "TECNOLOGIE INFO."], "mer": ["INGLESE", "SCIENZE MOT. IN AULA", "FISICA", "FISICA", "GEOGRAFIA"], "gio": ["MATEMATICA", "CHIMICA", "CHIMICA", "DIRITTO", "T.T.R.G."], "ven": ["ITALIANO STORIA", "ITALIANO STORIA", "CHIMICA", "CHIMICA", "SCIENZE"], "sab": ["INGLESE", "DIRITTO", "ITALIANO STORIA", "ITALIANO STORIA", "MATEMATICA"]}, "1AMM": {"lun": ["ITALIANO STORIA", "ITALIANO STORIA", "RELIGIONE", "FISICA", "SCIENZE"], "mar": ["INGLESE", "GEOGRAFIA", "CHIMICA", "MATEMATICA", "ITALIANO STORIA"], "mer": ["MATEMATICA", "DIRITTO", "SCIENZE", "TECNOLOGIE INFO.", "TECNOLOGIE INFO."], "gio": ["INGLESE", "SCIENZE MOTORIE", "TECNOLOGIE INFO.", "CHIMICA", "FISICA"], "ven": ["ITALIANO STORIA", "TECNOLOGIE MAT.", "FONDAMENTI MECC.", "DIRITTO", "SCIENZE MOT. IN AULA"], "sab": ["MATEMATICA", "FONDAMENTI MECC.", "TECNOLOGIE MAT.", "ITALIANO STORIA", ""]}, "2AMM": {"lun": ["MATEMATICA", "FISICA", "FISICA", "ITALIANO STORIA", "ITALIANO STORIA"], "mar": ["INGLESE", "ITALIANO STORIA", "S.T.A. MECCANICA", "MATEMATICA", "FISICA"], "mer": ["INGLESE", "SCIENZE MOTORIE", "DIRITTO", "S.T.A. MECCANICA", "CHIMICA"], "gio": ["ITALIANO STORIA", "T.T.R.G.", "SCIENZE", "CHIMICA", "RELIGIONE"], "ven": ["ITALIANO STORIA", "SCIENZE MOT. IN AULA", "S.T.A. MECCANICA", "CHIMICA", "DIRITTO"], "sab": ["MATEMATICA", "SCIENZE", "T.T.R.G.", "T.T.R.G.", ""]}, "3AMM": {"lun": ["TECNOLOGIE MECC", "TECNOLOGIE MECC.", "ITALIANO STORIA", "ITALIANO STORIA", "SISTEMI E AUTOM."], "mar": ["MATEM E COMPL", "D.P.O.I.", "SCIENZE MOTORIE", "MECCANICA", "RELIGIONE"], "mer": ["SISTEMI E AUTOM", "MECCANICA", "ITALIANO STORIA", "INGLESE", "SCIENZE MOT. IN AULA"], "gio": ["MATEM E COMPL", "INGLESE", "ITALIANO STORIA", "TECNOLOGIE MECC.", "ITALIANO STORIA"], "ven": ["SISTEMI E AUTOM", "MATEM E COMPL", "ITALIANO STORIA", "INGLESE", "MECCANICA"], "sab": ["TECNOLOGIE MECC", "MECCANICA", "D.P.O.I.", "D.P.O.I.", ""]}, "4AMM": {"lun": ["D.P.O.I.", "MECCANICA", "MECCANICA", "MATEM E COMPL", "MATEM E COMPL"], "mar": ["SISTEMI E AUTOM.", "SCIENZE MOTORIE", "MATEM E COMPL", "INGLESE", "ITALIANO STORIA"], "mer": ["ITALIANO STORIA", "ITALIANO STORIA", "MECCANICA", "RELIGIONE", "D.P.O.I."], "gio": ["SISTEMI E AUTOM.", "ITALIANO STORIA", "MATEM E COMPL", "TECNOLOGIE MECC.", "TECNOLOGIE MECC."], "ven": ["ITALIANO STORIA", "INGLESE", "SCIENZE MOT. IN AULA", "TECNOLOGIE MECC.", "TECNOLOGIE MECC."], "sab": ["D.P.O.I.", "TECNOLOGIE MECC.", "MECCANICA", "INGLESE", ""]}, "5AMM": {"lun": ["MECCANICA", "ITALIANO STORIA", "MATEMATICA", "D.P.O.I.", "D.P.O.I."], "mar": ["TECNOLOGIE MECC", "D.P.O.I.", "INGLESE", "SISTEMI E AUTOM.", "SCIENZE MOT. IN AULA"], "mer": ["ITALIANO STORIA", "ITALIANO STORIA", "INGLESE", "MECCANICA", "SISTEMI E AUTOM."], "gio": ["TECNOLOGIE MECC", "TECNOLOGIE MECC", "INGLESE", "MATEMATICA", "MATEMATICA"], "ven": ["ITALIANO STORIA", "SISTEMI E AUTOM.", "RELIGIONE", "SCIENZE MOTORIE", "D.P.O.I."], "sab": ["MECCANICA", "D.P.O.I.", "ITALIANO STORIA", "TECNOLOGIE MECC.", ""]}, "1 MROB": {"lun": ["MATEMATICA", "ITALIANO STORIA", "SCIENZE MOT. IN AULA", "SCIENZE", "FISICA"], "mar": ["ITALIANO STORIA", "ITALIANO STORIA", "FONDAMENTI MECC.", "GEOGRAFIA", "TECNOLOGIE INFO."], "mer": ["MATEMATICA", "DIRITTO", "CHIMICA", "SCIENZE MOTORIE", "SCIENZE"], "gio": ["INGLESE", "FONDAMENTI MECC.", "RELIGIONE", "CHIMICA", "MATEMATICA"], "ven": ["INGLESE", "TECNOLOGIE MAT.", "FISICA", "TECNOLOGIE INFO.", "TECNOLOGIE INFO."], "sab": ["ITALIANO STORIA", "ITALIANO STORIA", "DIRITTO", "TECNOLOGIE MAT.", ""]}, "5 MROB": {"lun": ["ITALIANO STORIA", "ITALIANO STORIA", "MATEMATICA", "INGLESE", "SCIENZE MOT. IN AULA"], "mar": ["ROBOTICA", "SISTEMI E AUTOM.", "MATEMATICA", "ITALIANO STORIA", "TECNOLOGIE MECC."], "mer": ["TECNOLOGIE MECC", "INGLESE", "ITALIANO STORIA", "MECCANICA", "MECCANICA"], "gio": ["ITALIANO STORIA", "SISTEMI E AUTOM.", "MECCANICA", "D.P.O.I.", "INGLESE"], "ven": ["TECNOLOGIE MECC", "D.P.O.I.", "D.P.O.I.", "RELIGIONE", "MATEMATICA"], "sab": ["ROBOTICA", "SISTEMI E AUTOM.", "SCIENZE MOTORIE", "D.P.O.I.", ""]}}};
+
+const DEFAULT_WATCHDOG_CONFIG = {
+    wc_max_minutes: 12,
+    wc_max_trips_day: 3,
+    esp_max_temp_c: 68
+};
+
+function normalizeClassKeyForTimetable(cls) {
+    return String(cls || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+function resolveClassTimetableEntry(ttObj, cls) {
+    const classesMap = ttObj?.classes || {};
+    if (classesMap[cls]) return { key: cls, schedule: classesMap[cls] };
+    const norm = normalizeClassKeyForTimetable(cls);
+    for (const [k, v] of Object.entries(classesMap)) {
+        if (normalizeClassKeyForTimetable(k) === norm) return { key: k, schedule: v };
+    }
+    // Alias utili (es. 5 MA/R -> 5 MAUT, 4 MAUT/4 MROB -> 4 MA/R, 1ACM -> 1CMQ)
+    const aliases = {
+        '5MAR': '5 MAUT',
+        '4MAUT': '4 MA/R',
+        '4MROB': '4 MA/R',
+        '1ACM': '1CMQ'
+    };
+    const mapped = aliases[norm];
+    if (mapped && classesMap[mapped]) return { key: mapped, schedule: classesMap[mapped] };
+    return { key: cls, schedule: null };
+}
+
+function getCurrentTimetableStatus(ttObj, cls) {
+    const { key, schedule } = resolveClassTimetableEntry(ttObj, cls);
+    const clock = getRomeClockInfo();
+    const dayMap = { Mon: 'lun', Tue: 'mar', Wed: 'mer', Thu: 'gio', Fri: 'ven', Sat: 'sab', Sun: 'dom' };
+    const dayKey = dayMap[clock.weekday] || 'lun';
+    const slots = Array.isArray(ttObj?.slots) && ttObj.slots.length === 5 ? ttObj.slots : SEED_TIMETABLE.slots;
+    const todayList = (schedule && Array.isArray(schedule[dayKey])) ? schedule[dayKey] : [];
+
+    // Finestre orarie ufficiali dal PDF: 08:25-09:45, 09:45-10:45, 10:45-11:45, 11:45-12:45, 12:45-13:35
+    const ranges = [[505, 585], [585, 645], [645, 705], [705, 765], [765, 815]];
+    let curIdx = -1;
+    for (let i = 0; i < ranges.length; i++) {
+        if (clock.totalMin >= ranges[i][0] && clock.totalMin < ranges[i][1]) { curIdx = i; break; }
+    }
+    const nextIdx = (curIdx >= 0 && curIdx < 4) ? (curIdx + 1) : (clock.totalMin < 505 ? 0 : -1);
+    const currentSubject = (curIdx >= 0 && todayList[curIdx]) ? todayList[curIdx] : null;
+    const nextSubject = (nextIdx >= 0 && todayList[nextIdx]) ? todayList[nextIdx] : null;
+    return {
+        matched_class: key,
+        effective_date: ttObj?.effective_date || '2026-11-09',
+        version_label: ttObj?.version_label || 'Orario Ufficiale',
+        day_key: dayKey,
+        slots,
+        today_schedule: todayList,
+        schedule: schedule || null,
+        current_hour: curIdx >= 0 ? (curIdx + 1) : null,
+        current_subject: currentSubject,
+        next_hour: nextIdx >= 0 ? (nextIdx + 1) : null,
+        next_subject: nextSubject
+    };
+}
+
 // Catalogo laboratori d'istituto e postazioni reali del Laboratorio di Misure
 const LAB_CATALOG = [
     { id: 'misure',  name: 'Lab. Misure',  short_name: 'Misure',  subtitle: 'Misure Elettriche, Oscilloscopi & Postazioni PC', icon: 'fa-wave-square', accent: 'cyan',   has_map: true  },
@@ -1404,6 +1468,16 @@ async function ensureDb() {
             date TEXT NOT NULL,
             time TEXT NOT NULL,
             ts INTEGER NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS timetable_versions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            version_label TEXT NOT NULL,
+            effective_date TEXT NOT NULL,
+            source TEXT NOT NULL DEFAULT 'manual',
+            source_notice_id INTEGER,
+            created_at TEXT NOT NULL,
+            created_by TEXT NOT NULL,
+            timetable_json TEXT NOT NULL
         )`
     ], 'write');
 
@@ -1618,6 +1692,24 @@ async function ensureDb() {
         }
     } catch (e) {}
 
+    // Seed orario settimanale ufficiale (22 classi dal PDF) + prima copia di backup in timetable_versions
+    try {
+        const curTt = (await db.execute("SELECT value FROM app_config WHERE key = 'timetable_current'")).rows[0];
+        if (!curTt) {
+            await db.execute({
+                sql: "INSERT OR IGNORE INTO app_config (key, value) VALUES ('timetable_current', ?)",
+                args: [JSON.stringify(SEED_TIMETABLE)]
+            });
+        }
+        const tvCnt = (await db.execute("SELECT COUNT(*) as c FROM timetable_versions")).rows[0];
+        if (Number(tvCnt?.c || 0) === 0) {
+            await db.execute({
+                sql: "INSERT INTO timetable_versions (version_label, effective_date, source, source_notice_id, created_at, created_by, timetable_json) VALUES (?, ?, ?, NULL, ?, 'Sistema', ?)",
+                args: [SEED_TIMETABLE.version_label, SEED_TIMETABLE.effective_date, SEED_TIMETABLE.source, romeDateTime(), JSON.stringify(SEED_TIMETABLE)]
+            });
+        }
+    } catch (e) {}
+
     dbReady = true;
 }
 
@@ -1693,7 +1785,7 @@ async function requireRemoteReboot(req, res, next) {
 // 2) Protezione globale delle API: sessione obbligatoria + blocco primo accesso (admin può saltare in fase di test)
 app.use('/api', async (req, res, next) => {
     try {
-        if (/^\/auth\//.test(req.path) || /^\/lab\/orbitvu\//.test(req.path) || ['/reader/scan', '/devices/heartbeat', '/devices/auto-archive-day', '/lab/bench-scan', '/hardware/event', '/classeviva/push', '/classeviva/cached-status', '/cron/classeviva'].includes(req.path) || isDevice(req)) return next();
+        if (/^\/auth\//.test(req.path) || /^\/lab\/orbitvu\//.test(req.path) || ['/health', '/reader/scan', '/devices/heartbeat', '/devices/auto-archive-day', '/lab/bench-scan', '/hardware/event', '/classeviva/push', '/classeviva/cached-status', '/cron/classeviva'].includes(req.path) || isDevice(req)) return next();
         const u = await getSessionUser(req);
         if (!u) return res.status(401).json({ error: 'Sessione non attiva' });
         if (u.must_change_password && u.role !== 'admin' && u.role !== 'kiosk') {
@@ -3672,9 +3764,21 @@ app.get('/api/class-bundle/:cls', async (req, res) => {
             : db.execute({ sql: "SELECT * FROM early_exit_requests WHERE date = ? AND (status = 'pending' OR class_name = ?) ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'approved_wait_badge' THEN 1 ELSE 2 END, id DESC LIMIT 40", args: [date, cls] })
     ]);
 
+    const [ttCur, wdCfg] = await Promise.all([
+        getAppConfigJson('timetable_current', SEED_TIMETABLE),
+        getAppConfigJson('watchdog_config', DEFAULT_WATCHDOG_CONFIG)
+    ]);
+    const timetableLive = getCurrentTimetableStatus(ttCur || SEED_TIMETABLE, cls);
+    const watchdogAlerts = computeClassWatchdogAlerts(students.rows, attendance.rows, bathroomHistory.rows, wdCfg || DEFAULT_WATCHDOG_CONFIG, date);
+
     const clockInfo = getRomeClockInfo();
     res.json({
         classId: cls,
+        timetable: timetableLive,
+        watchdog: {
+            config: { ...DEFAULT_WATCHDOG_CONFIG, ...(wdCfg || {}) },
+            alerts: watchdogAlerts
+        },
         seatingAutoMode: Boolean(seatingCfg?.enabled),
         examMode,
         emergencyState,
@@ -3973,9 +4077,12 @@ async function createEarlyExitRequestFromReader(req, stu, cls, date, time, now, 
 // 7. Flusso normale 1-Tap: Assente -> Presente -> Bagno -> Rientro!
 app.post('/api/reader/scan', async (req, res) => {
     if (!isDevice(req)) return res.status(401).json({ error: 'Chiave dispositivo non valida' });
-    const { nfc_uid, student_id, desk_id, class_name, device_code, request_early_exit = false } = req.body;
+    const { nfc_uid, student_id, desk_id, class_name, device_code, request_early_exit = false, offline_sync = false, scanned_date = null, scanned_time = null } = req.body;
     const uidUpper = nfc_uid ? normalizeNfcUid(nfc_uid) : '';
     const devCodeUpper = device_code ? String(device_code).trim().toUpperCase() : '';
+    const isOfflineSync = Boolean(offline_sync);
+    const validOfflineDate = (isOfflineSync && typeof scanned_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(scanned_date.trim())) ? scanned_date.trim() : null;
+    const validOfflineTime = (isOfflineSync && typeof scanned_time === 'string' && /^\d{2}:\d{2}$/.test(scanned_time.trim())) ? scanned_time.trim() : null;
     const now = Date.now();
 
     if (devCodeUpper) {
@@ -4025,10 +4132,11 @@ app.post('/api/reader/scan', async (req, res) => {
         return res.json({ ok: true, locked: true, ignored: 'day_locked', status: 'day_locked', student: stu.full_name, class_name: cls });
     }
 
-    const date = clockInfo.date, time = clockInfo.time;
+    const date = validOfflineDate || clockInfo.date;
+    const time = validOfflineTime || clockInfo.time;
     const cur = (await db.execute({ sql: "SELECT status FROM attendance WHERE student_id = ? AND date = ?", args: [stu.id, date] })).rows[0]?.status || 'assente';
     const last = (await db.execute({ sql: "SELECT ts FROM scan_log WHERE student_id = ?", args: [stu.id] })).rows[0];
-    const elapsedSinceLast = last ? (now - Number(last.ts)) : 999999;
+    const elapsedSinceLast = isOfflineSync ? 999999 : (last ? (now - Number(last.ts)) : 999999);
 
     // 4A. RICHIESTA USCITA ANTICIPATA ESPLICITA DAL TASTO SULL'ESP32 (GPIO 32 / BOOT -> LED Giallo -> Tap Badge!)
     if (request_early_exit) {
@@ -4137,7 +4245,10 @@ app.post('/api/reader/scan', async (req, res) => {
     }
 
     const r = await applyStatus({ student_id: stu.id, class_name: cls, date, status: target, time });
-    res.json({ ...r, student: stu.full_name, class_name: cls, desk_id: assignedDesk, status: r.queued ? 'in_coda' : target });
+    if (isOfflineSync) {
+        await logAudit(req, 'OFFLINE_SYNC_SCAN', stu.username, `Replay coda LittleFS da ${devCodeUpper || 'ESP32'}: ${date} ${time} -> ${target}`);
+    }
+    res.json({ ...r, offline_synced: isOfflineSync, student: stu.full_name, class_name: cls, desk_id: assignedDesk, status: r.queued ? 'in_coda' : target });
 });
 
 // ================= RICHIESTE USCITA ANTICIPATA CON APPROVAZIONE DOCENTI =================
@@ -4579,6 +4690,7 @@ app.get('/api/afternoon/state/:cls', async (req, res) => {
         sessions: sessionsVisible,
         records: recsRes.rows,
         summaries: summariesRes.rows,
+        courseHours: await computeCoursesHoursMap(myCourses.map(c => Number(c.id))),
         dailyReports: reportsRes.rows.map(row => ({
             ...row,
             id: Number(row.id),
@@ -5288,6 +5400,9 @@ app.post('/api/devices/heartbeat', async (req, res) => {
         chip_rev: req.body.chip_rev !== undefined ? Number(req.body.chip_rev) : (prevTelem.chip_rev ?? null),
         sdk_ver: req.body.sdk_ver !== undefined ? String(req.body.sdk_ver).slice(0, 32) : (prevTelem.sdk_ver || null),
         touch_val: req.body.touch_val !== undefined ? Number(req.body.touch_val) : (prevTelem.touch_val ?? null),
+        offline_queue_count: req.body.offline_queue_count !== undefined ? Number(req.body.offline_queue_count) : (prevTelem.offline_queue_count ?? 0),
+        fs_used_kb: req.body.fs_used_kb !== undefined ? Number(req.body.fs_used_kb) : (prevTelem.fs_used_kb ?? null),
+        fs_total_kb: req.body.fs_total_kb !== undefined ? Number(req.body.fs_total_kb) : (prevTelem.fs_total_kb ?? null),
         tamper_reason: tamperReason,
         history: nextHist
     };
@@ -5397,9 +5512,12 @@ app.post('/api/devices/heartbeat', async (req, res) => {
                             ? 'DISMISSAL_AMBER'
                             : (exMode?.active ? 'AMBER_SOLID' : (wcBusy ? 'CYAN_PULSE' : 'GREEN_READY')))))));
 
+    const otaCfg = pendingCmd === 'OTA_UPDATE' ? await getAppConfigJson('ota_config', null) : null;
     res.json({
         ok: true,
         command: pendingCmd,
+        ota_url: (pendingCmd === 'OTA_UPDATE' && otaCfg?.url) ? String(otaCfg.url) : null,
+        ota_version: (pendingCmd === 'OTA_UPDATE' && otaCfg?.version) ? String(otaCfg.version) : null,
         server_time: romeDateTime(),
         feedback: {
             class_name: targetCls,
@@ -5492,8 +5610,19 @@ app.post('/api/devices/register', requireAdmin, async (req, res) => {
 app.post('/api/devices/command', requireAdmin, async (req, res) => {
     const code = String(req.body.device_code || '').trim().toUpperCase();
     const command = String(req.body.command || '').trim().toUpperCase();
-    if (!code || !['PING', 'REBOOT', 'BUZZER_TEST', 'CLEAR_TAMPER', 'TEST_TAMPER'].includes(command)) {
+    if (!code || !['PING', 'REBOOT', 'BUZZER_TEST', 'CLEAR_TAMPER', 'TEST_TAMPER', 'OTA_UPDATE'].includes(command)) {
         return res.status(400).json({ error: 'Comando non valido' });
+    }
+    if (command === 'OTA_UPDATE') {
+        const otaCfg = await getAppConfigJson('ota_config', null);
+        if (!otaCfg || !otaCfg.url) {
+            return res.status(400).json({ error: 'Configura prima URL e versione del firmware .bin nel pannello Aggiornamento OTA!' });
+        }
+        if (code === 'ALL') {
+            await db.execute("UPDATE esp_devices SET pending_command = 'OTA_UPDATE' WHERE COALESCE(is_dummy, 0) = 0");
+            await logAudit(req, 'DEVICE_OTA_ALL', 'ALL_ESP32', `OTA v${otaCfg.version || '?'} accodato su tutti i nodi`);
+            return res.json({ ok: true, command, ota_version: otaCfg.version });
+        }
     }
     if (command === 'CLEAR_TAMPER') {
         await db.execute({ sql: "UPDATE esp_devices SET is_tampered = 0, tamper_reason = NULL, status = 'online', pending_command = ? WHERE device_code = ?", args: [command, code] });
@@ -5751,7 +5880,11 @@ app.post('/api/notices', requireStaff, async (req, res) => {
     for (const d of decodedAtts) {
         await saveNoticeAttachmentRecord(noticeId, d.attachNum, d.fileName, d.mimeType, d.buf);
     }
-    res.json({ ok: true, id: noticeId, attachments_saved: decodedAtts.length });
+    let timetableAutoUpdated = null;
+    if (looksLikeTimetableNotice(title, body)) {
+        timetableAutoUpdated = await tryAutoUpdateTimetableFromNotice(req, noticeId, req.user).catch(() => null);
+    }
+    res.json({ ok: true, id: noticeId, attachments_saved: decodedAtts.length, timetable_auto_updated: Boolean(timetableAutoUpdated?.updated) });
 });
 
 app.delete('/api/notices/:id', requireStaff, async (req, res) => {
@@ -7574,6 +7707,635 @@ app.get('/api/chat/archives', requireStaff, async (req, res) => {
         };
     });
     res.json({ archives });
+});
+
+// ================= WATCHDOG ANOMALIE & ALERT BAGNO =================
+function computeClassWatchdogAlerts(studentsRows, attendanceRows, bathRows, cfg, date) {
+    const maxMin = Math.max(3, Math.min(60, Number(cfg?.wc_max_minutes ?? 12)));
+    const maxTrips = Math.max(1, Math.min(15, Number(cfg?.wc_max_trips_day ?? 3)));
+    const isToday = date === romeDate();
+    const nowTime = romeTime();
+    const stuMap = {};
+    (studentsRows || []).forEach(s => { stuMap[Number(s.id)] = s; });
+
+    const tripsByStu = {};
+    const openOutByStu = {};
+    (bathRows || []).forEach(b => {
+        const sid = Number(b.student_id);
+        tripsByStu[sid] = (tripsByStu[sid] || 0) + 1;
+        if (!b.in_time) openOutByStu[sid] = b.out_time;
+    });
+
+    const alerts = [];
+    if (isToday) {
+        (attendanceRows || []).forEach(a => {
+            if (a.status === 'bagno') {
+                const sid = Number(a.student_id);
+                const outStr = openOutByStu[sid] || a.time;
+                const mins = calcMinutesBetween(outStr, nowTime);
+                if (mins >= maxMin) {
+                    alerts.push({
+                        type: 'wc_overtime',
+                        severity: mins >= maxMin + 6 ? 'critical' : 'warning',
+                        student_id: sid,
+                        student_name: stuMap[sid]?.full_name || `Studente #${sid}`,
+                        desk_id: stuMap[sid]?.desk_id || null,
+                        minutes: mins,
+                        out_time: outStr,
+                        message: `${stuMap[sid]?.full_name || 'Studente'} è al bagno da ${mins} min (soglia ${maxMin}m, uscito alle ${outStr})`
+                    });
+                }
+            }
+        });
+    }
+
+    Object.entries(tripsByStu).forEach(([sidStr, cnt]) => {
+        const sid = Number(sidStr);
+        if (cnt > maxTrips) {
+            alerts.push({
+                type: 'wc_frequent',
+                severity: 'info',
+                student_id: sid,
+                student_name: stuMap[sid]?.full_name || `Studente #${sid}`,
+                trips: cnt,
+                message: `${stuMap[sid]?.full_name || 'Studente'} ha effettuato ${cnt} uscite bagno oggi (soglia ${maxTrips})`
+            });
+        }
+    });
+    return alerts;
+}
+
+app.get('/api/watchdog/:cls', requireStaff, async (req, res) => {
+    const cls = req.params.cls;
+    const date = req.query.date || romeDate();
+    const [cfg, studs, att, bath, devs] = await Promise.all([
+        getAppConfigJson('watchdog_config', DEFAULT_WATCHDOG_CONFIG),
+        db.execute({ sql: "SELECT id, full_name, desk_id FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0", args: [cls] }),
+        db.execute({ sql: "SELECT student_id, status, time FROM attendance WHERE class_name = ? AND date = ?", args: [cls, date] }),
+        db.execute({ sql: "SELECT student_id, out_time, in_time FROM bathroom_history WHERE class_name = ? AND date = ?", args: [cls, date] }),
+        db.execute("SELECT device_code, device_name, chip_temp_c, reset_reason, last_seen, is_tampered FROM esp_devices WHERE COALESCE(is_dummy, 0) = 0")
+    ]);
+    const finalCfg = { ...DEFAULT_WATCHDOG_CONFIG, ...(cfg || {}) };
+    const alerts = computeClassWatchdogAlerts(studs.rows, att.rows, bath.rows, finalCfg, date);
+
+    const now = Date.now();
+    const espAlerts = [];
+    devs.rows.forEach(d => {
+        const lastSeen = d.last_seen ? Number(d.last_seen) : null;
+        const offline = !lastSeen || (now - lastSeen) > OFFLINE_THRESHOLD_MS;
+        if (offline) {
+            espAlerts.push({ type: 'esp_offline', severity: 'warning', device_code: d.device_code, message: `${d.device_name} (${d.device_code}) è OFFLINE` });
+        } else if (d.chip_temp_c !== null && Number(d.chip_temp_c) >= Number(finalCfg.esp_max_temp_c || 68)) {
+            espAlerts.push({ type: 'esp_overheat', severity: 'critical', device_code: d.device_code, message: `${d.device_name} temperatura alta: ${Number(d.chip_temp_c).toFixed(1)}°C` });
+        }
+        if (['BRN', 'PNC', 'IWD', 'TWD', 'WDT'].includes(String(d.reset_reason || '').toUpperCase())) {
+            espAlerts.push({ type: 'esp_reset', severity: 'info', device_code: d.device_code, message: `${d.device_name} ultimo reset anomalo: ${d.reset_reason}` });
+        }
+    });
+    res.json({ config: finalCfg, alerts, esp_alerts: espAlerts });
+});
+
+app.post('/api/admin/watchdog/config', requireAdmin, async (req, res) => {
+    const cur = await getAppConfigJson('watchdog_config', DEFAULT_WATCHDOG_CONFIG);
+    const next = {
+        wc_max_minutes: Math.max(3, Math.min(60, Number(req.body.wc_max_minutes ?? cur.wc_max_minutes ?? 12))),
+        wc_max_trips_day: Math.max(1, Math.min(15, Number(req.body.wc_max_trips_day ?? cur.wc_max_trips_day ?? 3))),
+        esp_max_temp_c: Math.max(45, Math.min(95, Number(req.body.esp_max_temp_c ?? cur.esp_max_temp_c ?? 68)))
+    };
+    await setAppConfigJson('watchdog_config', next);
+    await logAudit(req, 'WATCHDOG_CONFIG_SAVED', 'Watchdog', `wc_max=${next.wc_max_minutes}m, trips=${next.wc_max_trips_day}, temp=${next.esp_max_temp_c}°C`);
+    res.json({ ok: true, config: next });
+});
+
+// ================= CALCOLO ORE CUMULATIVE CORSI POMERIDIANI =================
+async function computeCoursesHoursMap(courseIds) {
+    if (!Array.isArray(courseIds) || courseIds.length === 0) return {};
+    const out = {};
+    for (const cid of courseIds) {
+        out[cid] = await computeSingleCourseHours(cid);
+    }
+    return out;
+}
+
+async function computeSingleCourseHours(courseId) {
+    const [courseRes, sessRes, attRes, enrRes] = await Promise.all([
+        db.execute({ sql: "SELECT * FROM courses WHERE id = ?", args: [Number(courseId)] }),
+        db.execute({ sql: "SELECT * FROM afternoon_sessions WHERE course_id = ? ORDER BY date DESC, id DESC", args: [Number(courseId)] }),
+        db.execute({
+            sql: `SELECT a.*, s.opened_at, s.closed_at
+                  FROM afternoon_attendance a
+                  JOIN afternoon_sessions s ON s.id = a.session_id
+                  WHERE s.course_id = ?
+                  ORDER BY a.date ASC, a.entry_time ASC`,
+            args: [Number(courseId)]
+        }),
+        db.execute({
+            sql: `SELECT u.id, u.full_name, u.class_name
+                  FROM course_students cs JOIN users u ON u.id = cs.student_id
+                  WHERE cs.course_id = ? AND COALESCE(u.archived, 0) = 0
+                  ORDER BY u.class_name ASC, u.full_name ASC`,
+            args: [Number(courseId)]
+        })
+    ]);
+
+    const course = courseRes.rows[0] || null;
+    const stuMap = {};
+    enrRes.rows.forEach(s => {
+        stuMap[Number(s.id)] = {
+            student_id: Number(s.id),
+            student_name: s.full_name,
+            class_name: s.class_name || '',
+            sessions_attended: 0,
+            total_minutes: 0,
+            hours_decimal: 0,
+            formatted: '0h 00m'
+        };
+    });
+
+    let courseDeliveredMin = 0;
+    sessRes.rows.forEach(s => {
+        const endT = s.closed_at || (Number(s.active) === 1 ? romeTime() : null);
+        if (s.opened_at && endT) {
+            const m = calcMinutesBetween(s.opened_at, endT);
+            courseDeliveredMin += (m > 0 && m <= 480) ? m : 60;
+        } else {
+            courseDeliveredMin += 60;
+        }
+    });
+
+    attRes.rows.forEach(a => {
+        const sid = Number(a.student_id);
+        if (!stuMap[sid]) {
+            stuMap[sid] = {
+                student_id: sid,
+                student_name: a.student_name,
+                class_name: a.class_name || '',
+                sessions_attended: 0,
+                total_minutes: 0,
+                hours_decimal: 0,
+                formatted: '0h 00m'
+            };
+        }
+        const endT = a.exit_time || a.closed_at || romeTime();
+        let mins = calcMinutesBetween(a.entry_time, endT);
+        if (mins <= 0 || mins > 480) mins = 60;
+        stuMap[sid].sessions_attended += 1;
+        stuMap[sid].total_minutes += mins;
+    });
+
+    const fmtHm = (m) => `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
+    const students = Object.values(stuMap).map(st => ({
+        ...st,
+        hours_decimal: Math.round((st.total_minutes / 60) * 100) / 100,
+        formatted: fmtHm(st.total_minutes)
+    })).sort((a, b) => b.total_minutes - a.total_minutes || a.student_name.localeCompare(b.student_name));
+
+    return {
+        course_id: Number(courseId),
+        course_title: course?.title || `Corso #${courseId}`,
+        sessions_count: sessRes.rows.length,
+        delivered_minutes: courseDeliveredMin,
+        delivered_formatted: fmtHm(courseDeliveredMin),
+        students
+    };
+}
+
+app.get('/api/courses/:id/hours', requireStaff, async (req, res) => {
+    const cid = Number(req.params.id || 0);
+    if (!cid) return res.status(400).json({ error: 'ID corso non valido' });
+    const data = await computeSingleCourseHours(cid);
+    res.json(data);
+});
+
+// ================= ORARIO SETTIMANALE + AUTO-RILEVAMENTO AI DA CIRCOLARI/PDF + STORICO COPIE =================
+function looksLikeTimetableNotice(title = '', body = '') {
+    const txt = `${title} ${body}`.toLowerCase();
+    return /(nuovo\s+orario|orario\s+definitivo|orario\s+provvisorio|orario\s+delle\s+lezioni|orario\s+classi|variazione\s+orario|scansione\s+oraria)/i.test(txt);
+}
+
+async function parseTimetableWithGemini({ textContent = '', pdfBase64 = null, hintLabel = '', requester = null }) {
+    const cfg = await getGeminiConfig();
+    if (!cfg.configured) {
+        return { ok: false, error: 'Chiave API Gemini non configurata (vai in Console Admin → AI LAB)' };
+    }
+    const sys = [
+        'Sei un estrattore rigoroso di orari scolastici italiani per SmartCheck OS.',
+        'Analizza il documento PDF o testo della circolare scolastica e verifica se contiene un orario settimanale delle lezioni (per una o tutte le classi).',
+        'Rispondi ESCLUSIVAMENTE in JSON valido con questo schema esatto:',
+        '{"is_timetable": boolean, "effective_date": "YYYY-MM-DD", "version_label": "string breve", "classes": {"5AEE": {"lun":["M1","M2","M3","M4","M5"],"mar":[...],"mer":[...],"gio":[...],"ven":[...],"sab":["M1","M2","M3","M4",""]}}}',
+        'REGOLE: Ogni giorno deve avere un array di 5 stringhe (1a-5a ora, usa "" se vuota). Normalizza i nomi classe come 1AEE..5AEE, 1AMM..5AMM, 2ACM..5ACM, 1CMQ, 1 MA/R..4 MA/R, 5 MAUT, 1 MROB, 5 MROB. Se il testo NON contiene un vero orario settimanale o modifiche concrete, rispondi {"is_timetable": false, "classes": {}}.'
+    ].join(' ');
+
+    const parts = [];
+    if (pdfBase64) {
+        parts.push({ inlineData: { mimeType: 'application/pdf', data: String(pdfBase64).replace(/^data:[^;]+;base64,/, '').trim() } });
+    }
+    parts.push({
+        text: `Titolo/Riferimento: ${hintLabel || 'Documento Orario'}\nTesto circolare:\n${String(textContent || '').slice(0, 8000)}\n\nEstrai l'orario in JSON.`
+    });
+
+    const out = await callGeminiText({
+        systemInstruction: sys,
+        contents: [{ role: 'user', parts }],
+        jsonMode: true,
+        temperature: 0,
+        timeoutMs: 35000,
+        tier: 'balanced',
+        requester,
+        bypassGuards: true
+    });
+    if (!out.ok) return { ok: false, error: out.error };
+    try {
+        const cleaned = out.text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+        const parsed = JSON.parse(cleaned);
+        if (!parsed || !parsed.is_timetable || !parsed.classes || typeof parsed.classes !== 'object' || Object.keys(parsed.classes).length === 0) {
+            return { ok: true, is_timetable: false, model: out.model };
+        }
+        return {
+            ok: true,
+            is_timetable: true,
+            effective_date: /^\d{4}-\d{2}-\d{2}$/.test(String(parsed.effective_date || '')) ? parsed.effective_date : romeDate(),
+            version_label: String(parsed.version_label || hintLabel || `Orario AI ${romeDate()}`).slice(0, 100),
+            classes: parsed.classes,
+            model: out.model
+        };
+    } catch (e) {
+        return { ok: false, error: 'Risposta AI non in formato JSON valido' };
+    }
+}
+
+async function applyTimetableUpdateWithBackup({ mergedClasses, effectiveDate, versionLabel, source, sourceNoticeId = null, actorName = 'AI Auto-Sync' }) {
+    const cur = await getAppConfigJson('timetable_current', SEED_TIMETABLE);
+    // 1. Copia di sicurezza dell'orario precedente prima di sovrascriverlo (se non identica all'ultima)
+    const lastVer = (await db.execute("SELECT id, timetable_json FROM timetable_versions ORDER BY id DESC LIMIT 1")).rows[0];
+    const curJsonStr = JSON.stringify(cur);
+    if (!lastVer || lastVer.timetable_json !== curJsonStr) {
+        await db.execute({
+            sql: "INSERT INTO timetable_versions (version_label, effective_date, source, source_notice_id, created_at, created_by, timetable_json) VALUES (?, ?, 'auto_backup', NULL, ?, ?, ?)",
+            args: [`Backup pre-${versionLabel}`.slice(0, 100), cur?.effective_date || romeDate(), romeDateTime(), actorName, curJsonStr]
+        });
+    }
+
+    const nextObj = {
+        ...SEED_TIMETABLE,
+        ...(cur || {}),
+        version_label: versionLabel,
+        effective_date: effectiveDate || romeDate(),
+        source,
+        updated_at: romeDateTime(),
+        classes: {
+            ...(cur?.classes || SEED_TIMETABLE.classes),
+            ...mergedClasses
+        }
+    };
+    const nextJsonStr = JSON.stringify(nextObj);
+    await setAppConfigJson('timetable_current', nextObj);
+    const ins = await db.execute({
+        sql: "INSERT INTO timetable_versions (version_label, effective_date, source, source_notice_id, created_at, created_by, timetable_json) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        args: [versionLabel, nextObj.effective_date, source, sourceNoticeId ? Number(sourceNoticeId) : null, romeDateTime(), actorName, nextJsonStr]
+    });
+    return { timetable: nextObj, version_id: Number(ins.lastInsertRowid) };
+}
+
+async function tryAutoUpdateTimetableFromNotice(req, noticeId, actor = null) {
+    const nRow = (await db.execute({ sql: "SELECT * FROM notices WHERE id = ?", args: [Number(noticeId)] })).rows[0];
+    if (!nRow) return { updated: false, reason: 'notice_not_found' };
+
+    const already = (await db.execute({ sql: "SELECT id FROM timetable_versions WHERE source_notice_id = ? LIMIT 1", args: [Number(noticeId)] })).rows[0];
+    if (already) return { updated: false, reason: 'already_processed' };
+
+    const att = (await db.execute({
+        sql: "SELECT file_name, mime_type, data_base64 FROM notice_attachments WHERE notice_id = ? AND LOWER(mime_type) LIKE '%pdf%' ORDER BY attach_num ASC LIMIT 1",
+        args: [Number(noticeId)]
+    })).rows[0];
+
+    const parsed = await parseTimetableWithGemini({
+        textContent: `${nRow.title}\n${nRow.body}`,
+        pdfBase64: att?.data_base64 || null,
+        hintLabel: nRow.title,
+        requester: actor || req?.user || null
+    });
+    if (!parsed.ok || !parsed.is_timetable) {
+        return { updated: false, reason: parsed.error || 'not_a_timetable' };
+    }
+
+    const applied = await applyTimetableUpdateWithBackup({
+        mergedClasses: parsed.classes,
+        effectiveDate: parsed.effective_date,
+        versionLabel: parsed.version_label,
+        source: 'ai_notice_auto',
+        sourceNoticeId: Number(noticeId),
+        actorName: `AI Gemini (${parsed.model})`
+    });
+    await logAudit(req, 'TIMETABLE_AUTO_UPDATED_AI', parsed.version_label, `Aggiornate ${Object.keys(parsed.classes).length} classi dalla circolare #${noticeId}`, actor);
+    return { updated: true, classes_updated: Object.keys(parsed.classes), version_id: applied.version_id, model: parsed.model };
+}
+
+app.get('/api/timetable/:cls', async (req, res) => {
+    const cls = req.params.cls;
+    if (req.user?.role === 'studente' && req.user.class_name !== cls) {
+        return res.status(403).json({ error: 'Accesso negato' });
+    }
+    const ttCur = await getAppConfigJson('timetable_current', SEED_TIMETABLE);
+    const live = getCurrentTimetableStatus(ttCur || SEED_TIMETABLE, cls);
+    let versions = [];
+    if (req.user?.role !== 'studente') {
+        const vr = await db.execute("SELECT id, version_label, effective_date, source, source_notice_id, created_at, created_by FROM timetable_versions ORDER BY id DESC LIMIT 20");
+        versions = vr.rows.map(v => ({ ...v, id: Number(v.id) }));
+    }
+    res.json({
+        ...live,
+        available_classes: Object.keys(ttCur?.classes || {}).sort(),
+        versions
+    });
+});
+
+app.put('/api/admin/timetable/:cls', requireAdmin, async (req, res) => {
+    const cls = decodeURIComponent(req.params.cls).trim();
+    const sched = req.body.schedule;
+    if (!sched || typeof sched !== 'object') return res.status(400).json({ error: 'Struttura orario non valida' });
+    const cleanSched = {};
+    ['lun', 'mar', 'mer', 'gio', 'ven', 'sab'].forEach(d => {
+        const arr = Array.isArray(sched[d]) ? sched[d] : [];
+        cleanSched[d] = [0, 1, 2, 3, 4].map(i => String(arr[i] || '').trim().slice(0, 48));
+    });
+    const ttCur = await getAppConfigJson('timetable_current', SEED_TIMETABLE);
+    const resolved = resolveClassTimetableEntry(ttCur, cls);
+    const targetKey = resolved.schedule ? resolved.key : cls;
+
+    const applied = await applyTimetableUpdateWithBackup({
+        mergedClasses: { [targetKey]: cleanSched },
+        effectiveDate: String(req.body.effective_date || romeDate()),
+        versionLabel: String(req.body.version_label || `Modifica ${targetKey} (${romeDate()})`).slice(0, 100),
+        source: 'manual_admin',
+        actorName: req.user?.name || 'Admin'
+    });
+    await logAudit(req, 'TIMETABLE_MANUAL_UPDATE', targetKey, `Salvata copia #${applied.version_id}`);
+    res.json({ ok: true, version_id: applied.version_id });
+});
+
+app.post('/api/admin/timetable/restore/:versionId', requireAdmin, async (req, res) => {
+    const vid = Number(req.params.versionId || 0);
+    const row = (await db.execute({ sql: "SELECT * FROM timetable_versions WHERE id = ?", args: [vid] })).rows[0];
+    if (!row) return res.status(404).json({ error: 'Copia orario non trovata' });
+    const parsed = JSON.parse(row.timetable_json);
+    await setAppConfigJson('timetable_current', parsed);
+    await logAudit(req, 'TIMETABLE_RESTORED', row.version_label, `Ripristinata versione #${vid} (${row.effective_date})`);
+    res.json({ ok: true, restored: row.version_label });
+});
+
+app.post('/api/admin/timetable/scan-notices', requireAdmin, async (req, res) => {
+    // 1. Se l'Admin ha caricato direttamente un PDF orario dal computer
+    if (req.body.pdf_base64) {
+        const label = String(req.body.version_label || req.body.file_name || `Orario PDF ${romeDate()}`).trim();
+        const parsed = await parseTimetableWithGemini({
+            textContent: String(req.body.notes || ''),
+            pdfBase64: req.body.pdf_base64,
+            hintLabel: label,
+            requester: req.user
+        });
+        if (!parsed.ok) return res.status(502).json({ error: parsed.error });
+        if (!parsed.is_timetable) return res.status(400).json({ error: "L'AI non ha rilevato un orario settimanale valido nel PDF caricato." });
+
+        const applied = await applyTimetableUpdateWithBackup({
+            mergedClasses: parsed.classes,
+            effectiveDate: parsed.effective_date,
+            versionLabel: parsed.version_label,
+            source: 'ai_pdf_upload',
+            actorName: `${req.user?.name || 'Admin'} via AI (${parsed.model})`
+        });
+        await logAudit(req, 'TIMETABLE_AI_PDF_IMPORT', parsed.version_label, `Importate ${Object.keys(parsed.classes).length} classi (modello ${parsed.model})`);
+        return res.json({
+            ok: true,
+            updated: true,
+            version_label: parsed.version_label,
+            effective_date: parsed.effective_date,
+            classes_updated: Object.keys(parsed.classes),
+            version_id: applied.version_id,
+            model: parsed.model
+        });
+    }
+
+    // 2. Altrimenti scansiona automaticamente le circolari recenti della segreteria!
+    const noticesRes = await db.execute("SELECT id, title, body, date FROM notices ORDER BY date DESC, id DESC LIMIT 20");
+    const candidates = noticesRes.rows.filter(n => looksLikeTimetableNotice(n.title, n.body));
+    if (candidates.length === 0) {
+        return res.json({ ok: true, updated: false, checked: noticesRes.rows.length, message: 'Nessuna circolare recente relativa a nuovi orari rilevata in bacheca.' });
+    }
+    for (const cand of candidates.slice(0, 3)) {
+        const outcome = await tryAutoUpdateTimetableFromNotice(req, Number(cand.id), req.user);
+        if (outcome.updated) {
+            return res.json({
+                ok: true,
+                updated: true,
+                notice_title: cand.title,
+                classes_updated: outcome.classes_updated,
+                version_id: outcome.version_id,
+                model: outcome.model
+            });
+        }
+    }
+    res.json({ ok: true, updated: false, checked: candidates.length, message: 'Circolari orario già elaborate o senza tabella oraria estraibile.' });
+});
+
+// ================= AGGIORNAMENTI OTA FIRMWARE ESP32 =================
+app.get('/api/admin/ota', requireAdmin, async (req, res) => {
+    const cfg = await getAppConfigJson('ota_config', { version: '3.2.0', url: '', notes: '', updated_at: null, updated_by: null });
+    res.json({ ota: cfg });
+});
+
+app.post('/api/admin/ota', requireAdmin, async (req, res) => {
+    const version = String(req.body.version || '').trim().slice(0, 32);
+    const url = String(req.body.url || '').trim().slice(0, 500);
+    const notes = String(req.body.notes || '').trim().slice(0, 200);
+    if (!url || !/^https?:\/\/.+/i.test(url)) {
+        return res.status(400).json({ error: 'Inserisci un URL HTTPS valido del file firmware compilato (.bin)' });
+    }
+    const ota = { version: version || '3.2.0', url, notes, updated_at: romeDateTime(), updated_by: req.user?.name || 'Admin' };
+    await setAppConfigJson('ota_config', ota);
+    await logAudit(req, 'OTA_RELEASE_SAVED', `v${ota.version}`, ota.url.slice(0, 140));
+    res.json({ ok: true, ota });
+});
+
+// ================= DIAGNOSTICA SISTEMA, RETENTION LOG & BACKUP AUTOMATICO DB =================
+app.get('/api/health', async (req, res) => {
+    const t0 = Date.now();
+    try {
+        await db.execute('SELECT 1 as ok');
+        res.json({ ok: true, db_latency_ms: Date.now() - t0, server_time: romeDateTime(), region: process.env.VERCEL_REGION || 'local' });
+    } catch (e) {
+        res.status(503).json({ ok: false, error: 'Database unreachable' });
+    }
+});
+
+app.get('/api/admin/system/health', requireAdmin, async (req, res) => {
+    const t0 = Date.now();
+    const [
+        usersC, attC, auditC, hwC, noticesC, attFilesC, repC, chatC, tvC,
+        cvMeta, aiCfg, aiUsage, otaCfg, wdCfg, ttCur, retMeta, devsRes
+    ] = await Promise.all([
+        db.execute("SELECT COUNT(*) as c FROM users WHERE COALESCE(archived, 0) = 0"),
+        db.execute("SELECT COUNT(*) as c FROM attendance"),
+        db.execute("SELECT COUNT(*) as c FROM audit_log"),
+        db.execute("SELECT COUNT(*) as c FROM hardware_events"),
+        db.execute("SELECT COUNT(*) as c FROM notices"),
+        db.execute("SELECT COUNT(*) as c, COALESCE(SUM(size_bytes), 0) as bytes FROM notice_attachments"),
+        db.execute("SELECT COUNT(*) as c FROM class_daily_reports"),
+        db.execute("SELECT COUNT(*) as c FROM chat_messages"),
+        db.execute("SELECT COUNT(*) as c FROM timetable_versions"),
+        getAppConfigJson('cv_meta', {}),
+        getGeminiConfig(),
+        getAiDailyUsage(),
+        getAppConfigJson('ota_config', { version: '', url: '' }),
+        getAppConfigJson('watchdog_config', DEFAULT_WATCHDOG_CONFIG),
+        getAppConfigJson('timetable_current', SEED_TIMETABLE),
+        getAppConfigJson('maintenance_meta', { last_retention: null, last_backup: null }),
+        db.execute("SELECT device_code, device_name, last_seen, chip_temp_c, reset_reason, is_tampered FROM esp_devices WHERE COALESCE(is_dummy, 0) = 0")
+    ]);
+    const dbLatencyMs = Date.now() - t0;
+
+    const now = Date.now();
+    const espSummary = {
+        total: devsRes.rows.length,
+        online: devsRes.rows.filter(d => d.last_seen && (now - Number(d.last_seen)) <= OFFLINE_THRESHOLD_MS).length,
+        tampered: devsRes.rows.filter(d => Number(d.is_tampered) === 1).length
+    };
+    const mem = process.memoryUsage();
+    const brevoReady = Boolean((process.env.BREVO_API_KEY || '').trim() && (process.env.MAIL_FROM || '').trim());
+
+    res.json({
+        ok: true,
+        server_time: romeDateTime(),
+        region: process.env.VERCEL_REGION || 'local',
+        node_version: process.version,
+        db_latency_ms: dbLatencyMs,
+        memory_rss_mb: Math.round(mem.rss / (1024 * 1024)),
+        memory_heap_mb: Math.round(mem.heapUsed / (1024 * 1024)),
+        counts: {
+            users: Number(usersC.rows[0]?.c || 0),
+            attendance: Number(attC.rows[0]?.c || 0),
+            audit_log: Number(auditC.rows[0]?.c || 0),
+            hardware_events: Number(hwC.rows[0]?.c || 0),
+            notices: Number(noticesC.rows[0]?.c || 0),
+            attachments: Number(attFilesC.rows[0]?.c || 0),
+            attachments_kb: Math.round(Number(attFilesC.rows[0]?.bytes || 0) / 1024),
+            daily_reports: Number(repC.rows[0]?.c || 0),
+            chat_messages: Number(chatC.rows[0]?.c || 0),
+            timetable_versions: Number(tvC.rows[0]?.c || 0)
+        },
+        services: {
+            brevo_configured: brevoReady,
+            classeviva_last_sync: cvMeta?.last_sync || null,
+            classeviva_last_error: cvMeta?.last_error || null,
+            ai_configured: aiCfg.configured,
+            ai_enabled: aiCfg.enabled,
+            ai_models: `${aiCfg.modelPro} / ${aiCfg.modelBalanced} / ${aiCfg.modelFast}`,
+            ai_usage_today: aiUsage.count,
+            ai_daily_limit: aiCfg.dailyLimit,
+            ota_version: otaCfg?.version || null,
+            ota_configured: Boolean(otaCfg?.url),
+            timetable_version: ttCur?.version_label || 'Orario Ufficiale',
+            timetable_effective: ttCur?.effective_date || '2026-11-09',
+            timetable_classes: Object.keys(ttCur?.classes || {}).length
+        },
+        esp_summary: espSummary,
+        watchdog: { ...DEFAULT_WATCHDOG_CONFIG, ...(wdCfg || {}) },
+        maintenance: retMeta || { last_retention: null, last_backup: null }
+    });
+});
+
+async function requireAdminOrDevice(req, res, next) {
+    if (isDevice(req)) return next();
+    const u = req.user || await getSessionUser(req);
+    if (u && u.role === 'admin') { req.user = u; return next(); }
+    res.status(403).json({ error: 'Richiesto Admin o x-device-key' });
+}
+
+app.post('/api/admin/maintenance/retention', requireAdminOrDevice, async (req, res) => {
+    const auditDays = Math.max(7, Math.min(365, Number(req.body.audit_days || 90)));
+    const hwDays = Math.max(7, Math.min(365, Number(req.body.hw_days || 30)));
+    const labLogDays = Math.max(7, Math.min(365, Number(req.body.lab_log_days || 60)));
+
+    const cutoffIso = (days) => {
+        const d = new Date();
+        d.setDate(d.getDate() - days);
+        return d.toISOString().slice(0, 10);
+    };
+    const nowMs = Date.now();
+    const [rAudit, rHw, rLab, rPwd, rRl] = await Promise.all([
+        db.execute({ sql: "DELETE FROM audit_log WHERE substr(created_at, 1, 10) < ?", args: [cutoffIso(auditDays)] }),
+        db.execute({ sql: "DELETE FROM hardware_events WHERE substr(created_at, 1, 10) < ?", args: [cutoffIso(hwDays)] }),
+        db.execute({ sql: "DELETE FROM lab_bench_logs WHERE date < ?", args: [cutoffIso(labLogDays)] }),
+        db.execute({ sql: "DELETE FROM password_resets WHERE used = 1 OR expires_at < ?", args: [nowMs - 7 * 86400 * 1000] }),
+        db.execute({ sql: "DELETE FROM auth_rate_limits WHERE locked_until < ? AND first_attempt_at < ?", args: [nowMs, nowMs - 86400 * 1000] })
+    ]);
+
+    const deleted = {
+        audit_log: Number(rAudit.rowsAffected || 0),
+        hardware_events: Number(rHw.rowsAffected || 0),
+        lab_bench_logs: Number(rLab.rowsAffected || 0),
+        password_resets: Number(rPwd.rowsAffected || 0),
+        auth_rate_limits: Number(rRl.rowsAffected || 0)
+    };
+    const totalDeleted = Object.values(deleted).reduce((a, b) => a + b, 0);
+
+    const curMeta = await getAppConfigJson('maintenance_meta', {});
+    await setAppConfigJson('maintenance_meta', { ...curMeta, last_retention: romeDateTime(), last_retention_deleted: totalDeleted });
+    await logAudit(req, 'DB_RETENTION_RUN', 'Turso', `Eliminati ${totalDeleted} record obsoleti (audit>${auditDays}g, hw>${hwDays}g, lab>${labLogDays}g)`);
+    res.json({ ok: true, deleted, total_deleted: totalDeleted, run_at: romeDateTime() });
+});
+
+app.get('/api/admin/maintenance/backup', requireAdminOrDevice, async (req, res) => {
+    const [
+        usersR, cfgR, ttVerR, attR, sigR, agR, notR, coursesR, ctR, csR,
+        invR, loansR, devR, repR, chatArchR
+    ] = await Promise.all([
+        db.execute("SELECT id, username, full_name, role, class_name, desk_id, workbench_id, nfc_uid, email, archived, can_remote_reboot FROM users"),
+        db.execute("SELECT key, value FROM app_config WHERE key NOT IN ('cv_config', 'ai_config')"),
+        db.execute("SELECT * FROM timetable_versions ORDER BY id DESC LIMIT 10"),
+        db.execute("SELECT * FROM attendance ORDER BY date DESC LIMIT 4000"),
+        db.execute("SELECT * FROM signatures ORDER BY date DESC LIMIT 1500"),
+        db.execute("SELECT * FROM agenda ORDER BY id DESC LIMIT 500"),
+        db.execute("SELECT id, class_name, title, body, category, date, author, source, external_id FROM notices ORDER BY date DESC LIMIT 200"),
+        db.execute("SELECT * FROM courses"),
+        db.execute("SELECT * FROM course_teachers"),
+        db.execute("SELECT * FROM course_students"),
+        db.execute("SELECT * FROM lab_inventory"),
+        db.execute("SELECT * FROM lab_loans ORDER BY id DESC LIMIT 500"),
+        db.execute("SELECT * FROM esp_devices WHERE COALESCE(is_dummy, 0) = 0"),
+        db.execute("SELECT * FROM class_daily_reports ORDER BY date DESC LIMIT 60"),
+        db.execute("SELECT * FROM chat_daily_archives ORDER BY date DESC LIMIT 30")
+    ]);
+
+    const backupObj = {
+        format: 'smartcheck-backup-v1',
+        exported_at: romeDateTime(),
+        tables: {
+            users: usersR.rows,
+            app_config: cfgR.rows,
+            timetable_versions: ttVerR.rows,
+            attendance: attR.rows,
+            signatures: sigR.rows,
+            agenda: agR.rows,
+            notices: notR.rows,
+            courses: coursesR.rows,
+            course_teachers: ctR.rows,
+            course_students: csR.rows,
+            lab_inventory: invR.rows,
+            lab_loans: loansR.rows,
+            esp_devices: devR.rows,
+            class_daily_reports: repR.rows,
+            chat_daily_archives: chatArchR.rows
+        }
+    };
+
+    const curMeta = await getAppConfigJson('maintenance_meta', {});
+    await setAppConfigJson('maintenance_meta', { ...curMeta, last_backup: romeDateTime() });
+    await logAudit(req, 'DB_BACKUP_EXPORTED', 'Turso', `Backup completo JSON generato (${usersR.rows.length} utenti, ${attR.rows.length} presenze)`);
+
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="smartcheck_backup_${romeDate()}.json"`);
+    res.send(JSON.stringify(backupObj, null, 2));
 });
 
 app.use((err, req, res, next) => {
