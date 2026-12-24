@@ -684,7 +684,7 @@
 
                     <h1 class="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[0.95] t-main">
                         SMARTCHECK<span class="t-accent">_</span><br>
-                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v39</span>
+                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v40</span>
                     </h1>
 
                     <!-- LIVE OSCILLOSCOPE / SIGNAL SUBSTRATE -->
@@ -1634,9 +1634,6 @@
                         <button type="button" onclick="closeMobileMenuSheet(); openStaffChatModal();" class="hw-key p-3 rounded-2xl flex items-center gap-2 text-left">
                             <i class="fa-solid fa-comments" style="color:var(--signal-cyan);"></i><span>Chat Staff</span>
                         </button>
-                        <button type="button" onclick="closeMobileMenuSheet(); openAiHelperModal();" class="hw-key p-3 rounded-2xl flex items-center gap-2 text-left">
-                            <i class="fa-solid fa-wand-magic-sparkles t-accent"></i><span>AI Help</span>
-                        </button>
                         <button id="mob-act-reboot" type="button" onclick="closeMobileMenuSheet(); openRemoteRebootModal();" class="hidden hw-key p-3 rounded-2xl flex items-center gap-2 text-left" style="color:var(--signal-amber);">
                             <i class="fa-solid fa-power-off"></i><span>Riavvio ESP</span>
                         </button>
@@ -1844,13 +1841,11 @@
                 <div class="flex items-center gap-2 flex-wrap">
                     <div class="hw-inset p-1 rounded-xl flex items-center gap-1 text-[11px] font-mono font-bold overflow-x-auto scrollbar-none">
                         <button onclick="switchAdminTab('fleet')" id="tab-admin-fleet" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">FLOTTE ESP</button>
-                        <button onclick="switchAdminTab('school')" id="tab-admin-school" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">CLASSI & ANNI</button>
-                        <button onclick="switchAdminTab('cv')" id="tab-admin-cv" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">CLASSEVIVA</button>
                         <button onclick="switchAdminTab('nfc')" id="tab-admin-nfc" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-1.5"><span>TAG NFC</span><span id="badge-admin-nfc-unk" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:var(--signal-cyan);color:#08090C;">0</span></button>
+                        <button onclick="switchAdminTab('school')" id="tab-admin-school" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">CLASSI & ANNI</button>
                         <button onclick="switchAdminTab('users')" id="tab-admin-users" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">UTENTI</button>
                         <button onclick="switchAdminTab('audit')" id="tab-admin-audit" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">AUDIT</button>
-                        <button onclick="switchAdminTab('ai')" id="tab-admin-ai" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">AI LAB</button>
-                        <button onclick="switchAdminTab('system')" id="tab-admin-system" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">SISTEMA</button>
+                        <button onclick="switchAdminTab('settings')" id="tab-admin-settings" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-1.5"><i class="fa-solid fa-sliders text-[10px]"></i><span>IMPOSTAZIONI</span></button>
                     </div>
                     <button onclick="closeAdminConsoleModal()" class="hw-key w-8 h-8 rounded-lg flex items-center justify-center text-xs">✕</button>
                 </div>
@@ -1873,27 +1868,10 @@
                             <span id="fleet-live-label">LIVE 2s</span>
                         </button>
                         <span id="fleet-last-tick" class="text-[10px] font-mono t-muted hidden sm:inline">--:--:--</span>
-                        <button type="button" onclick="toggleEspOtaPanel()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-violet);"><i class="fa-solid fa-cloud-arrow-up mr-1"></i>OTA FIRMWARE</button>
+                        <button type="button" onclick="switchAdminTab('settings', 'ota')" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-violet);"><i class="fa-solid fa-cloud-arrow-up mr-1"></i>OTA</button>
                         <button type="button" onclick="toggleEspRegisterForm()" class="hw-key-accent px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase">+ REGISTRA NODO</button>
                         <button type="button" onclick="toggleEspApiGuide()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold">API FIRMWARE</button>
                         <button type="button" onclick="loadDevicesData()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px]" title="Aggiorna ora"><i class="fa-solid fa-rotate"></i></button>
-                    </div>
-                </div>
-
-                <!-- PANNELLO GESTIONE AGGIORNAMENTI OTA OVER-THE-AIR -->
-                <div id="esp-ota-panel" class="hidden mb-3 p-4 rounded-xl hw-inset space-y-2.5" style="border-left: 3px solid var(--signal-violet);">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span class="font-mono text-[11px] font-extrabold uppercase" style="color:var(--signal-violet);"><i class="fa-solid fa-cloud-arrow-up mr-1.5"></i>AGGIORNAMENTO OTA OVER-THE-AIR (ESP32 v3.2.0+)</span>
-                        <button type="button" onclick="toggleEspOtaPanel()" class="text-xs t-muted hover:t-main">✕</button>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                        <input type="text" id="ota-version-input" placeholder="Versione (es. 3.2.1)" class="hw-input sm:col-span-2 px-3 py-2 rounded-lg font-mono text-xs font-bold">
-                        <input type="url" id="ota-url-input" placeholder="URL HTTPS diretto al file .bin (es. GitHub Releases raw .bin)" class="hw-input sm:col-span-7 px-3 py-2 rounded-lg font-mono text-xs">
-                        <button type="button" onclick="saveOtaConfig()" class="hw-key-accent sm:col-span-3 py-2 px-3 rounded-lg font-mono text-[10px] uppercase">SALVA RELEASE OTA</button>
-                    </div>
-                    <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[10.5px]">
-                        <span id="ota-status-label" class="t-sub">Nessuna release OTA configurata. Compila in Arduino IDE (Sketch → Esporta binario compilato) e carica il .bin su GitHub Releases.</span>
-                        <button type="button" onclick="triggerOtaAllDevices()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[10px] font-extrabold" style="color:var(--signal-violet); border-color:var(--signal-violet);"><i class="fa-solid fa-rocket mr-1"></i>AGGIORNA TUTTI I NODI OTA</button>
                     </div>
                 </div>
 
@@ -1969,6 +1947,7 @@
                                     <option value="blue">Ciano / Blu</option>
                                     <option value="amber">Ambra / Arancio</option>
                                     <option value="emerald">Verde Smeraldo</option>
+                                    <option value="violet">Viola / Robotica</option>
                                 </select>
                             </div>
                         </div>
@@ -2061,78 +2040,6 @@
             </div>
 
 
-            <!-- TAB 1C: INTEGRAZIONE CLASSEVIVA (SPAGGIARI) -->
-            <div id="content-admin-cv" class="hidden flex-grow overflow-y-auto pr-1 pt-4 space-y-4">
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                    <div class="lg:col-span-7 hw-inset p-5 rounded-2xl space-y-4">
-                        <div class="flex items-start justify-between gap-3">
-                            <div>
-                                <div class="text-[10px] font-mono font-extrabold uppercase tracking-widest" style="color:var(--signal-cyan);">SPAGGIARI REST BRIDGE (NON UFFICIALE)</div>
-                                <h3 class="font-display text-lg font-bold t-main">Collegamento Registro ClasseViva</h3>
-                                <p class="text-[11px] font-mono t-sub mt-0.5">Sincronizza Agenda (compiti/verifiche) e Bacheca Comunicazioni su Turso con credenziali cifrate AES-256-GCM lato server.</p>
-                            </div>
-                            <span id="cv-status-badge" class="px-2.5 py-1 rounded-lg hw-surface-2 font-mono text-[10px] font-extrabold t-muted shrink-0">NON CONFIGURATO</span>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                            <div>
-                                <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">Codice Utente CV</label>
-                                <input type="text" id="cv-uid" placeholder="es. S1234567X" class="hw-input w-full px-3 py-2.5 rounded-xl font-mono text-xs">
-                            </div>
-                            <div>
-                                <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">Password CV</label>
-                                <input type="password" id="cv-pass" placeholder="Password ClasseViva" class="hw-input w-full px-3 py-2.5 rounded-xl font-mono text-xs">
-                            </div>
-                            <div>
-                                <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">Classe Target</label>
-                                <input type="text" id="cv-target-class" value="5AEE" placeholder="5AEE" class="hw-input w-full px-3 py-2.5 rounded-xl font-mono text-xs uppercase">
-                            </div>
-                        </div>
-
-                        <div class="p-3 rounded-xl hw-surface-2 flex flex-wrap items-center justify-between gap-2.5 font-mono text-xs">
-                            <div class="flex items-center gap-2">
-                                <i class="fa-solid fa-clock-rotate-left t-accent"></i>
-                                <span class="t-sub font-bold">AUTO-SYNC PERIODICO:</span>
-                                <select id="cv-autosync-select" class="hw-input px-2.5 py-1.5 rounded-lg font-mono text-xs font-bold">
-                                    <option value="0">Disattivato</option>
-                                    <option value="30">Ogni 30 minuti</option>
-                                    <option value="60" selected>Ogni 60 minuti</option>
-                                    <option value="120">Ogni 2 ore</option>
-                                    <option value="360">Ogni 6 ore</option>
-                                </select>
-                            </div>
-                            <button type="button" onclick="saveClasseVivaAutoSync()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold t-accent">SALVA INTERVALLO</button>
-                        </div>
-
-                        <div class="flex flex-wrap gap-2">
-                            <button type="button" onclick="saveClasseVivaConfig()" class="hw-key-accent px-4 py-2.5 rounded-xl font-mono text-xs uppercase">SALVA CREDENZIALI CIFRATE</button>
-                            <button type="button" onclick="testClasseVivaConnection()" class="hw-key px-4 py-2.5 rounded-xl font-mono text-xs font-bold" style="color:var(--signal-cyan);">TEST CONNESSIONE</button>
-                            <button type="button" onclick="syncClasseVivaNow()" class="hw-key px-4 py-2.5 rounded-xl font-mono text-xs font-bold" style="color:var(--signal-emerald);"><i class="fa-solid fa-rotate mr-1"></i>SINCRONIZZA ORA</button>
-                            <button type="button" onclick="clearClasseVivaConfig()" class="hw-key px-3 py-2.5 rounded-xl font-mono text-xs font-bold" style="color:var(--signal-red);">RIMUOVI</button>
-                        </div>
-                        <div id="cv-test-result" class="hidden p-3 rounded-xl hw-surface-2 font-mono text-xs"></div>
-                    </div>
-
-                    <div class="lg:col-span-5 hw-inset p-5 rounded-2xl space-y-3 font-mono text-xs">
-                        <div class="text-[10px] font-extrabold uppercase tracking-widest t-accent">TELEMETRIA SYNC CLASSEVIVA</div>
-                        <div class="p-3 rounded-xl hw-surface-2 space-y-1.5">
-                            <div class="flex justify-between"><span class="t-muted">Account salvato:</span><strong id="cv-meta-uid" class="t-main">--</strong></div>
-                            <div class="flex justify-between"><span class="t-muted">Regione server Vercel:</span><strong id="cv-meta-region" class="t-accent">--</strong></div>
-                            <div class="flex justify-between"><span class="t-muted">Classe sincronizzata:</span><strong id="cv-meta-cls" class="t-main">--</strong></div>
-                            <div class="flex justify-between"><span class="t-muted">Auto-Sync:</span><strong id="cv-meta-autosync" class="t-main">--</strong></div>
-                            <div class="flex justify-between"><span class="t-muted">Ultimo sync:</span><strong id="cv-meta-sync" class="t-accent">Mai</strong></div>
-                            <div class="flex justify-between"><span class="t-muted">Agenda / Circolari:</span><strong id="cv-meta-counts" class="t-main">0 / 0</strong></div>
-                            <div id="cv-meta-err-row" class="hidden pt-1 border-t text-[10px]" style="border-color:var(--border-hair); color:var(--signal-red);"></div>
-                        </div>
-                        <div class="p-3 rounded-xl hw-surface-2 text-[11px] t-sub leading-relaxed space-y-1.5">
-                            <div><strong class="t-main">Sync 100% Cloud (zero file sul PC):</strong></div>
-                            <div>• SmartCheck usa HTTP/1.1 nativo + auto-sync periodico + Cron mattutino su Vercel (<code>fra1</code>).</div>
-                            <div>• Se Akamai blocca l'IP AWS di Vercel con <code>403</code>, attiva nella tua repo il workflow <code>.github/workflows/classeviva-autosync.yml</code> con i 4 GitHub Secrets: gira gratis ogni ora nel cloud su Azure senza PC acceso!</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
             <!-- TAB 2: UTENTI, DIRIGENTE, PERMESSI RIAVVIO & RESET PASSWORD -->
             <div id="content-admin-users" class="hidden flex-grow flex flex-col overflow-hidden pt-4 gap-3">
                 <div id="admin-temp-pass-banner" class="hidden p-4 rounded-xl hw-inset flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0" style="border-left: 4px solid var(--signal-emerald);">
@@ -2146,19 +2053,6 @@
                     <div class="flex items-center gap-2 shrink-0">
                         <button type="button" onclick="copyResetCode()" class="hw-key-accent px-3.5 py-2 rounded-lg font-mono text-xs flex items-center gap-1.5"><i class="fa-regular fa-copy"></i> COPIA</button>
                         <button type="button" onclick="document.getElementById('admin-temp-pass-banner').classList.add('hidden')" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
-                    </div>
-                </div>
-
-                <!-- STATO SERVIZIO EMAIL BREVO (RESET AUTONOMO OTP + LINK DIRETTO) -->
-                <div class="p-3 rounded-xl hw-inset flex flex-wrap items-center justify-between gap-2 shrink-0 font-mono text-[11px]" style="border-left: 3px solid var(--signal-cyan);">
-                    <div class="flex items-center gap-2 flex-wrap min-w-0">
-                        <span class="t-sub font-bold"><i class="fa-solid fa-envelope-circle-check mr-1" style="color:var(--signal-cyan);"></i>EMAIL RESET (BREVO):</span>
-                        <span id="admin-mail-status-pill" class="px-2 py-0.5 rounded hw-surface-2 font-extrabold t-muted">VERIFICA...</span>
-                        <span id="admin-mail-from-label" class="text-[10px] t-muted truncate"></span>
-                    </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <input type="email" id="admin-mail-test-to" placeholder="email per test..." class="hw-input px-2.5 py-1 rounded-lg font-mono text-[11px] w-44">
-                        <button type="button" id="btn-admin-mail-test" onclick="sendAdminTestEmail()" class="hw-key px-2.5 py-1 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-cyan);">INVIA TEST</button>
                     </div>
                 </div>
 
@@ -2297,184 +2191,293 @@
                 <div class="flex-grow overflow-y-auto pr-1 space-y-2" id="admin-audit-list"></div>
             </div>
 
-            <!-- TAB 4: ASSISTENTE AI GEMINI 3-TIER (PRO / BILANCIATO / VELOCE + AI STUDENTI) -->
-            <div id="content-admin-ai" class="hidden flex-grow flex flex-col overflow-hidden pt-3 gap-2.5">
-                <div class="hw-inset p-3.5 rounded-xl space-y-2.5 shrink-0" style="border-left: 4px solid var(--accent);">
-                    <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <span class="t-sub">STATO AI: <strong id="ai-engine-badge" class="px-2 py-0.5 rounded hw-surface-2 t-accent">VERIFICA...</strong></span>
-                            <span id="ai-usage-pill" class="px-2 py-0.5 rounded hw-surface-2 font-bold" style="color:var(--signal-cyan);">Oggi: 0 / 100</span>
-                        </div>
-                        <span id="ai-key-source-tag" class="t-muted">Chiave API Google Gemini (AIza... o AQ.... cifrata AES-256-GCM su Turso) o <code>GEMINI_API_KEY</code> su Vercel</span>
-                    </div>
+            <!-- TAB 6: IMPOSTAZIONI UNIFICATE (SISTEMA & DB · AI & CHIAVI · CLASSEVIVA · EMAIL BREVO · OTA & WATCHDOG) -->
+            <div id="content-admin-settings" class="hidden flex-grow flex flex-col overflow-hidden pt-3.5 gap-3">
 
-                    <!-- RIGA 1: API KEY + CARICA MODELLI REALI + SALVA/TEST -->
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                        <input type="password" id="ai-cfg-key" placeholder="Google Gemini API Key (AIza... o AQ....) — vuoto = mantieni salvata" class="hw-input sm:col-span-5 px-3 py-1.5 rounded-lg font-mono text-xs">
-                        <button type="button" id="btn-ai-discover" onclick="discoverAdminGeminiModels()" class="hw-key sm:col-span-3 py-1.5 px-2.5 rounded-lg font-mono text-[10px] font-bold flex items-center justify-center gap-1.5" style="color:var(--signal-cyan);" title="Interroga Google e carica i modelli abilitati sul tuo account">
-                            <i class="fa-solid fa-cloud-arrow-down"></i> <span>CARICA MODELLI ACCOUNT</span>
-                        </button>
-                        <div class="sm:col-span-4 flex items-center gap-1.5">
-                            <button type="button" onclick="saveAdminGeminiConfig()" class="hw-key-accent flex-1 py-1.5 px-2.5 rounded-lg font-mono text-[10px] uppercase">SALVA CONFIG</button>
-                            <button type="button" onclick="testAdminGeminiConfig()" class="hw-key py-1.5 px-2.5 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-emerald);">TEST</button>
-                            <button type="button" onclick="clearAdminGeminiConfig()" class="hw-key py-1.5 px-2 rounded-lg font-mono text-[10px]" style="color:var(--signal-red);" title="Rimuovi chiave dal DB">✕</button>
-                        </div>
+                <!-- SOTTO-MENU UNICO DI CONFIGURAZIONE (ZERO DUPLICATI) -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b shrink-0" style="border-color:var(--border-hair);">
+                    <div class="hw-inset p-1 rounded-xl flex items-center gap-1 font-mono text-[10.5px] font-bold overflow-x-auto scrollbar-none">
+                        <button type="button" id="subtab-set-system" onclick="switchAdminSettingsSection('system')" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap"><i class="fa-solid fa-heart-pulse mr-1"></i>SISTEMA &amp; DB</button>
+                        <button type="button" id="subtab-set-ai" onclick="switchAdminSettingsSection('ai')" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>AI &amp; CHIAVE GEMINI</button>
+                        <button type="button" id="subtab-set-cv" onclick="switchAdminSettingsSection('cv')" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap"><i class="fa-solid fa-rotate mr-1"></i>CLASSEVIVA</button>
+                        <button type="button" id="subtab-set-mail" onclick="switchAdminSettingsSection('mail')" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap"><i class="fa-solid fa-envelope mr-1"></i>EMAIL BREVO</button>
+                        <button type="button" id="subtab-set-ota" onclick="switchAdminSettingsSection('ota')" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap"><i class="fa-solid fa-cloud-arrow-up mr-1"></i>OTA &amp; WATCHDOG</button>
                     </div>
-
-                    <!-- RIGA 2: 3 SLOT MODELLI SEPARATI (PRO · BILANCIATO · VELOCE/AI GUARD) -->
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end font-mono">
-                        <div class="sm:col-span-4">
-                            <label class="block text-[9.5px] uppercase font-bold mb-1" style="color:#EC4899;">1. PRO (Massima Analisi)</label>
-                            <input type="text" id="ai-cfg-model-pro" list="ai-models-datalist" value="gemini-4-neon" placeholder="es. gemini-4-neon" class="hw-input w-full px-3 py-1.5 rounded-lg text-xs font-bold">
-                        </div>
-                        <div class="sm:col-span-4">
-                            <label class="block text-[9.5px] uppercase font-bold t-accent mb-1">2. BILANCIATO (Predefinito)</label>
-                            <input type="text" id="ai-cfg-model-balanced" list="ai-models-datalist" value="gemini-4-helium" placeholder="es. gemini-4-helium" class="hw-input w-full px-3 py-1.5 rounded-lg text-xs font-bold">
-                        </div>
-                        <div class="sm:col-span-4">
-                            <label class="block text-[9.5px] uppercase font-bold mb-1" style="color:var(--signal-cyan);">3. VELOCE &amp; AI GUARD</label>
-                            <input type="text" id="ai-cfg-model-fast" list="ai-models-datalist" value="gemini-3.5-flash-lite" placeholder="es. gemini-3.5-flash-lite" class="hw-input w-full px-3 py-1.5 rounded-lg text-xs font-bold">
-                        </div>
-                        <datalist id="ai-models-datalist">
-                            <option value="gemini-4-neon">Gemini 4 Neon</option>
-                            <option value="gemini-4-helium">Gemini 4 Helium</option>
-                            <option value="gemini-4-argon">Gemini 4 Argon</option>
-                            <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
-                            <option value="gemini-3.7-flash">Gemini 3.7 Flash</option>
-                            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
-                            <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
-                            <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite</option>
-                        </datalist>
-                    </div>
-
-                    <!-- RIGA 3: SICUREZZA ACCOUNT + AI STUDENTI (WHITELIST PARTENDO DA NAVARROLI.ANTONIO) -->
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-2 pt-2 border-t font-mono text-[10.5px] items-center" style="border-color:var(--border-hair);">
-                        <div class="lg:col-span-5 flex flex-wrap items-center gap-3">
-                            <label class="flex items-center gap-1.5 cursor-pointer font-bold" style="color:var(--signal-amber);">
-                                <input type="checkbox" id="ai-cfg-only-admin" checked class="accent-[var(--signal-amber)]">
-                                <span>🔒 SOLO ADMIN (STAFF)</span>
-                            </label>
-                            <label class="flex items-center gap-1.5 cursor-pointer font-bold t-main">
-                                <input type="checkbox" id="ai-cfg-enabled" checked class="accent-[var(--signal-emerald)]">
-                                <span>AI ATTIVA</span>
-                            </label>
-                            <label class="flex items-center gap-1.5 cursor-pointer font-bold" style="color:var(--signal-cyan);" title="Abilita l'accesso diretto all'AI dal Kiosk / LIM">
-                                <input type="checkbox" id="ai-cfg-kiosk" checked class="accent-[var(--signal-cyan)]">
-                                <span>🖥️ KIOSK AI</span>
-                            </label>
-                            <div class="flex items-center gap-1">
-                                <span class="t-muted">MAX</span>
-                                <input type="number" id="ai-cfg-limit" value="100" min="5" max="5000" class="hw-input w-14 px-1.5 py-0.5 rounded text-center text-xs font-bold">
-                                <span class="t-muted">/g</span>
-                            </div>
-                        </div>
-                        <div class="lg:col-span-7 flex flex-wrap items-center gap-2 justify-end">
-                            <span class="t-sub font-bold">AI STUDENTI:</span>
-                            <select id="ai-cfg-student-mode" class="hw-input px-2 py-1 rounded-lg text-[10.5px] font-bold">
-                                <option value="whitelist">Solo abilitati (Test)</option>
-                                <option value="all">Tutti gli studenti</option>
-                                <option value="off">Disattivata</option>
-                            </select>
-                            <input type="text" id="ai-cfg-student-list" value="navarroli.antonio" placeholder="username separati da virgola" class="hw-input flex-1 min-w-[150px] px-2.5 py-1 rounded-lg text-[11px] lowercase" title="Username studenti abilitati in modalità Whitelist (es. navarroli.antonio)">
-                        </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="openTimetableModal()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-cyan);"><i class="fa-solid fa-table-cells mr-1"></i>ORARIO AI</button>
+                        <button type="button" onclick="openAiHelperModal()" class="hw-key-accent px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase"><i class="fa-solid fa-comments mr-1"></i>APRI CHAT AI</button>
                     </div>
                 </div>
 
-                <div class="flex-grow hw-inset rounded-xl p-4 overflow-y-auto space-y-3" id="ai-chat-history">
-                    <div class="flex items-start gap-2.5">
-                        <div class="px-2 py-1 rounded font-mono text-[10px] font-black shrink-0" style="background: var(--accent); color: var(--accent-fg);">AI</div>
-                        <div class="hw-surface-2 p-3 rounded-xl text-xs t-main max-w-xl leading-relaxed">
-                            Terminale AI 3-Tier pronto: <strong>PRO</strong> (<code>gemini-4-neon</code>), <strong>BILANCIATO</strong> (<code>gemini-4-helium</code>) e <strong>VELOCE / AI GUARD</strong> (<code>gemini-3.5-flash-lite</code>). Se un modello ha quota 0 sul piano Free, il server scala automaticamente al livello successivo!
+                <!-- AREA CONTENUTO SCORREVOLE -->
+                <div class="flex-1 overflow-y-auto pr-1 space-y-4">
+
+                    <!-- SEZIONE 1: SISTEMA, DIAGNOSTICA, BACKUP & RETENTION DB -->
+                    <div id="settings-sec-system" class="space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest t-accent">SYSTEM HEALTH &amp; DATABASE MAINTENANCE</div>
+                                <h3 class="font-display text-lg font-bold t-main">Diagnostica Infrastruttura, Backup &amp; Pulizia Log</h3>
+                            </div>
+                            <button type="button" onclick="loadAdminSystemHealth()" class="hw-key px-3 py-1.5 rounded-xl font-mono text-[11px] font-bold"><i class="fa-solid fa-rotate mr-1 t-accent"></i>AGGIORNA</button>
+                        </div>
+
+                        <div id="sys-health-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3 font-mono"></div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                            <div id="sys-services-card" class="lg:col-span-6 hw-inset p-4 rounded-2xl space-y-2 font-mono text-xs"></div>
+                            <div id="sys-counts-card" class="lg:col-span-6 hw-inset p-4 rounded-2xl space-y-2 font-mono text-xs"></div>
+                        </div>
+
+                        <div class="hw-inset p-4 rounded-2xl space-y-3" style="border-left: 3px solid var(--signal-emerald);">
+                            <div>
+                                <div class="font-mono text-[10px] font-extrabold uppercase" style="color:var(--signal-emerald);">BACKUP DB TURSO &amp; RETENTION LOG</div>
+                                <div id="sys-maint-meta" class="text-xs font-mono t-sub">Esporta snapshot completo o pulisci log obsoleti (disponibile anche via script PC o GitHub Actions)</div>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end font-mono">
+                                <div class="sm:col-span-2">
+                                    <label class="block text-[9.5px] t-muted uppercase mb-1">Audit (gg)</label>
+                                    <input type="number" id="ret-audit-days" value="90" min="7" max="365" class="hw-input w-full px-2.5 py-2 rounded-lg text-xs font-bold">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-[9.5px] t-muted uppercase mb-1">HW Events (gg)</label>
+                                    <input type="number" id="ret-hw-days" value="30" min="7" max="365" class="hw-input w-full px-2.5 py-2 rounded-lg text-xs font-bold">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-[9.5px] t-muted uppercase mb-1">Lab Logs (gg)</label>
+                                    <input type="number" id="ret-lab-days" value="60" min="7" max="365" class="hw-input w-full px-2.5 py-2 rounded-lg text-xs font-bold">
+                                </div>
+                                <div class="sm:col-span-6 flex flex-wrap gap-2">
+                                    <button type="button" onclick="downloadFullDbBackup()" class="hw-key-accent flex-1 py-2.5 px-3 rounded-xl font-mono text-xs uppercase"><i class="fa-solid fa-download mr-1.5"></i>BACKUP DB JSON</button>
+                                    <button type="button" onclick="runDbRetentionCleanup()" class="hw-key flex-1 py-2.5 px-3 rounded-xl font-mono text-xs font-bold" style="color:var(--signal-amber);"><i class="fa-solid fa-broom mr-1.5"></i>PULISCI LOG</button>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                </div>
-                <div class="flex items-center gap-1.5 py-1 overflow-x-auto scrollbar-none text-[11px] font-mono shrink-0">
-                    <button onclick="sendQuickAiPrompt('Stato generale dei nodi ESP32 e telemetria interna')" class="hw-key px-2.5 py-1 rounded-lg whitespace-nowrap">Telemetria ESP32</button>
-                    <button onclick="sendQuickAiPrompt('Riassumi le ultime circolari pubblicate in bacheca')" class="hw-key px-2.5 py-1 rounded-lg whitespace-nowrap">Ultime Circolari</button>
-                    <button onclick="sendQuickAiPrompt('Quali componenti mancano nell\'armadio di laboratorio?')" class="hw-key px-2.5 py-1 rounded-lg whitespace-nowrap">Armadio Lab</button>
-                    <button onclick="sendQuickAiPrompt('Ci sono allarmi Tamper o manomissioni?')" class="hw-key px-2.5 py-1 rounded-lg whitespace-nowrap">Allarmi Tamper</button>
-                </div>
-                <div class="flex items-center gap-2 shrink-0 flex-wrap sm:flex-nowrap">
-                    <select id="ai-lab-active-model" class="hw-input px-2.5 py-2.5 rounded-xl font-mono text-[11px] font-bold sm:w-56 shrink-0" title="Scegli con quale modello chattare ora">
-                        <option value="tier:balanced">⚖️ Bilanciato (4 Helium)</option>
-                        <option value="tier:pro">🧠 Pro (4 Neon)</option>
-                        <option value="tier:fast">⚡ Veloce (3.5 Flash-Lite)</option>
-                    </select>
-                    <input type="text" id="ai-chat-input" placeholder="Interroga telemetria, circolari o descrivi un problema..." onkeydown="if(event.key==='Enter') sendAiMessage()" class="hw-input flex-grow px-4 py-2.5 rounded-xl font-mono text-xs">
-                    <button onclick="sendAiMessage()" class="hw-key-accent px-5 py-2.5 rounded-xl font-mono text-xs uppercase tracking-wider shrink-0">INVIA</button>
-                </div>
-            </div>
 
-            <!-- TAB 5: DIAGNOSTICA SISTEMA, WATCHDOG, BACKUP DB & RETENTION LOG -->
-            <div id="content-admin-system" class="hidden flex-grow overflow-y-auto pr-1 pt-4 space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest t-accent">SYSTEM HEALTH &amp; MAINTENANCE DECK</div>
-                        <h3 class="font-display text-lg font-bold t-main">Diagnostica Infrastruttura, Watchdog &amp; Backup Database</h3>
+                    <!-- SEZIONE 2: AI & CHIAVE API GEMINI (UNICO PUNTO — SENZA DOPPIA CHAT!) -->
+                    <div id="settings-sec-ai" class="hidden space-y-4">
+                        <div class="hw-inset p-4 sm:p-5 rounded-2xl space-y-3.5" style="border-left: 4px solid var(--accent);">
+                            <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[10.5px]">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="t-sub">STATO AI: <strong id="ai-engine-badge" class="px-2 py-0.5 rounded hw-surface-2 t-accent">VERIFICA...</strong></span>
+                                    <span id="ai-usage-pill" class="px-2 py-0.5 rounded hw-surface-2 font-bold" style="color:var(--signal-cyan);">Oggi: 0 / 100</span>
+                                </div>
+                                <span id="ai-key-source-tag" class="t-muted">Chiave API Google Gemini cifrata AES-256-GCM su Turso</span>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                                <input type="password" id="ai-cfg-key" placeholder="Google Gemini API Key (AIza... o AQ....) — vuoto = mantieni salvata" class="hw-input sm:col-span-5 px-3 py-2 rounded-xl font-mono text-xs">
+                                <button type="button" id="btn-ai-discover" onclick="discoverAdminGeminiModels()" class="hw-key sm:col-span-3 py-2 px-2.5 rounded-xl font-mono text-[10px] font-bold flex items-center justify-center gap-1.5" style="color:var(--signal-cyan);">
+                                    <i class="fa-solid fa-cloud-arrow-down"></i> <span>CARICA MODELLI</span>
+                                </button>
+                                <div class="sm:col-span-4 flex items-center gap-1.5">
+                                    <button type="button" onclick="saveAdminGeminiConfig()" class="hw-key-accent flex-1 py-2 px-3 rounded-xl font-mono text-[10px] uppercase">SALVA CONFIG</button>
+                                    <button type="button" onclick="testAdminGeminiConfig()" class="hw-key py-2 px-3 rounded-xl font-mono text-[10px] font-bold" style="color:var(--signal-emerald);">TEST</button>
+                                    <button type="button" onclick="clearAdminGeminiConfig()" class="hw-key py-2 px-2.5 rounded-xl font-mono text-[10px]" style="color:var(--signal-red);" title="Rimuovi chiave dal DB">✕</button>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end font-mono">
+                                <div class="sm:col-span-4">
+                                    <label class="block text-[9.5px] uppercase font-bold mb-1" style="color:#EC4899;">1. PRO (Massima Analisi)</label>
+                                    <input type="text" id="ai-cfg-model-pro" list="ai-models-datalist" value="gemini-4-neon" class="hw-input w-full px-3 py-2 rounded-xl text-xs font-bold">
+                                </div>
+                                <div class="sm:col-span-4">
+                                    <label class="block text-[9.5px] uppercase font-bold t-accent mb-1">2. BILANCIATO (Predefinito)</label>
+                                    <input type="text" id="ai-cfg-model-balanced" list="ai-models-datalist" value="gemini-4-helium" class="hw-input w-full px-3 py-2 rounded-xl text-xs font-bold">
+                                </div>
+                                <div class="sm:col-span-4">
+                                    <label class="block text-[9.5px] uppercase font-bold mb-1" style="color:var(--signal-cyan);">3. VELOCE &amp; AI GUARD</label>
+                                    <input type="text" id="ai-cfg-model-fast" list="ai-models-datalist" value="gemini-3.5-flash-lite" class="hw-input w-full px-3 py-2 rounded-xl text-xs font-bold">
+                                </div>
+                                <datalist id="ai-models-datalist">
+                                    <option value="gemini-4-neon">Gemini 4 Neon</option>
+                                    <option value="gemini-4-helium">Gemini 4 Helium</option>
+                                    <option value="gemini-4-argon">Gemini 4 Argon</option>
+                                    <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
+                                    <option value="gemini-3.7-flash">Gemini 3.7 Flash</option>
+                                    <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
+                                    <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
+                                    <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite</option>
+                                </datalist>
+                            </div>
+
+                            <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 pt-3 border-t font-mono text-[10.5px] items-center" style="border-color:var(--border-hair);">
+                                <div class="lg:col-span-5 flex flex-wrap items-center gap-3">
+                                    <label class="flex items-center gap-1.5 cursor-pointer font-bold" style="color:var(--signal-amber);">
+                                        <input type="checkbox" id="ai-cfg-only-admin" checked class="accent-[var(--signal-amber)]">
+                                        <span>🔒 SOLO ADMIN</span>
+                                    </label>
+                                    <label class="flex items-center gap-1.5 cursor-pointer font-bold t-main">
+                                        <input type="checkbox" id="ai-cfg-enabled" checked class="accent-[var(--signal-emerald)]">
+                                        <span>AI ATTIVA</span>
+                                    </label>
+                                    <label class="flex items-center gap-1.5 cursor-pointer font-bold" style="color:var(--signal-cyan);">
+                                        <input type="checkbox" id="ai-cfg-kiosk" checked class="accent-[var(--signal-cyan)]">
+                                        <span>🖥️ KIOSK AI</span>
+                                    </label>
+                                    <div class="flex items-center gap-1">
+                                        <span class="t-muted">MAX</span>
+                                        <input type="number" id="ai-cfg-limit" value="100" min="5" max="5000" class="hw-input w-14 px-1.5 py-0.5 rounded text-center text-xs font-bold">
+                                        <span class="t-muted">/g</span>
+                                    </div>
+                                </div>
+                                <div class="lg:col-span-7 flex flex-wrap items-center gap-2 justify-end">
+                                    <span class="t-sub font-bold">AI STUDENTI:</span>
+                                    <select id="ai-cfg-student-mode" class="hw-input px-2 py-1.5 rounded-lg text-[10.5px] font-bold">
+                                        <option value="whitelist">Solo abilitati (Test)</option>
+                                        <option value="all">Tutti gli studenti</option>
+                                        <option value="off">Disattivata</option>
+                                    </select>
+                                    <input type="text" id="ai-cfg-student-list" value="navarroli.antonio" placeholder="username separati da virgola" class="hw-input flex-1 min-w-[150px] px-2.5 py-1.5 rounded-lg text-[11px] lowercase">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="hw-inset p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <div class="font-mono text-[10px] font-extrabold uppercase t-accent">CHAT AI UNIFICATA</div>
+                                <div class="text-xs font-mono t-sub mt-0.5">Tutte le conversazioni AI usano l'unica finestra <strong>AI Help</strong> (telemetria ESP32, circolari, armadio, studio) senza doppioni.</div>
+                            </div>
+                            <button type="button" onclick="openAiHelperModal()" class="hw-key-accent px-4 py-2.5 rounded-xl font-mono text-xs uppercase shrink-0"><i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>APRI CHAT AI</button>
+                        </div>
                     </div>
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <button type="button" onclick="openTimetableModal()" class="hw-key px-3 py-1.5 rounded-xl font-mono text-[11px] font-bold" style="color:var(--signal-cyan);"><i class="fa-solid fa-table-cells mr-1"></i>ORARIO &amp; AI</button>
-                        <button type="button" onclick="loadAdminSystemHealth()" class="hw-key px-3 py-1.5 rounded-xl font-mono text-[11px] font-bold"><i class="fa-solid fa-rotate mr-1 t-accent"></i>AGGIORNA</button>
+
+                    <!-- SEZIONE 3: CLASSEVIVA (UNICO PUNTO PER CREDENZIALI, AUTO-SYNC & SYNC MANUALE) -->
+                    <div id="settings-sec-cv" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+                        <div class="lg:col-span-7 hw-inset p-5 rounded-2xl space-y-4">
+                            <div class="flex items-start justify-between gap-3">
+                                <div>
+                                    <div class="text-[10px] font-mono font-extrabold uppercase tracking-widest" style="color:var(--signal-cyan);">SPAGGIARI REST BRIDGE</div>
+                                    <h3 class="font-display text-lg font-bold t-main">Collegamento &amp; Sync ClasseViva</h3>
+                                    <p class="text-[11px] font-mono t-sub mt-0.5">Unico pannello per credenziali cifrate AES-256-GCM, intervallo auto-sync e sincronizzazione manuale Agenda + Bacheca.</p>
+                                </div>
+                                <span id="cv-status-badge" class="px-2.5 py-1 rounded-lg hw-surface-2 font-mono text-[10px] font-extrabold t-muted shrink-0">NON CONFIGURATO</span>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                <div>
+                                    <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">Codice Utente CV</label>
+                                    <input type="text" id="cv-uid" placeholder="es. S1234567X" class="hw-input w-full px-3 py-2.5 rounded-xl font-mono text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">Password CV</label>
+                                    <input type="password" id="cv-pass" placeholder="Password ClasseViva" class="hw-input w-full px-3 py-2.5 rounded-xl font-mono text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-mono uppercase font-bold t-sub mb-1">Classe Target</label>
+                                    <input type="text" id="cv-target-class" value="5AEE" placeholder="5AEE" class="hw-input w-full px-3 py-2.5 rounded-xl font-mono text-xs uppercase">
+                                </div>
+                            </div>
+
+                            <div class="p-3 rounded-xl hw-surface-2 flex flex-wrap items-center justify-between gap-2.5 font-mono text-xs">
+                                <div class="flex items-center gap-2">
+                                    <i class="fa-solid fa-clock-rotate-left t-accent"></i>
+                                    <span class="t-sub font-bold">AUTO-SYNC:</span>
+                                    <select id="cv-autosync-select" class="hw-input px-2.5 py-1.5 rounded-lg font-mono text-xs font-bold">
+                                        <option value="0">Disattivato</option>
+                                        <option value="30">Ogni 30 minuti</option>
+                                        <option value="60" selected>Ogni 60 minuti</option>
+                                        <option value="120">Ogni 2 ore</option>
+                                        <option value="360">Ogni 6 ore</option>
+                                    </select>
+                                </div>
+                                <button type="button" onclick="saveClasseVivaAutoSync()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold t-accent">SALVA INTERVALLO</button>
+                            </div>
+
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" onclick="saveClasseVivaConfig()" class="hw-key-accent px-4 py-2.5 rounded-xl font-mono text-xs uppercase">SALVA CREDENZIALI</button>
+                                <button type="button" onclick="testClasseVivaConnection()" class="hw-key px-4 py-2.5 rounded-xl font-mono text-xs font-bold" style="color:var(--signal-cyan);">TEST</button>
+                                <button type="button" onclick="syncClasseVivaNow()" class="hw-key px-4 py-2.5 rounded-xl font-mono text-xs font-bold" style="color:var(--signal-emerald);"><i class="fa-solid fa-rotate mr-1"></i>SINCRONIZZA ORA</button>
+                                <button type="button" onclick="clearClasseVivaConfig()" class="hw-key px-3 py-2.5 rounded-xl font-mono text-xs font-bold" style="color:var(--signal-red);">RIMUOVI</button>
+                            </div>
+                            <div id="cv-test-result" class="hidden p-3 rounded-xl hw-surface-2 font-mono text-xs"></div>
+                        </div>
+
+                        <div class="lg:col-span-5 hw-inset p-5 rounded-2xl space-y-3 font-mono text-xs">
+                            <div class="text-[10px] font-extrabold uppercase tracking-widest t-accent">TELEMETRIA SYNC CLASSEVIVA</div>
+                            <div class="p-3 rounded-xl hw-surface-2 space-y-1.5">
+                                <div class="flex justify-between"><span class="t-muted">Account salvato:</span><strong id="cv-meta-uid" class="t-main">--</strong></div>
+                                <div class="flex justify-between"><span class="t-muted">Regione server Vercel:</span><strong id="cv-meta-region" class="t-accent">--</strong></div>
+                                <div class="flex justify-between"><span class="t-muted">Classe sincronizzata:</span><strong id="cv-meta-cls" class="t-main">--</strong></div>
+                                <div class="flex justify-between"><span class="t-muted">Auto-Sync:</span><strong id="cv-meta-autosync" class="t-main">--</strong></div>
+                                <div class="flex justify-between"><span class="t-muted">Ultimo sync:</span><strong id="cv-meta-sync" class="t-accent">Mai</strong></div>
+                                <div class="flex justify-between"><span class="t-muted">Agenda / Circolari:</span><strong id="cv-meta-counts" class="t-main">0 / 0</strong></div>
+                                <div id="cv-meta-err-row" class="hidden pt-1 border-t text-[10px]" style="border-color:var(--border-hair); color:var(--signal-red);"></div>
+                            </div>
+                            <div class="p-3 rounded-xl hw-surface-2 text-[11px] t-sub leading-relaxed">
+                                Supporta sia sync diretto sia push da <code>classeviva_bridge_v5.3.py</code> (PC) e GitHub Actions.
+                            </div>
+                        </div>
                     </div>
-                </div>
 
-                <!-- KPI SALUTE INFRASTRUTTURA -->
-                <div id="sys-health-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3 font-mono"></div>
-
-                <!-- STATO SERVIZI + CONTATORI DATABASE -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                    <div id="sys-services-card" class="lg:col-span-6 hw-inset p-4 rounded-2xl space-y-2 font-mono text-xs"></div>
-                    <div id="sys-counts-card" class="lg:col-span-6 hw-inset p-4 rounded-2xl space-y-2 font-mono text-xs"></div>
-                </div>
-
-                <!-- WATCHDOG SOGLIE + BACKUP & RETENTION -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                    <div class="lg:col-span-6 hw-inset p-4 rounded-2xl space-y-3" style="border-left: 3px solid var(--signal-amber);">
-                        <div>
-                            <div class="font-mono text-[10px] font-extrabold uppercase" style="color:var(--signal-amber);">WATCHDOG ANOMALIE &amp; ALERT BAGNO</div>
-                            <div class="text-xs font-mono t-sub">Soglie automatiche per avvisi in Aula e Notifiche Push Web</div>
-                        </div>
-                        <div class="grid grid-cols-3 gap-2 font-mono">
-                            <div>
-                                <label class="block text-[9.5px] t-muted uppercase mb-1">Max Min WC</label>
-                                <input type="number" id="wd-cfg-wc-min" value="12" min="3" max="60" class="hw-input w-full px-2.5 py-2 rounded-lg text-xs font-bold">
+                    <!-- SEZIONE 4: EMAIL & RECUPERO OTP (BREVO) -->
+                    <div id="settings-sec-mail" class="hidden space-y-4">
+                        <div class="hw-inset p-5 rounded-2xl space-y-4" style="border-left: 4px solid var(--signal-cyan);">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest" style="color:var(--signal-cyan);">BREVO TRANSACTIONAL EMAIL // OTP RESET</div>
+                                    <h3 class="font-display text-lg font-bold t-main">Servizio Email Recupero Password</h3>
+                                    <p class="text-[11px] font-mono t-sub mt-0.5">Gestisce l'invio autonomo di codici OTP e link di ripristino password (variabili <code>BREVO_API_KEY</code> e <code>MAIL_FROM</code> su Vercel).</p>
+                                </div>
+                                <span id="admin-mail-status-pill" class="px-3 py-1 rounded-lg hw-surface-2 font-mono text-xs font-extrabold t-muted">VERIFICA...</span>
                             </div>
-                            <div>
-                                <label class="block text-[9.5px] t-muted uppercase mb-1">Max Uscite/g</label>
-                                <input type="number" id="wd-cfg-wc-trips" value="3" min="1" max="15" class="hw-input w-full px-2.5 py-2 rounded-lg text-xs font-bold">
+
+                            <div class="p-3.5 rounded-xl hw-surface-2 font-mono text-xs flex flex-wrap items-center justify-between gap-2">
+                                <span class="t-muted">Mittente configurato:</span>
+                                <strong id="admin-mail-from-label" class="t-main">--</strong>
                             </div>
-                            <div>
-                                <label class="block text-[9.5px] t-muted uppercase mb-1">Max Temp ESP °C</label>
-                                <input type="number" id="wd-cfg-esp-temp" value="68" min="45" max="95" class="hw-input w-full px-2.5 py-2 rounded-lg text-xs font-bold">
+
+                            <div class="flex flex-wrap items-center gap-2">
+                                <input type="email" id="admin-mail-test-to" placeholder="Inserisci indirizzo email per test..." class="hw-input flex-1 min-w-[220px] px-3.5 py-2.5 rounded-xl font-mono text-xs">
+                                <button type="button" id="btn-admin-mail-test" onclick="sendAdminTestEmail()" class="hw-key-accent px-4 py-2.5 rounded-xl font-mono text-xs uppercase">INVIA EMAIL DI TEST</button>
                             </div>
                         </div>
-                        <button type="button" onclick="saveWatchdogConfig()" class="hw-key-accent w-full py-2.5 rounded-xl font-mono text-xs uppercase">SALVA SOGLIE WATCHDOG</button>
                     </div>
 
-                    <div class="lg:col-span-6 hw-inset p-4 rounded-2xl space-y-3" style="border-left: 3px solid var(--signal-emerald);">
-                        <div>
-                            <div class="font-mono text-[10px] font-extrabold uppercase" style="color:var(--signal-emerald);">BACKUP DB TURSO &amp; RETENTION LOG</div>
-                            <div id="sys-maint-meta" class="text-xs font-mono t-sub">Esporta snapshot completo o pulisci log obsoleti per mantenere il DB veloce</div>
-                        </div>
-                        <div class="grid grid-cols-3 gap-2 font-mono">
+                    <!-- SEZIONE 5: OTA FIRMWARE ESP32 & SOGLIE WATCHDOG -->
+                    <div id="settings-sec-ota" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+                        <div class="lg:col-span-7 hw-inset p-5 rounded-2xl space-y-3.5" style="border-left: 4px solid var(--signal-violet);">
                             <div>
-                                <label class="block text-[9.5px] t-muted uppercase mb-1">Audit (gg)</label>
-                                <input type="number" id="ret-audit-days" value="90" min="7" max="365" class="hw-input w-full px-2.5 py-1.5 rounded-lg text-xs font-bold">
+                                <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest" style="color:var(--signal-violet);"><i class="fa-solid fa-cloud-arrow-up mr-1"></i>AGGIORNAMENTO OTA OVER-THE-AIR (ESP32 v3.2.0+)</div>
+                                <h3 class="font-display text-lg font-bold t-main">Distribuzione Firmware Remota</h3>
+                                <p id="ota-status-label" class="text-[11px] font-mono t-sub mt-0.5">Compila in Arduino IDE (Sketch → Esporta binario compilato) e inserisci l'URL HTTPS del file .bin.</p>
                             </div>
-                            <div>
-                                <label class="block text-[9.5px] t-muted uppercase mb-1">HW Events (gg)</label>
-                                <input type="number" id="ret-hw-days" value="30" min="7" max="365" class="hw-input w-full px-2.5 py-1.5 rounded-lg text-xs font-bold">
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                                <input type="text" id="ota-version-input" placeholder="v3.2.1" class="hw-input sm:col-span-3 px-3 py-2.5 rounded-xl font-mono text-xs font-bold">
+                                <input type="url" id="ota-url-input" placeholder="https://.../SmartCheck_ESP32.bin" class="hw-input sm:col-span-9 px-3 py-2.5 rounded-xl font-mono text-xs">
                             </div>
-                            <div>
-                                <label class="block text-[9.5px] t-muted uppercase mb-1">Lab Logs (gg)</label>
-                                <input type="number" id="ret-lab-days" value="60" min="7" max="365" class="hw-input w-full px-2.5 py-1.5 rounded-lg text-xs font-bold">
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" onclick="saveOtaConfig()" class="hw-key-accent px-4 py-2.5 rounded-xl font-mono text-xs uppercase">SALVA RELEASE OTA</button>
+                                <button type="button" onclick="triggerOtaAllDevices()" class="hw-key px-4 py-2.5 rounded-xl font-mono text-xs font-extrabold" style="color:var(--signal-violet); border-color:var(--signal-violet);"><i class="fa-solid fa-rocket mr-1"></i>AGGIORNA TUTTI I NODI OTA</button>
                             </div>
                         </div>
-                        <div class="flex flex-wrap gap-2">
-                            <button type="button" onclick="downloadFullDbBackup()" class="hw-key-accent flex-1 py-2.5 px-3 rounded-xl font-mono text-xs uppercase"><i class="fa-solid fa-download mr-1.5"></i>BACKUP DB JSON</button>
-                            <button type="button" onclick="runDbRetentionCleanup()" class="hw-key flex-1 py-2.5 px-3 rounded-xl font-mono text-xs font-bold" style="color:var(--signal-amber);"><i class="fa-solid fa-broom mr-1.5"></i>PULISCI LOG</button>
+
+                        <div class="lg:col-span-5 hw-inset p-5 rounded-2xl space-y-3.5" style="border-left: 4px solid var(--signal-amber);">
+                            <div>
+                                <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest" style="color:var(--signal-amber);">WATCHDOG ANOMALIE &amp; ALERT BAGNO</div>
+                                <h3 class="font-display text-lg font-bold t-main">Soglie Avvisi Automatici</h3>
+                                <p class="text-[11px] font-mono t-sub mt-0.5">Controlla alert bagno in Aula, temperatura ESP32 e notifiche Push Web.</p>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 font-mono">
+                                <div>
+                                    <label class="block text-[9.5px] t-muted uppercase mb-1">Max Min WC</label>
+                                    <input type="number" id="wd-cfg-wc-min" value="12" min="3" max="60" class="hw-input w-full px-2.5 py-2 rounded-lg text-xs font-bold">
+                                </div>
+                                <div>
+                                    <label class="block text-[9.5px] t-muted uppercase mb-1">Max Uscite/g</label>
+                                    <input type="number" id="wd-cfg-wc-trips" value="3" min="1" max="15" class="hw-input w-full px-2.5 py-2 rounded-lg text-xs font-bold">
+                                </div>
+                                <div>
+                                    <label class="block text-[9.5px] t-muted uppercase mb-1">Max Temp °C</label>
+                                    <input type="number" id="wd-cfg-esp-temp" value="68" min="45" max="95" class="hw-input w-full px-2.5 py-2 rounded-lg text-xs font-bold">
+                                </div>
+                            </div>
+                            <button type="button" onclick="saveWatchdogConfig()" class="hw-key-accent w-full py-2.5 rounded-xl font-mono text-xs uppercase">SALVA SOGLIE WATCHDOG</button>
                         </div>
                     </div>
+
                 </div>
             </div>
         </div>
@@ -2532,9 +2535,6 @@
                     <button id="btn-reclassify-agenda" type="button" onclick="reclassifyAgendaNow()" class="hidden hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold flex items-center gap-1.5" style="color:var(--signal-violet);" title="Riclassifica automaticamente tutti gli impegni in Verifiche, Orali, Compiti e Avvisi">
                         <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i> RICALCOLA
                     </button>
-                    <button id="btn-sync-cv-agenda" onclick="syncClasseVivaNow()" class="hidden hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold flex items-center gap-1.5" style="color:var(--signal-cyan);" title="Sincronizza compiti e verifiche da ClasseViva">
-                        <i class="fa-solid fa-rotate text-[10px]"></i> SYNC CV
-                    </button>
                     <button id="btn-add-agenda" onclick="openAddAgendaModal()" class="hidden hw-key-accent px-3 py-1.5 rounded-lg font-mono text-[11px] uppercase">+ NUOVO</button>
                     <button onclick="document.getElementById('modal-agenda').classList.add('hidden')" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
                 </div>
@@ -2589,9 +2589,6 @@
                     <p class="text-[11px] font-mono t-sub">Clicca <strong>Espandi / Leggi</strong> su qualsiasi circolare per leggerla singolarmente</p>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button id="btn-sync-cv-notices" onclick="syncClasseVivaNow()" class="hidden hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold flex items-center gap-1.5" style="color:var(--signal-cyan);">
-                        <i class="fa-solid fa-rotate text-[10px]"></i> SYNC CV
-                    </button>
                     <button id="btn-add-notice" onclick="openAddNoticeModal()" class="hidden hw-key-accent px-3 py-1.5 rounded-lg font-mono text-[11px] uppercase">+ AVVISO</button>
                     <button onclick="toggleNoticeModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
                 </div>
@@ -9105,8 +9102,32 @@
             } catch (e) { toast('Errore Audit', e.message, 'error'); }
         }
 
-        function switchAdminTab(tab) {
-            ['fleet', 'school', 'cv', 'nfc', 'users', 'audit', 'ai', 'system'].forEach(t => {
+        let activeAdminSettingsSec = 'system';
+
+        function switchAdminSettingsSection(sec) {
+            activeAdminSettingsSec = sec || 'system';
+            ['system', 'ai', 'cv', 'mail', 'ota'].forEach(s => {
+                document.getElementById(`settings-sec-${s}`)?.classList.toggle('hidden', s !== activeAdminSettingsSec);
+                const btn = document.getElementById(`subtab-set-${s}`);
+                if (btn) {
+                    btn.style.background = s === activeAdminSettingsSec ? 'var(--accent)' : 'transparent';
+                    btn.style.color = s === activeAdminSettingsSec ? 'var(--accent-fg)' : 'var(--text-secondary)';
+                }
+            });
+            if (activeAdminSettingsSec === 'system') loadAdminSystemHealth();
+            if (activeAdminSettingsSec === 'ai') { loadAiEngineStatus(); loadAdminGeminiConfig(); }
+            if (activeAdminSettingsSec === 'cv') loadClasseVivaStatus();
+            if (activeAdminSettingsSec === 'mail') loadAdminMailStatus();
+            if (activeAdminSettingsSec === 'ota') { loadAdminOtaConfig(); loadAdminSystemHealth(); }
+        }
+
+        function switchAdminTab(tab, settingsSubSec = null) {
+            // Retrocompatibilità: eventuali chiamate a 'cv', 'ai', 'system' reindirizzano dentro IMPOSTAZIONI
+            if (['cv', 'ai', 'system', 'mail', 'ota'].includes(tab)) {
+                settingsSubSec = tab;
+                tab = 'settings';
+            }
+            ['fleet', 'nfc', 'school', 'users', 'audit', 'settings'].forEach(t => {
                 document.getElementById(`content-admin-${t}`)?.classList.toggle('hidden', t !== tab);
                 const btn = document.getElementById(`tab-admin-${t}`);
                 if (btn) {
@@ -9120,13 +9141,11 @@
             } else {
                 stopNfcPolling();
             }
-            if (tab === 'fleet') { loadDevicesData(); loadAdminOtaConfig(); startFleetPolling(); } else { stopFleetPolling(); }
+            if (tab === 'fleet') { loadDevicesData(); startFleetPolling(); } else { stopFleetPolling(); }
             if (tab === 'school') loadAdminSchoolPanel();
-            if (tab === 'cv') loadClasseVivaStatus();
             if (tab === 'users') loadAdminUsers();
             if (tab === 'audit') loadAdminAuditLog();
-            if (tab === 'ai') { loadAiEngineStatus(); loadAdminGeminiConfig(); }
-            if (tab === 'system') loadAdminSystemHealth();
+            if (tab === 'settings') switchAdminSettingsSection(settingsSubSec || activeAdminSettingsSec || 'system');
         }
 
         function setFleetFilter(fl) { activeFleetFilter = fl; renderFleetDashboard(); }
@@ -11571,7 +11590,7 @@
             }
         }
 
-        const DEPT_COLOR = { blue: 'var(--signal-cyan)', amber: 'var(--signal-amber)', emerald: 'var(--signal-emerald)' };
+        const DEPT_COLOR = { blue: 'var(--signal-cyan)', amber: 'var(--signal-amber)', emerald: 'var(--signal-emerald)', violet: 'var(--signal-violet)' };
         let hubDept = '*';
         function setHubDept(d) { hubDept = d; renderClassSelector(); }
 
@@ -12936,11 +12955,7 @@
 
         // ================= GESTIONE OTA FIRMWARE ESP32 =================
         function toggleEspOtaPanel() {
-            const el = document.getElementById('esp-ota-panel');
-            if (!el) return;
-            const willOpen = el.classList.contains('hidden');
-            el.classList.toggle('hidden');
-            if (willOpen) loadAdminOtaConfig();
+            switchAdminTab('settings', 'ota');
         }
 
         async function loadAdminOtaConfig() {
