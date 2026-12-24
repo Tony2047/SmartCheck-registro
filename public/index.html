@@ -684,7 +684,7 @@
 
                     <h1 class="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[0.95] t-main">
                         SMARTCHECK<span class="t-accent">_</span><br>
-                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v38</span>
+                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v39</span>
                     </h1>
 
                     <!-- LIVE OSCILLOSCOPE / SIGNAL SUBSTRATE -->
@@ -1116,6 +1116,14 @@
                         <i class="fa-solid fa-power-off"></i>
                         <span class="hidden lg:inline">RIAVVIO ESP</span>
                     </button>
+                    <button id="btn-open-timetable" type="button" onclick="openTimetableModal()" class="hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Orario Settimanale Classe + Auto-Aggiornamento AI">
+                        <i class="fa-solid fa-table-cells" style="color:var(--signal-cyan);"></i>
+                        <span class="hidden sm:inline">ORARIO</span>
+                    </button>
+                    <button id="btn-push-toggle-aula" type="button" onclick="toggleWebPushNotifications()" class="hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Attiva o disattiva Notifiche Push Web del browser">
+                        <i class="fa-regular fa-bell" id="ico-push-aula"></i>
+                        <span class="hidden lg:inline" id="lbl-push-aula">PUSH</span>
+                    </button>
                     <button id="btn-open-lim" type="button" onclick="openLimKiosk()" class="hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Modalità LIM / Proiettore a tutto schermo">
                         <i class="fa-solid fa-tv t-accent"></i>
                         <span class="hidden sm:inline">LIM</span>
@@ -1167,6 +1175,18 @@
                     <button type="button" onclick="switchMainMode('afternoon')" class="hw-key px-3 py-1 rounded-lg font-mono text-[10px] font-extrabold t-accent">APRI CORSI / RIEPILOGO</button>
                     <button id="btn-day-ctrl-unlock" type="button" onclick="toggleQuickDayLock()" class="hidden hw-key px-3 py-1 rounded-lg font-mono text-[10px] font-extrabold" style="color:var(--signal-emerald);">SBLOCCA</button>
                 </div>
+            </div>
+
+            <!-- WATCHDOG ALERT BAGNO & ANOMALIE (SOLO STAFF) -->
+            <div id="watchdog-live-banner" class="hidden w-full mb-2.5 space-y-1.5"></div>
+
+            <!-- PROMEMORIA RIENTRO STRUMENTI ARMADIO PRIMA DELLA CAMPANELLA -->
+            <div id="lab-return-bell-banner" class="hidden w-full mb-2.5 px-4 py-2.5 rounded-xl hw-panel hazard-bg flex flex-wrap items-center justify-between gap-2 font-mono text-xs" style="border: 2px solid var(--signal-amber);">
+                <div class="flex items-center gap-2.5 flex-wrap">
+                    <span class="px-2 py-0.5 rounded font-black text-[10px] animate-pulse" style="background:var(--signal-amber); color:#08090C;">CAMPANELLA · ARMADIO</span>
+                    <span id="lab-return-bell-text" class="font-bold t-main">Strumenti ancora fuori dall'armadio prima della fine ora!</span>
+                </div>
+                <button type="button" onclick="switchMainMode('cabinet')" class="hw-key-accent px-3 py-1 rounded-lg font-mono text-[10px] uppercase">APRI ARMADIO</button>
             </div>
 
             <!-- BANNER MODALITÀ VERIFICA LIVE (TIMER + TELEFONI MANCANTI) -->
@@ -1478,6 +1498,22 @@
                 </div>
             </div>
 
+            <!-- RIEPILOGO CALCOLO ORE CUMULATIVE CORSI POMERIDIANI (STAFF / ADMIN) -->
+            <div id="af-course-hours-card" class="hidden hw-panel p-4 sm:p-5 rounded-2xl space-y-3" style="border-left: 4px solid var(--signal-emerald);">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b" style="border-color:var(--border-hair);">
+                    <div>
+                        <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest" style="color:var(--signal-emerald);">CONTEGGIO ORE CORSI // PNRR &amp; ATTESTATI</div>
+                        <h3 class="font-display text-lg font-bold t-main">Calcolo Ore Effettive per Studente</h3>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <select id="af-hours-course-select" onchange="renderAfternoonCourseHours()" class="hw-input px-3 py-1.5 rounded-xl font-mono text-xs font-bold"></select>
+                        <button type="button" onclick="exportCourseHoursCsv()" class="hw-key-accent px-3 py-1.5 rounded-xl font-mono text-[10px] uppercase"><i class="fa-solid fa-file-csv mr-1"></i>CSV ORE</button>
+                    </div>
+                </div>
+                <div id="af-course-hours-summary" class="grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono text-xs"></div>
+                <div id="af-course-hours-table" class="overflow-x-auto max-h-64 overflow-y-auto hw-inset rounded-xl"></div>
+            </div>
+
             <!-- VISTA DEDICATA STUDENTI (SOLO PER STUDENTI ISCRITTI AD ALMENO 1 CORSO!) -->
             <div id="af-student-workspace" class="hidden space-y-5 max-w-4xl w-full mx-auto">
                 <div class="hw-panel hw-reticle p-5 rounded-2xl space-y-4">
@@ -1565,6 +1601,12 @@
                     </button>
                     <button id="mob-act-afternoon" type="button" onclick="closeMobileMenuSheet(); switchMainMode('afternoon');" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
                         <i class="fa-solid fa-moon text-sm" style="color:var(--signal-cyan);"></i><span>Corsi / Pom.</span>
+                    </button>
+                    <button type="button" onclick="closeMobileMenuSheet(); openTimetableModal();" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
+                        <i class="fa-solid fa-table-cells text-sm" style="color:var(--signal-cyan);"></i><span>Orario Classe</span>
+                    </button>
+                    <button type="button" onclick="toggleWebPushNotifications()" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
+                        <i class="fa-regular fa-bell text-sm t-accent"></i><span id="mob-lbl-push">Notifiche Push</span>
                     </button>
                     <button type="button" onclick="closeMobileMenuSheet(); openLimKiosk();" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
                         <i class="fa-solid fa-tv text-sm t-accent"></i><span>Schermo LIM</span>
@@ -1808,6 +1850,7 @@
                         <button onclick="switchAdminTab('users')" id="tab-admin-users" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">UTENTI</button>
                         <button onclick="switchAdminTab('audit')" id="tab-admin-audit" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">AUDIT</button>
                         <button onclick="switchAdminTab('ai')" id="tab-admin-ai" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">AI LAB</button>
+                        <button onclick="switchAdminTab('system')" id="tab-admin-system" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap">SISTEMA</button>
                     </div>
                     <button onclick="closeAdminConsoleModal()" class="hw-key w-8 h-8 rounded-lg flex items-center justify-center text-xs">✕</button>
                 </div>
@@ -1830,9 +1873,27 @@
                             <span id="fleet-live-label">LIVE 2s</span>
                         </button>
                         <span id="fleet-last-tick" class="text-[10px] font-mono t-muted hidden sm:inline">--:--:--</span>
+                        <button type="button" onclick="toggleEspOtaPanel()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-violet);"><i class="fa-solid fa-cloud-arrow-up mr-1"></i>OTA FIRMWARE</button>
                         <button type="button" onclick="toggleEspRegisterForm()" class="hw-key-accent px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase">+ REGISTRA NODO</button>
                         <button type="button" onclick="toggleEspApiGuide()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold">API FIRMWARE</button>
                         <button type="button" onclick="loadDevicesData()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px]" title="Aggiorna ora"><i class="fa-solid fa-rotate"></i></button>
+                    </div>
+                </div>
+
+                <!-- PANNELLO GESTIONE AGGIORNAMENTI OTA OVER-THE-AIR -->
+                <div id="esp-ota-panel" class="hidden mb-3 p-4 rounded-xl hw-inset space-y-2.5" style="border-left: 3px solid var(--signal-violet);">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-mono text-[11px] font-extrabold uppercase" style="color:var(--signal-violet);"><i class="fa-solid fa-cloud-arrow-up mr-1.5"></i>AGGIORNAMENTO OTA OVER-THE-AIR (ESP32 v3.2.0+)</span>
+                        <button type="button" onclick="toggleEspOtaPanel()" class="text-xs t-muted hover:t-main">✕</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                        <input type="text" id="ota-version-input" placeholder="Versione (es. 3.2.1)" class="hw-input sm:col-span-2 px-3 py-2 rounded-lg font-mono text-xs font-bold">
+                        <input type="url" id="ota-url-input" placeholder="URL HTTPS diretto al file .bin (es. GitHub Releases raw .bin)" class="hw-input sm:col-span-7 px-3 py-2 rounded-lg font-mono text-xs">
+                        <button type="button" onclick="saveOtaConfig()" class="hw-key-accent sm:col-span-3 py-2 px-3 rounded-lg font-mono text-[10px] uppercase">SALVA RELEASE OTA</button>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[10.5px]">
+                        <span id="ota-status-label" class="t-sub">Nessuna release OTA configurata. Compila in Arduino IDE (Sketch → Esporta binario compilato) e carica il .bin su GitHub Releases.</span>
+                        <button type="button" onclick="triggerOtaAllDevices()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[10px] font-extrabold" style="color:var(--signal-violet); border-color:var(--signal-violet);"><i class="fa-solid fa-rocket mr-1"></i>AGGIORNA TUTTI I NODI OTA</button>
                     </div>
                 </div>
 
@@ -2343,6 +2404,79 @@
                     <button onclick="sendAiMessage()" class="hw-key-accent px-5 py-2.5 rounded-xl font-mono text-xs uppercase tracking-wider shrink-0">INVIA</button>
                 </div>
             </div>
+
+            <!-- TAB 5: DIAGNOSTICA SISTEMA, WATCHDOG, BACKUP DB & RETENTION LOG -->
+            <div id="content-admin-system" class="hidden flex-grow overflow-y-auto pr-1 pt-4 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest t-accent">SYSTEM HEALTH &amp; MAINTENANCE DECK</div>
+                        <h3 class="font-display text-lg font-bold t-main">Diagnostica Infrastruttura, Watchdog &amp; Backup Database</h3>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <button type="button" onclick="openTimetableModal()" class="hw-key px-3 py-1.5 rounded-xl font-mono text-[11px] font-bold" style="color:var(--signal-cyan);"><i class="fa-solid fa-table-cells mr-1"></i>ORARIO &amp; AI</button>
+                        <button type="button" onclick="loadAdminSystemHealth()" class="hw-key px-3 py-1.5 rounded-xl font-mono text-[11px] font-bold"><i class="fa-solid fa-rotate mr-1 t-accent"></i>AGGIORNA</button>
+                    </div>
+                </div>
+
+                <!-- KPI SALUTE INFRASTRUTTURA -->
+                <div id="sys-health-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3 font-mono"></div>
+
+                <!-- STATO SERVIZI + CONTATORI DATABASE -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <div id="sys-services-card" class="lg:col-span-6 hw-inset p-4 rounded-2xl space-y-2 font-mono text-xs"></div>
+                    <div id="sys-counts-card" class="lg:col-span-6 hw-inset p-4 rounded-2xl space-y-2 font-mono text-xs"></div>
+                </div>
+
+                <!-- WATCHDOG SOGLIE + BACKUP & RETENTION -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <div class="lg:col-span-6 hw-inset p-4 rounded-2xl space-y-3" style="border-left: 3px solid var(--signal-amber);">
+                        <div>
+                            <div class="font-mono text-[10px] font-extrabold uppercase" style="color:var(--signal-amber);">WATCHDOG ANOMALIE &amp; ALERT BAGNO</div>
+                            <div class="text-xs font-mono t-sub">Soglie automatiche per avvisi in Aula e Notifiche Push Web</div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 font-mono">
+                            <div>
+                                <label class="block text-[9.5px] t-muted uppercase mb-1">Max Min WC</label>
+                                <input type="number" id="wd-cfg-wc-min" value="12" min="3" max="60" class="hw-input w-full px-2.5 py-2 rounded-lg text-xs font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-[9.5px] t-muted uppercase mb-1">Max Uscite/g</label>
+                                <input type="number" id="wd-cfg-wc-trips" value="3" min="1" max="15" class="hw-input w-full px-2.5 py-2 rounded-lg text-xs font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-[9.5px] t-muted uppercase mb-1">Max Temp ESP °C</label>
+                                <input type="number" id="wd-cfg-esp-temp" value="68" min="45" max="95" class="hw-input w-full px-2.5 py-2 rounded-lg text-xs font-bold">
+                            </div>
+                        </div>
+                        <button type="button" onclick="saveWatchdogConfig()" class="hw-key-accent w-full py-2.5 rounded-xl font-mono text-xs uppercase">SALVA SOGLIE WATCHDOG</button>
+                    </div>
+
+                    <div class="lg:col-span-6 hw-inset p-4 rounded-2xl space-y-3" style="border-left: 3px solid var(--signal-emerald);">
+                        <div>
+                            <div class="font-mono text-[10px] font-extrabold uppercase" style="color:var(--signal-emerald);">BACKUP DB TURSO &amp; RETENTION LOG</div>
+                            <div id="sys-maint-meta" class="text-xs font-mono t-sub">Esporta snapshot completo o pulisci log obsoleti per mantenere il DB veloce</div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 font-mono">
+                            <div>
+                                <label class="block text-[9.5px] t-muted uppercase mb-1">Audit (gg)</label>
+                                <input type="number" id="ret-audit-days" value="90" min="7" max="365" class="hw-input w-full px-2.5 py-1.5 rounded-lg text-xs font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-[9.5px] t-muted uppercase mb-1">HW Events (gg)</label>
+                                <input type="number" id="ret-hw-days" value="30" min="7" max="365" class="hw-input w-full px-2.5 py-1.5 rounded-lg text-xs font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-[9.5px] t-muted uppercase mb-1">Lab Logs (gg)</label>
+                                <input type="number" id="ret-lab-days" value="60" min="7" max="365" class="hw-input w-full px-2.5 py-1.5 rounded-lg text-xs font-bold">
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="downloadFullDbBackup()" class="hw-key-accent flex-1 py-2.5 px-3 rounded-xl font-mono text-xs uppercase"><i class="fa-solid fa-download mr-1.5"></i>BACKUP DB JSON</button>
+                            <button type="button" onclick="runDbRetentionCleanup()" class="hw-key flex-1 py-2.5 px-3 rounded-xl font-mono text-xs font-bold" style="color:var(--signal-amber);"><i class="fa-solid fa-broom mr-1.5"></i>PULISCI LOG</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -2758,6 +2892,53 @@
         </div>
     </div>
 
+    <!-- ================= MODALE ORARIO SETTIMANALE & AUTO-AGGIORNAMENTO AI ================= -->
+    <div id="modal-timetable" class="hidden fixed inset-0 z-[137] flex items-center justify-center hw-modal-backdrop p-2 sm:p-4" onclick="if(event.target===this) closeTimetableModal()">
+        <div class="hw-panel hw-reticle w-full max-w-6xl max-h-[93vh] p-4 sm:p-6 rounded-2xl flex flex-col overflow-hidden gap-3.5">
+            <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b shrink-0" style="border-color: var(--border-hair);">
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2 font-mono text-[10px] font-extrabold uppercase tracking-widest">
+                        <span class="t-accent"><i class="fa-solid fa-table-cells mr-1"></i>ORARIO SETTIMANALE UFFICIALE</span>
+                        <span id="tt-effective-badge" class="px-2 py-0.5 rounded hw-inset t-sub">dal 09/11/2026</span>
+                    </div>
+                    <h2 id="tt-modal-title" class="font-display text-xl sm:text-2xl font-bold t-main mt-0.5">Orario Classe --</h2>
+                    <p id="tt-now-summary" class="text-[11px] font-mono t-sub">--</p>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+                    <select id="tt-class-switcher" onchange="openTimetableModal(this.value)" class="hidden hw-input px-2.5 py-1.5 rounded-lg font-mono text-xs font-bold"></select>
+                    <button type="button" id="btn-tt-edit-toggle" onclick="toggleTimetableEditMode()" class="hidden hw-key px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold"><i class="fa-solid fa-pen mr-1"></i>MODIFICA</button>
+                    <button type="button" onclick="closeTimetableModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
+                </div>
+            </div>
+
+            <!-- PANNELLO ADMIN: RILEVAMENTO AUTOMATICO AI DA CIRCOLARI / PDF + ARCHIVIO COPIE -->
+            <div id="tt-admin-ai-bar" class="hidden hw-inset p-3.5 rounded-xl space-y-2.5 shrink-0" style="border-left: 3px solid var(--signal-cyan);">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="font-mono text-[11px]">
+                        <strong style="color:var(--signal-cyan);"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>AGGIORNAMENTO AUTOMATICO AI + COPIA DI SICUREZZA</strong>
+                        <span class="t-sub block text-[10px]">Quando esce un nuovo orario dalla segreteria (circolare o PDF), l'AI lo estrae, fa una copia di backup del vecchio e aggiorna tutte le classi.</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <button type="button" id="btn-tt-ai-scan" onclick="scanNoticesForTimetableAi()" class="hw-key-accent px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase"><i class="fa-solid fa-magnifying-glass-chart mr-1"></i>SCANSIONA CIRCOLARI AI</button>
+                        <label class="hw-key px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold cursor-pointer" style="color:var(--signal-cyan);">
+                            <i class="fa-solid fa-file-pdf mr-1"></i>CARICA PDF CON AI
+                            <input type="file" id="tt-pdf-upload" accept=".pdf" class="hidden" onchange="uploadTimetablePdfToAi(this)">
+                        </label>
+                    </div>
+                </div>
+                <div id="tt-versions-bar" class="flex items-center gap-2 flex-wrap pt-2 border-t font-mono text-[10px]" style="border-color:var(--border-hair);"></div>
+            </div>
+
+            <!-- TABELLA ORARIO SETTIMANALE 6 GIORNI x 5 ORE -->
+            <div id="tt-grid-container" class="flex-1 overflow-auto hw-inset rounded-xl p-2 sm:p-3"></div>
+
+            <div id="tt-edit-footer" class="hidden pt-2 border-t flex justify-end gap-2 shrink-0" style="border-color:var(--border-hair);">
+                <button type="button" onclick="toggleTimetableEditMode()" class="hw-key px-4 py-2 rounded-xl font-mono text-xs font-bold">ANNULLA</button>
+                <button type="button" onclick="saveTimetableManualEdit()" class="hw-key-accent px-5 py-2 rounded-xl font-mono text-xs uppercase">SALVA ORARIO (+ BACKUP)</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ================= SCHEDA DETTAGLIATA TELEMETRIA SINGOLO ESP32 (LIVE 2s) ================= -->
     <div id="modal-esp-inspector" class="hidden fixed inset-0 z-[138] flex items-center justify-center hw-modal-backdrop p-2 sm:p-4" onclick="if(event.target===this) closeEspInspectorModal()">
         <div class="hw-panel hw-reticle w-full max-w-6xl max-h-[94vh] p-4 sm:p-6 rounded-2xl flex flex-col overflow-hidden gap-3.5">
@@ -3052,7 +3233,9 @@
                     </div>
                     <div id="lim-lesson-subject" class="font-display text-lg font-bold t-main leading-tight">In attesa di firma docente</div>
                     <div id="lim-lesson-topic" class="text-xs font-mono t-sub leading-relaxed">Le firme apposte sul Giornale del Professore compariranno automaticamente qui.</div>
+                    <div id="lim-next-lesson-pill" class="hidden pt-1.5 border-t text-[11px] font-mono" style="border-color:var(--border-hair); color:var(--signal-emerald);"></div>
                     <div id="lim-lab-today-pill" class="hidden pt-1.5 border-t text-[11px] font-mono" style="border-color:var(--border-hair); color:var(--signal-cyan);"></div>
+                    <div id="lim-lab-bell-alert" class="hidden mt-1.5 p-2.5 rounded-xl font-mono text-[11px] font-extrabold animate-pulse" style="background:rgba(255,159,10,0.2); border:1.5px solid var(--signal-amber); color:var(--signal-amber);"></div>
                 </div>
 
                 <div id="lim-exam-box" class="hidden p-3.5 rounded-2xl hazard-bg border" style="border-color: var(--signal-amber);">
@@ -3781,6 +3964,13 @@
         let earlyExitFirstSyncDone = false;
         let emergencySafeIds = new Set();
         let onlineNotices = [];
+        let currentTimetable = null;
+        let currentWatchdog = { config: { wc_max_minutes: 12, wc_max_trips_day: 3, esp_max_temp_c: 68 }, alerts: [] };
+        let webPushEnabled = localStorage.getItem('SC_PUSH_ENABLED') === '1';
+        let pushNotifiedKeys = new Set();
+        let prevEspOnlineMap = {};
+        let ttEditMode = false;
+        let ttActiveViewClass = null;
         let todayLabBookings = [];
         let cvLastSync = null;
         let cvAutoSyncInFlight = false;
@@ -4002,6 +4192,7 @@
                     if (lb) lb.innerText = 'PAUSA / FUORI ORARIO';
                 }
             }
+            if (typeof checkPreBellLabReturnReminder === 'function') checkPreBellLabReturnReminder();
         }
 
         function startClock() {
@@ -4558,6 +4749,8 @@
                 earlyExitRequests = bundle.earlyExitRequests || [];
                 studentEnrolledCoursesCount = Number(bundle.enrolledCoursesCount || 0);
                 onlineNotices = bundle.notices || [];
+                currentTimetable = bundle.timetable || null;
+                currentWatchdog = bundle.watchdog || currentWatchdog;
                 todayLabBookings = bundle.todayLabBookings || [];
                 cvLastSync = bundle.cvLastSync || null;
                 if (bundle.cvAutoSyncDue && !cvAutoSyncInFlight) {
@@ -4646,6 +4839,8 @@
                 updateExamBannerUI();
                 updateDayControlUI();
                 updateEarlyExitUI();
+                renderWatchdogLiveBanner();
+                checkPreBellLabReturnReminder();
                 if (currentMainMode === 'afternoon') loadAfternoonState(afternoonState.selectedSessionId || null, true);
                 if (!document.getElementById('modal-bathroom-queue').classList.contains('hidden')) renderBathroomQueueUI();
                 if (!document.getElementById('modal-exam-mode').classList.contains('hidden')) renderExamMissingPhonesList();
@@ -4783,7 +4978,11 @@
                     toast('Richiesta Uscita Anticipata!', `${r.student_name} (${r.class_name}) — ${r.reason || 'Permesso uscita'}`, 'info', 6500);
                 }
             });
-            if (hasNew) playSoftAlertPing();
+            if (hasNew) {
+                playSoftAlertPing();
+                const latestP = pending[0];
+                if (latestP) fireWebPushNotification(`early_exit_${latestP.id}`, 'Richiesta Uscita Anticipata', `${latestP.student_name} (${latestP.class_name}) — ${latestP.reason || 'Permesso uscita'}`);
+            }
         }
 
         async function pollHubEarlyExitRequests() {
@@ -5447,6 +5646,7 @@
                         `;
                     }).join('');
             }
+            if (typeof renderAfternoonCourseHoursSection === 'function') renderAfternoonCourseHoursSection();
         }
 
         async function saveManualDailyReportNow() {
@@ -7222,6 +7422,7 @@
                     _base_sec_ago: (d.seconds_ago !== null && d.seconds_ago !== undefined) ? Number(d.seconds_ago) : null
                 }));
                 fleetList = r.fleets || [];
+                if (typeof detectEspOfflinePushAlerts === 'function') detectEspOfflinePushAlerts(schoolDevices);
                 renderFleetDashboard();
             } catch(e) {} finally {
                 fleetFetchInFlight = false;
@@ -8905,7 +9106,7 @@
         }
 
         function switchAdminTab(tab) {
-            ['fleet', 'school', 'cv', 'nfc', 'users', 'audit', 'ai'].forEach(t => {
+            ['fleet', 'school', 'cv', 'nfc', 'users', 'audit', 'ai', 'system'].forEach(t => {
                 document.getElementById(`content-admin-${t}`)?.classList.toggle('hidden', t !== tab);
                 const btn = document.getElementById(`tab-admin-${t}`);
                 if (btn) {
@@ -8919,12 +9120,13 @@
             } else {
                 stopNfcPolling();
             }
-            if (tab === 'fleet') { loadDevicesData(); startFleetPolling(); } else { stopFleetPolling(); }
+            if (tab === 'fleet') { loadDevicesData(); loadAdminOtaConfig(); startFleetPolling(); } else { stopFleetPolling(); }
             if (tab === 'school') loadAdminSchoolPanel();
             if (tab === 'cv') loadClasseVivaStatus();
             if (tab === 'users') loadAdminUsers();
             if (tab === 'audit') loadAdminAuditLog();
             if (tab === 'ai') { loadAiEngineStatus(); loadAdminGeminiConfig(); }
+            if (tab === 'system') loadAdminSystemHealth();
         }
 
         function setFleetFilter(fl) { activeFleetFilter = fl; renderFleetDashboard(); }
@@ -9387,6 +9589,7 @@
                             <div class="flex justify-between gap-2"><span class="t-muted">Tessere Lette:</span><strong class="t-accent">${t.nfc_scans ?? 0} dal boot</strong></div>
                             <div class="flex justify-between gap-2"><span class="t-muted">Causa Ultimo Reset:</span><strong class="t-main truncate">${esc(resetReasonLabel(d.reset_reason || t.reset_reason))}</strong></div>
                             <div class="flex justify-between gap-2"><span class="t-muted">Sensore Hall / Touch:</span><strong class="t-sub">${d.hall_value !== null && d.hall_value !== undefined ? d.hall_value : 'N/A'} / ${t.touch_val !== null && t.touch_val !== undefined ? t.touch_val : 'OFF'}</strong></div>
+                            <div class="flex justify-between gap-2"><span class="t-muted">Coda Offline LittleFS:</span><strong style="color:${Number(t.offline_queue_count || 0) > 0 ? 'var(--signal-amber)' : 'var(--signal-emerald)'};">${Number(t.offline_queue_count || 0)} tap${t.fs_total_kb ? ` (${t.fs_used_kb ?? 0}/${t.fs_total_kb} KB)` : ''}</strong></div>
                             <div class="flex justify-between gap-2"><span class="t-muted">Comando in Coda:</span><strong class="t-sub">${esc(d.pending_command || 'Nessuno')}</strong></div>
                             <div class="flex justify-between gap-2"><span class="t-muted">Stato Antifurto:</span><strong style="color:${tamp ? 'var(--signal-red)' : 'var(--signal-emerald)'};">${tamp ? esc(d.tamper_reason || 'ALLARME') : 'SICURO'}</strong></div>
                         </div>
@@ -9426,6 +9629,7 @@
                         <button type="button" onclick="sendDeviceCommand('${esc(d.device_code)}', 'PING')" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold">PING</button>
                         <button type="button" onclick="sendDeviceCommand('${esc(d.device_code)}', 'BUZZER_TEST')" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold"><i class="fa-solid fa-volume-high mr-1"></i>BUZZER</button>
                         <button type="button" onclick="sendDeviceCommand('${esc(d.device_code)}', 'REBOOT')" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold" style="color:var(--signal-amber);"><i class="fa-solid fa-rotate-right mr-1"></i>RIAVVIA ESP32</button>
+                        <button type="button" onclick="triggerSingleDeviceOta('${esc(d.device_code)}')" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold" style="color:var(--signal-violet);"><i class="fa-solid fa-cloud-arrow-up mr-1"></i>OTA</button>
                         <button type="button" onclick="toggleTamperTest('${esc(d.device_code)}')" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold" style="color:${tamp ? 'var(--signal-emerald)' : 'var(--signal-red)'};"><i class="fa-solid ${tamp ? 'fa-bell-slash' : 'fa-bell'} mr-1"></i>${tamp ? 'RESET ALLARME' : 'TEST ALLARME'}</button>
                         <button type="button" onclick="copyEspDiagnosticsText('${esc(d.device_code)}')" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold" title="Copia report testuale"><i class="fa-regular fa-copy mr-1 t-accent"></i>COPIA</button>
                         <button type="button" onclick="exportEspTelemetryJson('${esc(d.device_code)}')" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold" title="Scarica telemetria completa in JSON"><i class="fa-solid fa-download mr-1" style="color:var(--signal-cyan);"></i>JSON</button>
@@ -9643,6 +9847,13 @@
             document.getElementById('new-signature-form')?.classList.toggle('hidden', isStud);
             renderCalendarStrip();
             renderSignaturesList();
+            if (!isStud && currentTimetable?.current_hour) {
+                selectSignHour(currentTimetable.current_hour);
+                const subInp = document.getElementById('subject-search');
+                if (subInp && !subInp.value.trim() && currentTimetable.current_subject) {
+                    subInp.value = currentTimetable.current_subject;
+                }
+            }
         }
         const isoLocal = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
         function renderCalendarStrip() {
@@ -11839,10 +12050,23 @@
                 if (lhEl) lhEl.textContent = `${lastSig.hour}ª ORA · ${lastSig.teacher}`;
                 if (lsEl) lsEl.textContent = lastSig.subject;
                 if (ltEl) ltEl.textContent = lastSig.topic;
+            } else if (currentTimetable?.current_subject) {
+                if (lhEl) lhEl.textContent = `${currentTimetable.current_hour}ª ORA · DA ORARIO`;
+                if (lsEl) lsEl.textContent = currentTimetable.current_subject;
+                if (ltEl) ltEl.textContent = 'Materia da orario ufficiale di classe (in attesa firma docente sul registro).';
             } else {
                 if (lhEl) lhEl.textContent = 'OGGI';
                 if (lsEl) lsEl.textContent = 'Nessuna firma registrata';
                 if (ltEl) ltEl.textContent = 'Quando un docente firma sul registro di classe, materia e argomento compaiono qui.';
+            }
+            const nextPill = document.getElementById('lim-next-lesson-pill');
+            if (nextPill) {
+                if (currentTimetable?.next_subject) {
+                    nextPill.classList.remove('hidden');
+                    nextPill.innerHTML = `<i class="fa-solid fa-forward-step mr-1.5"></i>PROSSIMA ORA (${currentTimetable.next_hour}ª): <strong>${esc(currentTimetable.next_subject)}</strong>`;
+                } else {
+                    nextPill.classList.add('hidden');
+                }
             }
             const labPill = document.getElementById('lim-lab-today-pill');
             if (labPill) {
@@ -12277,6 +12501,584 @@
                 }
             } catch (e) {}
         });
+    
+        // ================= NOTIFICHE PUSH WEB (BROWSER NOTIFICATIONS) =================
+        function syncPushToggleButtonsUI() {
+            const granted = ('Notification' in window) && Notification.permission === 'granted';
+            const active = Boolean(webPushEnabled && granted);
+            const btn = document.getElementById('btn-push-toggle-aula');
+            const ico = document.getElementById('ico-push-aula');
+            const lbl = document.getElementById('lbl-push-aula');
+            const mobLbl = document.getElementById('mob-lbl-push');
+            if (btn) {
+                btn.style.borderColor = active ? 'var(--signal-emerald)' : '';
+                btn.style.color = active ? 'var(--signal-emerald)' : '';
+            }
+            if (ico) ico.className = active ? 'fa-solid fa-bell' : 'fa-regular fa-bell-slash';
+            if (lbl) lbl.textContent = active ? 'PUSH ON' : 'PUSH';
+            if (mobLbl) mobLbl.textContent = active ? 'Notifiche Push: ON' : 'Notifiche Push: OFF';
+        }
+
+        async function toggleWebPushNotifications() {
+            if (!('Notification' in window)) {
+                return toast('Non supportato', 'Questo browser non supporta le notifiche Push Web', 'error');
+            }
+            if (webPushEnabled && Notification.permission === 'granted') {
+                webPushEnabled = false;
+                localStorage.setItem('SC_PUSH_ENABLED', '0');
+                syncPushToggleButtonsUI();
+                return toast('Notifiche Push Disattivate', '', 'info');
+            }
+            let perm = Notification.permission;
+            if (perm !== 'granted') {
+                perm = await Notification.requestPermission();
+            }
+            if (perm === 'granted') {
+                webPushEnabled = true;
+                localStorage.setItem('SC_PUSH_ENABLED', '1');
+                syncPushToggleButtonsUI();
+                toast('Notifiche Push Attive!', 'Riceverai avvisi istantanei su Tamper, ESP Offline, Uscite, Bagno e Campanella', 'success', 4500);
+                try {
+                    new Notification('SmartCheck OS // Push Attive', {
+                        body: 'Notifiche real-time abilitate su questo dispositivo.',
+                        tag: 'smartcheck-push-test'
+                    });
+                } catch (e) {}
+            } else {
+                webPushEnabled = false;
+                localStorage.setItem('SC_PUSH_ENABLED', '0');
+                syncPushToggleButtonsUI();
+                toast('Permesso Negato', 'Abilita le notifiche dalle impostazioni del browser', 'error');
+            }
+        }
+
+        function fireWebPushNotification(dedupKey, title, body) {
+            if (!webPushEnabled || !('Notification' in window) || Notification.permission !== 'granted') return;
+            if (dedupKey && pushNotifiedKeys.has(dedupKey)) return;
+            if (dedupKey) pushNotifiedKeys.add(dedupKey);
+            try {
+                const n = new Notification(`SmartCheck // ${title}`, { body, tag: dedupKey || undefined });
+                n.onclick = () => { window.focus(); n.close(); };
+            } catch (e) {}
+        }
+
+        function detectEspOfflinePushAlerts(devices) {
+            (devices || []).forEach(d => {
+                const code = d.device_code;
+                const isOff = d.connection_state === 'offline' || d.status === 'offline';
+                if (prevEspOnlineMap[code] === true && isOff) {
+                    fireWebPushNotification(`esp_off_${code}_${Math.floor(Date.now()/60000)}`, `Nodo ESP32 OFFLINE`, `${d.device_name} (${code}) non invia più segnale!`);
+                }
+                if (d.is_tampered) {
+                    fireWebPushNotification(`esp_tamp_${code}`, `ALLARME TAMPER ESP32`, `${d.device_name}: ${d.tamper_reason || 'Manomissione rilevata!'}`);
+                }
+                prevEspOnlineMap[code] = !isOff;
+            });
+        }
+
+        // ================= WATCHDOG ANOMALIE & ALERT BAGNO =================
+        function renderWatchdogLiveBanner() {
+            const box = document.getElementById('watchdog-live-banner');
+            if (!box) return;
+            const isStaff = currentUser && currentUser.role !== 'studente';
+            const alerts = isStaff ? (currentWatchdog?.alerts || []) : [];
+            if (!alerts.length) {
+                box.classList.add('hidden');
+                box.innerHTML = '';
+                return;
+            }
+            box.classList.remove('hidden');
+            box.innerHTML = alerts.map(a => {
+                const isOver = a.type === 'wc_overtime';
+                const col = a.severity === 'critical' ? 'var(--signal-red)' : (isOver ? 'var(--signal-amber)' : 'var(--signal-cyan)');
+                if (isOver) {
+                    fireWebPushNotification(`wd_wc_${a.student_id}_${a.out_time}`, 'Alert Watchdog Bagno', a.message);
+                }
+                return `
+                    <div class="px-4 py-2.5 rounded-xl hw-panel flex flex-wrap items-center justify-between gap-2 font-mono text-xs" style="border-left: 4px solid ${col};">
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <span class="px-2 py-0.5 rounded font-black text-[10px]" style="background:${col}; color:#08090C;">${isOver ? 'ALERT BAGNO' : 'WATCHDOG'}</span>
+                            <span class="font-bold t-main">${esc(a.message)}</span>
+                        </div>
+                        ${isOver ? `<button type="button" onclick="quickReturnStudentFromWatchdog(${a.student_id})" class="hw-key px-3 py-1 rounded-lg font-mono text-[10px] font-extrabold" style="color:var(--signal-emerald);">✓ SEGNA RIENTRATO</button>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function quickReturnStudentFromWatchdog(studentId) {
+            try {
+                await api('/api/bathroom-queue/return', 'POST', { class_name: currentClass, student_id: studentId });
+                toast('Rientro Registrato', 'Studente tornato in aula', 'success');
+                await syncClassroomData();
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        // ================= PROMEMORIA RIENTRO STRUMENTI PRIMA DELLA CAMPANELLA =================
+        function checkPreBellLabReturnReminder() {
+            const loans = labState?.activeLoans || [];
+            const banner = document.getElementById('lab-return-bell-banner');
+            const textEl = document.getElementById('lab-return-bell-text');
+            const limAlert = document.getElementById('lim-lab-bell-alert');
+            if (!loans.length) {
+                banner?.classList.add('hidden');
+                limAlert?.classList.add('hidden');
+                return;
+            }
+            const now = new Date();
+            const day = now.getDay();
+            const totalM = now.getHours() * 60 + now.getMinutes();
+            const endBellWindow = (day >= 1 && day <= 5 && totalM >= 800 && totalM <= 815) || (day === 6 && totalM >= 750 && totalM <= 765);
+            const hourEnds = [585, 645, 705, 765, 815];
+            const nearHourEnd = hourEnds.some(endM => totalM >= (endM - 5) && totalM <= endM);
+
+            if (!endBellWindow && !nearHourEnd) {
+                banner?.classList.add('hidden');
+                limAlert?.classList.add('hidden');
+                return;
+            }
+            const preview = loans.slice(0, 3).map(l => l.unit_label).join(', ') + (loans.length > 3 ? ` +${loans.length - 3}` : '');
+            const msg = `${loans.length} strument${loans.length === 1 ? 'o' : 'i'} ancora fuori dall'armadio prima della campanella: ${preview}`;
+            if (banner && textEl) {
+                textEl.textContent = msg;
+                banner.classList.remove('hidden');
+            }
+            if (limAlert) {
+                limAlert.innerHTML = `<i class="fa-solid fa-bell mr-1.5"></i>RIENTRO ARMADIO: ${esc(msg)}`;
+                limAlert.classList.remove('hidden');
+            }
+            fireWebPushNotification(`lab_bell_${getTodayStr()}_${Math.floor(totalM / 15)}`, 'Rientro Strumenti Armadio', msg);
+        }
+
+        // ================= ORARIO SETTIMANALE & AUTO-AGGIORNAMENTO AI =================
+        async function openTimetableModal(clsOverride = null) {
+            ttActiveViewClass = clsOverride || currentClass || '5AEE';
+            ttEditMode = false;
+            document.getElementById('tt-edit-footer')?.classList.add('hidden');
+            document.getElementById('modal-timetable')?.classList.remove('hidden');
+            await loadAndRenderTimetableModal(ttActiveViewClass);
+        }
+
+        function closeTimetableModal() {
+            ttEditMode = false;
+            document.getElementById('modal-timetable')?.classList.add('hidden');
+        }
+
+        async function loadAndRenderTimetableModal(cls) {
+            const box = document.getElementById('tt-grid-container');
+            if (box) box.innerHTML = '<div class="p-8 text-center font-mono text-xs t-muted">Caricamento orario...</div>';
+            try {
+                const data = await api(`/api/timetable/${encodeURIComponent(cls)}`);
+                window._activeTimetableData = data;
+                const isAdmin = currentUser?.role === 'admin';
+                const isStaff = currentUser && currentUser.role !== 'studente';
+
+                document.getElementById('tt-modal-title').textContent = `Orario Classe ${data.matched_class || cls}`;
+                document.getElementById('tt-effective-badge').textContent = `${data.version_label || 'Ufficiale'} · dal ${data.effective_date || '--'}`;
+                const nowSum = document.getElementById('tt-now-summary');
+                if (nowSum) {
+                    const curTxt = data.current_subject ? `ORA IN CORSO (${data.current_hour}ª): ${data.current_subject}` : 'Fuori orario lezioni';
+                    const nxtTxt = data.next_subject ? ` · PROSSIMA (${data.next_hour}ª): ${data.next_subject}` : '';
+                    nowSum.textContent = curTxt + nxtTxt;
+                }
+
+                const sw = document.getElementById('tt-class-switcher');
+                if (sw) {
+                    if (isStaff && (data.available_classes || []).length > 1) {
+                        sw.classList.remove('hidden');
+                        sw.innerHTML = data.available_classes.map(c => `<option value="${esc(c)}" ${c === data.matched_class ? 'selected' : ''}>${esc(c)}</option>`).join('');
+                    } else {
+                        sw.classList.add('hidden');
+                    }
+                }
+
+                document.getElementById('tt-admin-ai-bar')?.classList.toggle('hidden', !isAdmin);
+                document.getElementById('btn-tt-edit-toggle')?.classList.toggle('hidden', !isAdmin);
+
+                const verBar = document.getElementById('tt-versions-bar');
+                if (verBar && isAdmin) {
+                    const vers = data.versions || [];
+                    verBar.innerHTML = `<span class="t-muted font-bold">COPIE SALVATE (${vers.length}):</span>` + (
+                        vers.slice(0, 6).map((v, idx) => `
+                            <span class="px-2 py-1 rounded hw-surface-2 flex items-center gap-1.5">
+                                <span class="t-main">${esc(v.version_label)}</span>
+                                <span class="t-muted">(${esc(v.effective_date)})</span>
+                                ${idx > 0 ? `<button type="button" onclick="restoreTimetableVersion(${v.id}, '${esc(v.version_label).replace(/'/g,'')}')" class="t-accent font-extrabold hover:underline">RIPRISTINA</button>` : '<span style="color:var(--signal-emerald);">ATTIVA</span>'}
+                            </span>
+                        `).join('') || '<span class="t-muted">Nessuna copia precedente</span>'
+                    );
+                }
+
+                renderTimetableGridTable();
+            } catch (e) {
+                if (box) box.innerHTML = `<div class="p-6 text-center font-mono text-xs" style="color:var(--signal-red);">${esc(e.message)}</div>`;
+            }
+        }
+
+        function renderTimetableGridTable() {
+            const box = document.getElementById('tt-grid-container');
+            const data = window._activeTimetableData;
+            if (!box || !data) return;
+            const days = [
+                { k: 'lun', l: 'Lunedì' },
+                { k: 'mar', l: 'Martedì' },
+                { k: 'mer', l: 'Mercoledì' },
+                { k: 'gio', l: 'Giovedì' },
+                { k: 'ven', l: 'Venerdì' },
+                { k: 'sab', l: 'Sabato' }
+            ];
+            const slots = data.slots || [
+                { hour: 1, start: '08:25', end: '09:45' },
+                { hour: 2, start: '09:45', end: '10:45' },
+                { hour: 3, start: '10:45', end: '11:45' },
+                { hour: 4, start: '11:45', end: '12:45' },
+                { hour: 5, start: '12:45', end: '13:35' }
+            ];
+            const sched = data.schedule || { lun:['','','','',''], mar:['','','','',''], mer:['','','','',''], gio:['','','','',''], ven:['','','','',''], sab:['','','','',''] };
+
+            const headerCols = days.map(d => {
+                const isTodayCol = d.k === data.day_key;
+                return `<th class="px-2.5 py-2.5 text-left ${isTodayCol ? 't-accent' : 't-sub'}" style="${isTodayCol ? 'background:rgba(200,255,0,0.08);' : ''}">${d.l}${isTodayCol ? ' · OGGI' : ''}</th>`;
+            }).join('');
+
+            const bodyRows = slots.map((sl, rIdx) => {
+                const cells = days.map(d => {
+                    const val = (sched[d.k] && sched[d.k][rIdx]) ? sched[d.k][rIdx] : '';
+                    const isNow = (d.k === data.day_key && data.current_hour === sl.hour);
+                    const isNext = (d.k === data.day_key && data.next_hour === sl.hour);
+                    if (ttEditMode) {
+                        return `<td class="p-1.5"><input type="text" data-tt-day="${d.k}" data-tt-hr="${rIdx}" value="${esc(val)}" class="hw-input w-full px-2 py-1.5 rounded-lg font-mono text-[11px] uppercase"></td>`;
+                    }
+                    const highlightStyle = isNow
+                        ? 'background:rgba(200,255,0,0.16); border:1.5px solid var(--accent);'
+                        : (isNext ? 'background:rgba(0,229,255,0.10); border:1px dashed var(--signal-cyan);' : '');
+                    return `
+                        <td class="px-2.5 py-2.5 align-middle" style="${highlightStyle}">
+                            ${val ? `<div class="font-bold text-[11.5px] ${isNow ? 't-accent' : 't-main'} leading-snug">${esc(val)}</div>` : '<span class="t-muted text-[10px]">—</span>'}
+                            ${isNow ? '<span class="text-[8.5px] font-black uppercase t-accent block mt-0.5">● IN CORSO</span>' : (isNext ? '<span class="text-[8.5px] font-bold uppercase block mt-0.5" style="color:var(--signal-cyan);">PROSSIMA</span>' : '')}
+                        </td>
+                    `;
+                }).join('');
+                return `
+                    <tr class="border-t" style="border-color:var(--border-hair);">
+                        <td class="px-2.5 py-2.5 font-extrabold t-muted whitespace-nowrap">
+                            <div class="t-main">${sl.hour}ª ORA</div>
+                            <div class="text-[9.5px]">${sl.start}–${sl.end}</div>
+                        </td>
+                        ${cells}
+                    </tr>
+                `;
+            }).join('');
+
+            box.innerHTML = `
+                <table class="w-full font-mono text-xs border-collapse min-w-[680px]">
+                    <thead class="text-[10px] uppercase"><tr><th class="px-2.5 py-2 text-left t-muted w-24">ORA</th>${headerCols}</tr></thead>
+                    <tbody>${bodyRows}</tbody>
+                </table>
+            `;
+        }
+
+        function toggleTimetableEditMode() {
+            ttEditMode = !ttEditMode;
+            document.getElementById('tt-edit-footer')?.classList.toggle('hidden', !ttEditMode);
+            renderTimetableGridTable();
+        }
+
+        async function saveTimetableManualEdit() {
+            const sched = { lun:[], mar:[], mer:[], gio:[], ven:[], sab:[] };
+            document.querySelectorAll('#tt-grid-container input[data-tt-day]').forEach(inp => {
+                const d = inp.getAttribute('data-tt-day');
+                const hr = Number(inp.getAttribute('data-tt-hr'));
+                if (sched[d]) sched[d][hr] = inp.value.trim().toUpperCase();
+            });
+            try {
+                await api(`/api/admin/timetable/${encodeURIComponent(ttActiveViewClass)}`, 'PUT', { schedule: sched });
+                ttEditMode = false;
+                document.getElementById('tt-edit-footer')?.classList.add('hidden');
+                toast('Orario Salvato!', 'Copia di backup archiviata automaticamente', 'success');
+                await loadAndRenderTimetableModal(ttActiveViewClass);
+                await syncClassroomData();
+            } catch (e) { toast('Errore Salvataggio Orario', e.message, 'error'); }
+        }
+
+        async function restoreTimetableVersion(vid, label) {
+            if (!confirm(`Ripristinare la copia orario "${label}"?`)) return;
+            try {
+                await api(`/api/admin/timetable/restore/${vid}`, 'POST');
+                toast('Orario Ripristinato', label, 'success');
+                await loadAndRenderTimetableModal(ttActiveViewClass);
+                await syncClassroomData();
+            } catch (e) { toast('Errore Ripristino', e.message, 'error'); }
+        }
+
+        async function scanNoticesForTimetableAi() {
+            const btn = document.getElementById('btn-tt-ai-scan');
+            if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i>ANALISI AI...'; }
+            try {
+                const res = await api('/api/admin/timetable/scan-notices', 'POST', {});
+                if (res.updated) {
+                    toast('Orario Aggiornato dall\'AI!', `Aggiornate ${(res.classes_updated || []).length} classi (${res.model}) + copia di backup salvata`, 'success', 5500);
+                    await loadAndRenderTimetableModal(ttActiveViewClass);
+                    await syncClassroomData();
+                } else {
+                    toast('Nessun Nuovo Orario', res.message || 'Nessuna circolare orario da applicare', 'info', 4500);
+                }
+            } catch (e) { toast('Errore Scansione AI', e.message, 'error'); }
+            finally {
+                if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-magnifying-glass-chart mr-1"></i>SCANSIONA CIRCOLARI AI'; }
+            }
+        }
+
+        async function uploadTimetablePdfToAi(inputEl) {
+            const file = inputEl?.files?.[0];
+            if (!file) return;
+            if (file.size > 3.5 * 1024 * 1024) {
+                inputEl.value = '';
+                return toast('PDF troppo grande', 'Massimo 3.5 MB', 'error');
+            }
+            setLoading(true, 'ESTRAZIONE ORARIO DA PDF CON GEMINI AI...');
+            try {
+                const b64 = await new Promise((resolve, reject) => {
+                    const fr = new FileReader();
+                    fr.onload = () => resolve(String(fr.result || ''));
+                    fr.onerror = reject;
+                    fr.readAsDataURL(file);
+                });
+                const res = await api('/api/admin/timetable/scan-notices', 'POST', {
+                    pdf_base64: b64,
+                    file_name: file.name,
+                    version_label: file.name.replace(/\.pdf$/i, '')
+                });
+                toast('Orario Estratto dal PDF!', `Aggiornate ${(res.classes_updated || []).length} classi (${res.model}) + backup automatico`, 'success', 6000);
+                await loadAndRenderTimetableModal(ttActiveViewClass);
+                await syncClassroomData();
+            } catch (e) {
+                toast('Errore Estrazione PDF', e.message, 'error', 5500);
+            } finally {
+                inputEl.value = '';
+                setLoading(false);
+            }
+        }
+
+        // ================= CALCOLO ORE CUMULATIVE CORSI POMERIDIANI =================
+        function renderAfternoonCourseHoursSection() {
+            const card = document.getElementById('af-course-hours-card');
+            const sel = document.getElementById('af-hours-course-select');
+            if (!card || !sel) return;
+            const isStaff = currentUser && currentUser.role !== 'studente';
+            const courses = afternoonState?.courses || [];
+            if (!isStaff || courses.length === 0) {
+                card.classList.add('hidden');
+                return;
+            }
+            card.classList.remove('hidden');
+            const prev = sel.value;
+            sel.innerHTML = courses.map(c => `<option value="${c.id}">${esc(c.title)}</option>`).join('');
+            if (prev && courses.some(c => String(c.id) === String(prev))) sel.value = prev;
+            renderAfternoonCourseHours();
+        }
+
+        function renderAfternoonCourseHours() {
+            const sel = document.getElementById('af-hours-course-select');
+            const sumBox = document.getElementById('af-course-hours-summary');
+            const tblBox = document.getElementById('af-course-hours-table');
+            if (!sel || !sumBox || !tblBox) return;
+            const cid = Number(sel.value || 0);
+            const chMap = afternoonState?.courseHours || {};
+            const info = chMap[cid];
+            if (!info) {
+                sumBox.innerHTML = '';
+                tblBox.innerHTML = '<div class="p-4 text-center font-mono text-xs t-muted">Nessun dato ore disponibile per questo corso.</div>';
+                return;
+            }
+            sumBox.innerHTML = `
+                <div class="hw-inset p-2.5 rounded-xl"><span class="text-[9.5px] t-muted block">INCONTRI SVOLTI</span><strong class="text-base t-main">${info.sessions_count}</strong></div>
+                <div class="hw-inset p-2.5 rounded-xl"><span class="text-[9.5px] t-muted block">MONTE ORE EROGATO</span><strong class="text-base" style="color:var(--signal-emerald);">${esc(info.delivered_formatted)}</strong></div>
+                <div class="hw-inset p-2.5 rounded-xl"><span class="text-[9.5px] t-muted block">STUDENTI TRACCIATI</span><strong class="text-base t-accent">${(info.students || []).length}</strong></div>
+            `;
+            const rows = (info.students || []).map(s => `
+                <tr>
+                    <td class="px-3 py-2 font-bold t-main">${esc(s.student_name)}</td>
+                    <td class="px-2 py-2 t-sub">${esc(s.class_name)}</td>
+                    <td class="px-2 py-2 text-center t-main">${s.sessions_attended} / ${info.sessions_count}</td>
+                    <td class="px-2 py-2 text-center font-extrabold" style="color:var(--signal-emerald);">${esc(s.formatted)}</td>
+                    <td class="px-3 py-2 text-right t-accent">${s.hours_decimal.toFixed(2)} h</td>
+                </tr>
+            `).join('');
+            tblBox.innerHTML = `
+                <table class="w-full text-left font-mono text-xs">
+                    <thead class="text-[9.5px] uppercase t-muted border-b sticky top-0" style="background:var(--bg-surface); border-color:var(--border-hair);">
+                        <tr><th class="px-3 py-2">Studente</th><th class="px-2 py-2">Classe</th><th class="px-2 py-2 text-center">Incontri</th><th class="px-2 py-2 text-center">Ore Effettive</th><th class="px-3 py-2 text-right">Decimale</th></tr>
+                    </thead>
+                    <tbody class="divide-y" style="border-color:var(--border-hair);">${rows || '<tr><td colspan="5" class="p-4 text-center t-muted">Nessuno studente iscritto</td></tr>'}</tbody>
+                </table>
+            `;
+        }
+
+        function exportCourseHoursCsv() {
+            const sel = document.getElementById('af-hours-course-select');
+            const cid = Number(sel?.value || 0);
+            const info = (afternoonState?.courseHours || {})[cid];
+            if (!info) return toast('Nessun dato', '', 'error');
+            const lines = [['Corso', 'Studente', 'Classe', 'Incontri Frequentati', 'Incontri Totali', 'Minuti Totali', 'Ore (HH:MM)', 'Ore Decimali'].join(';')];
+            (info.students || []).forEach(s => {
+                lines.push([info.course_title, s.student_name, s.class_name, s.sessions_attended, info.sessions_count, s.total_minutes, s.formatted, s.hours_decimal.toFixed(2)].map(v => `"${String(v).replace(/"/g, '""')}"`).join(';'));
+            });
+            const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ore_corso_${cid}_${getTodayStr()}.csv`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            toast('CSV Ore Esportato', info.course_title, 'success');
+        }
+
+        // ================= GESTIONE OTA FIRMWARE ESP32 =================
+        function toggleEspOtaPanel() {
+            const el = document.getElementById('esp-ota-panel');
+            if (!el) return;
+            const willOpen = el.classList.contains('hidden');
+            el.classList.toggle('hidden');
+            if (willOpen) loadAdminOtaConfig();
+        }
+
+        async function loadAdminOtaConfig() {
+            try {
+                const res = await api('/api/admin/ota');
+                const ota = res.ota || {};
+                const vEl = document.getElementById('ota-version-input');
+                const uEl = document.getElementById('ota-url-input');
+                const stEl = document.getElementById('ota-status-label');
+                if (vEl && ota.version) vEl.value = ota.version;
+                if (uEl && ota.url) uEl.value = ota.url;
+                if (stEl) {
+                    stEl.textContent = ota.url
+                        ? `Release pronta: v${ota.version || '?'} · aggiornata ${ota.updated_at || '--'} da ${ota.updated_by || 'Admin'}`
+                        : 'Nessuna release OTA configurata. Esporta il file .bin da Arduino IDE e inserisci qui l\'URL HTTPS.';
+                }
+            } catch (e) {}
+        }
+
+        async function saveOtaConfig() {
+            const version = (document.getElementById('ota-version-input')?.value || '').trim();
+            const url = (document.getElementById('ota-url-input')?.value || '').trim();
+            if (!url) return toast('URL mancante', 'Inserisci l\'URL HTTPS del file .bin', 'error');
+            try {
+                await api('/api/admin/ota', 'POST', { version: version || '3.2.0', url });
+                toast('Release OTA Salvata', `v${version || '3.2.0'} pronta per il deploy`, 'success');
+                await loadAdminOtaConfig();
+            } catch (e) { toast('Errore OTA', e.message, 'error'); }
+        }
+
+        async function triggerSingleDeviceOta(code) {
+            if (!confirm(`Avviare l'aggiornamento firmware OTA da remoto sul nodo ${code}? L'ESP32 scaricherà il .bin configurato e si riavvierà automaticamente.`)) return;
+            await sendDeviceCommand(code, 'OTA_UPDATE');
+        }
+
+        async function triggerOtaAllDevices() {
+            if (!confirm('Accodare l\'aggiornamento OTA su TUTTI gli ESP32 fisici registrati nella flotta?')) return;
+            await sendDeviceCommand('ALL', 'OTA_UPDATE');
+        }
+
+        // ================= PAGINA DIAGNOSTICA ADMIN (TAB SISTEMA) =================
+        async function loadAdminSystemHealth() {
+            const kpis = document.getElementById('sys-health-kpis');
+            const srvBox = document.getElementById('sys-services-card');
+            const cntBox = document.getElementById('sys-counts-card');
+            if (kpis) kpis.innerHTML = '<div class="col-span-full hw-inset p-4 rounded-xl text-center text-xs t-muted">Diagnostica in corso...</div>';
+            try {
+                const d = await api('/api/admin/system/health');
+                const s = d.services || {};
+                const c = d.counts || {};
+                const esp = d.esp_summary || {};
+                const wd = d.watchdog || {};
+                const mt = d.maintenance || {};
+
+                if (kpis) {
+                    const latCol = d.db_latency_ms < 180 ? 'var(--signal-emerald)' : (d.db_latency_ms < 450 ? 'var(--signal-amber)' : 'var(--signal-red)');
+                    kpis.innerHTML = `
+                        <div class="hw-inset p-3.5 rounded-xl"><div class="text-[9.5px] t-muted uppercase">LATENZA TURSO DB</div><div class="text-2xl font-extrabold mt-0.5" style="color:${latCol};">${d.db_latency_ms} ms</div><div class="text-[10px] t-sub">Regione: ${esc(d.region)}</div></div>
+                        <div class="hw-inset p-3.5 rounded-xl"><div class="text-[9.5px] t-muted uppercase">FLOTTA ESP32</div><div class="text-2xl font-extrabold mt-0.5" style="color:${esp.online > 0 ? 'var(--signal-emerald)' : 'var(--signal-amber)'};">${esp.online} / ${esp.total}</div><div class="text-[10px] t-sub">Online ora · Tamper: ${esp.tampered}</div></div>
+                        <div class="hw-inset p-3.5 rounded-xl"><div class="text-[9.5px] t-muted uppercase">QUOTA GEMINI AI</div><div class="text-2xl font-extrabold mt-0.5 t-accent">${s.ai_usage_today} / ${s.ai_daily_limit}</div><div class="text-[10px] t-sub">${s.ai_enabled ? 'AI Attiva' : 'AI Spenta'}</div></div>
+                        <div class="hw-inset p-3.5 rounded-xl"><div class="text-[9.5px] t-muted uppercase">RUNTIME SERVER</div><div class="text-2xl font-extrabold mt-0.5 t-main">${d.memory_rss_mb} MB</div><div class="text-[10px] t-sub">${esc(d.node_version)} · Heap ${d.memory_heap_mb} MB</div></div>
+                    `;
+                }
+
+                if (srvBox) {
+                    srvBox.innerHTML = `
+                        <div class="text-[10px] font-extrabold uppercase t-accent pb-1 border-b" style="border-color:var(--border-hair);">STATO SERVIZI &amp; INTEGRAZIONI</div>
+                        <div class="flex justify-between gap-2"><span class="t-muted">Email Brevo OTP:</span><strong style="color:${s.brevo_configured ? 'var(--signal-emerald)' : 'var(--signal-amber)'};">${s.brevo_configured ? 'ATTIVO' : 'NON CONFIGURATO'}</strong></div>
+                        <div class="flex justify-between gap-2"><span class="t-muted">ClasseViva Ultimo Sync:</span><strong class="t-main">${esc(s.classeviva_last_sync || 'Mai')}</strong></div>
+                        <div class="flex justify-between gap-2"><span class="t-muted">Modelli Gemini 3-Tier:</span><strong class="t-sub truncate">${esc(s.ai_models || '--')}</strong></div>
+                        <div class="flex justify-between gap-2"><span class="t-muted">Firmware OTA Release:</span><strong style="color:${s.ota_configured ? 'var(--signal-violet)' : 'var(--text-muted)'};">${s.ota_configured ? 'v' + esc(s.ota_version) + ' PRONTA' : 'Non impostata'}</strong></div>
+                        <div class="flex justify-between gap-2"><span class="t-muted">Orario Settimanale:</span><strong class="t-main truncate">${esc(s.timetable_version)} (${s.timetable_classes} classi)</strong></div>
+                        <div class="flex justify-between gap-2"><span class="t-muted">Ora Server (Roma):</span><strong class="t-sub">${esc(d.server_time)}</strong></div>
+                    `;
+                }
+
+                if (cntBox) {
+                    cntBox.innerHTML = `
+                        <div class="text-[10px] font-extrabold uppercase pb-1 border-b" style="color:var(--signal-cyan); border-color:var(--border-hair);">OCCUPAZIONE TABELLE DATABASE TURSO</div>
+                        <div class="grid grid-cols-2 gap-x-4 gap-y-1.5">
+                            <div class="flex justify-between"><span class="t-muted">Utenti attivi:</span><strong class="t-main">${c.users}</strong></div>
+                            <div class="flex justify-between"><span class="t-muted">Presenze:</span><strong class="t-main">${c.attendance}</strong></div>
+                            <div class="flex justify-between"><span class="t-muted">Audit Log:</span><strong class="t-main">${c.audit_log}</strong></div>
+                            <div class="flex justify-between"><span class="t-muted">Eventi HW:</span><strong class="t-main">${c.hardware_events}</strong></div>
+                            <div class="flex justify-between"><span class="t-muted">Circolari:</span><strong class="t-main">${c.notices}</strong></div>
+                            <div class="flex justify-between"><span class="t-muted">Allegati Cache:</span><strong class="t-accent">${c.attachments} (${c.attachments_kb} KB)</strong></div>
+                            <div class="flex justify-between"><span class="t-muted">Resoconti GG:</span><strong class="t-main">${c.daily_reports}</strong></div>
+                            <div class="flex justify-between"><span class="t-muted">Copie Orario:</span><strong class="t-main">${c.timetable_versions}</strong></div>
+                        </div>
+                    `;
+                }
+
+                const setV = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined) el.value = v; };
+                setV('wd-cfg-wc-min', wd.wc_max_minutes ?? 12);
+                setV('wd-cfg-wc-trips', wd.wc_max_trips_day ?? 3);
+                setV('wd-cfg-esp-temp', wd.esp_max_temp_c ?? 68);
+                const mm = document.getElementById('sys-maint-meta');
+                if (mm) {
+                    mm.textContent = `Ultimo backup: ${mt.last_backup || 'Mai'} · Ultima pulizia log: ${mt.last_retention || 'Mai'}`;
+                }
+            } catch (e) {
+                if (kpis) kpis.innerHTML = `<div class="col-span-full hw-inset p-4 rounded-xl text-center text-xs" style="color:var(--signal-red);">${esc(e.message)}</div>`;
+            }
+        }
+
+        async function saveWatchdogConfig() {
+            const payload = {
+                wc_max_minutes: Number(document.getElementById('wd-cfg-wc-min')?.value || 12),
+                wc_max_trips_day: Number(document.getElementById('wd-cfg-wc-trips')?.value || 3),
+                esp_max_temp_c: Number(document.getElementById('wd-cfg-esp-temp')?.value || 68)
+            };
+            try {
+                await api('/api/admin/watchdog/config', 'POST', payload);
+                toast('Soglie Watchdog Salvate', `WC >${payload.wc_max_minutes}m · Max ${payload.wc_max_trips_day}/g · ESP >${payload.esp_max_temp_c}°C`, 'success');
+                await syncClassroomData();
+            } catch (e) { toast('Errore Watchdog', e.message, 'error'); }
+        }
+
+        function downloadFullDbBackup() {
+            window.open('/api/admin/maintenance/backup', '_blank');
+            toast('Backup Avviato', 'Download del file JSON completo in corso...', 'success');
+            setTimeout(() => loadAdminSystemHealth(), 2500);
+        }
+
+        async function runDbRetentionCleanup() {
+            const audit_days = Number(document.getElementById('ret-audit-days')?.value || 90);
+            const hw_days = Number(document.getElementById('ret-hw-days')?.value || 30);
+            const lab_log_days = Number(document.getElementById('ret-lab-days')?.value || 60);
+            if (!confirm(`Eliminare i log più vecchi di:\n- Audit Log: ${audit_days} giorni\n- Hardware Events: ${hw_days} giorni\n- Lab Logs: ${lab_log_days} giorni?`)) return;
+            try {
+                const res = await api('/api/admin/maintenance/retention', 'POST', { audit_days, hw_days, lab_log_days });
+                toast('Pulizia Completata', `Eliminati ${res.total_deleted} record obsoleti`, 'success');
+                await loadAdminSystemHealth();
+            } catch (e) { toast('Errore Pulizia', e.message, 'error'); }
+        }
+
+        setTimeout(() => syncPushToggleButtonsUI(), 400);
+
     </script>
 </body>
 </html>
