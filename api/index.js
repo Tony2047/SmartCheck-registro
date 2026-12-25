@@ -3811,7 +3811,7 @@ app.get('/api/class-bundle/:cls', async (req, res) => {
     const [seatingCfg, examMode, emergencyState, cvMeta, cvAutoMin, dayControl, activeAfternoon, stuCoursesRes, todayRepRes] = await Promise.all([
         getAppConfigJson(`seating_mode:${cls}`, { enabled: false }),
         getAppConfigJson(`exam_mode:${cls}`, { active: false, block_bathroom: false, ends_at: null, title: '' }),
-        getAppConfigJson(`emergency_mode:${cls}`, { active: false, triggered_at: null, source: null }),
+        getEffectiveEmergencyState(cls),
         getAppConfigJson('cv_meta', { last_sync: null, last_sync_ts: 0, last_attempt_ts: 0, configured: false }),
         getAppConfigJson('cv_auto_sync_min', 60),
         getDayControl(cls),
@@ -5541,7 +5541,7 @@ app.post('/api/devices/heartbeat', async (req, res) => {
     const targetCls = clsName || '5AEE';
     const [exMode, emMode, wcOcc, wcQ, labOut, nfcPair, dayCtrl, activeAf, pendExitRes, todayRepRes] = await Promise.all([
         getAppConfigJson(`exam_mode:${targetCls}`, { active: false }),
-        getAppConfigJson(`emergency_mode:${targetCls}`, { active: false }),
+        getEffectiveEmergencyState(targetCls),
         db.execute({ sql: "SELECT u.full_name FROM attendance a JOIN users u ON a.student_id = u.id WHERE a.class_name = ? AND a.date = ? AND a.status = 'bagno' LIMIT 1", args: [targetCls, today] }),
         db.execute({ sql: "SELECT COUNT(*) as c FROM bathroom_queue WHERE class_name = ?", args: [targetCls] }),
         db.execute({ sql: "SELECT COUNT(*) as c FROM lab_loans WHERE class_name = ? AND status = 'out'", args: [targetCls] }),
@@ -5890,124 +5890,250 @@ app.post('/api/exam-mode', requireStaff, async (req, res) => {
     res.json({ ok: true, examMode: payload });
 });
 
-app.post('/api/emergency/state', requireStaff, async (req, res) => {
-    const cls = String(req.body.class_name || '').trim();
-    if (!cls) return res.status(400).json({ error: 'Classe mancante' });
-    const active = Boolean(req.body.active);
+async function getAllSchoolClassesList() {
+    const depts = await getAppConfigJson('classes', SEED_CONFIG.classes);
+    const list = [];
+    for (const d of (depts || [])) {
+        for (const c of (d.classes || [])) list.push(String(c).trim());
+    }
+    return list;
+}
 
-    // Solo Admin, Dirigente o hardware EN54/ESP32 possono AVVIARE una nuova emergenza/prova; i Docenti chiudono e inviano il verbale
-    if (active && !isDevice(req) && req.user && !['admin', 'dirigente'].includes(req.user.role)) {
-        return res.status(403).json({ error: 'Le emergenze si attivano in automatico (EN54 / sensori) oppure dalla Dirigenza.' });
+async function getEffectiveEmergencyState(cls = null) {
+    const [globalEm, allClasses] = await Promise.all([
+        getAppConfigJson('emergency_mode:ALL', null),
+        getAllSchoolClassesList()
+    ]);
+    if (globalEm && globalEm.active) {
+        const reports = (globalEm.class_reports && typeof globalEm.class_reports === 'object') ? globalEm.class_reports : {};
+        return {
+            ...globalEm,
+            active: true,
+            scope: 'school',
+            class_name: 'ALL',
+            class_reports: reports,
+            reported_classes_count: Object.keys(reports).length,
+            total_classes_count: allClasses.length,
+            all_classes: allClasses,
+            this_class_report: (cls && reports[cls]) ? reports[cls] : null
+        };
+    }
+    if (cls && cls !== 'ALL') {
+        const clsEm = await getAppConfigJson(`emergency_mode:${cls}`, null);
+        if (clsEm && clsEm.active) {
+            return {
+                ...clsEm,
+                active: true,
+                scope: 'class',
+                class_name: cls,
+                class_reports: {},
+                reported_classes_count: 0,
+                total_classes_count: allClasses.length,
+                all_classes: allClasses,
+                this_class_report: null
+            };
+        }
+    }
+    return {
+        active: false,
+        scope: 'school',
+        mode: null,
+        triggered_at: null,
+        started_ts: null,
+        source: null,
+        class_reports: {},
+        reported_classes_count: 0,
+        total_classes_count: allClasses.length,
+        all_classes: allClasses,
+        this_class_report: null
+    };
+}
+
+app.post('/api/emergency/state', requireStaff, async (req, res) => {
+    const cls = String(req.body.class_name || 'ALL').trim() || 'ALL';
+    const active = Boolean(req.body.active);
+    const actionReq = String(req.body.action || '').trim().toLowerCase(); // 'start_school' | 'class_report' | 'close_school'
+    const isAdminOrDir = Boolean(isDevice(req) || (req.user && ['admin', 'dirigente'].includes(req.user.role)));
+
+    if (active && !isAdminOrDir) {
+        return res.status(403).json({ error: 'Le emergenze e le prove di istituto si attivano in automatico (EN54 / sensori) oppure dalla Dirigenza.' });
     }
 
-    const cur = await getAppConfigJson(`emergency_mode:${cls}`, { active: false, mode: 'real' });
-    const mode = req.body.mode === 'drill' ? 'drill' : (req.body.mode === 'real' ? 'real' : (cur?.mode || 'real'));
+    const curGlobal = await getAppConfigJson('emergency_mode:ALL', { active: false, mode: 'real', class_reports: {} });
     const nowTs = Date.now();
     const nowStr = romeDateTime();
-    const elapsedSec = (!active && cur?.started_ts) ? Math.max(0, Math.round((nowTs - Number(cur.started_ts)) / 1000)) : 0;
-    const isDrill = mode === 'drill';
+    const nowTimeStr = romeTime();
 
-    let incidentId = cur?.incident_id || null;
+    // 1. AVVIO EMERGENZA / PROVA DI EVACUAZIONE DELL'INTERO ISTITUTO
     if (active) {
-        const srcLabel = String(req.body.source || (req.user?.role === 'dirigente' ? 'Dirigenza' : `web:${req.user?.username || 'admin'}`)).slice(0, 80);
+        const mode = req.body.mode === 'drill' ? 'drill' : 'real';
+        const isDrill = mode === 'drill';
+        const srcLabel = String(req.body.source || (req.user?.role === 'dirigente' ? 'Dirigenza' : (req.user ? `web:${req.user.username}` : 'EN54'))).slice(0, 80);
         const ins = await db.execute({
-            sql: "INSERT INTO emergency_incidents (incident_type, class_name, source, triggered_at, triggered_ts, status, summary) VALUES (?, ?, ?, ?, ?, 'active', ?)",
+            sql: "INSERT INTO emergency_incidents (incident_type, class_name, source, triggered_at, triggered_ts, status, summary) VALUES (?, 'INTERO ISTITUTO', ?, ?, ?, 'active', ?)",
             args: [
                 isDrill ? 'emergency_drill' : 'emergency_real',
-                cls,
                 srcLabel,
                 nowStr,
                 nowTs,
-                isDrill ? `Prova di evacuazione su ${cls} (${srcLabel})` : `Evacuazione reale attiva su ${cls} (${srcLabel})`
+                isDrill ? `Prova di evacuazione — Intero Istituto (${srcLabel})` : `Evacuazione reale — Intero Istituto (${srcLabel})`
             ]
         });
-        incidentId = Number(ins.lastInsertRowid);
+        const incidentId = Number(ins.lastInsertRowid);
+        const payload = {
+            active: true,
+            scope: 'school',
+            class_name: 'ALL',
+            origin_class: cls !== 'ALL' ? cls : 'ISTITUTO',
+            mode,
+            incident_id: incidentId,
+            triggered_at: nowStr,
+            started_ts: nowTs,
+            source: srcLabel,
+            class_reports: {}
+        };
+        await setAppConfigJson('emergency_mode:ALL', payload);
+        await logAudit(req, isDrill ? 'EMERGENCY_DRILL_START' : 'EMERGENCY_REAL_START', 'INTERO ISTITUTO', isDrill ? `PROVA DI EVACUAZIONE INTERO ISTITUTO avviata (${srcLabel})` : `EVACUAZIONE REALE INTERO ISTITUTO avviata (${srcLabel})`);
+        const fullState = await getEffectiveEmergencyState(cls !== 'ALL' ? cls : null);
+        return res.json({ ok: true, emergencyState: fullState });
     }
 
-    const declaration = (!active && req.body.declaration && typeof req.body.declaration === 'object') ? req.body.declaration : null;
+    // 2. INVIO VERBALE CLASSE E/O CESSATO ALLARME INTERO ISTITUTO
+    const closeSchool = Boolean(actionReq === 'close_school' || (cls === 'ALL' && actionReq !== 'class_report'));
+    if (closeSchool && !isAdminOrDir) {
+        return res.status(403).json({ error: 'Solo Admin o Dirigente possono dichiarare il Cessato Allarme per l\'intero istituto.' });
+    }
+
+    const mode = req.body.mode === 'drill' ? 'drill' : (req.body.mode === 'real' ? 'real' : (curGlobal?.mode || 'real'));
+    const isDrill = mode === 'drill';
+    const reportCls = String(req.body.report_class || (cls !== 'ALL' ? cls : '')).trim();
+    const declaration = (req.body.declaration && typeof req.body.declaration === 'object') ? req.body.declaration : null;
     const missingList = Array.isArray(declaration?.missing_students) ? declaration.missing_students : [];
+    const safeCnt = Number(req.body.safe_count || 0);
+    const totalPresent = Number(req.body.total_present || 0);
+    const elapsedSec = curGlobal?.started_ts ? Math.max(0, Math.round((nowTs - Number(curGlobal.started_ts)) / 1000)) : 0;
 
-    const payload = {
-        active,
-        mode: active ? mode : null,
-        incident_id: active ? incidentId : null,
-        triggered_at: active ? nowStr : null,
-        started_ts: active ? nowTs : null,
-        source: active ? (req.body.source || (req.user?.role === 'dirigente' ? 'Dirigenza' : `web:${req.user?.username || 'admin'}`)) : null,
-        safe_count: Number(req.body.safe_count || 0),
-        total_present: Number(req.body.total_present || 0),
-        last_elapsed_sec: elapsedSec
-    };
-    await setAppConfigJson(`emergency_mode:${cls}`, payload);
-
-    if (!active) {
-        const declSummary = `${isDrill ? 'Prova' : 'Evacuazione'} chiusa: ${payload.safe_count}/${payload.total_present} al sicuro`
+    // Se è stato inviato un verbale di classe, registralo dentro class_reports e nell'archivio incidenti
+    const nextReports = { ...(curGlobal?.class_reports || {}) };
+    if (reportCls && reportCls !== 'ALL' && (declaration || totalPresent > 0 || safeCnt > 0)) {
+        nextReports[reportCls] = {
+            class_name: reportCls,
+            safe_count: safeCnt,
+            total_present: totalPresent,
+            missing_count: missingList.length,
+            missing_students: missingList,
+            flags: Array.isArray(declaration?.flags) ? declaration.flags : [],
+            assembly_point: declaration?.assembly_point || 'Cortile Nord — Zona A',
+            notes: declaration?.notes || '',
+            declared_by: req.user?.name || 'Docente',
+            declared_at: nowTimeStr,
+            elapsed_sec: elapsedSec
+        };
+        const clsSummary = `Verbale ${reportCls}: ${safeCnt}/${totalPresent} al sicuro`
             + (missingList.length > 0 ? ` · ${missingList.length} DISPERSI` : ' · Tutti al sicuro')
             + (declaration?.assembly_point ? ` · ${declaration.assembly_point}` : '')
             + (declaration?.flags?.length ? ` · CRITICITÀ: ${declaration.flags.join(', ')}` : '');
-        if (incidentId) {
+        await db.execute({
+            sql: `INSERT INTO emergency_incidents (incident_type, class_name, source, triggered_at, triggered_ts, resolved_at, status, summary, present_total, safe_count, missing_json, declaration_json, declared_by)
+                  VALUES (?, ?, ?, ?, ?, ?, 'resolved', ?, ?, ?, ?, ?, ?)`,
+            args: [
+                isDrill ? 'emergency_drill' : 'emergency_real',
+                reportCls,
+                curGlobal?.source || 'Istituto',
+                curGlobal?.triggered_at || nowStr,
+                Number(curGlobal?.started_ts || nowTs),
+                nowStr,
+                clsSummary,
+                totalPresent,
+                safeCnt,
+                missingList.length ? JSON.stringify(missingList) : null,
+                declaration ? JSON.stringify(declaration) : null,
+                req.user?.name || 'Docente'
+            ]
+        });
+        await logAudit(req, isDrill ? 'EMERGENCY_DRILL_CLASS_REPORT' : 'EMERGENCY_REAL_CLASS_REPORT', reportCls, `${clsSummary} (${elapsedSec}s)`);
+    }
+
+    if (closeSchool || !curGlobal?.active) {
+        // Chiudi l'emergenza per TUTTA la scuola (+ eventuali chiavi legacy per singola classe)
+        const reportedCnt = Object.keys(nextReports).length;
+        const totalSafeAll = Object.values(nextReports).reduce((a, r) => a + Number(r.safe_count || 0), 0);
+        const totalPresAll = Object.values(nextReports).reduce((a, r) => a + Number(r.total_present || 0), 0);
+        const totalMissAll = Object.values(nextReports).reduce((a, r) => a + Number(r.missing_count || 0), 0);
+        const schoolCloseSummary = `${isDrill ? 'Prova Istituto' : 'Evacuazione Istituto'} conclusa in ${elapsedSec}s · ${reportedCnt} classi verificate`
+            + (totalPresAll > 0 ? ` (${totalSafeAll}/${totalPresAll} al sicuro${totalMissAll ? `, ${totalMissAll} dispersi` : ''})` : '');
+
+        await setAppConfigJson('emergency_mode:ALL', {
+            active: false,
+            scope: 'school',
+            mode: null,
+            incident_id: null,
+            triggered_at: null,
+            started_ts: null,
+            source: null,
+            last_elapsed_sec: elapsedSec,
+            class_reports: nextReports
+        });
+        // Pulisce anche eventuali vecchi record emergency_mode:<cls>
+        const legacyRows = (await db.execute("SELECT key FROM app_config WHERE key LIKE 'emergency_mode:%' AND key != 'emergency_mode:ALL'")).rows;
+        for (const lr of legacyRows) {
+            await setAppConfigJson(lr.key, { active: false, mode: null, last_elapsed_sec: elapsedSec });
+        }
+        if (curGlobal?.incident_id) {
             await db.execute({
-                sql: `UPDATE emergency_incidents
-                      SET status = 'resolved', resolved_at = ?, summary = ?, present_total = ?, safe_count = ?, missing_json = ?, declaration_json = ?, declared_by = ?
-                      WHERE id = ?`,
-                args: [
-                    nowStr, declSummary, payload.total_present, payload.safe_count,
-                    missingList.length ? JSON.stringify(missingList) : null,
-                    declaration ? JSON.stringify(declaration) : null,
-                    req.user?.name || 'Docente',
-                    Number(incidentId)
-                ]
+                sql: "UPDATE emergency_incidents SET status = 'resolved', resolved_at = ?, summary = ?, present_total = ?, safe_count = ?, declared_by = ? WHERE id = ?",
+                args: [nowStr, schoolCloseSummary, totalPresAll, totalSafeAll, req.user?.name || 'Dirigenza', Number(curGlobal.incident_id)]
             });
         } else {
             await db.execute({
-                sql: `UPDATE emergency_incidents
-                      SET status = 'resolved', resolved_at = ?, summary = ?, present_total = ?, safe_count = ?, missing_json = ?, declaration_json = ?, declared_by = ?
-                      WHERE class_name = ? AND status = 'active' AND incident_type IN ('emergency_real', 'emergency_drill')`,
-                args: [
-                    nowStr, declSummary, payload.total_present, payload.safe_count,
-                    missingList.length ? JSON.stringify(missingList) : null,
-                    declaration ? JSON.stringify(declaration) : null,
-                    req.user?.name || 'Docente',
-                    cls
-                ]
+                sql: "UPDATE emergency_incidents SET status = 'resolved', resolved_at = ?, declared_by = ? WHERE status = 'active' AND incident_type IN ('emergency_real', 'emergency_drill')",
+                args: [nowStr, req.user?.name || 'Dirigenza']
             });
         }
+        await logAudit(req, isDrill ? 'EMERGENCY_DRILL_END' : 'EMERGENCY_REAL_END', 'INTERO ISTITUTO', schoolCloseSummary);
+        const closedState = await getEffectiveEmergencyState(reportCls || null);
+        return res.json({ ok: true, school_closed: true, emergencyState: { ...closedState, last_elapsed_sec: elapsedSec } });
     }
 
-    const action = active
-        ? (isDrill ? 'EMERGENCY_DRILL_START' : 'EMERGENCY_REAL_START')
-        : (isDrill ? 'EMERGENCY_DRILL_END' : 'EMERGENCY_REAL_END');
-    const details = active
-        ? (isDrill ? 'PROVA DI EVACUAZIONE (Esercitazione) avviata' : 'EVACUAZIONE REALE avviata')
-        : `${isDrill ? 'Prova evacuazione' : 'Evacuazione reale'} chiusa: ${payload.safe_count}/${payload.total_present} al sicuro (${elapsedSec}s)${missingList.length ? ' · DISPERSI: ' + missingList.map(m => m.name).join(', ') : ''}`;
-
-    await logAudit(req, action, cls, details);
-    res.json({ ok: true, emergencyState: payload });
+    // Solo salvataggio verbale classe: l'emergenza di istituto resta attiva per le altre classi
+    const updatedGlobal = { ...curGlobal, class_reports: nextReports };
+    await setAppConfigJson('emergency_mode:ALL', updatedGlobal);
+    const fullState = await getEffectiveEmergencyState(reportCls || null);
+    res.json({ ok: true, school_closed: false, class_reported: reportCls, emergencyState: { ...fullState, last_elapsed_sec: elapsedSec } });
 });
 
-// Stato emergenze attive cross-classe (per TUTTI gli utenti autenticati — studenti sempre avvisati, docenti solo se in orario!)
+// Stato emergenze attive cross-classe / INTERO ISTITUTO (studenti sempre avvisati, docenti solo se in orario!)
 app.get('/api/emergencies/active', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    const [cfgRows, tScheds] = await Promise.all([
-        db.execute("SELECT key, value FROM app_config WHERE key LIKE 'emergency_mode:%'"),
+    const [schoolEm, tScheds] = await Promise.all([
+        getEffectiveEmergencyState(req.user.role === 'studente' ? req.user.class_name : null),
         getAppConfigJson('teacher_schedules', SEED_TEACHER_SCHEDULES)
     ]);
     const isStud = req.user.role === 'studente';
     const isAdminOrDir = req.user.role === 'admin' || req.user.role === 'dirigente';
     const duty = evaluateTeacherDuty(req.user, tScheds);
+
     const activeList = [];
-    for (const row of cfgRows.rows) {
-        try {
-            const cls = row.key.slice('emergency_mode:'.length);
-            const val = JSON.parse(row.value);
-            if (!val?.active) continue;
-            if (isStud && cls !== 'ALL' && cls !== req.user.class_name) continue;
-            activeList.push({ class_name: cls, ...val });
-        } catch (e) {}
+    if (schoolEm && schoolEm.active) {
+        activeList.push(schoolEm);
+    } else {
+        // Fallback eventuali record legacy per singola classe
+        const cfgRows = await db.execute("SELECT key, value FROM app_config WHERE key LIKE 'emergency_mode:%' AND key != 'emergency_mode:ALL'");
+        for (const row of cfgRows.rows) {
+            try {
+                const c = row.key.slice('emergency_mode:'.length);
+                const val = JSON.parse(row.value);
+                if (!val?.active) continue;
+                if (isStud && c !== req.user.class_name) continue;
+                activeList.push({ class_name: c, scope: 'class', ...val });
+            } catch (e) {}
+        }
     }
+
     const shouldSoundSiren = activeList.length > 0 && (isStud || isAdminOrDir || duty.on_duty_now);
     res.json({
         active: activeList.length > 0,
+        school_emergency: activeList[0] || null,
         emergencies: activeList,
         on_duty_now: (isStud || isAdminOrDir) ? true : duty.on_duty_now,
         should_sound_siren: shouldSoundSiren
@@ -6918,27 +7044,33 @@ app.post('/api/hardware/event', async (req, res) => {
     if (eventType === 'emergency_button') {
         const active = state !== undefined ? Boolean(state) : true;
         const mode = req.body.mode === 'drill' ? 'drill' : 'real';
+        const nowTs = Date.now();
+        const nowStr = romeDateTime();
         const payload = {
             active,
+            scope: 'school',
+            class_name: 'ALL',
+            origin_class: cls || 'ISTITUTO',
             mode: active ? mode : null,
-            triggered_at: active ? romeDateTime() : null,
-            started_ts: active ? Date.now() : null,
-            source: `HW:${deviceCode}`
+            triggered_at: active ? nowStr : null,
+            started_ts: active ? nowTs : null,
+            source: `HW:${deviceCode}`,
+            class_reports: {}
         };
         if (active) {
             const insHw = await db.execute({
-                sql: "INSERT INTO emergency_incidents (incident_type, class_name, source, triggered_at, triggered_ts, status, summary) VALUES (?, ?, ?, ?, ?, 'active', ?)",
-                args: [mode === 'drill' ? 'emergency_drill' : 'emergency_real', cls, `HW:${deviceCode}`, romeDateTime(), Date.now(), `Allarme hardware (${mode}) da ${deviceCode} su ${cls}`]
+                sql: "INSERT INTO emergency_incidents (incident_type, class_name, source, triggered_at, triggered_ts, status, summary) VALUES (?, 'INTERO ISTITUTO', ?, ?, ?, 'active', ?)",
+                args: [mode === 'drill' ? 'emergency_drill' : 'emergency_real', `HW:${deviceCode}`, nowStr, nowTs, `Allarme hardware EN54/ESP32 (${mode}) — Intero Istituto da ${deviceCode}`]
             }).catch(() => null);
             if (insHw?.lastInsertRowid) payload.incident_id = Number(insHw.lastInsertRowid);
         } else {
             await db.execute({
-                sql: "UPDATE emergency_incidents SET status = 'resolved', resolved_at = ? WHERE class_name = ? AND status = 'active' AND incident_type IN ('emergency_real', 'emergency_drill')",
-                args: [romeDateTime(), cls]
+                sql: "UPDATE emergency_incidents SET status = 'resolved', resolved_at = ? WHERE status = 'active' AND incident_type IN ('emergency_real', 'emergency_drill')",
+                args: [nowStr]
             }).catch(() => {});
         }
-        await setAppConfigJson(`emergency_mode:${cls}`, payload);
-        await logAudit(req, active ? (mode === 'drill' ? 'HW_DRILL_TRIGGERED' : 'HW_EMERGENCY_TRIGGERED') : 'HW_EMERGENCY_CLEARED', cls, `Pulsante fisico (${mode}) su ${deviceCode}`);
+        await setAppConfigJson('emergency_mode:ALL', payload);
+        await logAudit(req, active ? (mode === 'drill' ? 'HW_DRILL_TRIGGERED' : 'HW_EMERGENCY_TRIGGERED') : 'HW_EMERGENCY_CLEARED', 'INTERO ISTITUTO', `Allarme hardware (${mode}) su ${deviceCode}`);
         return res.json({ ok: true, emergencyState: payload });
     }
 
