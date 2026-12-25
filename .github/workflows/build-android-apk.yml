@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Tag opzionale per pubblicare una GitHub Release (es. v5.5.0)'
+        description: 'Tag opzionale per pubblicare una GitHub Release (es. v5.6.0)'
         required: false
         default: ''
 
@@ -68,8 +68,8 @@ jobs:
         run: |
           VNAME=$(grep -E 'versionName[[:space:]]*=' android/app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
           VCODE=$(grep -E 'versionCode[[:space:]]*=' android/app/build.gradle.kts | head -n1 | sed -E 's/[^0-9]//g')
-          echo "name=${VNAME:-5.5.0}" >> "$GITHUB_OUTPUT"
-          echo "code=${VCODE:-11}" >> "$GITHUB_OUTPUT"
+          echo "name=${VNAME:-5.6.0}" >> "$GITHUB_OUTPUT"
+          echo "code=${VCODE:-12}" >> "$GITHUB_OUTPUT"
           echo "Versione rilevata: v${VNAME} (#${VCODE})"
 
       - name: Compila APK (Release firmato)
@@ -124,6 +124,8 @@ jobs:
             - Laboratorio CAD interattivo (piantine reali Misure/Sistemi/TPSEE + Armadio)
             - Circolari selettive per classe direttamente dentro Aula
             - Banchi orientati Cattedra-in-alto con Di Michele (#07) centrato
-            - Orario 09/11/2026 su tutte le 22 classi + Trova Docente live
+            - Tutti i 60 Docenti & ITP (50 Docenti + 10 ITP) con Trova Prof & ITP Live sincronizzato
+            - Fix Roselli (TPSEE 3AEE) e Guadagnoli (Elettrotecnica 3AEE)
+            - Planimetria Lab. Misure e Lab. Sistemi ridisegnate fedeli 1:1 al sito
             - Proposta automatica aggiornamento all'accesso (Subito / Rimanda / Un altro momento)
           files: SmartCheck-FIELD-OS-v${{ steps.ver.outputs.name }}.apk
