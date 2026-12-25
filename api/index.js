@@ -30,6 +30,57 @@ const DEFAULT_WATCHDOG_CONFIG = {
     esp_max_temp_c: 68
 };
 
+// Orario settimanale reale dei docenti (dal 09/11/2026) incrociato con SEED_TIMETABLE
+const SEED_TEACHER_SCHEDULES = {"petrilli.antonio": {"full_name": "Prof. Antonio Petrilli", "dept": "ELETTRONICA", "days": {"lun": [{"cls": "5AEE", "subject": "ELETTROTECNICA"}, {"cls": "4AEE", "subject": "SISTEMI AUTOMATICI"}, {"cls": "4AEE", "subject": "SISTEMI AUTOMATICI"}, null, null], "mar": [{"cls": "5AEE", "subject": "ELETTROTECNICA"}, {"cls": "5AEE", "subject": "ELETTROTECNICA"}, {"cls": "3AEE", "subject": "SISTEMI AUTOMATICI"}, {"cls": "3AEE", "subject": "SISTEMI AUTOMATICI"}, null], "mer": [null, null, {"cls": "3AEE", "subject": "SISTEMI AUTOMATICI"}, null, null], "gio": [{"cls": "4AEE", "subject": "SISTEMI AUTOMATICI"}, null, null, {"cls": "5AEE", "subject": "ELETTROTECNICA"}, {"cls": "5AEE", "subject": "ELETTROTECNICA"}], "ven": [{"cls": "4AEE", "subject": "SISTEMI AUTOMATICI"}, null, {"cls": "3AEE", "subject": "SISTEMI AUTOMATICI"}, null, null], "sab": [null, null, null, null, null]}}, "mascio.fabio": {"full_name": "Prof. Fabio Mascio", "dept": "ELETTRONICA", "days": {"lun": [{"cls": "1AEE", "subject": "FONDAMENTI ELETTR."}, {"cls": "1AEE", "subject": "FONDAMENTI"}, null, {"cls": "5AEE", "subject": "TPSEE"}, {"cls": "5AEE", "subject": "TPSEE"}], "mar": [{"cls": "4AEE", "subject": "ELETTROTECNICA"}, {"cls": "4AEE", "subject": "ELETTROTECNICA"}, null, null, null], "mer": [{"cls": "4AEE", "subject": "ELETTROTECNICA"}, {"cls": "4AEE", "subject": "ELETTROTECNICA"}, {"cls": "5AEE", "subject": "TPSEE"}, null, null], "gio": [{"cls": "1AEE", "subject": "FONDAMENTI ELETTR."}, {"cls": "5AEE", "subject": "TPSEE"}, null, null, null], "ven": [null, null, {"cls": "5AEE", "subject": "TPSEE"}, {"cls": "5AEE", "subject": "TPSEE"}, {"cls": "4AEE", "subject": "ELETTROTECNICA"}], "sab": [null, null, null, null, null]}}, "roselli.michele": {"full_name": "Prof. Michele Roselli", "dept": "ELETTRONICA", "days": {"lun": [{"cls": "3AEE", "subject": "TPSEE"}, {"cls": "5AEE", "subject": "SISTEMI AUTOMATICI"}, null, {"cls": "4AEE", "subject": "TPSEE"}, {"cls": "4AEE", "subject": "TPSEE"}], "mar": [null, null, null, {"cls": "4AEE", "subject": "TPSEE"}, {"cls": "5AEE", "subject": "SISTEMI AUTOMATICI"}], "mer": [{"cls": "3AEE", "subject": "TPSEE"}, {"cls": "5AEE", "subject": "SISTEMI AUTOMATICI"}, null, {"cls": "3AEE", "subject": "ELETTROTECNICA"}, {"cls": "3AEE", "subject": "ELETTROTECNICA"}], "gio": [null, null, {"cls": "3AEE", "subject": "TPSEE"}, {"cls": "3AEE", "subject": "TPSEE"}, {"cls": "4AEE", "subject": "TPSEE"}], "ven": [{"cls": "3AEE", "subject": "ELETTROTECNICA"}, {"cls": "3AEE", "subject": "ELETTROTECNICA"}, null, null, null], "sab": [{"cls": "3AEE", "subject": "ELETTROTECNICA"}, {"cls": "3AEE", "subject": "ELETTROTECNICA"}, {"cls": "5AEE", "subject": "SISTEMI AUTOMATICI"}, {"cls": "5AEE", "subject": "SISTEMI AUTOMATICI"}, null]}}};
+
+function evaluateTeacherDuty(user, schedulesMap) {
+    if (!user) return { has_schedule: false, on_duty_now: false, dept: null, day_key: 'lun', current_hour: null, current_slot: null, next_hour: null, next_slot: null, today_slots: [] };
+    if (user.role === 'admin' || user.role === 'dirigente') {
+        return { has_schedule: false, on_duty_now: true, always_on: true, dept: 'ALL', day_key: 'lun', current_hour: null, current_slot: null, next_hour: null, next_slot: null, today_slots: [] };
+    }
+    const uname = String(user.username || '').trim().toLowerCase();
+    const sched = (schedulesMap && schedulesMap[uname]) || SEED_TEACHER_SCHEDULES[uname] || null;
+    const clock = getRomeClockInfo();
+    const dayMap = { Mon: 'lun', Tue: 'mar', Wed: 'mer', Thu: 'gio', Fri: 'ven', Sat: 'sab', Sun: 'dom' };
+    const dayKey = dayMap[clock.weekday] || 'lun';
+    const ranges = [[505, 585], [585, 645], [645, 705], [705, 765], [765, 815]];
+    let curIdx = -1;
+    for (let i = 0; i < ranges.length; i++) {
+        if (clock.totalMin >= ranges[i][0] && clock.totalMin < ranges[i][1]) { curIdx = i; break; }
+    }
+    if (!sched) {
+        // Docente senza orario caricato: considerato in servizio durante l'orario scolastico (08:25-13:35 Lun-Sab)
+        const inSchool = dayKey !== 'dom' && curIdx >= 0;
+        return { has_schedule: false, on_duty_now: inSchool, dept: null, day_key: dayKey, current_hour: curIdx >= 0 ? curIdx + 1 : null, current_slot: null, next_hour: null, next_slot: null, today_slots: [] };
+    }
+    const rawToday = (sched.days && Array.isArray(sched.days[dayKey])) ? sched.days[dayKey] : [null, null, null, null, null];
+    const todaySlots = SEED_TIMETABLE.slots.map((sl, idx) => ({
+        hour: sl.hour,
+        start: sl.start,
+        end: sl.end,
+        cls: rawToday[idx]?.cls || null,
+        subject: rawToday[idx]?.subject || null
+    }));
+    const currentSlot = (curIdx >= 0 && rawToday[curIdx]) ? todaySlots[curIdx] : null;
+    let nextSlot = null;
+    const searchFrom = curIdx >= 0 ? curIdx + 1 : (clock.totalMin < 505 ? 0 : 5);
+    for (let i = searchFrom; i < 5; i++) {
+        if (rawToday[i]) { nextSlot = todaySlots[i]; break; }
+    }
+    return {
+        has_schedule: true,
+        on_duty_now: Boolean(currentSlot),
+        dept: sched.dept || 'ELETTRONICA',
+        day_key: dayKey,
+        current_hour: curIdx >= 0 ? curIdx + 1 : null,
+        current_slot: currentSlot,
+        next_hour: nextSlot ? nextSlot.hour : null,
+        next_slot: nextSlot,
+        today_slots: todaySlots,
+        weekly: sched.days || {}
+    };
+}
+
 function normalizeClassKeyForTimetable(cls) {
     return String(cls || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
@@ -1478,6 +1529,22 @@ async function ensureDb() {
             created_at TEXT NOT NULL,
             created_by TEXT NOT NULL,
             timetable_json TEXT NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS emergency_incidents (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            incident_type TEXT NOT NULL,
+            class_name TEXT NOT NULL,
+            source TEXT NOT NULL,
+            triggered_at TEXT NOT NULL,
+            triggered_ts INTEGER NOT NULL,
+            resolved_at TEXT,
+            status TEXT NOT NULL DEFAULT 'active',
+            summary TEXT,
+            present_total INTEGER DEFAULT 0,
+            safe_count INTEGER DEFAULT 0,
+            missing_json TEXT,
+            declaration_json TEXT,
+            declared_by TEXT
         )`
     ], 'write');
 
@@ -1723,6 +1790,13 @@ async function ensureDb() {
                 args: [SEED_TIMETABLE.version_label, SEED_TIMETABLE.effective_date, SEED_TIMETABLE.source, romeDateTime(), JSON.stringify(SEED_TIMETABLE)]
             });
         }
+    } catch (e) {}
+
+    try {
+        await db.execute({
+            sql: "INSERT OR IGNORE INTO app_config (key, value) VALUES ('teacher_schedules', ?)",
+            args: [JSON.stringify(SEED_TEACHER_SCHEDULES)]
+        });
     } catch (e) {}
 
     dbReady = true;
@@ -5455,6 +5529,12 @@ app.post('/api/devices/heartbeat', async (req, res) => {
     if (tampered && !wasTampered) {
         await logAudit(req, 'DEVICE_TAMPER_REAL', code, `ALLARME ANTIFURTO su ${name} (${location}) — Motivo: ${tamperReason || 'manomissione'}`);
     }
+    if (tampered && !wasTampered) {
+        await db.execute({
+            sql: "INSERT INTO emergency_incidents (incident_type, class_name, source, triggered_at, triggered_ts, status, summary) VALUES ('tamper', ?, ?, ?, ?, 'active', ?)",
+            args: [clsName || '5AEE', `ESP32 ${code}`, romeDateTime(), now, `Manomissione ${name} (${location}): ${tamperReason || 'rimozione rilevata'}`]
+        }).catch(() => {});
+    }
 
     // Feedback fisico live da mostrare su LED RGB / OLED / Buzzer dell'ESP32
     const today = romeDate();
@@ -5643,6 +5723,10 @@ app.post('/api/devices/command', requireAdmin, async (req, res) => {
         await db.execute({ sql: "UPDATE esp_devices SET is_tampered = 0, tamper_reason = NULL, status = 'online', pending_command = ? WHERE device_code = ?", args: [command, code] });
     } else if (command === 'TEST_TAMPER') {
         await db.execute({ sql: "UPDATE esp_devices SET is_tampered = 1, tamper_reason = 'TEST_ALLARME_ADMIN', status = 'tamper', pending_command = ? WHERE device_code = ?", args: [command, code] });
+        await db.execute({
+            sql: "INSERT INTO emergency_incidents (incident_type, class_name, source, triggered_at, triggered_ts, status, summary) VALUES ('tamper', '5AEE', ?, ?, ?, 'active', ?)",
+            args: [`ESP32 ${code}`, romeDateTime(), Date.now(), `Test allarme antifurto su ${code}`]
+        }).catch(() => {});
     } else {
         await db.execute({ sql: 'UPDATE esp_devices SET pending_command = ? WHERE device_code = ?', args: [command, code] });
     }
@@ -5672,8 +5756,12 @@ app.post('/api/devices/tamper', requireAdminOrDirigente, async (req, res) => {
 });
 
 // ================= ALLARMI ANTIFURTO / TAMPER LIVE (SOLO ADMIN & DIRIGENTE) =================
-app.get('/api/security/tamper-status', requireAdminOrDirigente, async (req, res) => {
-    const r = await db.execute("SELECT device_code, device_name, location, class_name, fleet_id, tamper_reason, chip_temp_c, hall_value, rssi, reset_reason, last_seen, telemetry_json FROM esp_devices WHERE is_tampered = 1 ORDER BY last_seen DESC");
+app.get('/api/security/tamper-status', requireStaff, async (req, res) => {
+    const [r, tScheds] = await Promise.all([
+        db.execute("SELECT device_code, device_name, location, class_name, fleet_id, tamper_reason, chip_temp_c, hall_value, rssi, reset_reason, last_seen, telemetry_json FROM esp_devices WHERE is_tampered = 1 ORDER BY last_seen DESC"),
+        getAppConfigJson('teacher_schedules', SEED_TEACHER_SCHEDULES)
+    ]);
+    const duty = evaluateTeacherDuty(req.user, tScheds);
     const alerts = r.rows.map(d => {
         let telem = null;
         try { telem = d.telemetry_json ? JSON.parse(d.telemetry_json) : null; } catch (e) {}
@@ -5692,18 +5780,35 @@ app.get('/api/security/tamper-status', requireAdminOrDirigente, async (req, res)
             telemetry: telem
         };
     });
-    res.json({ active: alerts.length > 0, count: alerts.length, alerts });
+    const isAdminOrDir = req.user.role === 'admin' || req.user.role === 'dirigente';
+    res.json({
+        active: alerts.length > 0,
+        count: alerts.length,
+        alerts,
+        on_duty_now: isAdminOrDir ? true : duty.on_duty_now,
+        should_sound_siren: alerts.length > 0 && (isAdminOrDir || duty.on_duty_now),
+        can_reset: isAdminOrDir
+    });
 });
 
 app.post('/api/security/tamper-reset', requireAdminOrDirigente, async (req, res) => {
     const code = String(req.body.device_code || 'ALL').trim().toUpperCase();
+    const nowStr = romeDateTime();
     if (code === 'ALL') {
         await db.execute("UPDATE esp_devices SET is_tampered = 0, tamper_reason = NULL, status = 'online', pending_command = 'CLEAR_TAMPER' WHERE is_tampered = 1");
+        await db.execute({
+            sql: "UPDATE emergency_incidents SET status = 'resolved', resolved_at = ?, declared_by = ? WHERE incident_type = 'tamper' AND status = 'active'",
+            args: [nowStr, req.user.name]
+        });
         await logAudit(req, 'TAMPER_ALARM_RESET_ALL', 'ALL_ESP32', `Tutti gli allarmi antifurto resettati da ${req.user.role} (${req.user.name})`);
     } else {
         await db.execute({
             sql: "UPDATE esp_devices SET is_tampered = 0, tamper_reason = NULL, status = 'online', pending_command = 'CLEAR_TAMPER' WHERE device_code = ?",
             args: [code]
+        });
+        await db.execute({
+            sql: "UPDATE emergency_incidents SET status = 'resolved', resolved_at = ?, declared_by = ? WHERE incident_type = 'tamper' AND status = 'active' AND source LIKE ?",
+            args: [nowStr, req.user.name, `%${code}%`]
         });
         await logAudit(req, 'TAMPER_ALARM_RESET', code, `Allarme antifurto resettato da ${req.user.role} (${req.user.name})`);
     }
@@ -5788,34 +5893,174 @@ app.post('/api/exam-mode', requireStaff, async (req, res) => {
 app.post('/api/emergency/state', requireStaff, async (req, res) => {
     const cls = String(req.body.class_name || '').trim();
     if (!cls) return res.status(400).json({ error: 'Classe mancante' });
-    const cur = await getAppConfigJson(`emergency_mode:${cls}`, { active: false, mode: 'real' });
     const active = Boolean(req.body.active);
+
+    // Solo Admin, Dirigente o hardware EN54/ESP32 possono AVVIARE una nuova emergenza/prova; i Docenti chiudono e inviano il verbale
+    if (active && !isDevice(req) && req.user && !['admin', 'dirigente'].includes(req.user.role)) {
+        return res.status(403).json({ error: 'Le emergenze si attivano in automatico (EN54 / sensori) oppure dalla Dirigenza.' });
+    }
+
+    const cur = await getAppConfigJson(`emergency_mode:${cls}`, { active: false, mode: 'real' });
     const mode = req.body.mode === 'drill' ? 'drill' : (req.body.mode === 'real' ? 'real' : (cur?.mode || 'real'));
     const nowTs = Date.now();
+    const nowStr = romeDateTime();
     const elapsedSec = (!active && cur?.started_ts) ? Math.max(0, Math.round((nowTs - Number(cur.started_ts)) / 1000)) : 0;
+    const isDrill = mode === 'drill';
+
+    let incidentId = cur?.incident_id || null;
+    if (active) {
+        const srcLabel = String(req.body.source || (req.user?.role === 'dirigente' ? 'Dirigenza' : `web:${req.user?.username || 'admin'}`)).slice(0, 80);
+        const ins = await db.execute({
+            sql: "INSERT INTO emergency_incidents (incident_type, class_name, source, triggered_at, triggered_ts, status, summary) VALUES (?, ?, ?, ?, ?, 'active', ?)",
+            args: [
+                isDrill ? 'emergency_drill' : 'emergency_real',
+                cls,
+                srcLabel,
+                nowStr,
+                nowTs,
+                isDrill ? `Prova di evacuazione su ${cls} (${srcLabel})` : `Evacuazione reale attiva su ${cls} (${srcLabel})`
+            ]
+        });
+        incidentId = Number(ins.lastInsertRowid);
+    }
+
+    const declaration = (!active && req.body.declaration && typeof req.body.declaration === 'object') ? req.body.declaration : null;
+    const missingList = Array.isArray(declaration?.missing_students) ? declaration.missing_students : [];
 
     const payload = {
         active,
         mode: active ? mode : null,
-        triggered_at: active ? romeDateTime() : null,
+        incident_id: active ? incidentId : null,
+        triggered_at: active ? nowStr : null,
         started_ts: active ? nowTs : null,
-        source: active ? (req.body.source || `web:${req.user?.username || 'staff'}`) : null,
+        source: active ? (req.body.source || (req.user?.role === 'dirigente' ? 'Dirigenza' : `web:${req.user?.username || 'admin'}`)) : null,
         safe_count: Number(req.body.safe_count || 0),
         total_present: Number(req.body.total_present || 0),
         last_elapsed_sec: elapsedSec
     };
     await setAppConfigJson(`emergency_mode:${cls}`, payload);
 
-    const isDrill = mode === 'drill';
+    if (!active) {
+        const declSummary = `${isDrill ? 'Prova' : 'Evacuazione'} chiusa: ${payload.safe_count}/${payload.total_present} al sicuro`
+            + (missingList.length > 0 ? ` · ${missingList.length} DISPERSI` : ' · Tutti al sicuro')
+            + (declaration?.assembly_point ? ` · ${declaration.assembly_point}` : '')
+            + (declaration?.flags?.length ? ` · CRITICITÀ: ${declaration.flags.join(', ')}` : '');
+        if (incidentId) {
+            await db.execute({
+                sql: `UPDATE emergency_incidents
+                      SET status = 'resolved', resolved_at = ?, summary = ?, present_total = ?, safe_count = ?, missing_json = ?, declaration_json = ?, declared_by = ?
+                      WHERE id = ?`,
+                args: [
+                    nowStr, declSummary, payload.total_present, payload.safe_count,
+                    missingList.length ? JSON.stringify(missingList) : null,
+                    declaration ? JSON.stringify(declaration) : null,
+                    req.user?.name || 'Docente',
+                    Number(incidentId)
+                ]
+            });
+        } else {
+            await db.execute({
+                sql: `UPDATE emergency_incidents
+                      SET status = 'resolved', resolved_at = ?, summary = ?, present_total = ?, safe_count = ?, missing_json = ?, declaration_json = ?, declared_by = ?
+                      WHERE class_name = ? AND status = 'active' AND incident_type IN ('emergency_real', 'emergency_drill')`,
+                args: [
+                    nowStr, declSummary, payload.total_present, payload.safe_count,
+                    missingList.length ? JSON.stringify(missingList) : null,
+                    declaration ? JSON.stringify(declaration) : null,
+                    req.user?.name || 'Docente',
+                    cls
+                ]
+            });
+        }
+    }
+
     const action = active
         ? (isDrill ? 'EMERGENCY_DRILL_START' : 'EMERGENCY_REAL_START')
         : (isDrill ? 'EMERGENCY_DRILL_END' : 'EMERGENCY_REAL_END');
     const details = active
         ? (isDrill ? 'PROVA DI EVACUAZIONE (Esercitazione) avviata' : 'EVACUAZIONE REALE avviata')
-        : `${isDrill ? 'Prova evacuazione' : 'Evacuazione reale'} chiusa: ${payload.safe_count}/${payload.total_present} al sicuro (${elapsedSec}s)`;
+        : `${isDrill ? 'Prova evacuazione' : 'Evacuazione reale'} chiusa: ${payload.safe_count}/${payload.total_present} al sicuro (${elapsedSec}s)${missingList.length ? ' · DISPERSI: ' + missingList.map(m => m.name).join(', ') : ''}`;
 
     await logAudit(req, action, cls, details);
     res.json({ ok: true, emergencyState: payload });
+});
+
+// Stato emergenze attive cross-classe (per TUTTI gli utenti autenticati — studenti sempre avvisati, docenti solo se in orario!)
+app.get('/api/emergencies/active', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const [cfgRows, tScheds] = await Promise.all([
+        db.execute("SELECT key, value FROM app_config WHERE key LIKE 'emergency_mode:%'"),
+        getAppConfigJson('teacher_schedules', SEED_TEACHER_SCHEDULES)
+    ]);
+    const isStud = req.user.role === 'studente';
+    const isAdminOrDir = req.user.role === 'admin' || req.user.role === 'dirigente';
+    const duty = evaluateTeacherDuty(req.user, tScheds);
+    const activeList = [];
+    for (const row of cfgRows.rows) {
+        try {
+            const cls = row.key.slice('emergency_mode:'.length);
+            const val = JSON.parse(row.value);
+            if (!val?.active) continue;
+            if (isStud && cls !== 'ALL' && cls !== req.user.class_name) continue;
+            activeList.push({ class_name: cls, ...val });
+        } catch (e) {}
+    }
+    const shouldSoundSiren = activeList.length > 0 && (isStud || isAdminOrDir || duty.on_duty_now);
+    res.json({
+        active: activeList.length > 0,
+        emergencies: activeList,
+        on_duty_now: (isStud || isAdminOrDir) ? true : duty.on_duty_now,
+        should_sound_siren: shouldSoundSiren
+    });
+});
+
+// Archivio storico completo di tutte le emergenze e allarmi tamper (Docenti, Dirigente, Admin)
+app.get('/api/emergencies/history', requireStaff, async (req, res) => {
+    const [incRes, tScheds] = await Promise.all([
+        db.execute("SELECT * FROM emergency_incidents ORDER BY CASE status WHEN 'active' THEN 0 ELSE 1 END, id DESC LIMIT 60"),
+        getAppConfigJson('teacher_schedules', SEED_TEACHER_SCHEDULES)
+    ]);
+    const duty = evaluateTeacherDuty(req.user, tScheds);
+    const isAdminOrDir = req.user.role === 'admin' || req.user.role === 'dirigente';
+    const incidents = incRes.rows.map(r => ({
+        ...r,
+        id: Number(r.id),
+        present_total: Number(r.present_total || 0),
+        safe_count: Number(r.safe_count || 0),
+        missing: (() => { try { return r.missing_json ? JSON.parse(r.missing_json) : []; } catch (e) { return []; } })(),
+        declaration: (() => { try { return r.declaration_json ? JSON.parse(r.declaration_json) : null; } catch (e) { return null; } })()
+    }));
+    res.json({
+        incidents,
+        active_count: incidents.filter(i => i.status === 'active').length,
+        on_duty_now: isAdminOrDir ? true : duty.on_duty_now,
+        duty
+    });
+});
+
+// Orario personale e stato turno live del Docente autenticato
+app.get('/api/teacher/my-schedule', requireStaff, async (req, res) => {
+    const [tScheds, attRes, stuRes] = await Promise.all([
+        getAppConfigJson('teacher_schedules', SEED_TEACHER_SCHEDULES),
+        db.execute({ sql: "SELECT class_name, status FROM attendance WHERE date = ?", args: [romeDate()] }),
+        db.execute("SELECT class_name, COUNT(*) as total FROM users WHERE role = 'studente' AND COALESCE(archived, 0) = 0 GROUP BY class_name")
+    ]);
+    const duty = evaluateTeacherDuty(req.user, tScheds);
+    const classStats = {};
+    stuRes.rows.forEach(r => { classStats[r.class_name] = { total: Number(r.total || 0), present: 0 }; });
+    attRes.rows.forEach(r => {
+        if (!classStats[r.class_name]) classStats[r.class_name] = { total: 0, present: 0 };
+        if (['presente', 'bagno', 'ritardo', 'seconda_ora', 'fuori_aula'].includes(r.status)) {
+            classStats[r.class_name].present++;
+        }
+    });
+    res.json({
+        username: req.user.username,
+        full_name: req.user.name,
+        role: req.user.role,
+        ...duty,
+        class_stats: classStats
+    });
 });
 
 const MAX_NOTICE_ATTACH_BYTES = Math.floor(3.2 * 1024 * 1024); // 3.2 MB binari max
@@ -6095,8 +6340,8 @@ app.get('/api/analytics/:cls', requireStaff, async (req, res) => {
     ]);
 
     const statsMap = {};
-    studs.rows.forEach(s => {
-        const slotNum = s.desk_id ? Number(String(s.desk_id).split('_')[1]) : null;
+    studs.rows.forEach((s, idx) => {
+        const slotNum = idx + 1;
         statsMap[Number(s.id)] = {
             id: Number(s.id),
             full_name: s.full_name,
@@ -6680,6 +6925,18 @@ app.post('/api/hardware/event', async (req, res) => {
             started_ts: active ? Date.now() : null,
             source: `HW:${deviceCode}`
         };
+        if (active) {
+            const insHw = await db.execute({
+                sql: "INSERT INTO emergency_incidents (incident_type, class_name, source, triggered_at, triggered_ts, status, summary) VALUES (?, ?, ?, ?, ?, 'active', ?)",
+                args: [mode === 'drill' ? 'emergency_drill' : 'emergency_real', cls, `HW:${deviceCode}`, romeDateTime(), Date.now(), `Allarme hardware (${mode}) da ${deviceCode} su ${cls}`]
+            }).catch(() => null);
+            if (insHw?.lastInsertRowid) payload.incident_id = Number(insHw.lastInsertRowid);
+        } else {
+            await db.execute({
+                sql: "UPDATE emergency_incidents SET status = 'resolved', resolved_at = ? WHERE class_name = ? AND status = 'active' AND incident_type IN ('emergency_real', 'emergency_drill')",
+                args: [romeDateTime(), cls]
+            }).catch(() => {});
+        }
         await setAppConfigJson(`emergency_mode:${cls}`, payload);
         await logAudit(req, active ? (mode === 'drill' ? 'HW_DRILL_TRIGGERED' : 'HW_EMERGENCY_TRIGGERED') : 'HW_EMERGENCY_CLEARED', cls, `Pulsante fisico (${mode}) su ${deviceCode}`);
         return res.json({ ok: true, emergencyState: payload });
