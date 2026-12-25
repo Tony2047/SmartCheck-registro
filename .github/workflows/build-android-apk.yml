@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Tag opzionale per pubblicare una GitHub Release (es. v5.4.1)'
+        description: 'Tag opzionale per pubblicare una GitHub Release (es. v5.5.0)'
         required: false
         default: ''
 
@@ -68,8 +68,8 @@ jobs:
         run: |
           VNAME=$(grep -E 'versionName[[:space:]]*=' android/app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
           VCODE=$(grep -E 'versionCode[[:space:]]*=' android/app/build.gradle.kts | head -n1 | sed -E 's/[^0-9]//g')
-          echo "name=${VNAME:-5.4.1}" >> "$GITHUB_OUTPUT"
-          echo "code=${VCODE:-10}" >> "$GITHUB_OUTPUT"
+          echo "name=${VNAME:-5.5.0}" >> "$GITHUB_OUTPUT"
+          echo "code=${VCODE:-11}" >> "$GITHUB_OUTPUT"
           echo "Versione rilevata: v${VNAME} (#${VCODE})"
 
       - name: Compila APK (Release firmato)
@@ -120,5 +120,10 @@ jobs:
             - Prova evacuazione Dirigente spostata in sottomenu protetto con conferma esplicita
             - Vista Docente identica al mockup + selettore giorno + evidenza ora in corso
             - CRUD Corsi Approvati per Admin e Dirigente
-            - Micro-animazioni fluide (ripple, press bounce, screen transitions) + auto-update APK migliorato
+            - Modalita LIM / Salvaschermo ambient sempre acceso (FLAG_KEEP_SCREEN_ON)
+            - Laboratorio CAD interattivo (piantine reali Misure/Sistemi/TPSEE + Armadio)
+            - Circolari selettive per classe direttamente dentro Aula
+            - Banchi orientati Cattedra-in-alto con Di Michele (#07) centrato
+            - Orario 09/11/2026 su tutte le 22 classi + Trova Docente live
+            - Proposta automatica aggiornamento all'accesso (Subito / Rimanda / Un altro momento)
           files: SmartCheck-FIELD-OS-v${{ steps.ver.outputs.name }}.apk
