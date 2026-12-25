@@ -222,9 +222,7 @@ fun EmergencyFullscreenTakeover(
             )
 
             Text(
-                text = if (isDrill) "PROVA DI EVACUAZIONE
-INTERO ISTITUTO" else "EVACUAZIONE REALE
-INTERO ISTITUTO",
+                text = if (isDrill) "PROVA DI EVACUAZIONE\nINTERO ISTITUTO" else "EVACUAZIONE REALE\nINTERO ISTITUTO",
                 color = Color.White,
                 fontWeight = FontWeight.Black,
                 fontSize = 26.sp,
