@@ -895,7 +895,7 @@
 
                     <h1 class="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[0.95] t-main">
                         SMARTCHECK<span class="t-accent">_</span><br>
-                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v43</span>
+                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v44</span>
                     </h1>
 
                     <!-- LIVE OSCILLOSCOPE / SIGNAL SUBSTRATE -->
@@ -3320,7 +3320,7 @@
     </div>
 
     <!-- ================= MODALE EMERGENZA / EVACUAZIONE REALE O PROVA (CONTRAPPELLO) ================= -->
-    <div id="modal-emergency" class="hidden fixed inset-0 z-[115] flex items-center justify-center hw-modal-backdrop p-2.5 sm:p-4">
+    <div id="modal-emergency" class="hidden fixed inset-0 z-[258] flex items-center justify-center hw-modal-backdrop p-2.5 sm:p-4">
         <div id="modal-emergency-box" class="hw-panel w-full max-w-2xl max-h-[94vh] p-4 sm:p-6 rounded-2xl flex flex-col overflow-hidden space-y-3.5" style="border: 2px solid var(--signal-red);">
             <div class="flex justify-between items-center pb-3 border-b" style="border-color: rgba(255,59,48,0.35);">
                 <div>
@@ -3444,7 +3444,7 @@
     </div>
 
     <!-- ================= MODALE ARCHIVIO STORICO EMERGENZE & STATO SIRENE (STAFF) ================= -->
-    <div id="modal-emergency-archive" class="hidden fixed inset-0 z-[136] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4" onclick="if(event.target===this) closeEmergencyArchiveModal()">
+    <div id="modal-emergency-archive" class="hidden fixed inset-0 z-[257] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4" onclick="if(event.target===this) closeEmergencyArchiveModal()">
         <div class="hw-panel hw-reticle w-full max-w-4xl max-h-[90vh] p-5 sm:p-6 rounded-2xl flex flex-col overflow-hidden gap-3.5">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b shrink-0" style="border-color: var(--border-hair);">
                 <div>
@@ -12498,6 +12498,9 @@
             if (active && !currentClass) {
                 return expandSchoolEmergencyCurtain();
             }
+            if (document.fullscreenElement) {
+                document.exitFullscreen?.().catch(() => {});
+            }
             if (active) {
                 schoolEmCurtainMinimized = true;
                 document.getElementById('school-emergency-curtain')?.classList.add('hidden');
@@ -12861,6 +12864,7 @@
             limLastNoticesHash = '';
             limLastTimelineHash = '';
             document.getElementById('overlay-lim-kiosk')?.classList.remove('hidden');
+            if (emergencyState?.active) applySchoolWideEmergencyVisuals(emergencyState, null);
             renderLimContent();
             updateClockDisplay();
             startLimAutoSlideTimer();
@@ -12871,6 +12875,7 @@
             ov?.classList.add('hidden');
             ov?.classList.remove('lim-emergency-real', 'lim-emergency-drill');
             if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+            if (emergencyState?.active) applySchoolWideEmergencyVisuals(emergencyState, null);
         }
         function toggleBrowserFullscreen() {
             const el = document.getElementById('overlay-lim-kiosk');
