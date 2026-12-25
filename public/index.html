@@ -684,7 +684,7 @@
 
                     <h1 class="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[0.95] t-main">
                         SMARTCHECK<span class="t-accent">_</span><br>
-                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v40</span>
+                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v41</span>
                     </h1>
 
                     <!-- LIVE OSCILLOSCOPE / SIGNAL SUBSTRATE -->
@@ -2201,7 +2201,7 @@
                         <button type="button" id="subtab-set-ai" onclick="switchAdminSettingsSection('ai')" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>AI &amp; CHIAVE GEMINI</button>
                         <button type="button" id="subtab-set-cv" onclick="switchAdminSettingsSection('cv')" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap"><i class="fa-solid fa-rotate mr-1"></i>CLASSEVIVA</button>
                         <button type="button" id="subtab-set-mail" onclick="switchAdminSettingsSection('mail')" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap"><i class="fa-solid fa-envelope mr-1"></i>EMAIL BREVO</button>
-                        <button type="button" id="subtab-set-ota" onclick="switchAdminSettingsSection('ota')" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap"><i class="fa-solid fa-cloud-arrow-up mr-1"></i>OTA &amp; WATCHDOG</button>
+                        <button type="button" id="subtab-set-ota" onclick="switchAdminSettingsSection('ota')" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap"><i class="fa-solid fa-cloud-arrow-up mr-1"></i>OTA, APP &amp; WATCHDOG</button>
                     </div>
                     <div class="flex items-center gap-1.5">
                         <button type="button" onclick="openTimetableModal()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-cyan);"><i class="fa-solid fa-table-cells mr-1"></i>ORARIO AI</button>
@@ -2475,6 +2475,30 @@
                                 </div>
                             </div>
                             <button type="button" onclick="saveWatchdogConfig()" class="hw-key-accent w-full py-2.5 rounded-xl font-mono text-xs uppercase">SALVA SOGLIE WATCHDOG</button>
+                        </div>
+
+                        <div class="lg:col-span-12 hw-inset p-5 rounded-2xl space-y-3.5" style="border-left: 4px solid var(--signal-emerald);">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest" style="color:var(--signal-emerald);"><i class="fa-brands fa-android mr-1"></i>APP ANDROID NATIVA // AUTO-AGGIORNAMENTO IN-APP</div>
+                                    <h3 class="font-display text-lg font-bold t-main">Pubblica Nuova Versione APK</h3>
+                                    <p id="app-rel-status-label" class="text-[11px] font-mono t-sub mt-0.5">Quando pubblichi una versione con Version Code maggiore, l'app Android rileva subito l'aggiornamento e propone il download + installazione in 1 tap.</p>
+                                </div>
+                                <span id="app-rel-badge" class="px-2.5 py-1 rounded-lg hw-surface-2 font-mono text-[10px] font-extrabold t-muted">v1.0.0 (#1)</span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                                <input type="text" id="app-rel-vname" placeholder="Versione (es. 1.1.0)" class="hw-input sm:col-span-2 px-3 py-2.5 rounded-xl font-mono text-xs font-bold">
+                                <input type="number" id="app-rel-vcode" min="1" value="1" placeholder="Code (es. 2)" class="hw-input sm:col-span-2 px-3 py-2.5 rounded-xl font-mono text-xs font-bold" title="Version Code numerico intero (deve aumentare ad ogni release)">
+                                <input type="url" id="app-rel-url" placeholder="URL HTTPS diretto al file SmartCheck.apk (es. GitHub Releases)" class="hw-input sm:col-span-8 px-3 py-2.5 rounded-xl font-mono text-xs">
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                                <input type="text" id="app-rel-notes" placeholder="Note di rilascio (es. Nuova schermata telemetria ESP32 e fix notifiche)..." class="hw-input sm:col-span-7 px-3 py-2 rounded-xl font-mono text-xs">
+                                <label class="sm:col-span-2 flex items-center gap-2 font-mono text-[11px] t-sub cursor-pointer px-1">
+                                    <input type="checkbox" id="app-rel-mandatory" class="accent-[var(--signal-amber)]">
+                                    <span>Obbligatorio</span>
+                                </label>
+                                <button type="button" onclick="saveAndroidAppRelease()" class="hw-key-accent sm:col-span-3 py-2.5 px-4 rounded-xl font-mono text-xs uppercase">PUBBLICA UPDATE APP</button>
+                            </div>
                         </div>
                     </div>
 
@@ -9118,7 +9142,7 @@
             if (activeAdminSettingsSec === 'ai') { loadAiEngineStatus(); loadAdminGeminiConfig(); }
             if (activeAdminSettingsSec === 'cv') loadClasseVivaStatus();
             if (activeAdminSettingsSec === 'mail') loadAdminMailStatus();
-            if (activeAdminSettingsSec === 'ota') { loadAdminOtaConfig(); loadAdminSystemHealth(); }
+            if (activeAdminSettingsSec === 'ota') { loadAdminOtaConfig(); loadAndroidAppRelease(); loadAdminSystemHealth(); }
         }
 
         function switchAdminTab(tab, settingsSubSec = null) {
@@ -12989,6 +13013,47 @@
         async function triggerSingleDeviceOta(code) {
             if (!confirm(`Avviare l'aggiornamento firmware OTA da remoto sul nodo ${code}? L'ESP32 scaricherà il .bin configurato e si riavvierà automaticamente.`)) return;
             await sendDeviceCommand(code, 'OTA_UPDATE');
+        }
+
+        async function loadAndroidAppRelease() {
+            try {
+                const r = await api('/api/app/latest');
+                const vName = document.getElementById('app-rel-vname');
+                const vCode = document.getElementById('app-rel-vcode');
+                const urlEl = document.getElementById('app-rel-url');
+                const notesEl = document.getElementById('app-rel-notes');
+                const mandEl = document.getElementById('app-rel-mandatory');
+                const stEl = document.getElementById('app-rel-status-label');
+                const bdEl = document.getElementById('app-rel-badge');
+                if (vName) vName.value = r.version_name || '1.0.0';
+                if (vCode) vCode.value = Number(r.version_code || 1);
+                if (urlEl) urlEl.value = r.apk_url || '';
+                if (notesEl) notesEl.value = r.changelog || '';
+                if (mandEl) mandEl.checked = Boolean(r.mandatory);
+                if (bdEl) {
+                    bdEl.textContent = `v${r.version_name || '1.0.0'} (#${r.version_code || 1})`;
+                    bdEl.style.color = r.apk_url ? 'var(--signal-emerald)' : 'var(--text-muted)';
+                }
+                if (stEl) {
+                    stEl.textContent = r.apk_url
+                        ? `Attiva su /api/app/latest: v${r.version_name} (code ${r.version_code}) · pubblicata ${r.updated_at || '--'} da ${r.updated_by || 'Admin'}`
+                        : 'Nessun APK pubblicato ancora. Carica SmartCheck.apk su GitHub Releases e incolla qui il link diretto.';
+                }
+            } catch (e) {}
+        }
+
+        async function saveAndroidAppRelease() {
+            const version_name = (document.getElementById('app-rel-vname')?.value || '').trim();
+            const version_code = Number(document.getElementById('app-rel-vcode')?.value || 1);
+            const apk_url = (document.getElementById('app-rel-url')?.value || '').trim();
+            const changelog = (document.getElementById('app-rel-notes')?.value || '').trim();
+            const mandatory = Boolean(document.getElementById('app-rel-mandatory')?.checked);
+            if (!version_name || !apk_url) return toast('Campi mancanti', 'Inserisci versione e URL HTTPS del file .apk', 'error');
+            try {
+                await api('/api/admin/app-release', 'POST', { version_name, version_code, apk_url, changelog, mandatory });
+                toast('Update App Pubblicato!', `SmartCheck Android v${version_name} (#${version_code}) attivo`, 'success', 4500);
+                await loadAndroidAppRelease();
+            } catch (e) { toast('Errore Pubblicazione App', e.message, 'error'); }
         }
 
         async function triggerOtaAllDevices() {
