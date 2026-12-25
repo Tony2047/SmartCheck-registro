@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Tag opzionale per pubblicare una GitHub Release (es. v5.4.0)'
+        description: 'Tag opzionale per pubblicare una GitHub Release (es. v5.4.1)'
         required: false
         default: ''
 
@@ -63,8 +63,8 @@ jobs:
         run: |
           VNAME=$(grep -E 'versionName[[:space:]]*=' android/app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
           VCODE=$(grep -E 'versionCode[[:space:]]*=' android/app/build.gradle.kts | head -n1 | sed -E 's/[^0-9]//g')
-          echo "name=${VNAME:-5.4.0}" >> "$GITHUB_OUTPUT"
-          echo "code=${VCODE:-9}" >> "$GITHUB_OUTPUT"
+          echo "name=${VNAME:-5.4.1}" >> "$GITHUB_OUTPUT"
+          echo "code=${VCODE:-10}" >> "$GITHUB_OUTPUT"
           echo "Versione rilevata: v${VNAME} (#${VCODE})"
 
       - name: Compila APK (Release firmato)
@@ -92,12 +92,21 @@ jobs:
           path: SmartCheck-FIELD-OS-v${{ steps.ver.outputs.name }}.apk
           retention-days: 30
 
-      - name: Pubblica GitHub Release (se release_tag specificato)
-        if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+      - name: Determina tag Release
+        id: reltag
+        run: |
+          if [ -n "${{ inputs.release_tag }}" ]; then
+            echo "tag=${{ inputs.release_tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=v${{ steps.ver.outputs.name }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Pubblica o Aggiorna GitHub Release (abilita UPD in-app)
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag }}
-          name: SmartCheck FIELD.OS Mobile ${{ inputs.release_tag }}
+          tag_name: ${{ steps.reltag.outputs.tag }}
+          name: SmartCheck FIELD.OS Mobile ${{ steps.reltag.outputs.tag }}
           body: |
             Build automatica **SmartCheck FIELD.OS Mobile v${{ steps.ver.outputs.name }}** (`versionCode: ${{ steps.ver.outputs.code }}`).
             - Sirena EN54 e Klaxon Tamper ad altissimo volume (boost automatico STREAM_ALARM 100%)
