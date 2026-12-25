@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Tag opzionale per pubblicare una GitHub Release (es. v5.3.0)'
+        description: 'Tag opzionale per pubblicare una GitHub Release (es. v5.4.0)'
         required: false
         default: ''
 
@@ -61,10 +61,10 @@ jobs:
       - name: Leggi versione da build.gradle.kts
         id: ver
         run: |
-          VNAME=$(grep -E 'versionName\s*=' android/app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
-          VCODE=$(grep -E 'versionCode\s*=' android/app/build.gradle.kts | head -n1 | sed -E 's/[^0-9]//g')
-          echo "name=${VNAME:-5.3.0}" >> "$GITHUB_OUTPUT"
-          echo "code=${VCODE:-8}" >> "$GITHUB_OUTPUT"
+          VNAME=$(grep -E 'versionName[[:space:]]*=' android/app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
+          VCODE=$(grep -E 'versionCode[[:space:]]*=' android/app/build.gradle.kts | head -n1 | sed -E 's/[^0-9]//g')
+          echo "name=${VNAME:-5.4.0}" >> "$GITHUB_OUTPUT"
+          echo "code=${VCODE:-9}" >> "$GITHUB_OUTPUT"
           echo "Versione rilevata: v${VNAME} (#${VCODE})"
 
       - name: Compila APK (Release firmato)
@@ -100,4 +100,11 @@ jobs:
           name: SmartCheck FIELD.OS Mobile ${{ inputs.release_tag }}
           body: |
             Build automatica **SmartCheck FIELD.OS Mobile v${{ steps.ver.outputs.name }}** (`versionCode: ${{ steps.ver.outputs.code }}`).
+            - Sirena EN54 e Klaxon Tamper ad altissimo volume (boost automatico STREAM_ALARM 100%)
+            - Sincronizzazione e configurazione ClasseViva direttamente in-app
+            - Gestione completa manomissione / Tamper ESP32 (banner, test, reset singolo/globale)
+            - Prova evacuazione Dirigente spostata in sottomenu protetto con conferma esplicita
+            - Vista Docente identica al mockup + selettore giorno + evidenza ora in corso
+            - CRUD Corsi Approvati per Admin e Dirigente
+            - Micro-animazioni fluide (ripple, press bounce, screen transitions) + auto-update APK migliorato
           files: SmartCheck-FIELD-OS-v${{ steps.ver.outputs.name }}.apk
