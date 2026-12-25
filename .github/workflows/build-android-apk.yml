@@ -49,10 +49,15 @@ jobs:
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 --decode > android/app/release.keystore
-            echo "signed=true" >> "$GITHUB_OUTPUT"
-            echo "Keystore di firma release caricato."
+          CLEAN_B64=$(printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]')
+          if [ -n "$CLEAN_B64" ]; then
+            if printf '%s' "$CLEAN_B64" | base64 --decode > android/app/release.keystore 2>/dev/null && [ -s android/app/release.keystore ]; then
+              echo "signed=true" >> "$GITHUB_OUTPUT"
+              echo "Keystore di firma release caricato ($(wc -c < android/app/release.keystore) byte)."
+            else
+              echo "::error::ANDROID_KEYSTORE_BASE64 non e una stringa Base64 valida! Rigenerala da PowerShell e aggiorna il secret su GitHub."
+              exit 1
+            fi
           else
             echo "signed=false" >> "$GITHUB_OUTPUT"
             echo "Nessun ANDROID_KEYSTORE_BASE64 trovato: verra compilato l'APK debug installabile."
