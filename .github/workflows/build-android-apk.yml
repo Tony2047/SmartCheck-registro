@@ -4,13 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: 'Versione App (es. 5.0.0)'
+        description: 'Versione App (es. 5.1.0)'
         required: true
-        default: '5.0.0'
+        default: '5.1.0'
       version_code:
-        description: 'Version Code numerico intero (aumenta ad ogni release: 5, 6, 7...)'
+        description: 'Version Code numerico intero (aumenta ad ogni release: 6, 7, 8...)'
         required: true
-        default: '5'
+        default: '6'
       publish_release:
         description: 'Pubblica automaticamente su GitHub Releases (link diretto per Auto-Update)'
         type: boolean
@@ -65,16 +65,16 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
         run: |
-          VNAME="${{ github.event.inputs.version_name || '5.0.0' }}"
-          VCODE="${{ github.event.inputs.version_code || '5' }}"
-          echo "Compilazione SmartCheck OS Android v${VNAME} (code ${VCODE})..."
+          VNAME="${{ github.event.inputs.version_name || '5.1.0' }}"
+          VCODE="${{ github.event.inputs.version_code || '6' }}"
+          echo "Compilazione SmartCheck OS Native Android v${VNAME} (code ${VCODE})..."
           gradle assembleRelease -PAPP_VERSION_NAME="${VNAME}" -PAPP_VERSION_CODE="${VCODE}" --no-daemon
 
       - name: Rename APK output
         id: apk
         run: |
-          VNAME="${{ github.event.inputs.version_name || '5.0.0' }}"
-          VCODE="${{ github.event.inputs.version_code || '5' }}"
+          VNAME="${{ github.event.inputs.version_name || '5.1.0' }}"
+          VCODE="${{ github.event.inputs.version_code || '6' }}"
           SRC="android/app/build/outputs/apk/release/app-release.apk"
           OUT="SmartCheck-OS-v${VNAME}.apk"
           cp "$SRC" "$OUT"
@@ -95,10 +95,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-v${{ steps.apk.outputs.version_name }}
-          name: SmartCheck OS Android v${{ steps.apk.outputs.version_name }} (Code ${{ steps.apk.outputs.version_code }})
+          name: SmartCheck OS Android Native v${{ steps.apk.outputs.version_name }} (Code ${{ steps.apk.outputs.version_code }})
           body: |
-            ### SmartCheck OS — App Android v${{ steps.apk.outputs.version_name }}
+            ### SmartCheck OS — App Android 100% Nativa (Jetpack Compose) v${{ steps.apk.outputs.version_name }}
             - **Version Code:** `${{ steps.apk.outputs.version_code }}`
-            - **URL diretto APK per Auto-Update (incolla in Console Admin → Impostazioni → OTA, App & Watchdog):**
+            - **URL diretto APK per Auto-Update:**
               `https://github.com/${{ github.repository }}/releases/download/android-v${{ steps.apk.outputs.version_name }}/${{ steps.apk.outputs.apk_file }}`
           files: ${{ steps.apk.outputs.apk_file }}
