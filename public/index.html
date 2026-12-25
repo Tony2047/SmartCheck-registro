@@ -626,15 +626,15 @@
         <div class="sc-loading-card"><span class="sc-spinner"></span><span id="sc-loading-text">SYNC IN CORSO...</span></div>
     </div>
 
-    <!-- ================= ALLARME GLOBALE ANTIFURTO / TAMPER ESP32 (SOLO ADMIN & DIRIGENTE) ================= -->
-    <div id="global-tamper-alarm-bar" class="hidden fixed top-0 inset-x-0 z-[260] p-3 sm:px-6 shadow-2xl border-b-2" style="background: linear-gradient(90deg, #7F1D1D, #B91C1C, #7F1D1D); border-color: #FCA5A5; color: #FFFFFF;">
+    <!-- ================= ALLARME GLOBALE ANTIFURTO / TAMPER ESP32 (ADMIN, DIRIGENTE & DOCENTI IN ORARIO) ================= -->
+    <div id="global-tamper-alarm-bar" class="hidden fixed top-0 inset-x-0 z-[260] p-3 sm:px-6 shadow-2xl border-b-2" style="background: linear-gradient(90deg, #7F1D1D, #DC2626, #7F1D1D); border-color: #FCA5A5; color: #FFFFFF;">
         <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
                 <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-lg shrink-0 animate-pulse">
-                    <i class="fa-solid fa-bell"></i>
+                    <i class="fa-solid fa-shield-halved"></i>
                 </div>
                 <div class="min-w-0">
-                    <div class="font-mono text-[10px] font-black uppercase tracking-widest text-amber-200">ALLARME ANTIFURTO / MANOMISSIONE ESP32 (SOLO ADMIN &amp; DIRIGENTE)</div>
+                    <div id="global-tamper-alarm-kicker" class="font-mono text-[10px] font-black uppercase tracking-widest text-amber-200">ALLARME ANTIFURTO / MANOMISSIONE ESP32 (DOCENTI IN ORARIO &amp; DIRIGENZA)</div>
                     <div id="global-tamper-alarm-text" class="font-display text-sm sm:text-base font-bold text-white truncate">Rilevato tentativo di rimozione dispositivo!</div>
                 </div>
             </div>
@@ -642,8 +642,34 @@
                 <button type="button" id="btn-tamper-mute" onclick="toggleTamperAlarmMute()" class="px-3 py-1.5 rounded-lg font-mono text-[11px] font-extrabold bg-black/35 hover:bg-black/55 border border-white/30 text-white">
                     <i class="fa-solid fa-volume-high mr-1"></i>SILENZIA
                 </button>
-                <button type="button" onclick="resetGlobalTamperAlarm('ALL')" class="px-4 py-1.5 rounded-lg font-mono text-[11px] font-black uppercase bg-white text-red-900 hover:bg-amber-200 shadow-lg">
+                <button type="button" onclick="openEmergencyArchiveModal()" class="px-3 py-1.5 rounded-lg font-mono text-[11px] font-extrabold bg-black/35 hover:bg-black/55 border border-white/30 text-white">
+                    <i class="fa-solid fa-clock-rotate-left mr-1"></i>ARCHIVIO
+                </button>
+                <button type="button" id="btn-tamper-reset-all" onclick="resetGlobalTamperAlarm('ALL')" class="hidden px-4 py-1.5 rounded-lg font-mono text-[11px] font-black uppercase bg-white text-red-900 hover:bg-amber-200 shadow-lg">
                     <i class="fa-solid fa-shield-check mr-1"></i>RESETTA ALLARME (ESP32 + WEB)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= ALLARME GLOBALE EMERGENZA EVACUAZIONE (TUTTI + DOCENTI IN ORARIO) ================= -->
+    <div id="global-emergency-alarm-bar" class="hidden fixed bottom-0 inset-x-0 z-[255] p-3.5 sm:px-6 shadow-2xl border-t-2" style="background: linear-gradient(90deg, #991B1B, #EF4444, #991B1B); border-color: #FEF08A; color: #FFFFFF;">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-lg shrink-0 animate-pulse">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <div class="min-w-0">
+                    <div id="global-em-kicker" class="font-mono text-[10px] font-black uppercase tracking-widest text-yellow-200">EMERGENZA EVACUAZIONE ATTIVA — SEGUIRE LE VIE DI FUGA</div>
+                    <div id="global-em-text" class="font-display text-sm sm:text-base font-bold text-white truncate">Abbandonare l'aula con calma senza zaini verso il Punto di Raccolta</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                <button type="button" id="btn-global-em-mute" onclick="toggleEmergencySirenMute()" class="px-3 py-1.5 rounded-lg font-mono text-[11px] font-extrabold bg-black/35 hover:bg-black/55 border border-white/30 text-white">
+                    <i class="fa-solid fa-volume-high mr-1"></i>SILENZIA SIRENA
+                </button>
+                <button type="button" id="btn-global-em-rollcall" onclick="openActiveEmergencyFromGlobalBar()" class="hidden px-4 py-1.5 rounded-lg font-mono text-[11px] font-black uppercase bg-white text-red-900 hover:bg-yellow-200 shadow-lg">
+                    <i class="fa-solid fa-clipboard-check mr-1"></i>CONTRAPPELLO &amp; VERBALE
                 </button>
             </div>
         </div>
@@ -684,7 +710,7 @@
 
                     <h1 class="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[0.95] t-main">
                         SMARTCHECK<span class="t-accent">_</span><br>
-                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v41</span>
+                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v42</span>
                     </h1>
 
                     <!-- LIVE OSCILLOSCOPE / SIGNAL SUBSTRATE -->
@@ -928,6 +954,10 @@
                         <i class="fa-solid fa-comments" style="color:var(--signal-cyan);"></i> <span>Chat</span>
                         <span id="badge-chat-unread-hub" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:var(--signal-cyan);color:#08090C;">0</span>
                     </button>
+                    <button id="btn-hub-em-archive" onclick="openEmergencyArchiveModal()" class="hidden relative hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5" style="color:var(--signal-amber);" title="Archivio Storico Emergenze & Allarmi">
+                        <i class="fa-solid fa-shield-halved"></i> <span>Emergenze</span>
+                        <span id="badge-em-archive-hub" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:var(--signal-red);color:#fff;">0</span>
+                    </button>
                     <button id="btn-hub-ai-help" onclick="openAiHelperModal()" class="hidden hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5">
                         <i class="fa-solid fa-wand-magic-sparkles t-accent"></i> <span>AI Help</span>
                     </button>
@@ -958,6 +988,7 @@
                 </div>
             </section>
 
+            <div id="hub-teacher-cockpit" class="hidden mb-6"></div>
             <div id="hub-early-exit-banner" class="hidden mb-5"></div>
             <div id="class-resume"></div>
             <div id="class-dept-chips" class="flex flex-wrap gap-2 mb-6"></div>
@@ -1108,6 +1139,11 @@
                         <span class="hidden sm:inline">CHAT</span>
                         <span id="badge-chat-unread-aula" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:var(--signal-cyan);color:#08090C;">0</span>
                     </button>
+                    <button id="btn-aula-em-archive" type="button" onclick="openEmergencyArchiveModal()" class="hidden hw-key relative px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" style="color:var(--signal-amber);" title="Archivio Emergenze & Stato Sirene">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <span class="hidden sm:inline">EMERGENZE</span>
+                        <span id="badge-em-archive-aula" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:var(--signal-red);color:#fff;">0</span>
+                    </button>
                     <button id="btn-aula-ai-help" type="button" onclick="openAiHelperModal()" class="hidden hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Assistente AI Gemini per risoluzione problemi">
                         <i class="fa-solid fa-wand-magic-sparkles t-accent"></i>
                         <span class="hidden sm:inline">AI HELP</span>
@@ -1256,7 +1292,7 @@
                 <div>
                     <div class="font-mono text-[10px] font-bold uppercase tracking-[0.22em] t-accent">RACK UNIT // PV-24</div>
                     <h2 class="font-display text-xl sm:text-2xl font-bold t-main mt-0.5">Cassetta Custodia Telefoni</h2>
-                    <p class="text-xs font-mono t-sub mt-0.5">Stato sensori celle di carico per banco (clicca uno slot per forzare stato da docente).</p>
+                    <p class="text-xs font-mono t-sub mt-0.5">Slot ordinati rigorosamente sull'elenco alfabetico di classe A→Z (N° Registro #01..#N).</p>
                 </div>
                 <div id="phone-vault-progress" class="font-mono text-right"></div>
             </div>
@@ -1628,8 +1664,11 @@
                         <button type="button" onclick="closeMobileMenuSheet(); openAnalyticsModal();" class="hw-key p-3 rounded-2xl flex items-center gap-2 text-left">
                             <i class="fa-solid fa-chart-column" style="color:var(--signal-cyan);"></i><span>Report CSV</span>
                         </button>
-                        <button type="button" onclick="closeMobileMenuSheet(); openEmergencyModal();" class="p-3 rounded-2xl flex items-center gap-2 text-left font-black" style="background:#DC2626; color:#fff;">
+                        <button id="mob-act-emergency-launch" type="button" onclick="closeMobileMenuSheet(); openEmergencyModal();" class="hidden p-3 rounded-2xl flex items-center gap-2 text-left font-black" style="background:#DC2626; color:#fff;">
                             <i class="fa-solid fa-triangle-exclamation"></i><span>Emergenza</span>
+                        </button>
+                        <button type="button" onclick="closeMobileMenuSheet(); openEmergencyArchiveModal();" class="hw-key p-3 rounded-2xl flex items-center gap-2 text-left" style="color:var(--signal-amber);">
+                            <i class="fa-solid fa-shield-halved"></i><span>Archivio Em.</span>
                         </button>
                         <button type="button" onclick="closeMobileMenuSheet(); openStaffChatModal();" class="hw-key p-3 rounded-2xl flex items-center gap-2 text-left">
                             <i class="fa-solid fa-comments" style="color:var(--signal-cyan);"></i><span>Chat Staff</span>
@@ -3159,9 +3198,79 @@
                 <div class="pt-2 border-t flex flex-wrap gap-2" style="border-color: var(--border-hair);">
                     <button type="button" onclick="markAllEmergencySafe()" class="hw-key px-3 py-2.5 rounded-xl font-mono text-xs font-bold" style="color:var(--signal-emerald);">SPUNTA TUTTI</button>
                     <button type="button" onclick="closeEmergencyModal(); openLimKiosk();" class="hw-key px-3 py-2.5 rounded-xl font-mono text-xs font-bold"><i class="fa-solid fa-tv mr-1 t-accent"></i>LIM</button>
-                    <button type="button" onclick="finishEmergencyRollCall()" class="hw-key-accent flex-1 py-2.5 rounded-xl font-mono text-xs uppercase">CHIUDI & REGISTRA VERBALE</button>
+                    <button type="button" onclick="openEmergencyDeclarationStep()" class="hw-key-accent flex-1 py-2.5 rounded-xl font-mono text-xs uppercase">PROCEDI A DICHIARAZIONE →</button>
                 </div>
             </div>
+
+            <!-- STEP 2: DICHIARAZIONE DI SICUREZZA, DISPERSI & CRITICITÀ -->
+            <div id="emergency-declaration-view" class="hidden flex-grow flex flex-col overflow-hidden space-y-3">
+                <div class="flex-grow overflow-y-auto space-y-3.5 pr-1">
+                    <div id="em-decl-missing-box" class="hw-inset p-4 rounded-xl space-y-2.5"></div>
+
+                    <div class="hw-inset p-4 rounded-xl space-y-2.5">
+                        <div class="font-mono text-[10px] font-extrabold uppercase tracking-wider" style="color:var(--signal-amber);">CRITICITÀ RILEVATE (OPZIONALE)</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-xs">
+                            <label class="hw-surface-2 p-2.5 rounded-xl flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" value="Feriti / Richiesto 118" class="em-decl-flag accent-[var(--signal-red)]">
+                                <span>🚑 Feriti / Richiesto 118</span>
+                            </label>
+                            <label class="hw-surface-2 p-2.5 rounded-xl flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" value="Fumo o Fiamme" class="em-decl-flag accent-[var(--signal-red)]">
+                                <span>🔥 Fumo o Fiamme visibili</span>
+                            </label>
+                            <label class="hw-surface-2 p-2.5 rounded-xl flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" value="Vie di fuga ostruite" class="em-decl-flag accent-[var(--signal-amber)]">
+                                <span>🚧 Vie di fuga ostruite</span>
+                            </label>
+                            <label class="hw-surface-2 p-2.5 rounded-xl flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" value="Danni strutturali" class="em-decl-flag accent-[var(--signal-amber)]">
+                                <span>🧱 Danni strutturali / Vetri</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="hw-inset p-4 rounded-xl space-y-2.5">
+                        <div>
+                            <label class="block font-mono text-[10px] font-extrabold uppercase t-sub mb-1">PUNTO DI RACCOLTA RAGGIUNTO</label>
+                            <select id="em-decl-point" class="hw-input w-full px-3 py-2.5 rounded-xl font-mono text-xs font-bold">
+                                <option value="Cortile Nord — Zona A">Cortile Nord — Zona A</option>
+                                <option value="Piazzale Ingresso — Zona B">Piazzale Ingresso — Zona B</option>
+                                <option value="Campo Sportivo — Zona C">Campo Sportivo — Zona C</option>
+                                <option value="Area Esterna Laboratorio">Area Esterna Laboratorio</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-mono text-[10px] font-extrabold uppercase t-sub mb-1">NOTE PER DIRIGENZA &amp; SOCCORSI</label>
+                            <textarea id="em-decl-notes" rows="2" placeholder="Dettagli utili (es. alunno in bagno al piano terra, porta antincendio bloccata...)" class="hw-input w-full p-3 rounded-xl font-mono text-xs"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t flex flex-wrap gap-2" style="border-color: var(--border-hair);">
+                    <button type="button" onclick="backToEmergencyRollcallStep()" class="hw-key px-4 py-2.5 rounded-xl font-mono text-xs font-bold">← CONTRAPPELLO</button>
+                    <button type="button" onclick="finishEmergencyRollCall()" class="hw-key-accent flex-1 py-2.5 rounded-xl font-mono text-xs uppercase">INVIA VERBALE &amp; CHIUDI EMERGENZA</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODALE ARCHIVIO STORICO EMERGENZE & STATO SIRENE (STAFF) ================= -->
+    <div id="modal-emergency-archive" class="hidden fixed inset-0 z-[136] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4" onclick="if(event.target===this) closeEmergencyArchiveModal()">
+        <div class="hw-panel hw-reticle w-full max-w-4xl max-h-[90vh] p-5 sm:p-6 rounded-2xl flex flex-col overflow-hidden gap-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b shrink-0" style="border-color: var(--border-hair);">
+                <div>
+                    <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest" style="color:var(--signal-amber);">REGISTRO SICUREZZA // ARCHIVIO PERSISTENTE TURSO</div>
+                    <h2 class="font-display text-xl font-bold t-main">Archivio Emergenze, Prove &amp; Allarmi Tamper</h2>
+                    <p class="text-[11px] font-mono t-sub">Tutte le emergenze scattate restano in memoria. Le sirene suonano ai docenti solo se in orario di lezione.</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="loadEmergencyArchive()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-xs"><i class="fa-solid fa-rotate"></i></button>
+                    <button type="button" onclick="closeEmergencyArchiveModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
+                </div>
+            </div>
+
+            <div id="em-archive-duty-banner" class="p-3.5 rounded-xl hw-inset font-mono text-xs shrink-0"></div>
+            <div id="em-archive-list" class="flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
         </div>
     </div>
 
@@ -4786,7 +4895,11 @@
                 document.getElementById('mob-act-afternoon')?.classList.toggle('hidden', !canSeeCoursesTab);
                 if (!canSeeCoursesTab && currentMainMode === 'afternoon') switchMainMode('aula');
                 document.getElementById('btn-open-exam')?.classList.toggle('hidden', !isStaff);
-                document.getElementById('btn-header-emergency')?.classList.toggle('hidden', !isStaff);
+                const isAdminOrDir = currentUser && (currentUser.role === 'admin' || currentUser.role === 'dirigente');
+                const canSeeEmBtn = Boolean(isAdminOrDir || (isStaff && emergencyState?.active));
+                document.getElementById('btn-header-emergency')?.classList.toggle('hidden', !canSeeEmBtn);
+                document.getElementById('mob-act-emergency-launch')?.classList.toggle('hidden', !canSeeEmBtn);
+                document.getElementById('btn-aula-em-archive')?.classList.toggle('hidden', !isStaff);
                 document.getElementById('btn-open-analytics')?.classList.toggle('hidden', !isStaff);
                 document.getElementById('btn-aula-chat')?.classList.toggle('hidden', !isStaff);
                 refreshUserAiButtonVisibility();
@@ -4878,9 +4991,19 @@
                 r.slots.forEach(x => { if (x.present) phoneState[x.slot] = x.time || '✓'; });
             } catch (e) {}
         }
+        function getSortedClassRoster() {
+            return [...(classStudents || [])].sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || ''), 'it'));
+        }
+        function getPhoneSlotForStudent(studentId) {
+            if (!studentId) return null;
+            const roster = getSortedClassRoster();
+            const idx = roster.findIndex(s => Number(s.id) === Number(studentId));
+            return idx >= 0 ? (idx + 1) : null;
+        }
         function phoneStudent(n) {
-            const x = localSchoolDB[currentClass]?.[dk(n)];
-            return x && x.name !== 'Libero' ? x.name : null;
+            const roster = getSortedClassRoster();
+            const stu = roster[n - 1];
+            return stu ? stu.full_name : null;
         }
         async function setPhoneSlot(n, on) {
             try { await api('/api/phones', 'POST', { class_name: currentClass, date: selectedDate, slot: n, present: !!on }); }
@@ -7048,8 +7171,8 @@
             const stKey = String(d.status || 'assente');
             const statusClass = stKey.replace(/_/g, '-');
             const dim = activeStatusFilter && !isLibero && stKey !== activeStatusFilter;
-            const slotNum = parseInt(id.split('_')[1], 10);
-            const missingPhoneExam = !isLibero && examModeState?.active && ['presente', 'ritardo', 'seconda_ora', 'bagno'].includes(stKey) && !phoneState[slotNum];
+            const slotNum = getPhoneSlotForStudent(d.db_id);
+            const missingPhoneExam = !isLibero && slotNum && examModeState?.active && ['presente', 'ritardo', 'seconda_ora', 'bagno'].includes(stKey) && !phoneState[slotNum];
             const card = document.createElement('div');
             card.className = `desk-node p-3 rounded-xl ${isLibero ? (canClaim ? 'cursor-pointer' : (canStaffAssign ? 'opacity-55 cursor-pointer hover:opacity-90' : 'opacity-25')) : `status-${statusClass} cursor-pointer`} ${dim ? 'desk-dimmed' : ''} ${missingPhoneExam ? 'desk-phone-missing' : ''} flex flex-col justify-between min-h-[96px]`;
             if (canClaim) card.style.borderColor = 'var(--accent)';
@@ -7123,8 +7246,8 @@
             const stKey = String(d.status || 'assente');
             const statusClass = stKey.replace(/_/g, '-');
             const dim = activeStatusFilter && !isLibero && stKey !== activeStatusFilter;
-            const slotNum = parseInt(id.split('_')[1], 10);
-            const missingPhoneExam = !isLibero && examModeState?.active && ['presente', 'ritardo', 'seconda_ora', 'bagno'].includes(stKey) && !phoneState[slotNum];
+            const slotNum = getPhoneSlotForStudent(d.db_id);
+            const missingPhoneExam = !isLibero && slotNum && examModeState?.active && ['presente', 'ritardo', 'seconda_ora', 'bagno'].includes(stKey) && !phoneState[slotNum];
 
             const wrap = document.createElement('div');
             wrap.className = 'w-full h-full';
@@ -11000,34 +11123,79 @@
         }
         window.addEventListener('pointerdown', unlockAlarmAudioCtx, { passive: true });
 
+        let emergencySirenTimer = null;
+        let emergencySirenMuted = false;
+        let globalActiveEmergencies = [];
+
+        // KLAXON ANTIFURTO TAMPER AD ALTA URGENZA (3 impulsi penetranti dual-oscillator)
         function playTamperSirenBeep() {
             if (tamperAlarmMuted) return;
             try {
                 const ctx = unlockAlarmAudioCtx();
                 if (!ctx) return;
                 const now = ctx.currentTime;
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(980, now);
-                osc.frequency.setValueAtTime(1420, now + 0.14);
-                gain.gain.setValueAtTime(0.11, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start(now);
-                osc.stop(now + 0.32);
-                // sharedAlarmAudioCtx resta pronto per il prossimo ciclo intermittente
+                [0, 0.17, 0.34].forEach(off => {
+                    const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
+                    o1.type = 'sawtooth'; o2.type = 'square';
+                    o1.frequency.setValueAtTime(1320, now + off);
+                    o1.frequency.linearRampToValueAtTime(1980, now + off + 0.11);
+                    o2.frequency.setValueAtTime(660, now + off);
+                    o2.frequency.linearRampToValueAtTime(990, now + off + 0.11);
+                    g.gain.setValueAtTime(0.001, now + off);
+                    g.gain.linearRampToValueAtTime(0.24, now + off + 0.015);
+                    g.gain.setValueAtTime(0.22, now + off + 0.10);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.13);
+                    o1.connect(g); o2.connect(g); g.connect(ctx.destination);
+                    o1.start(now + off); o2.start(now + off);
+                    o1.stop(now + off + 0.14); o2.stop(now + off + 0.14);
+                });
+                if (navigator.vibrate) navigator.vibrate([120, 60, 120, 60, 120]);
+            } catch (e) {}
+        }
+
+        // SIRENA EMERGENZA EN54 AD ALTA URGENZA (sweep bitonale invasivo 580->1280 Hz)
+        function playEmergencySirenCycle() {
+            if (emergencySirenMuted) return;
+            try {
+                const ctx = unlockAlarmAudioCtx();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+                const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
+                o1.type = 'sawtooth'; o2.type = 'square';
+                o1.frequency.setValueAtTime(580, now);
+                o1.frequency.exponentialRampToValueAtTime(1280, now + 0.42);
+                o1.frequency.exponentialRampToValueAtTime(620, now + 0.88);
+                o2.frequency.setValueAtTime(290, now);
+                o2.frequency.exponentialRampToValueAtTime(640, now + 0.42);
+                o2.frequency.exponentialRampToValueAtTime(310, now + 0.88);
+                g.gain.setValueAtTime(0.001, now);
+                g.gain.linearRampToValueAtTime(0.28, now + 0.04);
+                g.gain.setValueAtTime(0.26, now + 0.82);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.94);
+                o1.connect(g); o2.connect(g); g.connect(ctx.destination);
+                o1.start(now); o2.start(now);
+                o1.stop(now + 0.96); o2.stop(now + 0.96);
+                if (navigator.vibrate) navigator.vibrate([320, 120, 320]);
             } catch (e) {}
         }
 
         function setTamperSirenRunning(active) {
             if (active && !tamperSirenTimer) {
                 playTamperSirenBeep();
-                tamperSirenTimer = setInterval(playTamperSirenBeep, 1100);
+                tamperSirenTimer = setInterval(playTamperSirenBeep, 1050);
             } else if (!active && tamperSirenTimer) {
                 clearInterval(tamperSirenTimer);
                 tamperSirenTimer = null;
+            }
+        }
+
+        function setEmergencySirenRunning(active) {
+            if (active && !emergencySirenTimer) {
+                playEmergencySirenCycle();
+                emergencySirenTimer = setInterval(playEmergencySirenCycle, 1020);
+            } else if (!active && emergencySirenTimer) {
+                clearInterval(emergencySirenTimer);
+                emergencySirenTimer = null;
             }
         }
 
@@ -11041,29 +11209,102 @@
             }
         }
 
+        function toggleEmergencySirenMute() {
+            emergencySirenMuted = !emergencySirenMuted;
+            const btn = document.getElementById('btn-global-em-mute');
+            if (btn) {
+                btn.innerHTML = emergencySirenMuted
+                    ? '<i class="fa-solid fa-volume-xmark mr-1"></i>SIRENA MUTATA'
+                    : '<i class="fa-solid fa-volume-high mr-1"></i>SILENZIA SIRENA';
+            }
+        }
+
+        async function openActiveEmergencyFromGlobalBar() {
+            const first = globalActiveEmergencies[0];
+            if (!first) return;
+            if (currentClass !== first.class_name && currentUser?.role !== 'studente') {
+                await loadClassroom(first.class_name);
+            }
+            openEmergencyModal();
+        }
+
+        function updateEmergencyArchiveBadges(activeCount) {
+            ['badge-em-archive-hub', 'badge-em-archive-aula'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.textContent = String(activeCount || 0);
+                el.classList.toggle('hidden', !(activeCount > 0));
+            });
+        }
+
         async function pollTamperSecurityStatus() {
-            if (!currentUser || !(currentUser.role === 'admin' || currentUser.role === 'dirigente')) return;
+            if (!currentUser) return;
+            const isStaff = currentUser.role !== 'studente';
+            let activeIncidentCount = 0;
+
+            // 1. ALLARMI TAMPER ESP32 (ESCLUSIVI PER ADMIN, DIRIGENTE E DOCENTI IN ORARIO — MAI STUDENTI!)
+            if (isStaff) {
+                try {
+                    const res = await api('/api/security/tamper-status');
+                    tamperAlertsActive = res.alerts || [];
+                    activeIncidentCount += tamperAlertsActive.length;
+                    const bar = document.getElementById('global-tamper-alarm-bar');
+                    const txt = document.getElementById('global-tamper-alarm-text');
+                    const resetBtn = document.getElementById('btn-tamper-reset-all');
+                    if (resetBtn) resetBtn.classList.toggle('hidden', !res.can_reset);
+                    if (bar) {
+                        if (tamperAlertsActive.length > 0 && res.should_sound_siren) {
+                            const summary = tamperAlertsActive.map(a => `${a.device_name} (${a.location || a.device_code}) [${a.tamper_reason}]`).join(' · ');
+                            if (txt) txt.textContent = summary;
+                            bar.classList.remove('hidden');
+                            setTamperSirenRunning(true);
+                        } else {
+                            bar.classList.add('hidden');
+                            tamperAlarmMuted = false;
+                            setTamperSirenRunning(false);
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            // 2. EMERGENZE EVACUAZIONE ATTIVE (TUTTI GLI STUDENTI + ADMIN/DIRIGENTE + DOCENTI IN ORARIO!)
             try {
-                const res = await api('/api/security/tamper-status');
-                tamperAlertsActive = res.alerts || [];
-                const bar = document.getElementById('global-tamper-alarm-bar');
-                const txt = document.getElementById('global-tamper-alarm-text');
-                if (!bar) return;
-                if (tamperAlertsActive.length > 0) {
-                    const summary = tamperAlertsActive.map(a => `${a.device_name} (${a.location || a.device_code}) [${a.tamper_reason}]`).join(' · ');
-                    if (txt) txt.textContent = summary;
-                    bar.classList.remove('hidden');
-                    setTamperSirenRunning(true);
-                } else {
-                    bar.classList.add('hidden');
-                    tamperAlarmMuted = false;
-                    setTamperSirenRunning(false);
+                const emRes = await api('/api/emergencies/active');
+                globalActiveEmergencies = emRes.emergencies || [];
+                activeIncidentCount += globalActiveEmergencies.length;
+                const bar = document.getElementById('global-emergency-alarm-bar');
+                const kick = document.getElementById('global-em-kicker');
+                const txt = document.getElementById('global-em-text');
+                const rcBtn = document.getElementById('btn-global-em-rollcall');
+                if (bar) {
+                    if (globalActiveEmergencies.length > 0 && emRes.should_sound_siren) {
+                        const first = globalActiveEmergencies[0];
+                        const isDrill = first.mode === 'drill';
+                        bar.style.background = isDrill
+                            ? 'linear-gradient(90deg, #92400E, #D97706, #92400E)'
+                            : 'linear-gradient(90deg, #991B1B, #EF4444, #991B1B)';
+                        if (kick) kick.textContent = isDrill
+                            ? `PROVA DI EVACUAZIONE ATTIVA — CLASSE ${first.class_name} (${first.source || 'Dirigenza'})`
+                            : `EVACUAZIONE REALE ATTIVA — CLASSE ${first.class_name} (${first.source || 'EN54'})`;
+                        if (txt) txt.textContent = isStaff
+                            ? `Allarme attivo su ${first.class_name}: procedi subito al Contrappello e Dichiarazione Sicurezza`
+                            : "Abbandonare subito l'aula con calma senza zaini e raggiungere il Punto di Raccolta";
+                        if (rcBtn) rcBtn.classList.toggle('hidden', !isStaff);
+                        bar.classList.remove('hidden');
+                        setEmergencySirenRunning(true);
+                    } else {
+                        bar.classList.add('hidden');
+                        emergencySirenMuted = false;
+                        setEmergencySirenRunning(false);
+                    }
                 }
             } catch (e) {}
+
+            if (isStaff) updateEmergencyArchiveBadges(activeIncidentCount);
         }
 
         function startTamperSecurityWatcher() {
-            if (!currentUser || !(currentUser.role === 'admin' || currentUser.role === 'dirigente')) return;
+            if (!currentUser) return;
             pollTamperSecurityStatus();
             if (!tamperPollTimer) {
                 tamperPollTimer = setInterval(pollTamperSecurityStatus, 4000);
@@ -11602,13 +11843,17 @@
             document.getElementById('btn-open-admin-console')?.classList.toggle('hidden', !isAdmin);
             document.getElementById('btn-open-dirigente-panel')?.classList.toggle('hidden', !isDir);
             document.getElementById('btn-hub-chat')?.classList.toggle('hidden', !isStaff);
+            document.getElementById('btn-hub-em-archive')?.classList.toggle('hidden', !isStaff);
             document.getElementById('btn-hub-ai-help')?.classList.toggle('hidden', !isStaff);
             document.getElementById('btn-hub-remote-reboot')?.classList.toggle('hidden', !canReboot);
 
             await loadConfig();
             renderClassSelector();
             pollHubEarlyExitRequests();
-            if (isStaff) pollChatUnreadCount();
+            if (isStaff) {
+                pollChatUnreadCount();
+                loadHubTeacherCockpit();
+            }
             if (isAdmin || isDir) {
                 api('/api/admin/password-reset-requests').then(r => updatePwdResetBadges(Number(r.pendingCount || 0))).catch(() => {});
             }
@@ -11714,8 +11959,8 @@
             Object.entries(map).forEach(([deskId, s]) => {
                 if (!s || s.name === 'Libero') return;
                 if (!['presente', 'ritardo', 'seconda_ora', 'bagno'].includes(s.status)) return;
-                const slot = parseInt(deskId.split('_')[1], 10);
-                if (!phoneState[slot]) missing.push({ deskId, slot, name: s.name, status: s.status });
+                const slot = getPhoneSlotForStudent(s.db_id);
+                if (slot && !phoneState[slot]) missing.push({ deskId, slot, name: s.name, status: s.status });
             });
             return missing.sort((a, b) => a.slot - b.slot);
         }
@@ -11849,9 +12094,13 @@
         function openEmergencyModal() {
             if (!currentUser || currentUser.role === 'studente') return;
             const active = Boolean(emergencyState?.active);
+            if (!active && !['admin', 'dirigente'].includes(currentUser.role)) {
+                return openEmergencyArchiveModal();
+            }
             const isDrill = emergencyState?.mode === 'drill';
             document.getElementById('emergency-mode-launcher')?.classList.toggle('hidden', active);
             document.getElementById('emergency-rollcall-view')?.classList.toggle('hidden', !active);
+            document.getElementById('emergency-declaration-view')?.classList.add('hidden');
 
             const box = document.getElementById('modal-emergency-box');
             const kicker = document.getElementById('em-modal-kicker');
@@ -11926,18 +12175,221 @@
                 }).join('');
         }
 
+        function openEmergencyDeclarationStep() {
+            document.getElementById('emergency-rollcall-view')?.classList.add('hidden');
+            document.getElementById('emergency-declaration-view')?.classList.remove('hidden');
+            const list = getPresentStudentsForEmergency();
+            const missing = list.filter(s => !emergencySafeIds.has(s.id));
+            const box = document.getElementById('em-decl-missing-box');
+            if (box) {
+                if (missing.length === 0) {
+                    box.style.borderLeft = '4px solid var(--signal-emerald)';
+                    box.innerHTML = `<div class="font-mono text-xs font-extrabold" style="color:var(--signal-emerald);">✓ TUTTI GLI ALUNNI PRESENTI (${list.length}/${list.length}) SONO AL SICURO</div><div class="text-[11px] font-mono t-sub">Puoi comunque segnalare eventuali criticità dell'edificio e confermare il Punto di Raccolta.</div>`;
+                } else {
+                    box.style.borderLeft = '4px solid var(--signal-red)';
+                    box.innerHTML = `
+                        <div class="font-mono text-xs font-extrabold uppercase" style="color:var(--signal-red);">⚠ ${missing.length} ALUNN${missing.length === 1 ? 'O' : 'I'} NON RISPONDENT${missing.length === 1 ? 'E' : 'I'} / DISPERS${missing.length === 1 ? 'O' : 'I'}</div>
+                        <div class="space-y-2 mt-2">
+                            ${missing.map(s => `
+                                <div class="hw-surface-2 p-2.5 rounded-xl flex flex-wrap items-center justify-between gap-2">
+                                    <div class="font-mono text-xs font-bold t-main">${esc(s.name)} <span class="text-[10px] t-muted">(${esc(s.status)})</span></div>
+                                    <select data-missing-id="${s.id}" data-missing-name="${esc(s.name)}" class="em-missing-loc hw-input px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold">
+                                        <option value="In bagno"${s.status === 'bagno' ? ' selected' : ''}>Ultima pos: In bagno</option>
+                                        <option value="Fuori aula / Corridoio"${s.status === 'fuori_aula' ? ' selected' : ''}>Ultima pos: Fuori aula</option>
+                                        <option value="Laboratorio">Ultima pos: Laboratorio</option>
+                                        <option value="Uscito prima">Ultima pos: Uscito prima</option>
+                                        <option value="Sconosciuta"${!['bagno', 'fuori_aula'].includes(s.status) ? ' selected' : ''}>Ultima pos: Sconosciuta</option>
+                                    </select>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                }
+            }
+            document.querySelectorAll('.em-decl-flag').forEach(cb => { cb.checked = false; });
+            const notesEl = document.getElementById('em-decl-notes');
+            if (notesEl) notesEl.value = '';
+        }
+
+        function backToEmergencyRollcallStep() {
+            document.getElementById('emergency-declaration-view')?.classList.add('hidden');
+            document.getElementById('emergency-rollcall-view')?.classList.remove('hidden');
+        }
+
         async function finishEmergencyRollCall() {
             const list = getPresentStudentsForEmergency();
             const safeCnt = list.filter(s => emergencySafeIds.has(s.id)).length;
             const wasDrill = emergencyState?.mode === 'drill';
+            const missing_students = [...document.querySelectorAll('.em-missing-loc')].map(sel => ({
+                id: Number(sel.dataset.missingId || 0),
+                name: sel.dataset.missingName || '--',
+                last_location: sel.value || 'Sconosciuta'
+            }));
+            const flags = [...document.querySelectorAll('.em-decl-flag:checked')].map(cb => cb.value);
+            const assembly_point = document.getElementById('em-decl-point')?.value || 'Cortile Nord — Zona A';
+            const notes = (document.getElementById('em-decl-notes')?.value || '').trim();
+            const declaration = { missing_students, flags, assembly_point, notes };
+
             try {
-                const res = await api('/api/emergency/state', 'POST', { class_name: currentClass, active: false, mode: emergencyState?.mode || 'real', safe_count: safeCnt, total_present: list.length });
+                const res = await api('/api/emergency/state', 'POST', {
+                    class_name: currentClass,
+                    active: false,
+                    mode: emergencyState?.mode || 'real',
+                    safe_count: safeCnt,
+                    total_present: list.length,
+                    declaration
+                });
                 emergencySafeIds.clear();
+                setEmergencySirenRunning(false);
                 closeEmergencyModal();
                 await syncClassroomData();
+                await pollTamperSecurityStatus();
                 const sec = res.emergencyState?.last_elapsed_sec || 0;
-                toast(wasDrill ? 'Prova Evacuazione Conclusa' : 'Emergenza Chiusa', `Verbale salvato: ${safeCnt}/${list.length} al sicuro (${sec}s)`, 'success', 6000);
+                toast(wasDrill ? 'Verbale Prova Registrato' : 'Verbale Emergenza Registrato', `${safeCnt}/${list.length} al sicuro (${sec}s) · Salvato in Archivio Emergenze`, 'success', 5500);
             } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        // ================= COCKPIT TURNO DOCENTE NEL SECTOR HUB =================
+        async function loadHubTeacherCockpit() {
+            const box = document.getElementById('hub-teacher-cockpit');
+            if (!box || !currentUser || currentUser.role === 'studente') return;
+            try {
+                const data = await api('/api/teacher/my-schedule');
+                if (!data.has_schedule) {
+                    box.classList.add('hidden');
+                    return;
+                }
+                box.classList.remove('hidden');
+                const cur = data.current_slot;
+                const nxt = data.next_slot;
+                const dayNames = { lun: 'LUNEDÌ', mar: 'MARTEDÌ', mer: 'MERCOLEDÌ', gio: 'GIOVEDÌ', ven: 'VENERDÌ', sab: 'SABATO', dom: 'DOMENICA' };
+                const curStats = cur?.cls ? (data.class_stats?.[cur.cls] || { present: 0, total: 0 }) : null;
+
+                const dutyBadge = data.on_duty_now
+                    ? `<span class="px-2 py-0.5 rounded font-mono text-[10px] font-black" style="background:rgba(16,233,136,0.16); color:var(--signal-emerald); border:1px solid rgba(16,233,136,0.35);">● IN ORARIO · SIRENE ATTIVE</span>`
+                    : `<span class="px-2 py-0.5 rounded font-mono text-[10px] font-black" style="background:rgba(255,159,10,0.14); color:var(--signal-amber); border:1px solid rgba(255,159,10,0.35);">○ ORA BUCO / FUORI ORARIO · SIRENE SILENZIATE</span>`;
+
+                box.innerHTML = `
+                    <div class="hw-panel hw-reticle p-5 rounded-2xl space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b" style="border-color:var(--border-hair);">
+                            <div>
+                                <div class="font-mono text-[10px] font-extrabold uppercase tracking-[0.22em] t-accent">COCKPIT TURNO DOCENTE // ${dayNames[data.day_key] || 'OGGI'}</div>
+                                <div class="text-xs font-mono t-sub mt-0.5">Orario personale in vigore · Dipartimento <strong>${esc(data.dept || 'ELETTRONICA')}</strong></div>
+                            </div>
+                            ${dutyBadge}
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+                            <div class="lg:col-span-6 hw-inset p-4 rounded-xl flex flex-wrap items-center justify-between gap-3" style="border-left:4px solid ${cur ? 'var(--accent)' : 'var(--signal-amber)'};">
+                                <div class="min-w-0">
+                                    <div class="font-mono text-[10px] font-extrabold uppercase tracking-wider ${cur ? 't-accent' : ''}" style="${cur ? '' : 'color:var(--signal-amber);'}">${cur ? `ORA SEI IN · ${cur.hour}ª ORA (${cur.start}–${cur.end})` : (data.current_hour ? `${data.current_hour}ª ORA · ORA BUCO / A DISPOSIZIONE` : 'FUORI ORARIO DI LEZIONE')}</div>
+                                    <div class="font-display text-2xl sm:text-3xl font-bold t-main mt-0.5">${cur ? esc(cur.cls) : 'Nessuna classe'}</div>
+                                    <div class="font-mono text-xs t-sub mt-0.5">${cur ? `${esc(cur.subject)}${curStats ? ` · Presenti oggi: <strong class="t-main">${curStats.present}/${curStats.total}</strong>` : ''}` : 'Eventuali emergenze o tamper vengono salvati silenziosamente in Archivio Emergenze.'}</div>
+                                </div>
+                                ${cur ? `<div class="flex items-center gap-2 shrink-0">
+                                    <button type="button" onclick="loadClassroom('${esc(cur.cls)}')" class="hw-key-accent px-4 py-2.5 rounded-xl font-mono text-xs uppercase">APRI ${esc(cur.cls)} →</button>
+                                </div>` : ''}
+                            </div>
+
+                            <div class="lg:col-span-6 hw-inset p-4 rounded-xl flex flex-wrap items-center justify-between gap-3" style="border-left:4px solid var(--signal-cyan);">
+                                <div class="min-w-0">
+                                    <div class="font-mono text-[10px] font-extrabold uppercase tracking-wider" style="color:var(--signal-cyan);">PROSSIMA LEZIONE OGGI</div>
+                                    <div class="font-display text-xl sm:text-2xl font-bold t-main mt-0.5">${nxt ? `${esc(nxt.cls)} · ${nxt.hour}ª Ora` : 'Fine lezioni oggi'}</div>
+                                    <div class="font-mono text-xs t-sub mt-0.5">${nxt ? `${esc(nxt.subject)} (${nxt.start}–${nxt.end})` : "Nessun'altra ora prevista nella giornata odierna."}</div>
+                                </div>
+                                ${nxt ? `<button type="button" onclick="loadClassroom('${esc(nxt.cls)}')" class="hw-key px-3.5 py-2 rounded-xl font-mono text-xs font-bold shrink-0">PREPARA →</button>` : ''}
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 font-mono">
+                            ${(data.today_slots || []).map(sl => {
+                                const isNow = data.current_hour === sl.hour;
+                                const clickAttr = sl.cls ? `onclick="loadClassroom('${esc(sl.cls)}')"` : '';
+                                return `
+                                    <button type="button" ${clickAttr} ${sl.cls ? '' : 'disabled'} class="p-2.5 rounded-xl text-left transition ${sl.cls ? 'hw-key cursor-pointer' : 'hw-inset opacity-45 cursor-default'}" style="${isNow ? 'border-color:var(--accent); box-shadow:0 0 0 1px var(--accent);' : ''}">
+                                        <div class="flex items-center justify-between text-[9.5px] font-bold">
+                                            <span class="${isNow ? 't-accent' : 't-muted'}">${sl.hour}ª ORA · ${sl.start}</span>
+                                            ${isNow ? '<span class="led led-lime" style="width:6px;height:6px;"></span>' : ''}
+                                        </div>
+                                        <div class="font-display text-sm font-bold t-main mt-1 truncate">${sl.cls ? esc(sl.cls) : 'ORA BUCO'}</div>
+                                        <div class="text-[10px] t-sub truncate">${sl.subject ? esc(sl.subject) : 'Libero'}</div>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            } catch (e) {
+                box.classList.add('hidden');
+            }
+        }
+
+        // ================= MODALE ARCHIVIO STORICO EMERGENZE =================
+        async function openEmergencyArchiveModal() {
+            if (!currentUser || currentUser.role === 'studente') return;
+            document.getElementById('modal-emergency-archive')?.classList.remove('hidden');
+            await loadEmergencyArchive();
+        }
+        function closeEmergencyArchiveModal() {
+            document.getElementById('modal-emergency-archive')?.classList.add('hidden');
+        }
+        async function loadEmergencyArchive() {
+            const listEl = document.getElementById('em-archive-list');
+            const dutyEl = document.getElementById('em-archive-duty-banner');
+            if (!listEl) return;
+            listEl.innerHTML = `<div class="p-8 text-center font-mono text-xs t-muted">Caricamento archivio emergenze...</div>`;
+            try {
+                const res = await api('/api/emergencies/history');
+                const incidents = res.incidents || [];
+                updateEmergencyArchiveBadges(Number(res.active_count || 0));
+                if (dutyEl) {
+                    const onDuty = Boolean(res.on_duty_now);
+                    const isAdminOrDir = currentUser.role === 'admin' || currentUser.role === 'dirigente';
+                    dutyEl.style.borderLeft = `4px solid ${onDuty ? 'var(--signal-emerald)' : 'var(--signal-amber)'}`;
+                    dutyEl.innerHTML = isAdminOrDir
+                        ? `<strong style="color:var(--signal-emerald);">● PROFILO ${currentUser.role.toUpperCase()} — SIRENE SEMPRE ATTIVE:</strong> ricevi avviso sonoro immediato per tutte le emergenze e tutti gli allarmi antifurto ESP32.`
+                        : (onDuty
+                            ? `<strong style="color:var(--signal-emerald);">● IN ORARIO DI LEZIONE — SIRENE ATTIVE:</strong> se scatta un'emergenza o un allarme tamper ESP32 nella scuola (anche in un'altra classe), la sirena suona subito.`
+                            : `<strong style="color:var(--signal-amber);">○ ORA BUCO / FUORI ORARIO — MODALITÀ ARCHIVIO SILENZIOSO:</strong> le sirene non ti disturbano fuori orario; tutti gli eventi restano memorizzati in questa pagina.`);
+                }
+                if (incidents.length === 0) {
+                    listEl.innerHTML = `<div class="p-8 text-center font-mono text-xs t-muted hw-inset rounded-xl">Nessuna emergenza o allarme tamper registrato finora.</div>`;
+                    return;
+                }
+                listEl.innerHTML = incidents.map(inc => {
+                    const isTamper = inc.incident_type === 'tamper';
+                    const isDrill = inc.incident_type === 'emergency_drill';
+                    const isActive = inc.status === 'active';
+                    const col = isTamper ? 'var(--signal-amber)' : (isDrill ? '#EAB308' : 'var(--signal-red)');
+                    const typeLbl = isTamper ? 'ANTIFURTO TAMPER' : (isDrill ? 'PROVA EVACUAZIONE' : 'EVACUAZIONE REALE');
+                    const missingHtml = (inc.missing && inc.missing.length > 0)
+                        ? `<div class="mt-2 p-2.5 rounded-lg font-mono text-[11px]" style="background:rgba(255,59,48,0.14); border:1px solid rgba(255,59,48,0.4); color:var(--signal-red);"><strong>DISPERSI DICHIARATI (${inc.missing.length}):</strong> ${inc.missing.map(m => `${esc(m.name)} (${esc(m.last_location || 'n.d.')})`).join(' · ')}</div>`
+                        : '';
+                    const decl = inc.declaration;
+                    const declHtml = decl
+                        ? `<div class="mt-1.5 text-[11px] font-mono t-sub">📍 ${esc(decl.assembly_point || '--')}${decl.flags?.length ? ` · <strong style="color:var(--signal-amber);">Criticità: ${esc(decl.flags.join(', '))}</strong>` : ''}${decl.notes ? ` · Note: "${esc(decl.notes)}"` : ''}</div>`
+                        : '';
+                    return `
+                        <div class="hw-inset p-4 rounded-xl space-y-1.5" style="border-left: 4px solid ${col};">
+                            <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="px-2 py-0.5 rounded font-black" style="background:${col}; color:#08090C;">${typeLbl}</span>
+                                    <span class="px-2 py-0.5 rounded hw-surface-2 font-extrabold t-main">${esc(inc.class_name)}</span>
+                                    <span class="t-muted">${esc(inc.triggered_at)}</span>
+                                    <span class="t-sub">Fonte: ${esc(inc.source)}</span>
+                                </div>
+                                <span class="px-2 py-0.5 rounded font-extrabold ${isActive ? 'animate-pulse' : ''}" style="${isActive ? 'background:var(--signal-red);color:#fff;' : 'background:rgba(16,233,136,0.14);color:var(--signal-emerald);'}">${isActive ? '● ATTIVO' : '✓ CHIUSO'}</span>
+                            </div>
+                            <div class="font-display text-sm font-bold t-main">${esc(inc.summary || 'Evento registrato')}</div>
+                            ${inc.declared_by ? `<div class="text-[10px] font-mono t-muted">Verbale / Chiusura: <strong class="t-sub">${esc(inc.declared_by)}</strong> (${esc(inc.resolved_at || '--')})</div>` : ''}
+                            ${missingHtml}
+                            ${declHtml}
+                        </div>
+                    `;
+                }).join('');
+            } catch (e) {
+                listEl.innerHTML = `<div class="p-6 text-center font-mono text-xs" style="color:var(--signal-red);">${esc(e.message)}</div>`;
+            }
         }
 
         // ================= 10. MODALITÀ LIM / AMBIENT KIOSK + SLIDER + FULLSCREEN EVACUATION =================
