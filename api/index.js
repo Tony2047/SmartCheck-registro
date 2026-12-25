@@ -1800,7 +1800,7 @@ async function requireRemoteReboot(req, res, next) {
 // 2) Protezione globale delle API: sessione obbligatoria + blocco primo accesso (admin può saltare in fase di test)
 app.use('/api', async (req, res, next) => {
     try {
-        if (/^\/auth\//.test(req.path) || /^\/lab\/orbitvu\//.test(req.path) || ['/health', '/reader/scan', '/devices/heartbeat', '/devices/auto-archive-day', '/lab/bench-scan', '/hardware/event', '/classeviva/push', '/classeviva/cached-status', '/cron/classeviva'].includes(req.path) || isDevice(req)) return next();
+        if (/^\/auth\//.test(req.path) || /^\/lab\/orbitvu\//.test(req.path) || ['/health', '/app/latest', '/reader/scan', '/devices/heartbeat', '/devices/auto-archive-day', '/lab/bench-scan', '/hardware/event', '/classeviva/push', '/classeviva/cached-status', '/cron/classeviva'].includes(req.path) || isDevice(req)) return next();
         const u = await getSessionUser(req);
         if (!u) return res.status(401).json({ error: 'Sessione non attiva' });
         if (u.must_change_password && u.role !== 'admin' && u.role !== 'kiosk') {
@@ -8170,6 +8170,55 @@ app.post('/api/admin/ota', requireAdmin, async (req, res) => {
     await setAppConfigJson('ota_config', ota);
     await logAudit(req, 'OTA_RELEASE_SAVED', `v${ota.version}`, ota.url.slice(0, 140));
     res.json({ ok: true, ota });
+});
+
+// ================= AGGIORNAMENTI IN-APP ANDROID (AUTO-UPDATE APK) =================
+const DEFAULT_ANDROID_RELEASE = {
+    version_name: '1.0.0',
+    version_code: 1,
+    apk_url: '',
+    changelog: 'Prima release nativa SmartCheck Android (Kotlin + Jetpack Compose)',
+    mandatory: false,
+    updated_at: null,
+    updated_by: null
+};
+
+app.get('/api/app/latest', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const rel = await getAppConfigJson('android_app_release', DEFAULT_ANDROID_RELEASE);
+    res.json({
+        ok: true,
+        ...DEFAULT_ANDROID_RELEASE,
+        ...(rel || {}),
+        version_code: Number(rel?.version_code || 1),
+        mandatory: Boolean(rel?.mandatory)
+    });
+});
+
+app.post('/api/admin/app-release', requireAdmin, async (req, res) => {
+    const versionName = String(req.body.version_name || '').trim().slice(0, 32);
+    const versionCode = Math.max(1, Math.min(99999, Number(req.body.version_code) || 1));
+    const apkUrl = String(req.body.apk_url || '').trim().slice(0, 500);
+    const changelog = String(req.body.changelog || '').trim().slice(0, 600);
+    const mandatory = Boolean(req.body.mandatory);
+
+    if (!versionName) return res.status(400).json({ error: 'Inserisci il nome versione (es. 1.1.0)' });
+    if (!apkUrl || !/^https?:\/\/.+/i.test(apkUrl)) {
+        return res.status(400).json({ error: 'Inserisci un URL HTTPS valido del file .apk (es. GitHub Releases)' });
+    }
+
+    const rel = {
+        version_name: versionName,
+        version_code: versionCode,
+        apk_url: apkUrl,
+        changelog: changelog || `Aggiornamento SmartCheck Android v${versionName}`,
+        mandatory,
+        updated_at: romeDateTime(),
+        updated_by: req.user?.name || 'Admin'
+    };
+    await setAppConfigJson('android_app_release', rel);
+    await logAudit(req, 'ANDROID_APP_RELEASE_SAVED', `v${versionName} (code ${versionCode})`, apkUrl.slice(0, 140));
+    res.json({ ok: true, release: rel });
 });
 
 // ================= DIAGNOSTICA SISTEMA, RETENTION LOG & BACKUP AUTOMATICO DB =================
