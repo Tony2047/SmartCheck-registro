@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Tag opzionale per pubblicare una GitHub Release (es. v5.6.0)'
+        description: 'Tag opzionale per pubblicare una GitHub Release (es. v5.6.2)'
         required: false
         default: ''
 
@@ -68,8 +68,8 @@ jobs:
         run: |
           VNAME=$(grep -E 'versionName[[:space:]]*=' android/app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
           VCODE=$(grep -E 'versionCode[[:space:]]*=' android/app/build.gradle.kts | head -n1 | sed -E 's/[^0-9]//g')
-          echo "name=${VNAME:-5.6.0}" >> "$GITHUB_OUTPUT"
-          echo "code=${VCODE:-12}" >> "$GITHUB_OUTPUT"
+          echo "name=${VNAME:-5.6.2}" >> "$GITHUB_OUTPUT"
+          echo "code=${VCODE:-14}" >> "$GITHUB_OUTPUT"
           echo "Versione rilevata: v${VNAME} (#${VCODE})"
 
       - name: Compila APK (Release firmato)
