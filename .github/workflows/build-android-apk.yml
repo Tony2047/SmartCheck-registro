@@ -31,8 +31,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Setup Android SDK (API 35)
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n1)
+          echo "Uso sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Setup Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
@@ -95,14 +100,4 @@ jobs:
           name: SmartCheck FIELD.OS Mobile ${{ inputs.release_tag }}
           body: |
             Build automatica **SmartCheck FIELD.OS Mobile v${{ steps.ver.outputs.name }}** (`versionCode: ${{ steps.ver.outputs.code }}`).
-            - Sirene Emergenza EN54 & Klaxon Tamper nativi su `STREAM_ALARM` (bypass Silenzioso/Vibrazione)
-            - Lettore NFC smartphone integrato (backup appello e pairing/associazione Admin)
-            - Laboratori (Misure, Sistemi, TPSEE), Prestiti Armadio, Ticket Guasti e Prenotazioni
-            - Corsi Pomeridiani e conteggio ore frequenza
-            - Chat Interna Staff (con moderazione AI segnalata e archivi giornalieri)
-            - Assistente AI Gemini (3-tier Pro/Bilanciato/Veloce)
-            - Pit-Wall ESP32 & Riavvio Remoto per docenti autorizzati
-            - Watchdog anomalie, Modalità Verifica, Bacheca/Circolari con download PDF autenticato
-            - Console Admin (Richieste Reset Password, NFC Pairing, Salute Sistema & Retention DB)
-            - Modalità ECO batteria + Login primo accesso / Recupero OTP Brevo
           files: SmartCheck-FIELD-OS-v${{ steps.ver.outputs.name }}.apk
