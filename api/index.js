@@ -11,6 +11,17 @@ app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '5.5mb' }));
 app.use(cookieParser());
+app.use((req, res, next) => {
+    const origin = String(req.headers.origin || '');
+    if (/^(chrome-extension|moz-extension):\/\//i.test(origin)) {
+        res.setHeader('Access-Control-Allow-Origin', origin);
+        res.setHeader('Access-Control-Allow-Credentials', 'true');
+        res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-device-key');
+        if (req.method === 'OPTIONS') return res.status(204).end();
+    }
+    next();
+});
 
 // Dati iniziali della configurazione (classi, materie, disposizione banchi): vengono copiati nel database
 // al primo avvio e da quel momento si leggono/modificano solo da Turso (tabella app_config), mai dall'HTML.
@@ -1047,6 +1058,71 @@ const SESSION_TTL_MS = 7 * 24 * 3600 * 1000;
 const RATE_WINDOW_MS = 15 * 60 * 1000;
 const RATE_LOCK_MS = 15 * 60 * 1000;
 
+
+// ================= 2FA TOTP (GOOGLE AUTHENTICATOR · RFC 6238 · ZERO DIPENDENZE) =================
+const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+function base32Encode(buf) {
+    let bits = 0, value = 0, output = '';
+    for (let i = 0; i < buf.length; i++) {
+        value = (value << 8) | buf[i];
+        bits += 8;
+        while (bits >= 5) {
+            output += BASE32_ALPHABET[(value >>> (bits - 5)) & 31];
+            bits -= 5;
+        }
+    }
+    if (bits > 0) output += BASE32_ALPHABET[(value << (5 - bits)) & 31];
+    return output;
+}
+
+function base32Decode(str) {
+    const clean = String(str || '').toUpperCase().replace(/[^A-Z2-7]/g, '');
+    let bits = 0, value = 0;
+    const out = [];
+    for (let i = 0; i < clean.length; i++) {
+        const idx = BASE32_ALPHABET.indexOf(clean[i]);
+        if (idx < 0) continue;
+        value = (value << 5) | idx;
+        bits += 5;
+        if (bits >= 8) {
+            out.push((value >>> (bits - 8)) & 255);
+            bits -= 8;
+        }
+    }
+    return Buffer.from(out);
+}
+
+function generateTotpSecret() {
+    return base32Encode(crypto.randomBytes(20));
+}
+
+function computeTotpCode(secretBase32, timeStep) {
+    const key = base32Decode(secretBase32);
+    const msg = Buffer.alloc(8);
+    const high = Math.floor(timeStep / 0x100000000);
+    const low = timeStep >>> 0;
+    msg.writeUInt32BE(high, 0);
+    msg.writeUInt32BE(low, 4);
+    const hmac = crypto.createHmac('sha1', key).update(msg).digest();
+    const offset = hmac[hmac.length - 1] & 0x0f;
+    const bin = ((hmac[offset] & 0x7f) << 24) | ((hmac[offset + 1] & 0xff) << 16) | ((hmac[offset + 2] & 0xff) << 8) | (hmac[offset + 3] & 0xff);
+    return String(bin % 1000000).padStart(6, '0');
+}
+
+function verifyTotpCode(secretBase32, codeInput, windowSteps = 1) {
+    const code = String(codeInput || '').replace(/\s+/g, '');
+    if (!/^\d{6}$/.test(code) || !secretBase32) return false;
+    const step = Math.floor(Date.now() / 30000);
+    for (let w = -windowSteps; w <= windowSteps; w++) {
+        const expected = computeTotpCode(secretBase32, step + w);
+        try {
+            if (crypto.timingSafeEqual(Buffer.from(code, 'utf8'), Buffer.from(expected, 'utf8'))) return true;
+        } catch (e) {}
+    }
+    return false;
+}
+
 function signToken(userId, sessionVersion = 1) {
     const ver = Number(sessionVersion) || 1;
     const exp = Date.now() + SESSION_TTL_MS;
@@ -1628,6 +1704,8 @@ async function ensureDb() {
     try { await db.execute("ALTER TABLE users ADD COLUMN nfc_uid TEXT"); } catch (e) {}
     try { await db.execute("ALTER TABLE users ADD COLUMN archived INTEGER NOT NULL DEFAULT 0"); } catch (e) {}
     try { await db.execute("ALTER TABLE users ADD COLUMN can_remote_reboot INTEGER NOT NULL DEFAULT 0"); } catch (e) {}
+    try { await db.execute("ALTER TABLE users ADD COLUMN totp_secret_enc TEXT"); } catch (e) {}
+    try { await db.execute("ALTER TABLE users ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0"); } catch (e) {}
     try { await db.execute("ALTER TABLE esp_devices ADD COLUMN fleet_id TEXT NOT NULL DEFAULT 'FLOTTA-AULE'"); } catch (e) {}
     try { await db.execute("ALTER TABLE esp_devices ADD COLUMN device_type TEXT NOT NULL DEFAULT 'door_nfc'"); } catch (e) {}
     try { await db.execute("ALTER TABLE esp_devices ADD COLUMN class_name TEXT DEFAULT '5AEE'"); } catch (e) {}
@@ -1973,7 +2051,7 @@ function setImpersonateCookie(res, adminId, adminVer, targetId) {
 
 async function fetchUserByIdFormatted(userId) {
     const r = await db.execute({
-        sql: 'SELECT id, username, full_name as name, role, class_name, desk_id, workbench_id, must_change_password, email, session_version, COALESCE(can_remote_reboot, 0) as can_remote_reboot, COALESCE(archived, 0) as archived FROM users WHERE id = ?',
+        sql: 'SELECT id, username, full_name as name, role, class_name, desk_id, workbench_id, must_change_password, email, session_version, COALESCE(can_remote_reboot, 0) as can_remote_reboot, COALESCE(archived, 0) as archived, COALESCE(totp_enabled, 0) as totp_enabled FROM users WHERE id = ?',
         args: [Number(userId)]
     });
     const row = r.rows[0];
@@ -1990,7 +2068,8 @@ async function fetchUserByIdFormatted(userId) {
         session_version: Number(row.session_version || 1),
         can_remote_reboot: row.role === 'admin' || row.role === 'dirigente' || Number(row.can_remote_reboot) === 1,
         must_change_password: Number(row.must_change_password) === 1,
-        archived: Number(row.archived) === 1
+        archived: Number(row.archived) === 1,
+        totp_enabled: Number(row.totp_enabled) === 1
     };
 }
 
@@ -2123,7 +2202,7 @@ app.post('/api/auth/login', async (req, res) => {
     }
 
     const r = await db.execute({
-        sql: `SELECT id, username, password_hash, full_name as name, role, class_name, desk_id, workbench_id, must_change_password, email, session_version, COALESCE(can_remote_reboot, 0) as can_remote_reboot
+        sql: `SELECT id, username, password_hash, full_name as name, role, class_name, desk_id, workbench_id, must_change_password, email, session_version, COALESCE(can_remote_reboot, 0) as can_remote_reboot, COALESCE(totp_enabled, 0) as totp_enabled, totp_secret_enc
               FROM users
               WHERE COALESCE(archived, 0) = 0
                 AND (LOWER(username) = ? OR (email IS NOT NULL AND email != '' AND LOWER(email) = ?))
@@ -2140,6 +2219,26 @@ app.post('/api/auth/login', async (req, res) => {
                 ? 'Troppi tentativi errati. Accesso temporaneamente bloccato per 15 minuti.'
                 : 'Password non corretta'
         });
+    }
+
+    // Verifica 2FA TOTP (Google Authenticator) se abilitato su Admin / Dirigente
+    const totpEnabled = Number(row.totp_enabled) === 1 && Boolean(row.totp_secret_enc);
+    if (totpEnabled) {
+        const totpCode = String(req.body.totp_code || '').trim();
+        if (!totpCode) {
+            return res.json({
+                requires_2fa: true,
+                username: row.username,
+                full_name: row.name,
+                message: 'Inserisci il codice a 6 cifre della tua app Authenticator'
+            });
+        }
+        const plainSecret = decryptSecret(row.totp_secret_enc);
+        if (!verifyTotpCode(plainSecret, totpCode, 1)) {
+            await recordRateFailure(userKey, 8);
+            await logAudit(req, 'LOGIN_2FA_FAILED', row.username, 'Codice 2FA TOTP non valido');
+            return res.status(401).json({ error: 'Codice 2FA a 6 cifre non valido o scaduto', requires_2fa: true });
+        }
     }
 
     await Promise.all([clearRateLimit(userKey), clearRateLimit(ipKey), clearRateLimit(`verify:${ip}`)]);
@@ -2166,7 +2265,8 @@ app.post('/api/auth/login', async (req, res) => {
         email: row.email || null,
         session_version: sessionVersion,
         can_remote_reboot: row.role === 'admin' || row.role === 'dirigente' || Number(row.can_remote_reboot) === 1,
-        must_change_password: mustChange
+        must_change_password: mustChange,
+        totp_enabled: totpEnabled
     };
 
     setSessionCookie(res, user.id, sessionVersion);
@@ -7377,6 +7477,7 @@ async function getGeminiConfig() {
         ? saved.allowed_student_usernames.map(s => String(s).trim().toLowerCase()).filter(Boolean)
         : ['navarroli.antonio'];
     const dailyLimit = Math.max(5, Math.min(5000, Number(saved?.daily_limit ?? 100)));
+    const privacyPseudonymize = saved?.privacy_pseudonymize !== undefined ? Boolean(saved.privacy_pseudonymize) : true;
     const cachedModels = Array.isArray(saved?.cached_models) ? saved.cached_models : [];
 
     return {
@@ -7392,6 +7493,7 @@ async function getGeminiConfig() {
         studentAiMode,
         allowedStudents,
         dailyLimit,
+        privacyPseudonymize,
         cachedModels,
         configured: Boolean(apiKey),
         fromEnv: Boolean(envKey),
@@ -7709,6 +7811,7 @@ app.get('/api/admin/ai/config', requireAdmin, async (req, res) => {
         student_ai_mode: cfg.studentAiMode,
         allowed_student_usernames: cfg.allowedStudents,
         daily_limit: cfg.dailyLimit,
+        privacy_pseudonymize: cfg.privacyPseudonymize,
         usage_today: usage.count,
         cached_models: cfg.cachedModels,
         key_masked: cfg.apiKey ? `${cfg.apiKey.slice(0, 6)}...${cfg.apiKey.slice(-4)}` : null
@@ -7757,6 +7860,7 @@ app.post('/api/admin/ai/config', requireAdmin, async (req, res) => {
         allowedStudents = [...new Set(rawList.map(x => String(x || '').trim().toLowerCase()).filter(Boolean))];
     }
     const dailyLimit = Math.max(5, Math.min(5000, Number(req.body.daily_limit ?? cur?.daily_limit ?? 100)));
+    const privacyPseudonymize = req.body.privacy_pseudonymize !== undefined ? Boolean(req.body.privacy_pseudonymize) : (cur?.privacy_pseudonymize !== undefined ? Boolean(cur.privacy_pseudonymize) : true);
 
     const nextCfg = {
         ...cur,
@@ -7771,6 +7875,7 @@ app.post('/api/admin/ai/config', requireAdmin, async (req, res) => {
         student_ai_mode: studentAiMode,
         allowed_student_usernames: allowedStudents,
         daily_limit: dailyLimit,
+        privacy_pseudonymize: privacyPseudonymize,
         api_key_enc: rawKey ? encryptSecret(rawKey) : (cur?.api_key_enc || null),
         updated_at: romeDateTime()
     };
@@ -7821,6 +7926,7 @@ async function handleAiStatusReq(req, res) {
         model_fast: cfg.modelFast,
         model_guard: cfg.modelGuard,
         daily_limit: cfg.dailyLimit,
+        privacy_pseudonymize: cfg.privacyPseudonymize,
         usage_today: usage.count,
         cached_models: isAdmin ? cfg.cachedModels : []
     });
@@ -7839,6 +7945,45 @@ app.delete('/api/ai/history', async (req, res) => {
     await db.execute({ sql: 'DELETE FROM ai_user_messages WHERE user_id = ?', args: [Number(req.user.id)] });
     res.json({ ok: true });
 });
+
+
+async function buildGdprPseudonymizer(cls) {
+    const r = await db.execute({
+        sql: "SELECT full_name, username, email FROM users WHERE role = 'studente' AND COALESCE(archived, 0) = 0 AND (class_name = ? OR ? = 'ALL') ORDER BY id ASC",
+        args: [cls || '5AEE', cls || '5AEE']
+    });
+    const toAlias = [];
+    const fromAlias = [];
+    (r.rows || []).forEach((u, idx) => {
+        const alias = `Alunno_${String(idx + 1).padStart(2, '0')}`;
+        const full = String(u.full_name || '').trim();
+        if (full.length >= 3) {
+            toAlias.push({ raw: full, alias });
+            fromAlias.push({ alias, raw: full });
+        }
+        const email = String(u.email || '').trim();
+        if (email.length >= 5) toAlias.push({ raw: email, alias: `${alias}@scuola.local` });
+    });
+    toAlias.sort((a, b) => b.raw.length - a.raw.length);
+    const escRx = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return {
+        count: fromAlias.length,
+        mask(text) {
+            let out = String(text || '');
+            for (const p of toAlias) {
+                out = out.replace(new RegExp(escRx(p.raw), 'gi'), p.alias);
+            }
+            return out;
+        },
+        unmask(text) {
+            let out = String(text || '');
+            for (const p of fromAlias) {
+                out = out.replace(new RegExp(`\\b${escRx(p.alias)}\\b`, 'g'), p.raw);
+            }
+            return out;
+        }
+    };
+}
 
 async function handleAiProblemSolver(req, res) {
     const query = String(req.body.query || '').trim().slice(0, 1500);
@@ -7895,13 +8040,15 @@ async function handleAiProblemSolver(req, res) {
         contextBlock = `RUOLO OPERATORE: ${req.user?.role || 'staff'}${isKiosk ? ' (via Kiosk/LIM)' : ''}\nDATI SCOLASTICI LIVE (CLASSE ${cls}):\n${JSON.stringify(telemetry)}`;
     }
 
+    const gdpr = cfg.privacyPseudonymize ? await buildGdprPseudonymizer(cls) : null;
+    const safeMask = t => (gdpr ? gdpr.mask(t) : String(t || ''));
     const contents = prevRows.map(m => ({
         role: m.role === 'model' ? 'model' : 'user',
-        parts: [{ text: String(m.content || '').slice(0, 1200) }]
+        parts: [{ text: safeMask(String(m.content || '').slice(0, 1200)) }]
     }));
     contents.push({
         role: 'user',
-        parts: [{ text: `${contextBlock}\n\nDOMANDA DELL'UTENTE:\n${query}` }]
+        parts: [{ text: safeMask(`${contextBlock}\n\nDOMANDA DELL'UTENTE:\n${query}`) }]
     });
 
     const today = romeDate();
@@ -7919,6 +8066,7 @@ async function handleAiProblemSolver(req, res) {
             isKiosk
         });
         if (out.ok) {
+            const finalAnswer = gdpr ? gdpr.unmask(out.text) : out.text;
             if (meId) {
                 const nowMs = Date.now();
                 await db.batch([
@@ -7928,11 +8076,11 @@ async function handleAiProblemSolver(req, res) {
                     },
                     {
                         sql: 'INSERT INTO ai_user_messages (user_id, role, content, model, date, time, ts) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                        args: [meId, 'model', out.text, out.model, today, nowTime, nowMs + 1]
+                        args: [meId, 'model', finalAnswer, out.model, today, nowTime, nowMs + 1]
                     }
                 ], 'write');
             }
-            return res.json({ mode: 'gemini', model: out.model, answer: out.text, fallback_notice: out.fallback_notice || null });
+            return res.json({ mode: 'gemini', model: out.model, answer: finalAnswer, privacy_pseudonymized: Boolean(gdpr), fallback_notice: out.fallback_notice || null });
         }
         console.warn('[Gemini Help fallback]:', out.error);
         return res.json({ mode: 'local_rules', fallback: true, ai_error: out.error });
@@ -9410,6 +9558,344 @@ app.post('/api/admin/system/force-logout-all', requireAdmin, async (req, res) =>
     });
     await logAudit(req, 'ADMIN_GLOBAL_LOGOUT_ALL', 'ALL_NON_ADMIN', `Revocate sessioni per ${resUpd.rowsAffected || 0} account`);
     res.json({ ok: true, affected: Number(resUpd.rowsAffected || 0) });
+});
+
+
+// ================= 2FA TOTP (GOOGLE AUTHENTICATOR) & PRIVACY/GDPR =================
+app.get('/api/auth/2fa/status', async (req, res) => {
+    const u = req.user;
+    if (!u) return res.status(401).json({ error: 'Sessione non attiva' });
+    const row = (await db.execute({ sql: 'SELECT COALESCE(totp_enabled, 0) as totp_enabled FROM users WHERE id = ?', args: [Number(u.id)] })).rows[0];
+    res.json({
+        ok: true,
+        eligible: ['admin', 'dirigente'].includes(u.role),
+        enabled: Number(row?.totp_enabled || 0) === 1
+    });
+});
+
+app.post('/api/auth/2fa/setup', async (req, res) => {
+    const u = req.user;
+    if (!u || !['admin', 'dirigente'].includes(u.role)) {
+        return res.status(403).json({ error: 'La 2FA TOTP è riservata agli account Admin e Dirigente' });
+    }
+    const secret = generateTotpSecret();
+    await db.execute({
+        sql: 'UPDATE users SET totp_secret_enc = ?, totp_enabled = 0 WHERE id = ?',
+        args: [encryptSecret(secret), Number(u.id)]
+    });
+    const issuer = 'SmartCheck OS';
+    const label = encodeURIComponent(`${issuer}:${u.username}`);
+    const otpauthUrl = `otpauth://totp/${label}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&digits=6&period=30`;
+    await logAudit(req, 'TOTP_2FA_SETUP_INIT', u.username, 'Generata nuova chiave segreta 2FA TOTP');
+    res.json({ ok: true, secret, otpauth_url: otpauthUrl });
+});
+
+app.post('/api/auth/2fa/enable', async (req, res) => {
+    const u = req.user;
+    if (!u || !['admin', 'dirigente'].includes(u.role)) {
+        return res.status(403).json({ error: 'Riservato ad Admin e Dirigente' });
+    }
+    const code = String(req.body.code || '').trim();
+    const row = (await db.execute({ sql: 'SELECT totp_secret_enc FROM users WHERE id = ?', args: [Number(u.id)] })).rows[0];
+    if (!row?.totp_secret_enc) return res.status(400).json({ error: 'Avvia prima la configurazione 2FA' });
+    const secret = decryptSecret(row.totp_secret_enc);
+    if (!verifyTotpCode(secret, code, 1)) {
+        return res.status(400).json({ error: 'Codice a 6 cifre non valido: controlla l\'orario del telefono e riprova' });
+    }
+    await db.execute({ sql: 'UPDATE users SET totp_enabled = 1 WHERE id = ?', args: [Number(u.id)] });
+    await logAudit(req, 'TOTP_2FA_ENABLED', u.username, 'Autenticazione a due fattori 2FA attivata');
+    res.json({ ok: true, enabled: true });
+});
+
+app.post('/api/auth/2fa/disable', async (req, res) => {
+    const u = req.user;
+    if (!u) return res.status(401).json({ error: 'Sessione non attiva' });
+    const pwd = String(req.body.password || '');
+    const code = String(req.body.code || '').trim();
+    const row = (await db.execute({ sql: 'SELECT password_hash, totp_secret_enc FROM users WHERE id = ?', args: [Number(u.id)] })).rows[0];
+    const okPwd = pwd && verifyPassword(pwd, row?.password_hash);
+    const okTotp = code && row?.totp_secret_enc && verifyTotpCode(decryptSecret(row.totp_secret_enc), code, 1);
+    if (!okPwd && !okTotp) {
+        return res.status(401).json({ error: 'Inserisci la tua password attuale oppure il codice 2FA per disattivare' });
+    }
+    await db.execute({ sql: 'UPDATE users SET totp_enabled = 0, totp_secret_enc = NULL WHERE id = ?', args: [Number(u.id)] });
+    await logAudit(req, 'TOTP_2FA_DISABLED', u.username, 'Autenticazione 2FA disattivata');
+    res.json({ ok: true, enabled: false });
+});
+
+app.get('/api/privacy/policy', async (req, res) => {
+    const [aiCfg, retMeta] = await Promise.all([
+        getGeminiConfig(),
+        getAppConfigJson('retention_meta', { last_run: null })
+    ]);
+    res.json({
+        ok: true,
+        gdpr: {
+            controller: 'Istituto Tecnico Industriale — Pratola Peligna (SmartCheck OS)',
+            legal_basis: 'Art. 6 par. 1 lett. e) GDPR — Compito di interesse pubblico (gestione didattica, vigilanza e sicurezza scolastica)',
+            ai_pseudonymization_active: Boolean(aiCfg.privacyPseudonymize),
+            encryption: 'Password scrypt+salt univoco · Credenziali bridge/API cifrate AES-256-GCM · Cookie HttpOnly firmati HMAC-SHA256',
+            retention_policy: {
+                audit_log_days: 90,
+                hardware_events_days: 30,
+                lab_bench_logs_days: 60,
+                daily_chats: 'Archiviate a fine giornata e ripulibili a fine anno scolastico',
+                last_retention_cleanup: retMeta?.last_run || 'Mai eseguito'
+            },
+            classeviva_model: 'Zero credenziali docenti salvate sul server: supporto tramite Estensione Browser locale sul PC di cattedra (compatibile SPID/CIE) e riepilogo eccezioni.'
+        }
+    });
+});
+
+// ================= MODALITÀ "PRONTO PER CLASSEVIVA" (RIEPILOGO ECCEZIONI & ESTENSIONE BROWSER) =================
+app.get('/api/classeviva/exceptions/:cls', requireStaff, async (req, res) => {
+    const cls = decodeURIComponent(req.params.cls || '5AEE').trim();
+    const date = req.query.date || romeDate();
+    const [studsRes, attRes, sigRes] = await Promise.all([
+        db.execute({ sql: "SELECT id, full_name, desk_id FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0 ORDER BY full_name ASC", args: [cls] }),
+        db.execute({ sql: "SELECT student_id, status, time, first_in, exit_time, COALESCE(justified, 0) as justified FROM attendance WHERE class_name = ? AND date = ?", args: [cls, date] }),
+        db.execute({ sql: "SELECT hour, subject, teacher FROM signatures WHERE class_name = ? AND date = ? ORDER BY hour ASC", args: [cls, date] })
+    ]);
+
+    const attMap = {};
+    attRes.rows.forEach(a => { attMap[Number(a.student_id)] = a; });
+
+    const presenti = [], assenti = [], ritardi_brevi = [], ritardi = [], seconde_ore = [], uscite_anticipate = [], fuori_aula = [];
+    for (const s of studsRes.rows) {
+        const a = attMap[Number(s.id)];
+        const st = a?.status || 'assente';
+        const entry = {
+            student_id: Number(s.id),
+            full_name: s.full_name,
+            desk_id: s.desk_id || null,
+            status: st,
+            first_in: a?.first_in || a?.time || null,
+            exit_time: a?.exit_time || null,
+            justified: Number(a?.justified || 0) === 1
+        };
+        if (st === 'assente') assenti.push(entry);
+        else if (st === 'ritardo_breve') ritardi_brevi.push(entry);
+        else if (st === 'ritardo') ritardi.push(entry);
+        else if (st === 'seconda_ora') seconde_ore.push(entry);
+        else if (st === 'uscita_anticipata') uscite_anticipate.push(entry);
+        else if (st === 'fuori_aula') fuori_aula.push(entry);
+        else presenti.push(entry);
+    }
+
+    const lines = [
+        `SMARTCHECK -> CLASSEVIVA | Classe ${cls} | ${date}`,
+        `Presenti regolari: ${presenti.length}/${studsRes.rows.length}`,
+        assenti.length ? `ASSENTI (${assenti.length}): ${assenti.map(x => x.full_name).join(', ')}` : 'ASSENTI (0): Nessuno',
+        ritardi_brevi.length ? `RITARDI BREVI >08:35 (${ritardi_brevi.length}): ${ritardi_brevi.map(x => `${x.full_name} (${x.first_in || '--'})`).join(', ')}` : null,
+        ritardi.length ? `RITARDI (${ritardi.length}): ${ritardi.map(x => `${x.full_name} (${x.first_in || '--'})`).join(', ')}` : null,
+        seconde_ore.length ? `INGRESSO 2a ORA (${seconde_ore.length}): ${seconde_ore.map(x => `${x.full_name} (${x.first_in || '--'})`).join(', ')}` : null,
+        uscite_anticipate.length ? `USCITE ANTICIPATE (${uscite_anticipate.length}): ${uscite_anticipate.map(x => `${x.full_name} (${x.exit_time || x.first_in || '--'})`).join(', ')}` : null
+    ].filter(Boolean);
+
+    res.json({
+        ok: true,
+        class_name: cls,
+        date,
+        total_students: studsRes.rows.length,
+        presenti_count: presenti.length + ritardi_brevi.length + ritardi.length + seconde_ore.length,
+        signatures_today: sigRes.rows,
+        presenti,
+        assenti,
+        ritardi_brevi,
+        ritardi,
+        seconde_ore,
+        uscite_anticipate,
+        fuori_aula,
+        copy_text: lines.join('\n')
+    });
+});
+
+// ================= CRUSCOTTO ISTITUTO LIVE (22 CLASSI · PRESENZE · FIRME · LAB · SUPPLENZE) =================
+app.get('/api/institute/live-dashboard', requireStaff, async (req, res) => {
+    const today = req.query.date || romeDate();
+    const [
+        depts, studsRes, attRes, sigRes, subsRes, loansRes, bookRes, devsRes, emState, ttCur
+    ] = await Promise.all([
+        getAppConfigJson('classes', SEED_CONFIG.classes),
+        db.execute("SELECT id, class_name, workbench_id FROM users WHERE role = 'studente' AND COALESCE(archived, 0) = 0"),
+        db.execute({ sql: "SELECT student_id, class_name, status FROM attendance WHERE date = ?", args: [today] }),
+        db.execute({ sql: "SELECT class_name, hour, subject, teacher FROM signatures WHERE date = ? ORDER BY hour ASC", args: [today] }),
+        db.execute({ sql: "SELECT * FROM substitutions WHERE date = ? ORDER BY hour ASC, class_name ASC", args: [today] }),
+        db.execute("SELECT l.id, l.unit_label, l.workbench_id, l.class_name, l.student_name, l.taken_at, i.name as item_name FROM lab_loans l JOIN lab_inventory i ON i.id = l.item_id WHERE l.status = 'out' ORDER BY l.id DESC"),
+        db.execute({ sql: "SELECT * FROM lab_bookings WHERE date = ? ORDER BY hour ASC", args: [today] }),
+        db.execute("SELECT device_code, device_name, class_name, is_tampered, last_seen FROM esp_devices WHERE COALESCE(is_dummy, 0) = 0"),
+        getEffectiveEmergencyState('ALL'),
+        getAppConfigJson('timetable_current', SEED_TIMETABLE)
+    ]);
+
+    const clock = getRomeClockInfo();
+    const classOrder = [];
+    const deptByClass = {};
+    (depts || []).forEach(d => {
+        (d.classes || []).forEach(c => {
+            classOrder.push(c);
+            deptByClass[c] = d.dept;
+        });
+    });
+
+    const statsByClass = {};
+    const ensureCls = c => {
+        if (!statsByClass[c]) {
+            statsByClass[c] = {
+                class_name: c,
+                dept: deptByClass[c] || 'ALTRO',
+                total: 0,
+                present: 0,
+                absent: 0,
+                late: 0,
+                bathroom: 0,
+                early_exit: 0,
+                home: 0,
+                signatures_count: 0,
+                signed_first_hour: false,
+                last_subject: null,
+                last_teacher: null,
+                lab_occupied_students: 0
+            };
+        }
+        return statsByClass[c];
+    };
+    classOrder.forEach(ensureCls);
+
+    const attByStu = {};
+    attRes.rows.forEach(a => { attByStu[Number(a.student_id)] = a.status; });
+
+    let gTotal = 0, gPresent = 0, gAbsent = 0, gLate = 0, gBath = 0, gExit = 0;
+    studsRes.rows.forEach(s => {
+        const c = ensureCls(s.class_name || '5AEE');
+        c.total++;
+        gTotal++;
+        if (s.workbench_id) c.lab_occupied_students++;
+        const st = attByStu[Number(s.id)] || 'assente';
+        if (st === 'assente') { c.absent++; gAbsent++; }
+        else if (st === 'bagno') { c.present++; c.bathroom++; gPresent++; gBath++; }
+        else if (['ritardo_breve', 'ritardo', 'seconda_ora'].includes(st)) { c.present++; c.late++; gPresent++; gLate++; }
+        else if (st === 'uscita_anticipata') { c.early_exit++; gExit++; }
+        else if (st === 'uscita_casa') { c.home++; c.present++; gPresent++; }
+        else { c.present++; gPresent++; }
+    });
+
+    sigRes.rows.forEach(sg => {
+        const c = ensureCls(sg.class_name);
+        c.signatures_count++;
+        if (Number(sg.hour) === 1) c.signed_first_hour = true;
+        c.last_subject = sg.subject;
+        c.last_teacher = sg.teacher;
+    });
+
+    const classesList = Object.values(statsByClass).sort((a, b) => {
+        const ia = classOrder.indexOf(a.class_name), ib = classOrder.indexOf(b.class_name);
+        if (ia >= 0 && ib >= 0) return ia - ib;
+        return a.class_name.localeCompare(b.class_name, 'it', { numeric: true });
+    });
+
+    const unsignedFirstHour = classesList.filter(c => c.total > 0 && !c.signed_first_hour).map(c => c.class_name);
+    const nowMs = Date.now();
+    const espOnline = devsRes.rows.filter(d => d.last_seen && (nowMs - Number(d.last_seen)) <= OFFLINE_THRESHOLD_MS).length;
+    const espTampered = devsRes.rows.filter(d => Number(d.is_tampered) === 1).length;
+    const sampleTt = getCurrentTimetableStatus(ttCur || SEED_TIMETABLE, '5AEE');
+
+    res.json({
+        ok: true,
+        date: today,
+        time: clock.time,
+        current_hour: sampleTt.current_hour,
+        totals: {
+            classes_count: classesList.length,
+            students_total: gTotal,
+            present: gPresent,
+            absent: gAbsent,
+            late: gLate,
+            bathroom: gBath,
+            early_exit: gExit,
+            attendance_pct: gTotal > 0 ? Math.round((gPresent / gTotal) * 100) : 0,
+            unsigned_first_hour_count: unsignedFirstHour.length,
+            lab_loans_out: loansRes.rows.length,
+            substitutions_today: subsRes.rows.length,
+            esp_online: espOnline,
+            esp_total: devsRes.rows.length,
+            esp_tampered: espTampered
+        },
+        unsigned_first_hour: unsignedFirstHour,
+        classes: classesList,
+        lab_loans_out: loansRes.rows.slice(0, 20),
+        lab_bookings_today: bookRes.rows,
+        substitutions_today: subsRes.rows,
+        emergency_active: Boolean(emState?.active),
+        emergency_mode: emState?.mode || null
+    });
+});
+
+// ================= SINCRONIZZAZIONE VERBALI EVACUAZIONE OFFLINE (APP ANDROID) =================
+app.post('/api/emergency/sync-offline', requireStaff, async (req, res) => {
+    const reports = Array.isArray(req.body.reports) ? req.body.reports : (req.body.class_name ? [req.body] : []);
+    if (reports.length === 0) return res.status(400).json({ error: 'Nessun verbale offline da sincronizzare' });
+
+    const curGlobal = await getAppConfigJson('emergency_mode:ALL', { active: false, mode: 'real', class_reports: {} });
+    const nextReports = { ...(curGlobal?.class_reports || {}) };
+    let synced = 0;
+
+    for (const rep of reports.slice(0, 25)) {
+        const cls = String(rep.class_name || '5AEE').trim();
+        const mode = rep.mode === 'drill' ? 'drill' : 'real';
+        const safeCnt = Number(rep.safe_count || 0);
+        const totalPresent = Number(rep.total_present || 0);
+        const missingList = Array.isArray(rep.missing_students) ? rep.missing_students : [];
+        const flags = Array.isArray(rep.flags) ? rep.flags : [];
+        const point = String(rep.assembly_point || 'Cortile Nord — Zona A').trim();
+        const notes = String(rep.notes || '').trim();
+        const offlineAt = String(rep.recorded_at || romeDateTime()).trim();
+        const declaredBy = String(rep.declared_by || req.user?.name || 'Docente').trim();
+        const summary = `[SYNC OFFLINE] Verbale ${cls}: ${safeCnt}/${totalPresent} al sicuro`
+            + (missingList.length ? ` · ${missingList.length} DISPERSI` : ' · Tutti al sicuro')
+            + ` · ${point}` + (flags.length ? ` · CRITICITÀ: ${flags.join(', ')}` : '');
+
+        await db.execute({
+            sql: `INSERT INTO emergency_incidents (incident_type, class_name, source, triggered_at, triggered_ts, resolved_at, status, summary, present_total, safe_count, missing_json, declaration_json, declared_by)
+                  VALUES (?, ?, 'app_offline_sync', ?, ?, ?, 'resolved', ?, ?, ?, ?, ?, ?)`,
+            args: [
+                mode === 'drill' ? 'emergency_drill' : 'emergency_real',
+                cls,
+                offlineAt,
+                Number(rep.recorded_ts || Date.now()),
+                romeDateTime(),
+                summary,
+                totalPresent,
+                safeCnt,
+                missingList.length ? JSON.stringify(missingList) : null,
+                JSON.stringify({ assembly_point: point, flags, notes, missing_students: missingList, offline_recorded_at: offlineAt }),
+                declaredBy
+            ]
+        });
+
+        if (curGlobal?.active) {
+            nextReports[cls] = {
+                class_name: cls,
+                safe_count: safeCnt,
+                total_present: totalPresent,
+                missing_count: missingList.length,
+                missing_students: missingList,
+                flags,
+                assembly_point: point,
+                notes,
+                declared_by: declaredBy,
+                declared_at: offlineAt.slice(-5) || romeTime(),
+                offline_synced: true
+            };
+        }
+        await logAudit(req, 'EMERGENCY_OFFLINE_SYNCED', cls, summary);
+        synced++;
+    }
+
+    if (curGlobal?.active) {
+        await setAppConfigJson('emergency_mode:ALL', { ...curGlobal, class_reports: nextReports });
+    }
+    res.json({ ok: true, synced });
 });
 
 app.get('/api/health', async (req, res) => {
