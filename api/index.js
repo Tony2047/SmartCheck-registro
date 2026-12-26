@@ -912,46 +912,75 @@ async function sendOtpEmail({ toEmail, toName, username, otp, resetUrl = '', isT
     const safeUser = String(username).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[c]));
     const safeUrl = String(resetUrl || '').replace(/"/g, '&quot;');
 
+    const otpDigitsHtml = String(otp || '').split('').map(d => `
+        <td style="padding:0 3px;">
+            <div style="width:40px;height:48px;line-height:48px;text-align:center;background:#111318;border:1px solid #2A303C;border-radius:10px;font-family:'Courier New',Consolas,monospace;font-size:24px;font-weight:800;color:#C8FF00;">${d}</div>
+        </td>
+    `).join('');
+
     const directBtnHtml = (!isTest && safeUrl) ? `
-        <div style="text-align:center;margin:0 0 22px 0;">
-            <a href="${safeUrl}" style="display:inline-block;background:#C8FF00;color:#08090C;text-decoration:none;font-weight:800;font-size:14px;letter-spacing:0.06em;padding:14px 28px;border-radius:12px;">
-                REIMPOSTA PASSWORD ORA &rarr;
-            </a>
-            <div style="font-size:11px;color:#94a3b8;margin-top:8px;">Apre direttamente la pagina di cambio password con il codice già inserito</div>
-        </div>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px 0;">
+            <tr>
+                <td align="center">
+                    <a href="${safeUrl}" style="display:block;width:100%;box-sizing:border-box;background:#C8FF00;color:#08090C;text-decoration:none;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-weight:800;font-size:13px;letter-spacing:0.08em;text-transform:uppercase;padding:15px 20px;border-radius:12px;text-align:center;">
+                        REIMPOSTA PASSWORD ORA &rarr;
+                    </a>
+                </td>
+            </tr>
+            <tr>
+                <td align="center" style="padding-top:8px;font-size:11px;line-height:1.4;color:#7B8496;">
+                    Apre la schermata di ripristino con il codice già compilato
+                </td>
+            </tr>
+        </table>
     ` : '';
 
     const otpBoxHtml = isTest ? `
-        <div style="background:#060a16;border:1px solid #10b981;border-radius:16px;padding:20px;text-align:center;margin-bottom:20px;">
-            <div style="font-family:'Courier New',monospace;font-size:20px;font-weight:800;color:#34d399;">BREVO CONNESSO &#10003;</div>
-            <div style="font-size:12px;color:#94a3b8;margin-top:6px;">Gli utenti con email salvata possono ora recuperare la password in autonomia.</div>
-        </div>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0B0D11;border:1px solid #10E988;border-radius:14px;margin:0 0 20px 0;">
+            <tr>
+                <td align="center" style="padding:20px 16px;">
+                    <div style="font-family:'Courier New',Consolas,monospace;font-size:18px;font-weight:800;color:#10E988;letter-spacing:0.08em;">BREVO CONNESSO &#10003;</div>
+                    <div style="font-size:12px;color:#9AA3B2;margin-top:6px;line-height:1.5;">Il recupero password autonomo via OTP &amp; link diretto è attivo.</div>
+                </td>
+            </tr>
+        </table>
     ` : `
         ${directBtnHtml}
-        <div style="background:#060a16;border:1px solid #334155;border-radius:16px;padding:18px;text-align:center;margin-bottom:20px;">
-            <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#94a3b8;margin-bottom:6px;">Oppure inserisci il codice OTP</div>
-            <div style="font-family:'Courier New',monospace;font-size:34px;font-weight:800;letter-spacing:10px;color:#34d399;">${otp}</div>
-            <div style="font-size:12px;color:#94a3b8;margin-top:8px;">Scade tra <strong>10 minuti</strong> • Monouso</div>
-        </div>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0B0D11;border:1px solid #232833;border-radius:14px;margin:0 0 20px 0;">
+            <tr>
+                <td align="center" style="padding:18px 12px;">
+                    <div style="font-family:'Courier New',Consolas,monospace;font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:#9AA3B2;font-weight:700;margin-bottom:12px;">OPPURE INSERISCI IL CODICE OTP</div>
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;">
+                        <tr>${otpDigitsHtml}</tr>
+                    </table>
+                    <div style="font-family:'Courier New',Consolas,monospace;font-size:11px;color:#7B8496;margin-top:12px;">Validità <strong style="color:#F4F6FA;">10 minuti</strong> &middot; Monouso</div>
+                </td>
+            </tr>
+        </table>
     `;
 
     const htmlContent = `
-        <div style="font-family:Inter,Arial,sans-serif;background:#060913;padding:32px 16px;color:#e2e8f0;">
-            <div style="max-width:520px;margin:0 auto;background:#0c152b;border:1px solid #1e293b;border-radius:20px;overflow:hidden;">
-                <div style="height:4px;background:linear-gradient(90deg,#C8FF00,#00E5FF,#10E988);"></div>
-                <div style="padding:28px;">
-                    <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#C8FF00;font-weight:800;margin-bottom:8px;">SmartCheck OS • Sicurezza Account</div>
-                    <h2 style="margin:0 0 12px 0;font-size:22px;color:#ffffff;">${isTest ? 'Test Configurazione Brevo' : 'Ripristina la tua Password'}</h2>
-                    <p style="margin:0 0 20px 0;font-size:14px;line-height:1.6;color:#cbd5e1;">
-                        Ciao <strong>${safeName}</strong> (<span style="color:#7dd3fc;">@${safeUser}</span>), ${isTest ? 'il ponte email Brevo funziona correttamente.' : 'clicca sul pulsante qui sotto oppure usa il codice OTP per scegliere una nuova password:'}
-                    </p>
-                    ${otpBoxHtml}
-                    <p style="margin:0;font-size:12px;line-height:1.5;color:#64748b;">
-                        Se non hai richiesto tu questa operazione, ignora semplicemente questa email: il tuo account rimane protetto.
-                    </p>
-                </div>
-            </div>
-        </div>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#08090C;padding:28px 12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
+            <tr>
+                <td align="center">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:460px;background:#111318;border:1px solid #232833;border-top:3px solid #C8FF00;border-radius:18px;">
+                        <tr>
+                            <td style="padding:26px 24px 24px 24px;">
+                                <div style="font-family:'Courier New',Consolas,monospace;font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:#C8FF00;font-weight:800;margin-bottom:8px;">SMARTCHECK FIELD.OS &middot; SICUREZZA</div>
+                                <h2 style="margin:0 0 10px 0;font-size:21px;line-height:1.25;font-weight:800;color:#F4F6FA;">${isTest ? 'Test Configurazione Email' : 'Ripristina la tua Password'}</h2>
+                                <p style="margin:0 0 20px 0;font-size:13.5px;line-height:1.55;color:#9AA3B2;">
+                                    Ciao <strong style="color:#F4F6FA;">${safeName}</strong> (<span style="color:#00E5FF;">@${safeUser}</span>), ${isTest ? 'il ponte email Brevo funziona correttamente.' : 'usa il pulsante qui sotto oppure inserisci il codice OTP per impostare una nuova password:'}
+                                </p>
+                                ${otpBoxHtml}
+                                <div style="border-top:1px solid #1E232D;padding-top:14px;font-size:11.5px;line-height:1.5;color:#5F6878;">
+                                    Se non hai richiesto tu questa operazione, ignora questa email: la tua password attuale resta invariata.
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
     `;
 
     if (brevoKey) {
@@ -1732,14 +1761,22 @@ async function ensureDb() {
         }
     } catch (e) {}
 
-    // Garantisce la presenza di un account Kiosk proprietario indipendente da Admin per il Laboratorio di Elettronica
+    // Garantisce gli account Kiosk dedicati per i Laboratori (indipendenti da Admin, senza cambio password forzato)
     try {
-        const kioskCheck = await db.execute("SELECT id FROM users WHERE LOWER(username) = 'lab.elettronica' LIMIT 1");
-        if (kioskCheck.rows.length === 0) {
-            await db.execute({
-                sql: "INSERT OR IGNORE INTO users (username, password_hash, full_name, role, class_name, desk_id, workbench_id, must_change_password, can_remote_reboot) VALUES (?, ?, ?, 'kiosk', '5AEE', NULL, NULL, 0, 0)",
-                args: ['lab.elettronica', hashPassword('lab2026'), 'Dipartimento di Elettronica (Laboratorio)']
-            });
+        const kioskSeeds = [
+            ['lab.elettronica', 'lab2026',     'Dipartimento di Elettronica (Laboratorio)'],
+            ['kiosk.misure',    'misure2026',  'Kiosk Laboratorio Misure'],
+            ['kiosk.sistemi',   'sistemi2026', 'Kiosk Laboratorio Sistemi'],
+            ['kiosk.tpsee',     'tpsee2026',   'Kiosk Laboratorio TPSEE']
+        ];
+        for (const [kUser, kPwd, kName] of kioskSeeds) {
+            const kChk = await db.execute({ sql: 'SELECT id FROM users WHERE LOWER(username) = ? LIMIT 1', args: [kUser] });
+            if (kChk.rows.length === 0) {
+                await db.execute({
+                    sql: "INSERT OR IGNORE INTO users (username, password_hash, full_name, role, class_name, desk_id, workbench_id, must_change_password, can_remote_reboot) VALUES (?, ?, ?, 'kiosk', '5AEE', NULL, NULL, 0, 0)",
+                    args: [kUser, hashPassword(kPwd), kName]
+                });
+            }
         }
     } catch (e) {}
 
