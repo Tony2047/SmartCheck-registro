@@ -920,7 +920,7 @@
 
                     <h1 class="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[0.95] t-main">
                         SMARTCHECK<span class="t-accent">_</span><br>
-                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v49</span>
+                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v50</span>
                     </h1>
 
                     <!-- LIVE OSCILLOSCOPE / SIGNAL SUBSTRATE -->
@@ -1022,6 +1022,11 @@
                                         <i id="password-eye-icon" class="fa-regular fa-eye text-sm"></i>
                                     </button>
                                 </div>
+                            </div>
+
+                            <div id="login-2fa-wrap" class="hidden space-y-1.5 p-3 rounded-xl hw-inset" style="border-left: 3px solid var(--accent);">
+                                <label for="input-totp" class="block text-[10px] font-mono uppercase font-extrabold tracking-widest t-accent"><i class="fa-solid fa-shield-halved mr-1"></i>CODICE 2FA AUTHENTICATOR (6 CIFRE)</label>
+                                <input type="text" id="input-totp" inputmode="numeric" maxlength="6" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,6)" onkeydown="if(event.key==='Enter') processAuth();" placeholder="000000" class="hw-input w-full text-center font-mono text-xl font-extrabold tracking-[0.35em] pl-[0.35em] py-2.5 rounded-xl">
                             </div>
 
                             <button type="button" id="btn-entra" onclick="processAuth()" class="hw-key-accent w-full py-3.5 rounded-xl font-mono text-xs uppercase tracking-widest flex items-center justify-center gap-2">
@@ -1173,6 +1178,9 @@
                     </button>
                     <button id="btn-hub-find-prof" onclick="openTimetableModal(null, 'teachers')" class="hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5" style="color:var(--signal-cyan);" title="Trova in che classe si trova qualsiasi Docente o ITP">
                         <i class="fa-solid fa-magnifying-glass-location"></i> <span>Trova Prof</span>
+                    </button>
+                    <button id="btn-hub-institute" onclick="openInstituteDashboardModal()" class="hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5" style="color:var(--signal-emerald);" title="Cruscotto Istituto Live (22 Classi, Firme 1ª Ora, Lab & Supplenze)">
+                        <i class="fa-solid fa-building-columns"></i> <span>Istituto Live</span>
                     </button>
                     <button id="btn-hub-subs" onclick="openTimetableModal(null, 'substitutions')" class="hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5" style="color:var(--signal-amber);" title="Modalità Sostituzioni & Supplenze Giornaliere">
                         <i class="fa-solid fa-people-arrows"></i> <span>Supplenze</span>
@@ -1352,6 +1360,10 @@
                     <button id="btn-open-analytics" type="button" onclick="openAnalyticsModal()" class="hidden hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Analytics & Export Report CSV">
                         <i class="fa-solid fa-chart-column" style="color:var(--signal-cyan);"></i>
                         <span class="hidden sm:inline">REPORT</span>
+                    </button>
+                    <button id="btn-open-cv-exc" type="button" onclick="openCvExceptionsModal()" class="hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" style="color:var(--signal-emerald);" title="Pronto per ClasseViva: Riepilogo Eccezioni (Assenti, Ritardi, 2ª Ora, Uscite)">
+                        <i class="fa-solid fa-clipboard-list"></i>
+                        <span class="hidden lg:inline">CVIVA</span>
                     </button>
                     <button id="btn-open-delays" type="button" onclick="openDelaysHistoryModal()" class="hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" style="color:#FB923C;" title="Ritardi Brevi (>08:35), 2ª Ora (>09:45) & Storico Giustificazioni">
                         <i class="fa-solid fa-clock-rotate-left"></i>
@@ -1777,6 +1789,7 @@
                     </div>
                     <div class="flex items-center gap-2 flex-wrap">
                         <select id="af-hours-course-select" onchange="renderAfternoonCourseHours()" class="hw-input px-3 py-1.5 rounded-xl font-mono text-xs font-bold"></select>
+                        <button type="button" onclick="printOfficialCourseHoursPdf()" class="hw-key px-3 py-1.5 rounded-xl font-mono text-[10px] font-bold" style="color:var(--signal-cyan);"><i class="fa-solid fa-file-pdf mr-1"></i>PDF REGISTRO</button>
                         <button type="button" onclick="exportCourseHoursCsv()" class="hw-key-accent px-3 py-1.5 rounded-xl font-mono text-[10px] uppercase"><i class="fa-solid fa-file-csv mr-1"></i>CSV ORE</button>
                     </div>
                 </div>
@@ -2077,9 +2090,10 @@
                 <button type="button" onclick="closeChangePasswordModal()" class="hw-key w-8 h-8 rounded-lg flex items-center justify-center text-xs">✕</button>
             </div>
 
-            <div class="grid grid-cols-2 gap-1.5 p-1 hw-inset rounded-xl text-xs font-mono font-bold">
+            <div class="grid grid-cols-3 gap-1.5 p-1 hw-inset rounded-xl text-[11px] font-mono font-bold">
                 <button type="button" id="tab-acc-profile" onclick="switchAccountTab('profile')" class="py-2 rounded-lg transition">PROFILO</button>
                 <button type="button" id="tab-acc-password" onclick="switchAccountTab('password')" class="py-2 rounded-lg transition">PASSWORD</button>
+                <button type="button" id="tab-acc-privacy" onclick="switchAccountTab('privacy')" class="py-2 rounded-lg transition">2FA &amp; GDPR</button>
             </div>
 
             <div id="content-acc-profile" class="space-y-4">
@@ -2107,6 +2121,11 @@
                         <i class="fa-solid fa-shield-halved"></i> DISCONNETTI TUTTI I DISPOSITIVI
                     </button>
                 </div>
+            </div>
+
+            <div id="content-acc-privacy" class="hidden space-y-3.5 max-h-[60vh] overflow-y-auto pr-1">
+                <div id="acc-2fa-box" class="hw-inset p-3.5 rounded-xl space-y-2.5"></div>
+                <div id="acc-gdpr-box" class="hw-inset p-3.5 rounded-xl space-y-1.5 font-mono text-[11px] t-sub">Caricamento informativa Privacy &amp; GDPR...</div>
             </div>
         </div>
     </div>
@@ -2610,6 +2629,10 @@
                                     <label class="flex items-center gap-1.5 cursor-pointer font-bold" style="color:var(--signal-cyan);">
                                         <input type="checkbox" id="ai-cfg-kiosk" checked class="accent-[var(--signal-cyan)]">
                                         <span>🖥️ KIOSK AI</span>
+                                    </label>
+                                    <label class="flex items-center gap-1.5 cursor-pointer font-bold" style="color:var(--signal-emerald);" title="Sostituisce i nomi ed email reali degli studenti con Alunno_01.. prima di inviare i dati a Gemini API">
+                                        <input type="checkbox" id="ai-cfg-gdpr-pseudo" checked class="accent-[var(--signal-emerald)]">
+                                        <span>🛡️ GDPR ANON.</span>
                                     </label>
                                     <div class="flex items-center gap-1">
                                         <span class="t-muted">MAX</span>
@@ -3540,6 +3563,7 @@
                     <p class="text-[11px] font-mono t-sub">Tutte le emergenze scattate restano in memoria. Le sirene suonano ai docenti solo se in orario di lezione.</p>
                 </div>
                 <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="printOfficialEmergencyPdf()" class="hw-key-accent px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase"><i class="fa-solid fa-file-pdf mr-1"></i>PDF VERBALE</button>
                     <button type="button" onclick="loadEmergencyArchive()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-xs"><i class="fa-solid fa-rotate"></i></button>
                     <button type="button" onclick="closeEmergencyArchiveModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
                 </div>
@@ -4315,6 +4339,43 @@
     </div>
 
 
+
+    <!-- ================= MODALE CRUSCOTTO ISTITUTO LIVE (22 CLASSI · DIRIGENZA & STAFF) ================= -->
+    <div id="modal-institute-dashboard" class="hidden fixed inset-0 z-[138] flex items-center justify-center hw-modal-backdrop p-2.5 sm:p-4" onclick="if(event.target===this) closeInstituteDashboardModal()">
+        <div class="hw-panel hw-reticle w-full max-w-6xl max-h-[93vh] p-5 sm:p-6 rounded-2xl flex flex-col overflow-hidden gap-4">
+            <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b shrink-0" style="border-color: var(--border-hair);">
+                <div>
+                    <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest" style="color:var(--signal-emerald);">INSTITUTE COMMAND DECK // PANORAMICA 22 CLASSI LIVE</div>
+                    <h2 class="font-display text-xl sm:text-2xl font-bold t-main">Cruscotto Istituto Live</h2>
+                    <p id="inst-dash-sub" class="text-[11px] font-mono t-sub">Presenze globali, firme 1ª ora, laboratori occupati, armadio e supplenze del giorno</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="loadInstituteDashboardWeb()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-xs font-bold"><i class="fa-solid fa-rotate mr-1 t-accent"></i>AGGIORNA</button>
+                    <button type="button" onclick="closeInstituteDashboardModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
+                </div>
+            </div>
+            <div id="inst-dash-body" class="flex-1 overflow-y-auto space-y-4 pr-1"></div>
+        </div>
+    </div>
+
+    <!-- ================= MODALE "PRONTO PER CLASSEVIVA" (RIEPILOGO ECCEZIONI & ESTENSIONE) ================= -->
+    <div id="modal-cv-exceptions" class="hidden fixed inset-0 z-[106] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4" onclick="if(event.target===this) closeCvExceptionsModal()">
+        <div class="hw-panel hw-reticle w-full max-w-3xl max-h-[90vh] p-5 sm:p-6 rounded-2xl flex flex-col overflow-hidden gap-4">
+            <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b shrink-0" style="border-color: var(--border-hair);">
+                <div>
+                    <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest" style="color:var(--signal-emerald);">ZERO PASSWORD DOCENTI · 100% COMPATIBILE SPID / CIE</div>
+                    <h2 id="cve-title" class="font-display text-xl font-bold t-main">Pronto per ClasseViva</h2>
+                    <p class="text-[11px] font-mono t-sub">Solo le eccezioni di oggi pronte da riportare in 5 secondi o con l'Estensione Browser SmartCheck ↔ ClasseViva</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="copyCvExceptionsText()" class="hw-key-accent px-3.5 py-1.5 rounded-lg font-mono text-[10px] uppercase"><i class="fa-regular fa-copy mr-1"></i>COPIA TESTO</button>
+                    <button type="button" onclick="closeCvExceptionsModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
+                </div>
+            </div>
+            <div id="cve-body" class="flex-1 overflow-y-auto space-y-3.5 pr-1"></div>
+        </div>
+    </div>
+
     <!-- ================= MODALE ISPEZIONE 360° ACCOUNT & CONTROLLO TOTALE ADMIN ================= -->
     <div id="modal-admin-inspect-user" class="hidden fixed inset-0 z-[142] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4" onclick="if(event.target===this) closeAdminInspectUserModal()">
         <div class="hw-panel hw-reticle w-full max-w-4xl max-h-[92vh] p-5 sm:p-6 rounded-2xl flex flex-col overflow-hidden gap-4">
@@ -4383,6 +4444,7 @@
                         <option value="90">Ultimi 90 giorni</option>
                         <option value="365">Intero Anno</option>
                     </select>
+                    <button type="button" onclick="printOfficialDelaysPdf()" class="hw-key-accent px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase"><i class="fa-solid fa-file-pdf mr-1"></i>PDF REPORT</button>
                     <button type="button" onclick="loadDelaysHistoryWeb()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-xs"><i class="fa-solid fa-rotate"></i></button>
                     <button type="button" onclick="closeDelaysHistoryModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
                 </div>
@@ -5046,10 +5108,12 @@
         function switchAccountTab(tab) {
             document.getElementById('content-acc-profile')?.classList.toggle('hidden', tab !== 'profile');
             document.getElementById('content-acc-password')?.classList.toggle('hidden', tab !== 'password');
-            const tp = document.getElementById('tab-acc-profile');
-            const tw = document.getElementById('tab-acc-password');
-            if (tp) { tp.style.background = tab === 'profile' ? 'var(--accent)' : 'transparent'; tp.style.color = tab === 'profile' ? 'var(--accent-fg)' : 'var(--text-secondary)'; }
-            if (tw) { tw.style.background = tab === 'password' ? 'var(--accent)' : 'transparent'; tw.style.color = tab === 'password' ? 'var(--accent-fg)' : 'var(--text-secondary)'; }
+            document.getElementById('content-acc-privacy')?.classList.toggle('hidden', tab !== 'privacy');
+            [['tab-acc-profile', 'profile'], ['tab-acc-password', 'password'], ['tab-acc-privacy', 'privacy']].forEach(([id, key]) => {
+                const el = document.getElementById(id);
+                if (el) { el.style.background = tab === key ? 'var(--accent)' : 'transparent'; el.style.color = tab === key ? 'var(--accent-fg)' : 'var(--text-secondary)'; }
+            });
+            if (tab === 'privacy') loadAccount2faAndPrivacy();
         }
         function openChangePasswordModal(defaultTab = 'profile') {
             ['cp-current', 'cp-new', 'cp-confirm'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
@@ -5121,8 +5185,17 @@
             if (!password) { errText.innerText = "Inserisci la password"; err.classList.remove('hidden'); passEl?.focus(); return; }
             err.classList.add('hidden');
             if (btn) { btn.disabled = true; btn.innerHTML = '<span>AUTENTICAZIONE...</span>'; }
+            const totpCode = (document.getElementById('input-totp')?.value || '').trim();
             try {
-                const data = await api('/api/auth/login', 'POST', { username: verifiedUsername, password });
+                const data = await api('/api/auth/login', 'POST', { username: verifiedUsername, password, totp_code: totpCode || undefined });
+                if (data.requires_2fa) {
+                    document.getElementById('login-2fa-wrap')?.classList.remove('hidden');
+                    toast('Verifica 2FA Richiesta', 'Inserisci il codice a 6 cifre della tua app Authenticator', 'info', 4500);
+                    setTimeout(() => document.getElementById('input-totp')?.focus(), 80);
+                    return;
+                }
+                document.getElementById('login-2fa-wrap')?.classList.add('hidden');
+                if (document.getElementById('input-totp')) document.getElementById('input-totp').value = '';
                 currentUser = data.user;
                 if (currentUser.must_change_password) {
                     openFirstPasswordScreen(currentUser);
@@ -11255,6 +11328,8 @@
 
                 if (chkOnlyAdmin) chkOnlyAdmin.checked = Boolean(cfg.only_admin);
                 if (chkEnabled) chkEnabled.checked = cfg.enabled !== false;
+                const chkGdpr = document.getElementById('ai-cfg-gdpr-pseudo');
+                if (chkGdpr) chkGdpr.checked = cfg.privacy_pseudonymize !== false;
                 const chkKiosk = document.getElementById('ai-cfg-kiosk');
                 if (chkKiosk) chkKiosk.checked = cfg.kiosk_ai_enabled !== false;
                 if (usagePill) {
@@ -11302,13 +11377,14 @@
             const only_admin = Boolean(document.getElementById('ai-cfg-only-admin')?.checked);
             const enabled = Boolean(document.getElementById('ai-cfg-enabled')?.checked);
             const kiosk_ai_enabled = Boolean(document.getElementById('ai-cfg-kiosk')?.checked);
+            const privacy_pseudonymize = Boolean(document.getElementById('ai-cfg-gdpr-pseudo')?.checked);
             const daily_limit = Number(document.getElementById('ai-cfg-limit')?.value || 100);
             const student_ai_mode = document.getElementById('ai-cfg-student-mode')?.value || 'whitelist';
             const allowed_student_usernames = (document.getElementById('ai-cfg-student-list')?.value || '').trim();
             try {
                 await api('/api/admin/ai/config', 'POST', {
                     api_key, model_pro, model_balanced, model_fast,
-                    only_admin, enabled, kiosk_ai_enabled, daily_limit, student_ai_mode, allowed_student_usernames
+                    only_admin, enabled, kiosk_ai_enabled, daily_limit, privacy_pseudonymize, student_ai_mode, allowed_student_usernames
                 });
                 const inp = document.getElementById('ai-cfg-key');
                 if (inp) inp.value = '';
@@ -15002,6 +15078,374 @@
                 await api('/api/delays/justify', 'POST', { attendance_id: attId, justified: nextJust, note: nextJust ? 'Giustificato da Web' : '' });
                 toast(nextJust ? 'Ritardo Giustificato' : 'Giustificazione Rimossa', '', 'success');
                 await loadDelaysHistoryWeb();
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+
+        // =====================================================================
+        // CRUSCOTTO ISTITUTO LIVE (22 CLASSI · DIRIGENZA & STAFF)
+        // =====================================================================
+        function closeInstituteDashboardModal() {
+            document.getElementById('modal-institute-dashboard')?.classList.add('hidden');
+        }
+
+        async function openInstituteDashboardModal() {
+            document.getElementById('modal-institute-dashboard')?.classList.remove('hidden');
+            await loadInstituteDashboardWeb();
+        }
+
+        async function loadInstituteDashboardWeb() {
+            const box = document.getElementById('inst-dash-body');
+            if (!box) return;
+            box.innerHTML = '<div class="p-8 text-center font-mono text-xs t-muted">Aggregazione telemetria 22 classi in tempo reale...</div>';
+            try {
+                const d = await api('/api/institute/live-dashboard');
+                const t = d.totals || {};
+                const sub = document.getElementById('inst-dash-sub');
+                if (sub) sub.textContent = `${d.date} · Ore ${d.time} (${d.current_hour ? d.current_hour + 'ª Ora' : 'Fuori orario'}) · ${t.classes_count} classi monitorate`;
+
+                box.innerHTML = `
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 font-mono">
+                        <div class="hw-inset p-3 rounded-xl"><div class="text-[9px] t-muted">PRESENZA ISTITUTO</div><div class="text-2xl font-extrabold" style="color:var(--signal-emerald);">${t.attendance_pct}%</div><div class="text-[10px] t-sub">${t.present}/${t.students_total} alunni</div></div>
+                        <div class="hw-inset p-3 rounded-xl"><div class="text-[9px] t-muted">ASSENTI / RITARDI</div><div class="text-2xl font-extrabold" style="color:var(--signal-amber);">${t.absent} / ${t.late}</div><div class="text-[10px] t-sub">WC ora: ${t.bathroom} · Usc: ${t.early_exit}</div></div>
+                        <div class="hw-inset p-3 rounded-xl"><div class="text-[9px] t-muted">SENZA FIRMA 1ª H</div><div class="text-2xl font-extrabold" style="color:${t.unsigned_first_hour_count ? 'var(--signal-red)' : 'var(--signal-emerald)'};">${t.unsigned_first_hour_count}</div><div class="text-[10px] t-sub">classi con alunni</div></div>
+                        <div class="hw-inset p-3 rounded-xl"><div class="text-[9px] t-muted">STRUMENTI FUORI</div><div class="text-2xl font-extrabold" style="color:${t.lab_loans_out ? 'var(--signal-amber)' : 'var(--signal-emerald)'};">${t.lab_loans_out}</div><div class="text-[10px] t-sub">armadio laboratorio</div></div>
+                        <div class="hw-inset p-3 rounded-xl"><div class="text-[9px] t-muted">SUPPLENZE OGGI</div><div class="text-2xl font-extrabold" style="color:var(--signal-cyan);">${t.substitutions_today}</div><div class="text-[10px] t-sub">sostituzioni attive</div></div>
+                        <div class="hw-inset p-3 rounded-xl"><div class="text-[9px] t-muted">ESP32 ONLINE</div><div class="text-2xl font-extrabold" style="color:${t.esp_tampered ? 'var(--signal-red)' : 'var(--signal-emerald)'};">${t.esp_online}/${t.esp_total}</div><div class="text-[10px] t-sub">${t.esp_tampered ? '⚠ ' + t.esp_tampered + ' TAMPER' : 'Antifurto OK'}</div></div>
+                    </div>
+
+                    ${(d.unsigned_first_hour || []).length > 0 ? `
+                        <div class="p-3 rounded-xl hw-inset font-mono text-xs flex flex-wrap items-center justify-between gap-2" style="border-left: 3.5px solid var(--signal-amber);">
+                            <div><strong style="color:var(--signal-amber);">⚠ APPELLO / FIRMA 1ª ORA MANCANTE:</strong> <span class="t-main">${d.unsigned_first_hour.map(esc).join(', ')}</span></div>
+                        </div>
+                    ` : ''}
+
+                    <div class="space-y-2">
+                        <div class="font-mono text-[10px] font-extrabold uppercase t-accent">STATO LIVE DELLE ${d.classes.length} CLASSI (CLICCA PER APRIRE LA CLASSE)</div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2 font-mono">
+                            ${d.classes.map(c => {
+                                const pct = c.total > 0 ? Math.round((c.present / c.total) * 100) : 0;
+                                const borderCol = c.total === 0 ? 'var(--border-hair)' : (c.signed_first_hour ? 'var(--signal-emerald)' : 'var(--signal-amber)');
+                                return `
+                                    <button type="button" onclick="closeInstituteDashboardModal(); loadClassroom('${esc(c.class_name).replace(/'/g,'')}');" class="hw-inset p-3 rounded-xl text-left hover:border-[var(--accent)] border transition space-y-1" style="border-left: 3.5px solid ${borderCol}; border-color: var(--border-hair);">
+                                        <div class="flex items-center justify-between">
+                                            <strong class="font-display text-sm t-main">${esc(c.class_name)}</strong>
+                                            <span class="text-[9px] font-extrabold" style="color:${c.signed_first_hour ? 'var(--signal-emerald)' : 'var(--signal-amber)'};">${c.signed_first_hour ? '✓ 1ªH' : (c.total ? 'NO 1ªH' : 'VUOTA')}</span>
+                                        </div>
+                                        <div class="text-[10px] t-sub">${c.total ? `${c.present}/${c.total} (${pct}%)` : '0 alunni'}</div>
+                                        <div class="text-[9px] t-muted truncate">${c.last_subject ? esc(c.last_subject) : esc(c.dept)}</div>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5 font-mono text-xs">
+                        <div class="hw-inset p-4 rounded-xl space-y-2">
+                            <div class="text-[10px] font-extrabold uppercase" style="color:var(--signal-amber);">STRUMENTI ARMADIO FUORI ORA (${(d.lab_loans_out || []).length})</div>
+                            ${(d.lab_loans_out || []).length === 0 ? '<div class="t-muted">Tutti gli strumenti sono rientrati nell\'armadio.</div>' : d.lab_loans_out.map(l => `
+                                <div class="hw-surface-2 px-3 py-2 rounded-lg flex justify-between gap-2">
+                                    <span class="t-main font-bold truncate">${esc(l.unit_label)} · ${esc(l.class_name)}</span>
+                                    <span class="t-sub shrink-0">${esc(l.workbench_id)} (${esc(l.taken_at)})</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div class="hw-inset p-4 rounded-xl space-y-2">
+                            <div class="text-[10px] font-extrabold uppercase" style="color:var(--signal-cyan);">SUPPLENZE &amp; TURNI LAB OGGI</div>
+                            ${(d.substitutions_today || []).length === 0 && (d.lab_bookings_today || []).length === 0 ? '<div class="t-muted">Nessuna supplenza o turno laboratorio prenotato oggi.</div>' : `
+                                ${(d.substitutions_today || []).map(s => `<div class="hw-surface-2 px-3 py-2 rounded-lg" style="border-left:3px solid var(--signal-amber);"><strong>${s.hour}ªh ${esc(s.class_name)}</strong> → ${esc(s.substitute_teacher_name)} <span class="t-muted">(al posto di ${esc(s.absent_teacher_name)})</span></div>`).join('')}
+                                ${(d.lab_bookings_today || []).map(b => `<div class="hw-surface-2 px-3 py-2 rounded-lg" style="border-left:3px solid var(--signal-cyan);"><strong>${b.hour}ªh ${esc(b.lab_name)}</strong> · ${esc(b.class_name)} <span class="t-muted">(${esc(b.teacher)})</span></div>`).join('')}
+                            `}
+                        </div>
+                    </div>
+                `;
+            } catch (e) {
+                box.innerHTML = `<div class="p-6 text-center font-mono text-xs text-red-400">Errore Cruscotto: ${esc(e.message)}</div>`;
+            }
+        }
+
+        // =====================================================================
+        // MODALITÀ "PRONTO PER CLASSEVIVA" (RIEPILOGO ECCEZIONI)
+        // =====================================================================
+        let lastCvExceptionsCopy = '';
+
+        function closeCvExceptionsModal() {
+            document.getElementById('modal-cv-exceptions')?.classList.add('hidden');
+        }
+
+        async function openCvExceptionsModal() {
+            const cls = currentClass || '5AEE';
+            document.getElementById('cve-title').textContent = `Pronto per ClasseViva · ${cls}`;
+            document.getElementById('modal-cv-exceptions')?.classList.remove('hidden');
+            const box = document.getElementById('cve-body');
+            if (box) box.innerHTML = '<div class="p-8 text-center font-mono text-xs t-muted">Generazione riepilogo eccezioni...</div>';
+            try {
+                const d = await api(`/api/classeviva/exceptions/${encodeURIComponent(cls)}?date=${encodeURIComponent(selectedDate)}`);
+                lastCvExceptionsCopy = d.copy_text || '';
+                const secCard = (title, col, list, showExit = false) => `
+                    <div class="hw-inset p-3.5 rounded-xl space-y-1.5" style="border-left: 3.5px solid ${col};">
+                        <div class="font-mono text-[10px] font-extrabold uppercase" style="color:${col};">${title} (${list.length})</div>
+                        ${list.length === 0 ? '<div class="font-mono text-xs t-muted">Nessuno</div>' : `
+                            <div class="flex flex-wrap gap-1.5">
+                                ${list.map(s => `<span class="px-2.5 py-1 rounded-lg hw-surface-2 font-mono text-xs font-bold t-main">${esc(s.full_name)}${(showExit ? s.exit_time : s.first_in) ? ` <strong style="color:${col};">${esc(showExit ? s.exit_time : s.first_in)}</strong>` : ''}</span>`).join('')}
+                            </div>
+                        `}
+                    </div>
+                `;
+                box.innerHTML = `
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-center">
+                        <div class="hw-inset p-2.5 rounded-xl"><div class="text-[9px] t-muted">PRESENTI</div><div class="text-xl font-extrabold" style="color:var(--signal-emerald);">${d.presenti_count}/${d.total_students}</div></div>
+                        <div class="hw-inset p-2.5 rounded-xl"><div class="text-[9px] t-muted">ASSENTI</div><div class="text-xl font-extrabold" style="color:var(--signal-red);">${d.assenti.length}</div></div>
+                        <div class="hw-inset p-2.5 rounded-xl"><div class="text-[9px] t-muted">RITARDI / 2ª</div><div class="text-xl font-extrabold" style="color:#FB923C;">${d.ritardi_brevi.length + d.ritardi.length + d.seconde_ore.length}</div></div>
+                        <div class="hw-inset p-2.5 rounded-xl"><div class="text-[9px] t-muted">USCITE ANT.</div><div class="text-xl font-extrabold" style="color:#EAB308;">${d.uscite_anticipate.length}</div></div>
+                    </div>
+                    ${secCard('ASSENTI DA SPUNTARE (A)', 'var(--signal-red)', d.assenti)}
+                    ${secCard('RITARDI BREVI >08:35 (R)', '#FB923C', d.ritardi_brevi)}
+                    ${secCard('INGRESSI 2ª ORA >09:45 (R)', 'var(--signal-violet)', d.seconde_ore)}
+                    ${secCard('RITARDI MANUALI (R)', 'var(--signal-amber)', d.ritardi)}
+                    ${secCard('USCITE ANTICIPATE (U)', '#EAB308', d.uscite_anticipate, true)}
+                    <div class="hw-inset p-3.5 rounded-xl space-y-1.5">
+                        <div class="font-mono text-[10px] font-extrabold uppercase t-accent">TESTO PRONTO PER COPIA-INCOLLA / ESTENSIONE CHROME</div>
+                        <pre class="font-mono text-[11px] t-sub whitespace-pre-wrap select-all">${esc(d.copy_text)}</pre>
+                    </div>
+                `;
+            } catch (e) {
+                if (box) box.innerHTML = `<div class="p-6 text-center font-mono text-xs text-red-400">Errore: ${esc(e.message)}</div>`;
+            }
+        }
+
+        function copyCvExceptionsText() {
+            if (!lastCvExceptionsCopy) return;
+            navigator.clipboard?.writeText(lastCvExceptionsCopy);
+            toast('Copiato per ClasseViva', 'Riepilogo eccezioni copiato negli appunti', 'success');
+        }
+
+        // =====================================================================
+        // STAMPA & EXPORT PDF UFFICIALI (PROTOCOLLO SCUOLA)
+        // =====================================================================
+        function openOfficialPrintWindow(docTitle, bodyHtml) {
+            const win = window.open('', '_blank', 'width=960,height=800');
+            if (!win) {
+                toast('Popup Bloccato', 'Consenti i popup del browser per generare il PDF ufficiale', 'error');
+                return;
+            }
+            win.document.write(`<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8"><title>${esc(docTitle)}</title>
+                <style>
+                    body { font-family: 'Segoe UI', Arial, sans-serif; color: #111; margin: 28px 34px; font-size: 12.5px; line-height: 1.45; }
+                    .hdr { border-bottom: 2.5px solid #111; padding-bottom: 10px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: flex-end; }
+                    .hdr h1 { margin: 0; font-size: 18px; text-transform: uppercase; letter-spacing: 0.04em; }
+                    .hdr .sub { font-size: 11px; color: #444; margin-top: 2px; }
+                    .meta { background: #f4f5f7; border: 1px solid #d1d5db; border-radius: 6px; padding: 10px 14px; margin-bottom: 16px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-size: 11.5px; }
+                    table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: 11.5px; }
+                    th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+                    th { background: #e2e8f0; font-weight: 700; text-transform: uppercase; font-size: 10.5px; }
+                    .signs { margin-top: 38px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+                    .sign-box { border-top: 1px solid #111; padding-top: 6px; text-align: center; font-size: 11px; color: #333; }
+                    .no-print { margin-bottom: 16px; text-align: right; }
+                    .no-print button { background: #111; color: #fff; border: none; padding: 9px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+                    @media print { .no-print { display: none; } body { margin: 12mm; } }
+                </style></head><body>
+                <div class="no-print"><button onclick="window.print()">🖨️ STAMPA / SALVA COME PDF</button></div>
+                <div class="hdr">
+                    <div>
+                        <div style="font-size:10px;font-weight:700;color:#555;letter-spacing:0.12em;">ISTITUTO TECNICO INDUSTRIALE — PRATOLA PELIGNA</div>
+                        <h1>${esc(docTitle)}</h1>
+                        <div class="sub">Documento generato da SmartCheck FIELD OS · A.S. ${esc(CFG.schoolYear || '2026/2027')}</div>
+                    </div>
+                    <div style="text-align:right;font-size:11px;">Data stampa: <strong>${new Date().toLocaleDateString('it-IT')}</strong><br>Operatore: <strong>${esc(currentUser?.name || '--')}</strong></div>
+                </div>
+                ${bodyHtml}
+                <div class="signs">
+                    <div class="sign-box">Firma Docente / Responsabile</div>
+                    <div class="sign-box">Visto Dirigente Scolastico / Protocollo</div>
+                </div>
+            </body></html>`);
+            win.document.close();
+            setTimeout(() => { try { win.focus(); win.print(); } catch (e) {} }, 250);
+        }
+
+        async function printOfficialEmergencyPdf() {
+            try {
+                const res = await api('/api/emergencies/history');
+                const list = (res.incidents || []).slice(0, 20);
+                const rows = list.map(i => `
+                    <tr>
+                        <td>${esc(i.triggered_at)}</td>
+                        <td><strong>${esc(i.incident_type).toUpperCase()}</strong></td>
+                        <td>${esc(i.class_name)}</td>
+                        <td>${i.present_total ? `${i.safe_count}/${i.present_total}` : '--'}</td>
+                        <td>${esc(i.summary || '')}</td>
+                        <td>${esc(i.declared_by || i.source || '--')}</td>
+                    </tr>
+                `).join('');
+                openOfficialPrintWindow('Verbale Registro Evacuazioni & Sicurezza', `
+                    <div class="meta">
+                        <div><strong>Totale eventi:</strong> ${list.length}</div>
+                        <div><strong>Allarmi attivi:</strong> ${res.active_count || 0}</div>
+                        <div><strong>Protocollo:</strong> D.Lgs. 81/2008</div>
+                    </div>
+                    <table>
+                        <thead><tr><th>Data / Ora</th><th>Tipo</th><th>Classe / Scope</th><th>Al Sicuro</th><th>Esito &amp; Note</th><th>Dichiarato da</th></tr></thead>
+                        <tbody>${rows || '<tr><td colspan="6">Nessun evento registrato.</td></tr>'}</tbody>
+                    </table>
+                `);
+            } catch (e) { toast('Errore PDF', e.message, 'error'); }
+        }
+
+        function printOfficialCourseHoursPdf() {
+            const sel = document.getElementById('af-hours-course-select');
+            const cid = sel ? Number(sel.value) : 0;
+            const cObj = (afternoonState.courses || []).find(c => Number(c.id) === cid);
+            const hData = afternoonState.courseHours?.[cid];
+            if (!cObj || !hData) return toast('Nessun Corso', 'Seleziona un corso con presenze registrate', 'error');
+            const rows = (hData.students || []).map((s, idx) => `
+                <tr>
+                    <td>${idx + 1}</td>
+                    <td><strong>${esc(s.student_name)}</strong></td>
+                    <td>${esc(s.class_name || '--')}</td>
+                    <td>${s.sessions_attended}</td>
+                    <td><strong>${s.total_hours} h</strong> (${s.total_minutes} min)</td>
+                    <td>${hData.total_sessions ? Math.round((s.sessions_attended / hData.total_sessions) * 100) + '%' : '--'}</td>
+                </tr>
+            `).join('');
+            openOfficialPrintWindow(`Registro Ore Corso — ${cObj.title}`, `
+                <div class="meta">
+                    <div><strong>Corso:</strong> ${esc(cObj.title)}</div>
+                    <div><strong>Rif. Protocollo:</strong> ${esc(cObj.protocol_ref || 'Approvazione Dirigenza')}</div>
+                    <div><strong>Incontri svolti:</strong> ${hData.total_sessions || 0}</div>
+                </div>
+                <table>
+                    <thead><tr><th>#</th><th>Studente</th><th>Classe</th><th>Incontri</th><th>Ore Effettive</th><th>% Frequenza</th></tr></thead>
+                    <tbody>${rows || '<tr><td colspan="6">Nessuna presenza registrata.</td></tr>'}</tbody>
+                </table>
+            `);
+        }
+
+        async function printOfficialDelaysPdf() {
+            const cls = currentClass || '5AEE';
+            const days = Number(document.getElementById('dh-days-select')?.value || 30);
+            try {
+                const d = await api(`/api/delays/history/${encodeURIComponent(cls)}?days=${days}`);
+                const t = d.totals || {};
+                const sumRows = (d.summary || []).map((s, idx) => `
+                    <tr>
+                        <td>${idx + 1}</td>
+                        <td><strong>${esc(s.student_name)}</strong></td>
+                        <td>${s.ritardi_brevi}</td>
+                        <td>${s.ritardi}</td>
+                        <td>${s.seconde_ore}</td>
+                        <td>${s.uscite_anticipate}</td>
+                        <td style="color:${s.unjustified ? '#b91c1c' : '#15803d'};font-weight:700;">${s.unjustified}</td>
+                    </tr>
+                `).join('');
+                openOfficialPrintWindow(`Report Ritardi & Uscite — Classe ${cls}`, `
+                    <div class="meta">
+                        <div><strong>Classe:</strong> ${esc(cls)}</div>
+                        <div><strong>Periodo:</strong> Ultimi ${days} giorni</div>
+                        <div><strong>Da giustificare:</strong> ${t.unjustified || 0} eventi</div>
+                    </div>
+                    <table>
+                        <thead><tr><th>#</th><th>Studente</th><th>Rit. Brevi (&gt;08:35)</th><th>Ritardi</th><th>2ª Ora (&gt;09:45)</th><th>Uscite Ant.</th><th>Non Giust.</th></tr></thead>
+                        <tbody>${sumRows || '<tr><td colspan="7">Nessun ritardo nel periodo selezionato.</td></tr>'}</tbody>
+                    </table>
+                `);
+            } catch (e) { toast('Errore PDF', e.message, 'error'); }
+        }
+
+        // =====================================================================
+        // 2FA TOTP (GOOGLE AUTHENTICATOR) & INFORMATIVA PRIVACY / GDPR
+        // =====================================================================
+        async function loadAccount2faAndPrivacy() {
+            const box2fa = document.getElementById('acc-2fa-box');
+            const boxGdpr = document.getElementById('acc-gdpr-box');
+            if (box2fa) box2fa.innerHTML = '<div class="font-mono text-xs t-muted">Verifica stato 2FA...</div>';
+            try {
+                const [st, pol] = await Promise.all([api('/api/auth/2fa/status'), api('/api/privacy/policy')]);
+                if (box2fa) {
+                    if (!st.eligible) {
+                        box2fa.innerHTML = `<div class="font-mono text-[11px] t-sub"><strong class="t-main">Autenticazione 2FA TOTP:</strong> Riservata agli account <strong>Admin</strong> e <strong>Dirigente</strong>.</div>`;
+                    } else if (st.enabled) {
+                        box2fa.innerHTML = `
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="font-mono text-xs font-extrabold" style="color:var(--signal-emerald);"><i class="fa-solid fa-shield-check mr-1"></i>2FA GOOGLE AUTHENTICATOR ATTIVA</div>
+                                <span class="px-2 py-0.5 rounded font-mono text-[9px] font-black" style="background:rgba(16,233,136,0.2);color:var(--signal-emerald);">PROTETTO</span>
+                            </div>
+                            <p class="font-mono text-[10.5px] t-sub">Ad ogni login ti verrà richiesto il codice a 6 cifre della tua app Authenticator.</p>
+                            <div class="flex gap-2">
+                                <input type="password" id="totp-disable-pwd" placeholder="Password attuale o codice 6 cifre..." class="hw-input flex-1 px-3 py-1.5 rounded-lg font-mono text-xs">
+                                <button type="button" onclick="disableAccount2fa()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-red);">DISATTIVA 2FA</button>
+                            </div>
+                        `;
+                    } else {
+                        box2fa.innerHTML = `
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="font-mono text-xs font-extrabold t-accent"><i class="fa-solid fa-shield-halved mr-1"></i>2FA TOTP (GOOGLE AUTHENTICATOR)</div>
+                                <span class="px-2 py-0.5 rounded hw-surface-2 font-mono text-[9px] t-muted">OFF</span>
+                            </div>
+                            <p class="font-mono text-[10.5px] t-sub">Proteggi l'account Admin / Dirigente con codici a 6 cifre (Google Authenticator, Aegis, Microsoft Authenticator).</p>
+                            <button type="button" onclick="startAccount2faSetup()" class="hw-key-accent w-full py-2 rounded-xl font-mono text-[11px] uppercase">CONFIGURA 2FA ORA</button>
+                            <div id="totp-setup-area" class="hidden space-y-2.5 pt-2 border-t" style="border-color:var(--border-hair);"></div>
+                        `;
+                    }
+                }
+                if (boxGdpr && pol?.gdpr) {
+                    const g = pol.gdpr;
+                    boxGdpr.innerHTML = `
+                        <div class="font-mono text-[10px] font-extrabold uppercase tracking-wider" style="color:var(--signal-cyan);">INFORMATIVA PRIVACY, GDPR &amp; RETENTION</div>
+                        <div><strong class="t-main">Titolare:</strong> ${esc(g.controller)}</div>
+                        <div><strong class="t-main">Base giuridica:</strong> ${esc(g.legal_basis)}</div>
+                        <div><strong class="t-main">Pseudonimizzazione AI Gemini:</strong> <span style="color:${g.ai_pseudonymization_active ? 'var(--signal-emerald)' : 'var(--signal-amber)'};font-weight:700;">${g.ai_pseudonymization_active ? 'ATTIVA (nomi mascherati prima dell\'invio)' : 'DISATTIVATA'}</span></div>
+                        <div><strong class="t-main">Crittografia:</strong> ${esc(g.encryption)}</div>
+                        <div><strong class="t-main">ClasseViva:</strong> ${esc(g.classeviva_model)}</div>
+                        <div><strong class="t-main">Retention:</strong> Audit ${g.retention_policy.audit_log_days}gg · HW ${g.retention_policy.hardware_events_days}gg · Lab ${g.retention_policy.lab_bench_logs_days}gg (Ultima pulizia: ${esc(g.retention_policy.last_retention_cleanup)})</div>
+                    `;
+                }
+            } catch (e) {
+                if (box2fa) box2fa.innerHTML = `<div class="font-mono text-xs text-red-400">Errore: ${esc(e.message)}</div>`;
+            }
+        }
+
+        async function startAccount2faSetup() {
+            const area = document.getElementById('totp-setup-area');
+            try {
+                const res = await api('/api/auth/2fa/setup', 'POST');
+                if (!area) return;
+                area.classList.remove('hidden');
+                const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(res.otpauth_url)}`;
+                area.innerHTML = `
+                    <div class="flex flex-col sm:flex-row items-center gap-3">
+                        <img src="${qrUrl}" alt="QR 2FA" class="w-32 h-32 rounded-xl bg-white p-1.5 shrink-0">
+                        <div class="space-y-1.5 font-mono text-[10.5px] min-w-0">
+                            <div class="t-main font-bold">1. Scansiona il QR con Google Authenticator</div>
+                            <div class="t-sub">Oppure inserisci la chiave manuale:</div>
+                            <div class="px-2.5 py-1.5 rounded-lg hw-surface-2 font-extrabold t-accent select-all break-all">${esc(res.secret)}</div>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="text" id="totp-verify-code" inputmode="numeric" maxlength="6" placeholder="Codice 6 cifre" class="hw-input flex-1 px-3 py-2 rounded-lg font-mono text-sm text-center tracking-widest font-bold">
+                        <button type="button" onclick="confirmAccount2faEnable()" class="hw-key-accent px-4 py-2 rounded-lg font-mono text-[11px] uppercase">ATTIVA</button>
+                    </div>
+                `;
+            } catch (e) { toast('Errore Setup 2FA', e.message, 'error'); }
+        }
+
+        async function confirmAccount2faEnable() {
+            const code = (document.getElementById('totp-verify-code')?.value || '').trim();
+            try {
+                await api('/api/auth/2fa/enable', 'POST', { code });
+                toast('2FA Attivata!', 'Protezione Authenticator attiva sul tuo account', 'success');
+                loadAccount2faAndPrivacy();
+            } catch (e) { toast('Errore 2FA', e.message, 'error'); }
+        }
+
+        async function disableAccount2fa() {
+            const val = (document.getElementById('totp-disable-pwd')?.value || '').trim();
+            if (!val) return toast('Conferma richiesta', 'Inserisci password o codice 2FA', 'error');
+            const payload = /^\d{6}$/.test(val) ? { code: val } : { password: val };
+            try {
+                await api('/api/auth/2fa/disable', 'POST', payload);
+                toast('2FA Disattivata', '', 'info');
+                loadAccount2faAndPrivacy();
             } catch (e) { toast('Errore', e.message, 'error'); }
         }
 
