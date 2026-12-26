@@ -228,8 +228,8 @@ function slugUsername(fullName) {
 function getAutoEntryStatus(hhmm) {
     const [h = 8, m = 0] = String(hhmm || '08:00').split(':').map(Number);
     const total = h * 60 + m;
-    if (total >= 585) return 'seconda_ora'; // >= 09:45
-    if (total >= 515) return 'ritardo';     // 08:35 - 09:44
+    if (total >= 585) return 'seconda_ora';    // >= 09:45
+    if (total >= 515) return 'ritardo_breve';  // 08:35 - 09:44 (Ritardo Breve automatico)
     return 'presente';
 }
 
@@ -687,7 +687,7 @@ const DEVICE_KEY = process.env.DEVICE_KEY || '';
 const romeDate = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
 const romeTime = () => new Date().toLocaleTimeString('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' });
 const romeDateTime = () => `${romeDate()} ${romeTime()}`;
-const ALLOWED_STATUSES = new Set(['presente', 'assente', 'bagno', 'ritardo', 'seconda_ora', 'uscita_anticipata', 'fuori_aula', 'uscita_casa']);
+const ALLOWED_STATUSES = new Set(['presente', 'assente', 'bagno', 'ritardo_breve', 'ritardo', 'seconda_ora', 'uscita_anticipata', 'fuori_aula', 'uscita_casa']);
 
 function getRomeClockInfo() {
     const now = new Date();
@@ -1577,6 +1577,35 @@ async function ensureDb() {
             missing_json TEXT,
             declaration_json TEXT,
             declared_by TEXT
+        )`,
+        `CREATE TABLE IF NOT EXISTS substitutions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            date TEXT NOT NULL,
+            day_key TEXT NOT NULL,
+            hour INTEGER NOT NULL,
+            class_name TEXT NOT NULL,
+            absent_teacher_username TEXT,
+            absent_teacher_name TEXT NOT NULL,
+            substitute_teacher_username TEXT,
+            substitute_teacher_name TEXT NOT NULL,
+            subject TEXT,
+            note TEXT,
+            created_by TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            UNIQUE(date, hour, class_name)
+        )`,
+        `CREATE TABLE IF NOT EXISTS lab_experiences (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            class_name TEXT NOT NULL,
+            lab_id TEXT NOT NULL DEFAULT 'misure',
+            date TEXT NOT NULL,
+            title TEXT NOT NULL,
+            description TEXT,
+            teacher TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active',
+            groups_json TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            closed_at TEXT
         )`
     ], 'write');
 
@@ -1586,6 +1615,10 @@ async function ensureDb() {
         await db.execute("UPDATE attendance SET first_in = time WHERE first_in IS NULL AND status IN ('presente', 'ritardo', 'seconda_ora')");
     } catch (e) { /* colonna gia' presente */ }
     try { await db.execute("ALTER TABLE attendance ADD COLUMN exit_time TEXT"); } catch (e) {}
+    try { await db.execute("ALTER TABLE attendance ADD COLUMN justified INTEGER NOT NULL DEFAULT 0"); } catch (e) {}
+    try { await db.execute("ALTER TABLE attendance ADD COLUMN justification_note TEXT"); } catch (e) {}
+    try { await db.execute("ALTER TABLE attendance ADD COLUMN justified_by TEXT"); } catch (e) {}
+    try { await db.execute("ALTER TABLE attendance ADD COLUMN justified_at TEXT"); } catch (e) {}
     try { await db.execute("ALTER TABLE afternoon_sessions ADD COLUMN course_id INTEGER"); } catch (e) {}
 
     try { await db.execute("ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 1"); } catch (e) {}
@@ -3553,7 +3586,7 @@ async function buildAndSaveClassDailyReport({ className, date, lockTime, source 
         let finalStatus = cur?.status || 'assente';
         let finalExit = cur?.exit_time || null;
 
-        if (markPresentHome && cur && ['presente', 'bagno', 'ritardo', 'seconda_ora', 'fuori_aula'].includes(cur.status)) {
+        if (markPresentHome && cur && ['presente', 'bagno', 'ritardo_breve', 'ritardo', 'seconda_ora', 'fuori_aula'].includes(cur.status)) {
             finalExit = cur.exit_time || lockTime;
             await db.execute({
                 sql: "UPDATE attendance SET status = 'uscita_casa', time = ?, exit_time = COALESCE(exit_time, ?) WHERE student_id = ? AND date = ?",
@@ -3565,7 +3598,7 @@ async function buildAndSaveClassDailyReport({ className, date, lockTime, source 
         const sum = await saveStudentDailySummary(sid, className, date, finalExit, finalStatus);
         if (finalStatus === 'assente') absentCnt++;
         else presentCnt++;
-        if (['ritardo', 'seconda_ora'].includes(cur?.status || '')) lateCnt++;
+        if (['ritardo_breve', 'ritardo', 'seconda_ora'].includes(cur?.status || '')) lateCnt++;
         if (finalStatus === 'uscita_anticipata') earlyExitCnt++;
         totalBathTrips += Number(sum?.bathroom_count || 0);
 
@@ -3908,7 +3941,7 @@ app.get('/api/class-bundle/:cls', async (req, res) => {
         isStud
             ? db.execute({ sql: "SELECT id, full_name FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0", args: [cls] })
             : db.execute("SELECT id, full_name FROM users WHERE COALESCE(archived, 0) = 0"),
-        db.execute({ sql: "SELECT student_id, status, time, first_in, exit_time FROM attendance WHERE class_name = ? AND date = ?", args: [cls, date] }),
+        db.execute({ sql: "SELECT id, student_id, status, time, first_in, exit_time, COALESCE(justified, 0) as justified, justification_note FROM attendance WHERE class_name = ? AND date = ?", args: [cls, date] }),
         db.execute({ sql: "SELECT student_id, out_time, in_time FROM bathroom_history WHERE class_name = ? AND date = ?", args: [cls, date] }),
         db.execute({ sql: "SELECT * FROM bathroom_queue WHERE class_name = ? ORDER BY id ASC", args: [cls] }),
         db.execute({ sql: "SELECT * FROM signatures WHERE class_name = ? AND date = ? ORDER BY hour ASC", args: [cls, date] }),
@@ -3928,9 +3961,10 @@ app.get('/api/class-bundle/:cls', async (req, res) => {
             : db.execute({ sql: "SELECT * FROM early_exit_requests WHERE date = ? AND (status = 'pending' OR class_name = ?) ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'approved_wait_badge' THEN 1 ELSE 2 END, id DESC LIMIT 40", args: [date, cls] })
     ]);
 
-    const [ttCur, wdCfg] = await Promise.all([
+    const [ttCur, wdCfg, subsTodayRes] = await Promise.all([
         getAppConfigJson('timetable_current', SEED_TIMETABLE),
-        getAppConfigJson('watchdog_config', DEFAULT_WATCHDOG_CONFIG)
+        getAppConfigJson('watchdog_config', DEFAULT_WATCHDOG_CONFIG),
+        db.execute({ sql: "SELECT * FROM substitutions WHERE date = ? AND class_name = ? ORDER BY hour ASC", args: [date, cls] })
     ]);
     const timetableLive = getCurrentTimetableStatus(ttCur || SEED_TIMETABLE, cls);
     const watchdogAlerts = computeClassWatchdogAlerts(students.rows, attendance.rows, bathroomHistory.rows, wdCfg || DEFAULT_WATCHDOG_CONFIG, date);
@@ -3939,6 +3973,7 @@ app.get('/api/class-bundle/:cls', async (req, res) => {
     res.json({
         classId: cls,
         timetable: timetableLive,
+        substitutions: subsTodayRes.rows,
         watchdog: {
             config: { ...DEFAULT_WATCHDOG_CONFIG, ...(wdCfg || {}) },
             alerts: watchdogAlerts
@@ -4178,7 +4213,7 @@ async function applyStatus({ student_id, class_name, date, status, time }) {
               ON CONFLICT(student_id, date) DO UPDATE SET status = excluded.status, time = excluded.time,
                   first_in = COALESCE(attendance.first_in, excluded.first_in),
                   exit_time = CASE WHEN excluded.exit_time IS NOT NULL THEN excluded.exit_time ELSE attendance.exit_time END`,
-        args: [student_id, class_name, date, status, time, ['presente', 'ritardo', 'seconda_ora'].includes(status) ? time : null, isExitStatus ? time : null]
+        args: [student_id, class_name, date, status, time, ['presente', 'ritardo_breve', 'ritardo', 'seconda_ora'].includes(status) ? time : null, isExitStatus ? time : null]
     });
 
     const open = (await db.execute({ sql: "SELECT id FROM bathroom_history WHERE student_id = ? AND date = ? AND in_time IS NULL ORDER BY id DESC LIMIT 1", args: [student_id, date] })).rows[0];
@@ -4400,7 +4435,7 @@ app.post('/api/reader/scan', async (req, res) => {
         target = 'presente';
     } else if (cur === 'assente') {
         target = dayCtrl.admin_test_mode ? 'presente' : getAutoEntryStatus(time);
-    } else if (['presente', 'ritardo', 'seconda_ora'].includes(cur)) {
+    } else if (['presente', 'ritardo_breve', 'ritardo', 'seconda_ora'].includes(cur)) {
         target = 'bagno';
     } else if (['fuori_aula', 'uscita_anticipata', 'uscita_casa'].includes(cur)) {
         target = 'presente';
@@ -6241,17 +6276,39 @@ app.get('/api/emergencies/history', requireStaff, async (req, res) => {
 
 // Orario personale e stato turno live del Docente autenticato
 app.get('/api/teacher/my-schedule', requireStaff, async (req, res) => {
-    const [tScheds, attRes, stuRes] = await Promise.all([
+    const today = romeDate();
+    const [tScheds, attRes, stuRes, subsRes] = await Promise.all([
         getAppConfigJson('teacher_schedules', SEED_TEACHER_SCHEDULES),
-        db.execute({ sql: "SELECT class_name, status FROM attendance WHERE date = ?", args: [romeDate()] }),
-        db.execute("SELECT class_name, COUNT(*) as total FROM users WHERE role = 'studente' AND COALESCE(archived, 0) = 0 GROUP BY class_name")
+        db.execute({ sql: "SELECT class_name, status FROM attendance WHERE date = ?", args: [today] }),
+        db.execute("SELECT class_name, COUNT(*) as total FROM users WHERE role = 'studente' AND COALESCE(archived, 0) = 0 GROUP BY class_name"),
+        db.execute({ sql: "SELECT * FROM substitutions WHERE date = ? ORDER BY hour ASC", args: [today] })
     ]);
     const duty = evaluateTeacherDuty(req.user, tScheds);
+    const uname = String(req.user.username || '').toLowerCase();
+    const mySubs = (subsRes.rows || []).filter(s => String(s.substitute_teacher_username || '').toLowerCase() === uname);
+    if (mySubs.length > 0 && Array.isArray(duty.today_slots)) {
+        mySubs.forEach(s => {
+            const idx = Number(s.hour) - 1;
+            if (idx >= 0 && idx < duty.today_slots.length) {
+                duty.today_slots[idx] = {
+                    ...duty.today_slots[idx],
+                    cls: s.class_name,
+                    subject: `SUPPLENZA · ${s.subject || s.absent_teacher_name}`,
+                    is_substitution: true,
+                    absent_teacher_name: s.absent_teacher_name
+                };
+                if (duty.current_hour === Number(s.hour)) {
+                    duty.current_slot = duty.today_slots[idx];
+                    duty.on_duty_now = true;
+                }
+            }
+        });
+    }
     const classStats = {};
     stuRes.rows.forEach(r => { classStats[r.class_name] = { total: Number(r.total || 0), present: 0 }; });
     attRes.rows.forEach(r => {
         if (!classStats[r.class_name]) classStats[r.class_name] = { total: 0, present: 0 };
-        if (['presente', 'bagno', 'ritardo', 'seconda_ora', 'fuori_aula'].includes(r.status)) {
+        if (['presente', 'bagno', 'ritardo_breve', 'ritardo', 'seconda_ora', 'fuori_aula'].includes(r.status)) {
             classStats[r.class_name].present++;
         }
     });
@@ -6260,15 +6317,19 @@ app.get('/api/teacher/my-schedule', requireStaff, async (req, res) => {
         full_name: req.user.name,
         role: req.user.role,
         ...duty,
+        substitutions_today: subsRes.rows || [],
+        my_substitutions: mySubs,
         class_stats: classStats
     });
 });
 
 // Rubrica completa Docenti + ITP + Orario 22 classi per "Trova Prof Live" (Sito Web + App Android)
 app.get('/api/teachers/directory', async (req, res) => {
-    const [tScheds, ttCur] = await Promise.all([
+    const today = romeDate();
+    const [tScheds, ttCur, subsRes] = await Promise.all([
         getAppConfigJson('teacher_schedules', SEED_TEACHER_SCHEDULES),
-        getAppConfigJson('timetable_current', SEED_TIMETABLE)
+        getAppConfigJson('timetable_current', SEED_TIMETABLE),
+        db.execute({ sql: "SELECT * FROM substitutions WHERE date = ? ORDER BY hour ASC, class_name ASC", args: [today] })
     ]);
     const clock = getRomeClockInfo();
     const dayMap = { Mon: 'lun', Tue: 'mar', Wed: 'mer', Thu: 'gio', Fri: 'ven', Sat: 'sab', Sun: 'dom' };
@@ -6289,6 +6350,7 @@ app.get('/api/teachers/directory', async (req, res) => {
         effective_date: ttCur?.effective_date || SEED_TIMETABLE.effective_date,
         version_label: ttCur?.version_label || SEED_TIMETABLE.version_label,
         teachers: mergedTeachers,
+        substitutions: subsRes.rows || [],
         classes: (ttCur && ttCur.classes) ? ttCur.classes : SEED_TIMETABLE.classes
     });
 });
@@ -6579,6 +6641,7 @@ app.get('/api/analytics/:cls', requireStaff, async (req, res) => {
             slot: slotNum,
             presenti: 0,
             assenti: 0,
+            ritardi_brevi: 0,
             ritardi: 0,
             seconde_ore: 0,
             uscite_anticipate: 0,
@@ -6595,6 +6658,7 @@ app.get('/api/analytics/:cls', requireStaff, async (req, res) => {
         if (!row) return;
         if (a.status === 'presente' || a.status === 'bagno' || a.status === 'fuori_aula') row.presenti++;
         else if (a.status === 'assente') row.assenti++;
+        else if (a.status === 'ritardo_breve') { row.ritardi_brevi = (row.ritardi_brevi || 0) + 1; row.ritardi++; row.presenti++; }
         else if (a.status === 'ritardo') { row.ritardi++; row.presenti++; }
         else if (a.status === 'seconda_ora') { row.seconde_ore++; row.presenti++; }
         else if (a.status === 'uscita_anticipata') { row.uscite_anticipate++; row.presenti++; }
@@ -8715,6 +8779,429 @@ app.post('/api/admin/app-release', requireAdmin, async (req, res) => {
 });
 
 // ================= DIAGNOSTICA SISTEMA, RETENTION LOG & BACKUP AUTOMATICO DB =================
+
+// ================= MODALITÀ SOSTITUZIONI / SUPPLENZE GIORNALIERE =================
+function dateToItalianDayKey(isoDate) {
+    try {
+        const d = new Date(`${isoDate}T12:00:00Z`);
+        const wd = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'Europe/Rome' }).format(d);
+        return ({ Mon: 'lun', Tue: 'mar', Wed: 'mer', Thu: 'gio', Fri: 'ven', Sat: 'sab', Sun: 'dom' })[wd] || 'lun';
+    } catch (e) { return 'lun'; }
+}
+
+app.get('/api/substitutions', async (req, res) => {
+    const date = String(req.query.date || romeDate()).trim();
+    const dayKey = dateToItalianDayKey(date);
+    const r = await db.execute({
+        sql: "SELECT * FROM substitutions WHERE date = ? ORDER BY hour ASC, class_name ASC",
+        args: [date]
+    });
+    res.json({ ok: true, date, day_key: dayKey, substitutions: r.rows });
+});
+
+app.get('/api/substitutions/candidates', requireStaff, async (req, res) => {
+    const date = String(req.query.date || romeDate()).trim();
+    const dayKey = String(req.query.day_key || dateToItalianDayKey(date)).toLowerCase();
+    const hour = Math.max(1, Math.min(5, Number(req.query.hour || 1)));
+    const cls = String(req.query.class_name || '').trim();
+    const hIdx = hour - 1;
+
+    const [tScheds, subsAtHourRes] = await Promise.all([
+        getAppConfigJson('teacher_schedules', SEED_TEACHER_SCHEDULES),
+        db.execute({ sql: "SELECT * FROM substitutions WHERE date = ? AND hour = ?", args: [date, hour] })
+    ]);
+    const mergedTeachers = { ...SEED_TEACHER_SCHEDULES, ...(tScheds || {}) };
+    delete mergedTeachers['docente.a037'];
+
+    const alreadySubbing = new Set(
+        (subsAtHourRes.rows || []).map(s => String(s.substitute_teacher_username || '').toLowerCase()).filter(Boolean)
+    );
+    const scheduled = [], opList = [], freeList = [], busyList = [];
+
+    Object.entries(mergedTeachers).sort((a, b) => (a[1].full_name || a[0]).localeCompare(b[1].full_name || b[0], 'it')).forEach(([uname, t]) => {
+        const slot = t?.days?.[dayKey]?.[hIdx] || null;
+        const item = {
+            username: uname,
+            full_name: t.full_name || uname,
+            dept: t.dept || 'ITI',
+            is_itp: Boolean(t.is_itp),
+            cls: slot?.cls || null,
+            subject: slot?.subject || null,
+            already_subbing: alreadySubbing.has(uname.toLowerCase())
+        };
+        if (slot && cls && slot.cls && slot.cls.split(/\s+\/\s+/).map(x => x.trim()).includes(cls)) {
+            scheduled.push(item);
+        } else if (slot && slot.cls === 'OP') {
+            if (!item.already_subbing) opList.push(item);
+            else busyList.push(item);
+        } else if (!slot) {
+            if (!item.already_subbing) freeList.push(item);
+            else busyList.push(item);
+        } else {
+            busyList.push(item);
+        }
+    });
+
+    res.json({
+        ok: true,
+        date,
+        day_key: dayKey,
+        hour,
+        class_name: cls,
+        scheduled_teachers: scheduled,
+        op_teachers: opList,
+        free_teachers: freeList,
+        busy_count: busyList.length
+    });
+});
+
+app.post('/api/substitutions', requireAdminOrDirigente, async (req, res) => {
+    const date = String(req.body.date || romeDate()).trim();
+    const dayKey = String(req.body.day_key || dateToItalianDayKey(date)).toLowerCase();
+    const hour = Number(req.body.hour);
+    const className = String(req.body.class_name || '').trim();
+    const absentUname = String(req.body.absent_teacher_username || '').trim().toLowerCase() || null;
+    const absentName = String(req.body.absent_teacher_name || 'Docente Assente').trim().slice(0, 80);
+    const subUname = String(req.body.substitute_teacher_username || '').trim().toLowerCase() || null;
+    const subName = String(req.body.substitute_teacher_name || '').trim().slice(0, 80);
+    const subject = String(req.body.subject || 'Supplenza').trim().slice(0, 80);
+    const note = String(req.body.note || '').trim().slice(0, 200) || null;
+
+    if (!className || !(hour >= 1 && hour <= 5) || !subName) {
+        return res.status(400).json({ error: 'Specifica classe, ora (1-5) e docente supplente' });
+    }
+
+    await db.execute({
+        sql: `INSERT INTO substitutions (date, day_key, hour, class_name, absent_teacher_username, absent_teacher_name, substitute_teacher_username, substitute_teacher_name, subject, note, created_by, created_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              ON CONFLICT(date, hour, class_name) DO UPDATE SET
+                absent_teacher_username = excluded.absent_teacher_username,
+                absent_teacher_name = excluded.absent_teacher_name,
+                substitute_teacher_username = excluded.substitute_teacher_username,
+                substitute_teacher_name = excluded.substitute_teacher_name,
+                subject = excluded.subject,
+                note = excluded.note,
+                created_by = excluded.created_by,
+                created_at = excluded.created_at`,
+        args: [date, dayKey, hour, className, absentUname, absentName, subUname, subName, subject, note, req.user?.name || 'Dirigenza', romeDateTime()]
+    });
+    await logAudit(req, 'SUBSTITUTION_SET', `${className} (${date} ${hour}ªh)`, `${absentName} -> ${subName} (${subject})`);
+    res.json({ ok: true });
+});
+
+app.delete('/api/substitutions/:id', requireAdminOrDirigente, async (req, res) => {
+    const id = Number(req.params.id || 0);
+    await db.execute({ sql: "DELETE FROM substitutions WHERE id = ?", args: [id] });
+    await logAudit(req, 'SUBSTITUTION_REMOVED', `sub:${id}`, 'Sostituzione rimossa');
+    res.json({ ok: true });
+});
+
+// ================= REGISTRO CONSEGNE / ESPERIENZE DI LABORATORIO PER GRUPPO =================
+async function buildLiveLabGroupsSnapshot(cls, labId) {
+    const [wbsRes, studsRes, loansRes] = await Promise.all([
+        db.execute({ sql: "SELECT id, name, station_type FROM lab_workbenches WHERE lab_id = ? ORDER BY CASE station_type WHEN 'bench' THEN 1 WHEN 'table' THEN 2 ELSE 3 END, id ASC", args: [labId] }),
+        db.execute({ sql: "SELECT id, full_name, workbench_id FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0 AND workbench_id IS NOT NULL ORDER BY full_name ASC", args: [cls] }),
+        db.execute({ sql: "SELECT workbench_id, unit_label FROM lab_loans WHERE class_name = ? AND status = 'out' ORDER BY id ASC", args: [cls] })
+    ]);
+    const stuByWb = {}, loansByWb = {};
+    studsRes.rows.forEach(s => { (stuByWb[s.workbench_id] ||= []).push({ id: Number(s.id), name: s.full_name }); });
+    loansRes.rows.forEach(l => { (loansByWb[l.workbench_id] ||= []).push(l.unit_label); });
+
+    const groups = [];
+    wbsRes.rows.forEach(w => {
+        const stList = stuByWb[w.id] || [];
+        const insList = loansByWb[w.id] || [];
+        if (stList.length > 0 || insList.length > 0) {
+            groups.push({
+                bench_id: w.id,
+                bench_name: w.name,
+                students: stList,
+                instruments: insList,
+                delivered: false,
+                delivered_at: null,
+                grade: '',
+                note: ''
+            });
+        }
+    });
+    if (groups.length === 0) {
+        // Crea 5 gruppi vuoti di default sui banchi principali del lab se non ci sono ancora assegnazioni
+        wbsRes.rows.slice(0, 5).forEach(w => {
+            groups.push({ bench_id: w.id, bench_name: w.name, students: [], instruments: [], delivered: false, delivered_at: null, grade: '', note: '' });
+        });
+    }
+    return groups;
+}
+
+app.get('/api/lab/experiences/:cls', async (req, res) => {
+    const cls = req.params.cls;
+    if (req.user && req.user.role === 'studente' && req.user.class_name !== cls) {
+        return res.status(403).json({ error: 'Accesso negato' });
+    }
+    const r = await db.execute({
+        sql: "SELECT * FROM lab_experiences WHERE class_name = ? ORDER BY CASE status WHEN 'active' THEN 0 ELSE 1 END, id DESC LIMIT 30",
+        args: [cls]
+    });
+    const experiences = r.rows.map(x => ({
+        ...x,
+        id: Number(x.id),
+        groups: (() => { try { return JSON.parse(x.groups_json || '[]'); } catch (e) { return []; } })()
+    }));
+    res.json({ ok: true, experiences });
+});
+
+app.post('/api/lab/experiences', requireLabOperator, async (req, res) => {
+    const cls = String(req.body.class_name || '5AEE').trim();
+    const labId = String(req.body.lab_id || 'misure').trim().toLowerCase();
+    const title = String(req.body.title || '').trim().slice(0, 120);
+    const description = String(req.body.description || '').trim().slice(0, 300) || null;
+    if (!title) return res.status(400).json({ error: 'Inserisci il titolo dell\'esperienza di laboratorio' });
+
+    const groups = Array.isArray(req.body.groups) && req.body.groups.length > 0
+        ? req.body.groups
+        : await buildLiveLabGroupsSnapshot(cls, labId);
+
+    const ins = await db.execute({
+        sql: "INSERT INTO lab_experiences (class_name, lab_id, date, title, description, teacher, status, groups_json, created_at) VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?)",
+        args: [cls, labId, romeDate(), title, description, req.user?.name || 'Docente', JSON.stringify(groups), romeDateTime()]
+    });
+    await logAudit(req, 'LAB_EXPERIENCE_CREATED', `${cls}:${labId}`, `${title} (${groups.length} gruppi)`);
+    res.json({ ok: true, id: Number(ins.lastInsertRowid), groups });
+});
+
+app.put('/api/lab/experiences/:id', requireLabOperator, async (req, res) => {
+    const id = Number(req.params.id || 0);
+    const cur = (await db.execute({ sql: "SELECT * FROM lab_experiences WHERE id = ?", args: [id] })).rows[0];
+    if (!cur) return res.status(404).json({ error: 'Esperienza non trovata' });
+
+    let groups = [];
+    try { groups = JSON.parse(cur.groups_json || '[]'); } catch (e) {}
+
+    if (req.body.resync) {
+        const live = await buildLiveLabGroupsSnapshot(cur.class_name, cur.lab_id || 'misure');
+        const oldById = {};
+        groups.forEach(g => { oldById[g.bench_id] = g; });
+        groups = live.map(g => ({
+            ...g,
+            delivered: Boolean(oldById[g.bench_id]?.delivered),
+            delivered_at: oldById[g.bench_id]?.delivered_at || null,
+            grade: oldById[g.bench_id]?.grade || '',
+            note: oldById[g.bench_id]?.note || ''
+        }));
+    } else if (Array.isArray(req.body.groups)) {
+        groups = req.body.groups;
+    } else if (req.body.bench_id) {
+        const g = groups.find(x => x.bench_id === req.body.bench_id);
+        if (g) {
+            if (req.body.delivered !== undefined) {
+                g.delivered = Boolean(req.body.delivered);
+                g.delivered_at = g.delivered ? (g.delivered_at || romeTime()) : null;
+            }
+            if (req.body.grade !== undefined) g.grade = String(req.body.grade || '').trim().slice(0, 20);
+            if (req.body.note !== undefined) g.note = String(req.body.note || '').trim().slice(0, 200);
+        }
+    }
+
+    const status = ['active', 'completed'].includes(req.body.status) ? req.body.status : cur.status;
+    const closedAt = status === 'completed' ? (cur.closed_at || romeDateTime()) : null;
+    await db.execute({
+        sql: "UPDATE lab_experiences SET status = ?, groups_json = ?, closed_at = ? WHERE id = ?",
+        args: [status, JSON.stringify(groups), closedAt, id]
+    });
+    res.json({ ok: true, status, groups });
+});
+
+app.delete('/api/lab/experiences/:id', requireLabOperator, async (req, res) => {
+    const id = Number(req.params.id || 0);
+    await db.execute({ sql: "DELETE FROM lab_experiences WHERE id = ?", args: [id] });
+    res.json({ ok: true });
+});
+
+// ================= RITARDI BREVI (08:35+), 2ª ORA (09:45+) & STORICO GIUSTIFICAZIONI =================
+app.get('/api/delays/history/:cls', async (req, res) => {
+    const cls = req.params.cls;
+    const isStud = req.user && req.user.role === 'studente';
+    if (isStud && req.user.class_name !== cls) return res.status(403).json({ error: 'Accesso negato' });
+    const days = Math.max(7, Math.min(365, Number(req.query.days) || 30));
+    const sinceObj = new Date();
+    sinceObj.setDate(sinceObj.getDate() - days);
+    const sinceIso = sinceObj.toISOString().slice(0, 10);
+
+    const [studsRes, rowsRes] = await Promise.all([
+        isStud
+            ? db.execute({ sql: "SELECT id, full_name, desk_id FROM users WHERE id = ?", args: [Number(req.user.id)] })
+            : db.execute({ sql: "SELECT id, full_name, desk_id FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0 ORDER BY full_name ASC", args: [cls] }),
+        isStud
+            ? db.execute({
+                sql: `SELECT a.id, a.student_id, u.full_name as student_name, a.date, a.status, a.time, a.first_in,
+                             COALESCE(a.justified, 0) as justified, a.justification_note, a.justified_by, a.justified_at
+                      FROM attendance a JOIN users u ON u.id = a.student_id
+                      WHERE a.student_id = ? AND a.date >= ? AND a.status IN ('ritardo_breve', 'ritardo', 'seconda_ora', 'uscita_anticipata')
+                      ORDER BY a.date DESC, a.id DESC LIMIT 120`,
+                args: [Number(req.user.id), sinceIso]
+            })
+            : db.execute({
+                sql: `SELECT a.id, a.student_id, u.full_name as student_name, a.date, a.status, a.time, a.first_in,
+                             COALESCE(a.justified, 0) as justified, a.justification_note, a.justified_by, a.justified_at
+                      FROM attendance a JOIN users u ON u.id = a.student_id
+                      WHERE a.class_name = ? AND a.date >= ? AND a.status IN ('ritardo_breve', 'ritardo', 'seconda_ora', 'uscita_anticipata')
+                      ORDER BY a.date DESC, a.id DESC LIMIT 200`,
+                args: [cls, sinceIso]
+            })
+    ]);
+
+    const byStudent = {};
+    studsRes.rows.forEach(s => {
+        byStudent[Number(s.id)] = {
+            student_id: Number(s.id),
+            student_name: s.full_name,
+            desk_id: s.desk_id || null,
+            ritardi_brevi: 0,
+            ritardi: 0,
+            seconde_ore: 0,
+            uscite_anticipate: 0,
+            unjustified: 0,
+            total_events: 0
+        };
+    });
+
+    const events = rowsRes.rows.map(r => {
+        const sid = Number(r.student_id);
+        const st = byStudent[sid];
+        const just = Number(r.justified || 0) === 1;
+        if (st) {
+            if (r.status === 'ritardo_breve') st.ritardi_brevi++;
+            else if (r.status === 'ritardo') st.ritardi++;
+            else if (r.status === 'seconda_ora') st.seconde_ore++;
+            else if (r.status === 'uscita_anticipata') st.uscite_anticipate++;
+            st.total_events++;
+            if (!just) st.unjustified++;
+        }
+        return {
+            id: Number(r.id),
+            student_id: sid,
+            student_name: r.student_name,
+            date: r.date,
+            status: r.status,
+            time: r.first_in || r.time || '--:--',
+            justified: just,
+            justification_note: r.justification_note || null,
+            justified_by: r.justified_by || null,
+            justified_at: r.justified_at || null
+        };
+    });
+
+    const summary = Object.values(byStudent)
+        .filter(s => isStud || s.total_events > 0)
+        .sort((a, b) => (b.unjustified - a.unjustified) || (b.total_events - a.total_events) || a.student_name.localeCompare(b.student_name, 'it'));
+
+    res.json({
+        ok: true,
+        class_name: cls,
+        days,
+        thresholds: { ritardo_breve: '08:35', seconda_ora: '09:45' },
+        totals: {
+            ritardi_brevi: events.filter(e => e.status === 'ritardo_breve').length,
+            ritardi: events.filter(e => e.status === 'ritardo').length,
+            seconde_ore: events.filter(e => e.status === 'seconda_ora').length,
+            uscite_anticipate: events.filter(e => e.status === 'uscita_anticipata').length,
+            unjustified: events.filter(e => !e.justified).length
+        },
+        summary,
+        events
+    });
+});
+
+app.post('/api/delays/justify', requireStaff, async (req, res) => {
+    const attId = Number(req.body.attendance_id || 0);
+    const justified = req.body.justified !== false ? 1 : 0;
+    const note = String(req.body.note || '').trim().slice(0, 180) || null;
+    if (!attId) return res.status(400).json({ error: 'attendance_id obbligatorio' });
+
+    await db.execute({
+        sql: "UPDATE attendance SET justified = ?, justification_note = ?, justified_by = ?, justified_at = ? WHERE id = ?",
+        args: [justified, justified ? note : null, justified ? (req.user?.name || 'Docente') : null, justified ? romeDateTime() : null, attId]
+    });
+    await logAudit(req, justified ? 'DELAY_JUSTIFIED' : 'DELAY_UNJUSTIFIED', `att:${attId}`, note || 'Aggiornamento giustificazione');
+    res.json({ ok: true, justified: justified === 1 });
+});
+
+// ================= ENDPOINT LEGGERO PER WIDGET ANDROID HOME SCREEN =================
+app.get('/api/widget/summary', async (req, res) => {
+    const u = req.user;
+    const today = romeDate();
+    const cls = u.class_name || '5AEE';
+    const [ttCur, tScheds, emState, subsRes] = await Promise.all([
+        getAppConfigJson('timetable_current', SEED_TIMETABLE),
+        getAppConfigJson('teacher_schedules', SEED_TEACHER_SCHEDULES),
+        getEffectiveEmergencyState(cls),
+        db.execute({ sql: "SELECT * FROM substitutions WHERE date = ? ORDER BY hour ASC", args: [today] })
+    ]);
+
+    const ttLive = getCurrentTimetableStatus(ttCur || SEED_TIMETABLE, cls);
+    const badge = emState?.active
+        ? (emState.mode === 'drill' ? 'PROVA EVAC.' : 'EMERGENZA')
+        : (ttLive.current_hour ? `${ttLive.current_hour}ª ORA` : 'SMARTCHECK');
+
+    if (u.role === 'docente') {
+        const duty = evaluateTeacherDuty(u, tScheds);
+        const mySubs = (subsRes.rows || []).filter(s => String(s.substitute_teacher_username || '').toLowerCase() === String(u.username || '').toLowerCase());
+        const curSub = mySubs.find(s => Number(s.hour) === Number(duty.current_hour));
+        const curCls = curSub ? curSub.class_name : duty.current_slot?.cls;
+        const curSubj = curSub ? `SUPPLENZA · ${curSub.subject}` : duty.current_slot?.subject;
+        const title = curCls ? `${curCls} — ${curSubj}` : (duty.current_hour ? 'Ora Buca · Disponibile' : 'Fuori Orario Scolastico');
+        const nextLine = duty.next_slot ? `Prossima ${duty.next_slot.hour}ª (${duty.next_slot.start}): ${duty.next_slot.cls} · ${duty.next_slot.subject}` : 'Nessuna altra lezione oggi';
+        return res.json({
+            ok: true,
+            role: u.role,
+            badge,
+            title,
+            subtitle: nextLine,
+            detail: `${u.name} · Agg. ${romeTime()}`,
+            emergency_active: Boolean(emState?.active)
+        });
+    }
+
+    if (u.role === 'studente') {
+        const [attRow, agRow] = await Promise.all([
+            db.execute({ sql: "SELECT status, time FROM attendance WHERE student_id = ? AND date = ? LIMIT 1", args: [u.id, today] }),
+            db.execute({ sql: "SELECT date, subject, type FROM agenda WHERE class_name = ? ORDER BY id DESC LIMIT 1", args: [cls] })
+        ]);
+        const mySt = attRow.rows[0]?.status || 'assente';
+        const title = ttLive.current_subject ? `${cls} · ${ttLive.current_subject}` : `${cls} · Fuori Orario`;
+        const sub = ttLive.next_subject
+            ? `Prossima ${ttLive.next_hour}ªh: ${ttLive.next_subject}`
+            : (agRow.rows[0] ? `Agenda: ${agRow.rows[0].subject} (${agRow.rows[0].date})` : 'Nessuna lezione in corso');
+        return res.json({
+            ok: true,
+            role: u.role,
+            badge,
+            title,
+            subtitle: sub,
+            detail: `Stato: ${mySt.toUpperCase()} · Agg. ${romeTime()}`,
+            emergency_active: Boolean(emState?.active)
+        });
+    }
+
+    // Admin / Dirigente / Kiosk
+    const [presRes, totRes] = await Promise.all([
+        db.execute({ sql: "SELECT COUNT(*) as c FROM attendance WHERE class_name = ? AND date = ? AND status IN ('presente','bagno','ritardo_breve','ritardo','seconda_ora','fuori_aula')", args: [cls, today] }),
+        db.execute({ sql: "SELECT COUNT(*) as c FROM users WHERE role = 'studente' AND class_name = ? AND COALESCE(archived, 0) = 0", args: [cls] })
+    ]);
+    const pCnt = Number(presRes.rows[0]?.c || 0);
+    const tCnt = Number(totRes.rows[0]?.c || 0);
+    const subsCnt = (subsRes.rows || []).length;
+    res.json({
+        ok: true,
+        role: u.role,
+        badge,
+        title: ttLive.current_subject ? `${cls} · ${ttLive.current_subject}` : `${cls} · Presenze ${pCnt}/${tCnt}`,
+        subtitle: `Presenti ${cls}: ${pCnt}/${tCnt} · Supplenze oggi: ${subsCnt}`,
+        detail: `${u.role.toUpperCase()} · Agg. ${romeTime()}`,
+        emergency_active: Boolean(emState?.active)
+    });
+});
+
 app.get('/api/health', async (req, res) => {
     const t0 = Date.now();
     try {
