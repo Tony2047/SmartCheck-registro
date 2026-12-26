@@ -920,7 +920,7 @@
 
                     <h1 class="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[0.95] t-main">
                         SMARTCHECK<span class="t-accent">_</span><br>
-                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v51</span>
+                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v52</span>
                     </h1>
 
                     <!-- LIVE OSCILLOSCOPE / SIGNAL SUBSTRATE -->
@@ -1224,6 +1224,10 @@
                         <span id="mob-date-display">OGGI</span>
                         <input type="date" id="mob-date-picker" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20" onchange="changeDate(this.value)">
                     </div>
+                    <button type="button" id="mob-btn-cv-exc" onclick="openCvExceptionsModal()" class="hidden hw-key relative h-9 px-2.5 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1" style="color:var(--signal-emerald);" title="Eccezioni ClasseViva della classe attiva">
+                        <i class="fa-solid fa-clipboard-list text-xs"></i>
+                        <span id="mob-cv-badge" class="hidden text-[10px] font-black">0</span>
+                    </button>
                     <button type="button" onclick="openBathroomQueueModal()" class="hw-key relative h-9 px-2.5 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1" title="Coda Bagno">
                         <i class="fa-solid fa-restroom text-xs" style="color:var(--signal-cyan);"></i>
                         <span id="mob-wc-badge" class="hidden text-[10px] font-black" style="color:var(--signal-cyan);">0</span>
@@ -1249,8 +1253,14 @@
                     <span id="role-badge" class="px-2 py-1 rounded-md text-[0.58rem] font-mono uppercase font-extrabold tracking-wider border">--</span>
                 </div>
 
-                <!-- CENTER: HARDWARE MODE SELECTOR + CONTROLS -->
+                <!-- CENTER: ECCEZIONI CLASSEVIVA + HARDWARE MODE SELECTOR + CONTROLS -->
                 <div class="col-span-2 row-start-2 border-t pt-2 md:border-t-0 md:pt-0 flex flex-wrap md:flex-nowrap items-center justify-between md:justify-end gap-1.5 sm:gap-2 md:ml-auto md:order-2 min-w-0" style="border-color: var(--border-hair);">
+
+                    <button type="button" id="btn-header-cv-exc" onclick="openCvExceptionsModal()" class="hidden hw-key h-8 md:h-9 px-2.5 rounded-lg font-mono text-[0.68rem] font-extrabold uppercase tracking-wider flex items-center gap-1.5 shrink-0" style="color:var(--signal-emerald); border-color:rgba(16,233,136,0.42);" title="Pronto per ClasseViva: Eccezioni della classe attualmente aperta (Assenti, Ritardi, 2ª Ora, Uscite)">
+                        <i class="fa-solid fa-clipboard-list text-xs"></i>
+                        <span id="lbl-header-cv-exc">ECCEZIONI</span>
+                        <span id="badge-header-cv-exc" class="px-1.5 py-0.5 rounded font-mono text-[9px] font-black leading-none" style="background:rgba(16,233,136,0.2);color:var(--signal-emerald);">0</span>
+                    </button>
 
                     <div class="hw-inset p-1 rounded-xl flex items-center gap-1 max-w-full overflow-x-auto scrollbar-none font-mono text-[0.68rem] font-bold">
                         <button onclick="switchMainMode('aula')" id="mode-btn-aula" class="px-2.5 py-1.5 rounded-lg whitespace-nowrap flex items-center gap-1.5 transition">
@@ -4193,7 +4203,7 @@
                 <div>
                     <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest" style="color:var(--signal-emerald);">ZERO PASSWORD DOCENTI · 100% COMPATIBILE SPID / CIE</div>
                     <h2 id="cve-title" class="font-display text-xl font-bold t-main">Pronto per ClasseViva</h2>
-                    <p class="text-[11px] font-mono t-sub">Solo le eccezioni di oggi pronte da riportare in 5 secondi o con l'Estensione Browser SmartCheck ↔ ClasseViva</p>
+                    <p id="cve-sub" class="text-[11px] font-mono t-sub">Solo le eccezioni della classe visualizzata pronte da riportare in 5 secondi o con l'Estensione Browser</p>
                 </div>
                 <div class="flex items-center gap-1.5">
                     <button type="button" onclick="copyCvExceptionsText()" class="hw-key-accent px-3.5 py-1.5 rounded-lg font-mono text-[10px] uppercase"><i class="fa-regular fa-copy mr-1"></i>COPIA TESTO</button>
@@ -5111,6 +5121,10 @@
             document.getElementById('back-btn')?.classList.toggle('hidden', isStud);
             document.getElementById('mob-back-btn')?.classList.toggle('hidden', isStud);
             document.getElementById('sign-btn')?.classList.toggle('hidden', isStud);
+            document.getElementById('btn-header-cv-exc')?.classList.toggle('hidden', isStud);
+            document.getElementById('mob-btn-cv-exc')?.classList.toggle('hidden', isStud);
+            const cvLbl = document.getElementById('lbl-header-cv-exc');
+            if (cvLbl) cvLbl.textContent = `ECCEZIONI ${cls}`;
             document.getElementById('mob-act-sign')?.classList.toggle('hidden', isStud);
             document.getElementById('mob-sheet-staff-box')?.classList.toggle('hidden', isStud);
             const mobUser = document.getElementById('mob-sheet-user');
@@ -5237,6 +5251,7 @@
 
                 await loadPhones();
                 updateQueueBadges();
+                updateHeaderCvExceptionsBadge(bundle);
                 renderGrid(localSchoolDB[currentClass]);
                 renderSignaturesList();
                 updateSignatureDisplay();
@@ -15003,12 +15018,47 @@
             document.getElementById('modal-cv-exceptions')?.classList.add('hidden');
         }
 
-        async function openCvExceptionsModal() {
-            const cls = currentClass || '5AEE';
+        function updateHeaderCvExceptionsBadge(bundle) {
+            const isStaff = Boolean(currentUser && currentUser.role !== 'studente');
+            const btnDesk = document.getElementById('btn-header-cv-exc');
+            const btnMob = document.getElementById('mob-btn-cv-exc');
+            if (btnDesk) btnDesk.classList.toggle('hidden', !isStaff);
+            if (btnMob) btnMob.classList.toggle('hidden', !isStaff);
+            if (!isStaff || !bundle) return;
+
+            const attMap = {};
+            (bundle.attendance || []).forEach(a => { attMap[Number(a.student_id)] = a.status || 'assente'; });
+            const excStatuses = new Set(['assente', 'ritardo_breve', 'ritardo', 'seconda_ora', 'uscita_anticipata']);
+            let excCnt = 0;
+            (bundle.students || []).forEach(s => {
+                const st = attMap[Number(s.id)] || 'assente';
+                if (excStatuses.has(st)) excCnt++;
+            });
+            window._lastClassCvExcCount = excCnt;
+
+            const clsLbl = document.getElementById('lbl-header-cv-exc');
+            if (clsLbl && currentClass) clsLbl.textContent = `ECCEZIONI ${currentClass}`;
+            const bDesk = document.getElementById('badge-header-cv-exc');
+            if (bDesk) {
+                bDesk.textContent = String(excCnt);
+                bDesk.style.background = excCnt > 0 ? 'rgba(255,159,10,0.22)' : 'rgba(16,233,136,0.2)';
+                bDesk.style.color = excCnt > 0 ? 'var(--signal-amber)' : 'var(--signal-emerald)';
+            }
+            const bMob = document.getElementById('mob-cv-badge');
+            if (bMob) {
+                bMob.textContent = String(excCnt);
+                bMob.classList.toggle('hidden', excCnt === 0);
+            }
+        }
+
+        async function openCvExceptionsModal(clsOverride = null) {
+            const cls = clsOverride || currentClass || localStorage.getItem('SC_ACTIVE_CLASS') || currentUser?.class_name || '5AEE';
             document.getElementById('cve-title').textContent = `Pronto per ClasseViva · ${cls}`;
+            const sub = document.getElementById('cve-sub');
+            if (sub) sub.textContent = `Alunni della classe ${cls} · Data ${selectedDate} — Solo eccezioni pronte per ClasseViva (SPID/CIE ok)`;
             document.getElementById('modal-cv-exceptions')?.classList.remove('hidden');
             const box = document.getElementById('cve-body');
-            if (box) box.innerHTML = '<div class="p-8 text-center font-mono text-xs t-muted">Generazione riepilogo eccezioni...</div>';
+            if (box) box.innerHTML = `<div class="p-8 text-center font-mono text-xs t-muted">Generazione riepilogo eccezioni per ${esc(cls)}...</div>`;
             try {
                 const d = await api(`/api/classeviva/exceptions/${encodeURIComponent(cls)}?date=${encodeURIComponent(selectedDate)}`);
                 lastCvExceptionsCopy = d.copy_text || '';
@@ -15367,7 +15417,7 @@
                         { icon: 'fa-people-arrows', col: 'var(--signal-amber)', lbl: 'Supplenze & Sostituzioni', desc: isTop ? 'Assegna OP e ore buche' : 'Sostituzioni di oggi', kw: 'supplenze sostituzioni assenti op', act: () => openTimetableModal(clsLbl, 'substitutions') },
                         { icon: 'fa-clock-rotate-left', col: '#FB923C', lbl: 'Storico Ritardi & Giustif.', desc: 'Ritardi brevi >08:35 e 2ª ora >09:45', kw: 'ritardi breve seconda ora giustificazioni', act: () => ensureClassThen(() => openDelaysHistoryModal()) },
                         ...(isStaff ? [
-                            { icon: 'fa-clipboard-list', col: 'var(--signal-emerald)', lbl: 'Pronto per ClasseViva', desc: 'Solo eccezioni (SPID / CIE ok)', kw: 'classeviva cviva eccezioni appello copia', act: () => ensureClassThen(() => openCvExceptionsModal()) },
+                            { icon: 'fa-clipboard-list', col: 'var(--signal-emerald)', lbl: `Pronto per ClasseViva (${clsLbl})`, desc: `Eccezioni classe ${clsLbl} (SPID / CIE ok)`, badge: inClass ? Number(window._lastClassCvExcCount || 0) : 0, kw: 'classeviva cviva eccezioni appello copia', act: () => ensureClassThen(() => openCvExceptionsModal(currentClass)) },
                             { icon: 'fa-stopwatch', col: 'var(--signal-amber)', lbl: examModeState?.active ? 'Modalità Verifica (ATTIVA)' : 'Modalità Verifica', desc: 'Timer prova, blocco WC e telefoni', kw: 'verifica esame timer telefoni', act: () => ensureClassThen(() => openExamModal()) },
                             { icon: 'fa-chair', col: 'var(--accent)', lbl: seatingAutoMode ? 'Posti Aula (AUTO ON)' : 'Gestione Posti Aula', desc: 'Assegna banchi o attiva Auto-Seating', kw: 'posti banchi seating assegnazione', act: () => ensureClassThen(() => openSeatingModal()) },
                             { icon: 'fa-house-lock', col: '#14B8A6', lbl: dayControlState?.day_locked ? 'Sblocca Giornata' : 'Tutti a Casa / Chiudi', desc: 'Fine lezioni e chiusura presenze', kw: 'tutti a casa chiudi giornata fine lezioni', act: () => ensureClassThen(() => toggleQuickDayLock()) }
