@@ -920,7 +920,7 @@
 
                     <h1 class="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[0.95] t-main">
                         SMARTCHECK<span class="t-accent">_</span><br>
-                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v53</span>
+                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v54</span>
                     </h1>
 
                     <!-- LIVE OSCILLOSCOPE / SIGNAL SUBSTRATE -->
@@ -1210,7 +1210,7 @@
             <!-- MOBILE CLEAN 1-ROW APP BAR (< 768px) -->
             <div class="flex md:hidden items-center justify-between gap-2 w-full">
                 <div class="flex items-center gap-2 min-w-0">
-                    <button id="mob-back-btn" onclick="backToHub()" title="Torna all'Hub" class="hw-key w-9 h-9 rounded-xl flex items-center justify-center shrink-0">
+                    <button id="mob-back-btn" onclick="goBackClassroomOrHub()" title="Torna all'Hub" class="hw-key w-9 h-9 rounded-xl flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-arrow-left text-xs"></i>
                     </button>
                     <div class="px-2.5 py-1.5 rounded-xl hw-inset flex items-center gap-1.5 min-w-0">
@@ -1243,7 +1243,7 @@
 
                 <!-- LEFT: BACK + CLASS ID + ROLE -->
                 <div class="col-start-1 row-start-1 flex items-center gap-2 shrink-0">
-                    <button id="back-btn" onclick="backToHub()" title="Torna all'Hub" class="hw-key w-8 h-8 md:w-9 md:h-9 rounded-lg flex items-center justify-center shrink-0">
+                    <button id="back-btn" onclick="goBackClassroomOrHub()" title="Torna all'Hub" class="hw-key w-8 h-8 md:w-9 md:h-9 rounded-lg flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-arrow-left text-xs"></i>
                     </button>
                     <div class="px-2.5 py-1 rounded-lg hw-inset flex items-center gap-2">
@@ -4305,6 +4305,30 @@
         </div>
     </div>
 
+    <!-- ================= ANTEPRIMA & STAMPA PDF UFFICIALE IN-PAGE (ZERO POPUP!) ================= -->
+    <div id="modal-pdf-preview" class="hidden fixed inset-0 z-[265] flex items-center justify-center hw-modal-backdrop p-2.5 sm:p-5" onclick="if(event.target===this) closePdfPreviewModal()">
+        <div class="hw-panel hw-reticle w-full max-w-5xl h-[92vh] p-4 sm:p-5 rounded-2xl flex flex-col overflow-hidden gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b shrink-0" style="border-color: var(--border-hair);">
+                <div class="min-w-0">
+                    <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest t-accent">STAMPA UFFICIALE // ZERO POPUP</div>
+                    <h2 id="pdf-preview-title" class="font-display text-lg sm:text-xl font-bold t-main truncate">Anteprima Documento PDF</h2>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+                    <button type="button" onclick="printActivePdfPreview()" class="hw-key-accent px-3.5 py-2 rounded-xl font-mono text-[11px] uppercase flex items-center gap-1.5">
+                        <i class="fa-solid fa-print"></i><span>STAMPA / SALVA PDF</span>
+                    </button>
+                    <button type="button" onclick="downloadActivePdfHtml()" class="hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5" style="color:var(--signal-cyan);" title="Scarica file stampabile HTML">
+                        <i class="fa-solid fa-download"></i><span class="hidden sm:inline">SCARICA</span>
+                    </button>
+                    <button type="button" onclick="closePdfPreviewModal()" class="hw-key w-9 h-9 rounded-xl text-xs">✕</button>
+                </div>
+            </div>
+            <div class="flex-1 min-h-0 rounded-xl overflow-hidden border bg-white" style="border-color: var(--border-strong);">
+                <iframe id="sc-pdf-preview-frame" title="Anteprima PDF Ufficiale" class="w-full h-full border-0 bg-white"></iframe>
+            </div>
+        </div>
+    </div>
+
     <div id="modal-class-list" class="hidden fixed inset-0 z-[70] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4">
         <div class="hw-panel hw-reticle w-full max-w-2xl max-h-[85vh] p-5 sm:p-7 rounded-2xl flex flex-col overflow-hidden">
             <div class="flex justify-between items-center mb-4 pb-3 border-b" style="border-color: var(--border-hair);">
@@ -5122,8 +5146,8 @@
             if (mobCls) mobCls.innerText = cls;
 
             const isStud = currentUser?.role === 'studente';
-            document.getElementById('back-btn')?.classList.toggle('hidden', isStud);
-            document.getElementById('mob-back-btn')?.classList.toggle('hidden', isStud);
+            classroomModeHistory = [];
+            updateClassroomBackButtonUI();
             document.getElementById('sign-btn')?.classList.toggle('hidden', isStud);
             document.getElementById('btn-header-cv-exc')?.classList.toggle('hidden', isStud);
             document.getElementById('mob-btn-cv-exc')?.classList.toggle('hidden', isStud);
@@ -6320,8 +6344,17 @@
         }
 
         // ================= 3. LABORATORIO & ARMADIO =================
-        function switchMainMode(mode) {
+        let classroomModeHistory = [];
+
+        function switchMainMode(mode, opts = {}) {
+            if (!opts.fromBack && currentMainMode && currentMainMode !== mode) {
+                if (classroomModeHistory[classroomModeHistory.length - 1] !== currentMainMode) {
+                    classroomModeHistory.push(currentMainMode);
+                    if (classroomModeHistory.length > 15) classroomModeHistory.shift();
+                }
+            }
             currentMainMode = mode;
+            updateClassroomBackButtonUI();
             document.getElementById('section-mode-aula')?.classList.toggle('hidden', mode !== 'aula');
             document.getElementById('section-mode-lab')?.classList.toggle('hidden', mode !== 'lab');
             document.getElementById('section-mode-cabinet')?.classList.toggle('hidden', mode !== 'cabinet');
@@ -15107,16 +15140,42 @@
         // =====================================================================
         // STAMPA & EXPORT PDF UFFICIALI (PROTOCOLLO SCUOLA)
         // =====================================================================
-        function openOfficialPrintWindow(docTitle, bodyHtml) {
-            const win = window.open('', '_blank', 'width=960,height=800');
-            if (!win) {
-                toast('Popup Bloccato', 'Consenti i popup del browser per generare il PDF ufficiale', 'error');
-                return;
+        let _lastOfficialPdfHtml = '';
+        let _lastOfficialPdfTitle = 'SmartCheck_Documento';
+
+        function closePdfPreviewModal() {
+            document.getElementById('modal-pdf-preview')?.classList.add('hidden');
+        }
+
+        function printActivePdfPreview() {
+            const frame = document.getElementById('sc-pdf-preview-frame');
+            if (!frame || !frame.contentWindow) return;
+            try {
+                frame.contentWindow.focus();
+                frame.contentWindow.print();
+            } catch (e) {
+                toast('Stampa', 'Usa il pulsante Scarica o Ctrl+P per salvare come PDF', 'info');
             }
-            win.document.write(`<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8"><title>${esc(docTitle)}</title>
+        }
+
+        function downloadActivePdfHtml() {
+            if (!_lastOfficialPdfHtml) return;
+            const blob = new Blob([_lastOfficialPdfHtml], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${String(_lastOfficialPdfTitle || 'SmartCheck').replace(/[^a-zA-Z0-9_-]+/g, '_')}.html`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }
+
+        function openOfficialPrintWindow(docTitle, bodyHtml) {
+            const fullDoc = `<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8"><title>${esc(docTitle)}</title>
                 <style>
-                    body { font-family: 'Segoe UI', Arial, sans-serif; color: #111; margin: 28px 34px; font-size: 12.5px; line-height: 1.45; }
-                    .hdr { border-bottom: 2.5px solid #111; padding-bottom: 10px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: flex-end; }
+                    body { font-family: 'Segoe UI', Arial, sans-serif; color: #111; margin: 24px 30px; font-size: 12.5px; line-height: 1.45; background: #fff; }
+                    .hdr { border-bottom: 2.5px solid #111; padding-bottom: 10px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
                     .hdr h1 { margin: 0; font-size: 18px; text-transform: uppercase; letter-spacing: 0.04em; }
                     .hdr .sub { font-size: 11px; color: #444; margin-top: 2px; }
                     .meta { background: #f4f5f7; border: 1px solid #d1d5db; border-radius: 6px; padding: 10px 14px; margin-bottom: 16px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-size: 11.5px; }
@@ -15125,11 +15184,8 @@
                     th { background: #e2e8f0; font-weight: 700; text-transform: uppercase; font-size: 10.5px; }
                     .signs { margin-top: 38px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
                     .sign-box { border-top: 1px solid #111; padding-top: 6px; text-align: center; font-size: 11px; color: #333; }
-                    .no-print { margin-bottom: 16px; text-align: right; }
-                    .no-print button { background: #111; color: #fff; border: none; padding: 9px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; }
-                    @media print { .no-print { display: none; } body { margin: 12mm; } }
+                    @media print { body { margin: 12mm; } }
                 </style></head><body>
-                <div class="no-print"><button onclick="window.print()">🖨️ STAMPA / SALVA COME PDF</button></div>
                 <div class="hdr">
                     <div>
                         <div style="font-size:10px;font-weight:700;color:#555;letter-spacing:0.12em;">ISTITUTO TECNICO INDUSTRIALE — PRATOLA PELIGNA</div>
@@ -15143,9 +15199,22 @@
                     <div class="sign-box">Firma Docente / Responsabile</div>
                     <div class="sign-box">Visto Dirigente Scolastico / Protocollo</div>
                 </div>
-            </body></html>`);
-            win.document.close();
-            setTimeout(() => { try { win.focus(); win.print(); } catch (e) {} }, 250);
+            </body></html>`;
+
+            _lastOfficialPdfHtml = fullDoc;
+            _lastOfficialPdfTitle = docTitle;
+
+            const modal = document.getElementById('modal-pdf-preview');
+            const titleEl = document.getElementById('pdf-preview-title');
+            const frame = document.getElementById('sc-pdf-preview-frame');
+            if (titleEl) titleEl.textContent = docTitle;
+            if (modal && frame) {
+                modal.classList.remove('hidden');
+                frame.onload = () => {
+                    setTimeout(() => { try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch (e) {} }, 160);
+                };
+                frame.srcdoc = fullDoc;
+            }
         }
 
         async function printOfficialEmergencyPdf() {
@@ -15176,12 +15245,19 @@
             } catch (e) { toast('Errore PDF', e.message, 'error'); }
         }
 
-        function printOfficialCourseHoursPdf() {
+        async function printOfficialCourseHoursPdf() {
+            if (!afternoonState?.courses || afternoonState.courses.length === 0) {
+                try {
+                    const cls = currentClass || localStorage.getItem('SC_ACTIVE_CLASS') || '5AEE';
+                    const fresh = await api(`/api/afternoon/state/${encodeURIComponent(cls)}`);
+                    afternoonState = { ...afternoonState, ...fresh };
+                } catch (e) {}
+            }
             const sel = document.getElementById('af-hours-course-select');
-            const cid = sel ? Number(sel.value) : 0;
-            const cObj = (afternoonState.courses || []).find(c => Number(c.id) === cid);
-            const hData = afternoonState.courseHours?.[cid];
-            if (!cObj || !hData) return toast('Nessun Corso', 'Seleziona un corso con presenze registrate', 'error');
+            const cid = (sel && Number(sel.value)) || Number(afternoonState?.courses?.[0]?.id || 0);
+            const cObj = (afternoonState.courses || []).find(c => Number(c.id) === cid) || (afternoonState.courses || [])[0];
+            const hData = cObj ? afternoonState.courseHours?.[cObj.id] : null;
+            if (!cObj || !hData) return toast('Nessun Corso', 'Nessun corso pomeridiano con presenze registrate', 'error');
             const rows = (hData.students || []).map((s, idx) => `
                 <tr>
                     <td>${idx + 1}</td>
@@ -15371,6 +15447,7 @@
         }
 
         function runUnifiedMenuAction(fn) {
+            pushWebModalBack('modal-unified-menu');
             closeUnifiedMenu();
             try { fn(); } catch (e) { console.error(e); }
         }
@@ -15452,7 +15529,7 @@
                             { icon: 'fa-chart-column', col: 'var(--signal-cyan)', lbl: 'Analytics & Report CSV', desc: 'Statistiche mensili e export Excel/CSV', kw: 'analytics report statistiche csv', act: () => ensureClassThen(() => openAnalyticsModal()) },
                             { icon: 'fa-file-pdf', col: 'var(--signal-red)', lbl: 'PDF Verbale Evacuazioni', desc: 'Documento protocollo D.Lgs. 81/2008', kw: 'pdf stampa verbale evacuazione sicurezza', act: () => printOfficialEmergencyPdf() },
                             { icon: 'fa-file-pdf', col: '#FB923C', lbl: 'PDF Report Ritardi', desc: `Report mensile ritardi e uscite ${clsLbl}`, kw: 'pdf stampa report ritardi consiglio classe', act: () => ensureClassThen(() => printOfficialDelaysPdf()) },
-                            { icon: 'fa-file-pdf', col: '#14B8A6', lbl: 'PDF Registro Ore Corsi', desc: 'Attestati e ore effettive PNRR', kw: 'pdf stampa registro ore corsi pnrr', act: () => ensureClassThen(() => { switchMainMode('afternoon'); setTimeout(() => printOfficialCourseHoursPdf(), 450); }) }
+                            { icon: 'fa-file-pdf', col: '#14B8A6', lbl: 'PDF Registro Ore Corsi', desc: 'Attestati e ore effettive PNRR', kw: 'pdf stampa registro ore corsi pnrr', act: () => printOfficialCourseHoursPdf() }
                         ] : [
                             { icon: 'fa-graduation-cap', col: 'var(--accent)', lbl: 'Le Mie Valutazioni', desc: 'Media voti e andamento', kw: 'voti valutazioni media', act: () => ensureClassThen(() => openGradesModal()) }
                         ])
@@ -15527,7 +15604,157 @@
             }
         });
 
-        setTimeout(() => { syncPushToggleButtonsUI(); updateUnifiedMenuBadges(); }, 400);
+
+        // =====================================================================
+        // FRECCIA INDIETRO UNIVERSALE (MODALI + SCHERMATE CLASSE) — ZERO CHIUSURE DOPPIE
+        // =====================================================================
+        let webModalBackStack = [];
+        let _lastVisibleModalId = null;
+
+        const WEB_MODAL_LABELS = {
+            'modal-unified-menu': 'Menù',
+            'modal-admin-console': 'Admin',
+            'modal-dirigente-panel': 'Dirigente',
+            'modal-timetable': 'Orario',
+            'modal-agenda': 'Agenda',
+            'modal-notices': 'Circolari',
+            'modal-delays-history': 'Ritardi',
+            'modal-emergency-archive': 'Emergenze',
+            'modal-institute-dashboard': 'Istituto',
+            'modal-cv-exceptions': 'ClasseViva',
+            'modal-lab-experiences': 'Esperienze',
+            'modal-lab-tickets': 'Guasti',
+            'modal-lab-bookings': 'Turni Lab',
+            'modal-analytics': 'Report',
+            'modal-staff-chat': 'Chat',
+            'modal-ai-helper': 'AI',
+            'modal-change-password': 'Account',
+            'modal-pdf-preview': 'PDF'
+        };
+
+        function pushWebModalBack(modalId) {
+            if (!modalId) return;
+            if (webModalBackStack[webModalBackStack.length - 1] !== modalId) {
+                webModalBackStack.push(modalId);
+                if (webModalBackStack.length > 15) webModalBackStack.shift();
+            }
+        }
+
+        function updateClassroomBackButtonUI() {
+            const isStud = currentUser?.role === 'studente';
+            const hasPrevMode = classroomModeHistory.length > 0;
+            const showBack = !isStud || hasPrevMode || currentMainMode !== 'aula';
+            const modeNames = { aula: 'Aula', lab: 'Banchi Lab', cabinet: 'Armadio', phones: 'Telefoni', afternoon: 'Corsi' };
+            const prevMode = hasPrevMode ? classroomModeHistory[classroomModeHistory.length - 1] : null;
+            const tip = prevMode
+                ? `Torna a ${modeNames[prevMode] || prevMode}`
+                : (isStud ? 'Torna in Aula' : 'Torna a Sector Hub');
+
+            ['back-btn', 'mob-back-btn'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.classList.toggle('hidden', !showBack);
+                el.title = tip;
+            });
+        }
+
+        function goBackClassroomOrHub() {
+            if (classroomModeHistory.length > 0) {
+                const prev = classroomModeHistory.pop();
+                switchMainMode(prev, { fromBack: true });
+                return;
+            }
+            if (currentMainMode && currentMainMode !== 'aula') {
+                switchMainMode('aula', { fromBack: true });
+                return;
+            }
+            if (currentUser?.role !== 'studente') {
+                backToHub();
+            }
+        }
+
+        function getOpenDialogModals() {
+            return Array.from(document.querySelectorAll('div[id^="modal-"]'))
+                .filter(el => el.classList.contains('fixed') && !el.classList.contains('hidden'));
+        }
+
+        function goBackFromModal(currentModalId) {
+            const cur = document.getElementById(currentModalId);
+            if (cur) cur.classList.add('hidden');
+            // Pulisci eventuale auto-entry duplicata uguale al modale corrente
+            while (webModalBackStack.length > 0 && webModalBackStack[webModalBackStack.length - 1] === currentModalId) {
+                webModalBackStack.pop();
+            }
+            const prevId = webModalBackStack.pop();
+            if (prevId === 'modal-unified-menu' || !prevId) {
+                openUnifiedMenu();
+                return;
+            }
+            const prevEl = document.getElementById(prevId);
+            if (prevEl) {
+                prevEl.classList.remove('hidden');
+                syncModalBackButton(prevEl);
+            } else {
+                openUnifiedMenu();
+            }
+        }
+
+        function syncModalBackButton(modalEl) {
+            if (!modalEl || !modalEl.id) return;
+            const skipIds = new Set(['modal-unified-menu', 'modal-forgot-password']);
+            if (skipIds.has(modalEl.id)) return;
+
+            // Trova il bottone di chiusura ✕ nell'header del modale
+            const closeBtn = Array.from(modalEl.querySelectorAll('button')).find(b => b.textContent.trim() === '✕');
+            if (!closeBtn || !closeBtn.parentElement) return;
+
+            let backBtn = closeBtn.parentElement.querySelector('.sc-modal-back-btn');
+            if (!backBtn) {
+                backBtn = document.createElement('button');
+                backBtn.type = 'button';
+                backBtn.className = 'sc-modal-back-btn hw-key h-8 px-2.5 rounded-lg font-mono text-[10.5px] font-extrabold flex items-center gap-1 shrink-0';
+                backBtn.style.color = 'var(--accent)';
+                closeBtn.parentElement.insertBefore(backBtn, closeBtn);
+            }
+
+            const prevId = webModalBackStack.length > 0 ? webModalBackStack[webModalBackStack.length - 1] : null;
+            const prevLbl = (prevId && prevId !== modalEl.id) ? (WEB_MODAL_LABELS[prevId] || 'Indietro') : 'Menù';
+            backBtn.innerHTML = `<i class="fa-solid fa-arrow-left text-[10px]"></i><span class="hidden sm:inline">${esc(prevLbl)}</span>`;
+            backBtn.title = `Torna a ${prevLbl}`;
+            backBtn.onclick = (e) => {
+                e.stopPropagation();
+                goBackFromModal(modalEl.id);
+            };
+        }
+
+        function initWebBackNavigationEngine() {
+            const modalEls = Array.from(document.querySelectorAll('div[id^="modal-"]')).filter(el => el.classList.contains('fixed'));
+            const obs = new MutationObserver(mutations => {
+                for (const m of mutations) {
+                    if (m.attributeName !== 'class') continue;
+                    const el = m.target;
+                    const isOpen = !el.classList.contains('hidden');
+                    if (isOpen) {
+                        if (el.id === 'modal-unified-menu') {
+                            webModalBackStack = [];
+                        } else if (_lastVisibleModalId && _lastVisibleModalId !== el.id) {
+                            const prevEl = document.getElementById(_lastVisibleModalId);
+                            if (prevEl && !prevEl.classList.contains('hidden')) {
+                                pushWebModalBack(_lastVisibleModalId);
+                            }
+                        }
+                        _lastVisibleModalId = el.id;
+                        syncModalBackButton(el);
+                    } else {
+                        const stillOpen = getOpenDialogModals();
+                        _lastVisibleModalId = stillOpen.length ? stillOpen[stillOpen.length - 1].id : null;
+                    }
+                }
+            });
+            modalEls.forEach(el => obs.observe(el, { attributes: true, attributeFilter: ['class'] }));
+        }
+
+        setTimeout(() => { initWebBackNavigationEngine(); syncPushToggleButtonsUI(); updateUnifiedMenuBadges(); }, 350);
 
     </script>
 </body>
