@@ -261,6 +261,10 @@
             border-left-color: var(--signal-red) !important;
             opacity: 0.56;
         }
+        .status-ritardo-breve {
+            border-left-color: #FB923C !important;
+            background: linear-gradient(110deg, rgba(251, 146, 60, 0.16) 0%, var(--bg-surface) 50%) !important;
+        }
         .status-ritardo {
             border-left-color: var(--signal-amber) !important;
             background: linear-gradient(110deg, rgba(255, 159, 10, 0.14) 0%, var(--bg-surface) 50%) !important;
@@ -293,6 +297,7 @@
         .pill-presente { background: rgba(16,233,136,0.14); color: var(--signal-emerald); border-color: rgba(16,233,136,0.35); }
         .pill-bagno { background: rgba(0,229,255,0.16); color: var(--signal-cyan); border-color: rgba(0,229,255,0.45); }
         .pill-assente { background: rgba(255,59,48,0.12); color: var(--signal-red); border-color: rgba(255,59,48,0.30); }
+        .pill-ritardo-breve { background: rgba(251,146,60,0.18); color: #FB923C; border-color: rgba(251,146,60,0.45); }
         .pill-ritardo { background: rgba(255,159,10,0.15); color: var(--signal-amber); border-color: rgba(255,159,10,0.40); }
         .pill-seconda-ora { background: rgba(168,85,247,0.15); color: var(--signal-violet); border-color: rgba(168,85,247,0.40); }
         .pill-uscita-anticipata { background: rgba(234,179,8,0.15); color: #EAB308; border-color: rgba(234,179,8,0.40); }
@@ -694,6 +699,10 @@
         body.sc-em-drill #sc-emergency-frame-fx { animation: emPulseAmberFrame 1.5s ease-in-out infinite; }
         body.sc-em-real #sc-emergency-frame-fx { animation: emPulseRedFrame 0.95s ease-in-out infinite; }
 
+        body.sc-impersonating #view-hub,
+        body.sc-impersonating #view-classroom {
+            padding-top: 52px;
+        }
         body.sc-em-masthead-on #view-hub,
         body.sc-em-masthead-on #view-classroom {
             padding-top: 96px;
@@ -707,6 +716,22 @@
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
+
+    <!-- ================= BARRA SUPPORTO ADMIN ("VEDI COME" / IMPERSONATION) ================= -->
+    <div id="global-impersonation-bar" class="hidden fixed top-0 inset-x-0 z-[270] px-3 sm:px-6 py-2 shadow-2xl border-b-2" style="background: linear-gradient(90deg, #4C1D95, #6D28D9, #4C1D95); border-color: #C8FF00; color: #FFFFFF;">
+        <div class="max-w-[96rem] mx-auto flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span class="px-2 py-0.5 rounded font-black text-[10px] uppercase shrink-0" style="background:#C8FF00; color:#08090C;">👁 MODALITÀ SUPPORTO ADMIN</span>
+                <span id="imp-bar-label" class="font-bold truncate">Stai vedendo come --</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <a id="imp-kiosk-link" href="/kiosk.html" target="_blank" class="hidden px-3 py-1 rounded-lg bg-black/35 border border-white/30 font-extrabold text-[10px] uppercase hover:bg-black/55">APRI /KIOSK.HTML ↗</a>
+                <button type="button" onclick="stopAdminImpersonation()" class="px-3.5 py-1.5 rounded-lg font-black text-[11px] uppercase shadow-lg" style="background:#C8FF00; color:#08090C;">
+                    <i class="fa-solid fa-arrow-rotate-left mr-1"></i>TORNA ADMIN
+                </button>
+            </div>
+        </div>
+    </div>
 
     <div id="sc-toast-container" class="sc-toast-container"></div>
     <div id="sc-loading" class="sc-loading hidden">
@@ -895,7 +920,7 @@
 
                     <h1 class="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[0.95] t-main">
                         SMARTCHECK<span class="t-accent">_</span><br>
-                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v48</span>
+                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v49</span>
                     </h1>
 
                     <!-- LIVE OSCILLOSCOPE / SIGNAL SUBSTRATE -->
@@ -1149,6 +1174,9 @@
                     <button id="btn-hub-find-prof" onclick="openTimetableModal(null, 'teachers')" class="hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5" style="color:var(--signal-cyan);" title="Trova in che classe si trova qualsiasi Docente o ITP">
                         <i class="fa-solid fa-magnifying-glass-location"></i> <span>Trova Prof</span>
                     </button>
+                    <button id="btn-hub-subs" onclick="openTimetableModal(null, 'substitutions')" class="hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5" style="color:var(--signal-amber);" title="Modalità Sostituzioni & Supplenze Giornaliere">
+                        <i class="fa-solid fa-people-arrows"></i> <span>Supplenze</span>
+                    </button>
                     <button id="btn-hub-ai-help" onclick="openAiHelperModal()" class="hidden hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5">
                         <i class="fa-solid fa-wand-magic-sparkles t-accent"></i> <span>AI Help</span>
                     </button>
@@ -1325,6 +1353,10 @@
                         <i class="fa-solid fa-chart-column" style="color:var(--signal-cyan);"></i>
                         <span class="hidden sm:inline">REPORT</span>
                     </button>
+                    <button id="btn-open-delays" type="button" onclick="openDelaysHistoryModal()" class="hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" style="color:#FB923C;" title="Ritardi Brevi (>08:35), 2ª Ora (>09:45) & Storico Giustificazioni">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                        <span class="hidden sm:inline">RITARDI</span>
+                    </button>
                     <button id="btn-aula-chat" type="button" onclick="openStaffChatModal()" class="hidden hw-key relative px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Chat interne Dirigenza / Admin / Docenti">
                         <i class="fa-solid fa-comments" style="color:var(--signal-cyan);"></i>
                         <span class="hidden sm:inline">CHAT</span>
@@ -1350,6 +1382,10 @@
                     <button id="btn-open-find-prof" type="button" onclick="openTimetableModal(null, 'teachers')" class="hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Trova Docente o ITP in tempo reale su tutte le 22 classi">
                         <i class="fa-solid fa-magnifying-glass-location t-accent"></i>
                         <span class="hidden sm:inline">TROVA PROF</span>
+                    </button>
+                    <button id="btn-open-subs-aula" type="button" onclick="openTimetableModal(null, 'substitutions')" class="hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" style="color:var(--signal-amber);" title="Modalità Sostituzioni & Supplenze Giornaliere">
+                        <i class="fa-solid fa-people-arrows"></i>
+                        <span class="hidden lg:inline">SUPPLENZE</span>
                     </button>
                     <button id="btn-push-toggle-aula" type="button" onclick="toggleWebPushNotifications()" class="hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Attiva o disattiva Notifiche Push Web del browser">
                         <i class="fa-regular fa-bell" id="ico-push-aula"></i>
@@ -1509,6 +1545,9 @@
                         <button onclick="openLabTicketsModal()" class="hw-key relative px-3 py-1.5 rounded-xl font-mono text-[11px] font-bold flex items-center justify-center gap-1.5 shrink-0" title="Segnalazioni guasti banchi e strumenti">
                             <i class="fa-solid fa-wrench text-[10px]" style="color:var(--signal-amber);"></i> <span>Guasti</span>
                             <span id="badge-lab-tickets" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:var(--signal-red);color:#fff;">0</span>
+                        </button>
+                        <button onclick="openLabExperiencesModal()" class="hw-key px-3 py-1.5 rounded-xl font-mono text-[11px] font-bold flex items-center justify-center gap-1.5 shrink-0" style="color:var(--signal-emerald);" title="Registro Consegne & Esperienze di Laboratorio per Gruppo">
+                            <i class="fa-solid fa-clipboard-check text-[10px]"></i> <span>Esperienze</span>
                         </button>
                         <button onclick="openLabBookingsModal()" class="hw-key px-3 py-1.5 rounded-xl font-mono text-[11px] font-bold flex items-center justify-center gap-1.5 shrink-0" title="Calendario prenotazioni e turni laboratorio">
                             <i class="fa-solid fa-calendar-days text-[10px]" style="color:var(--signal-cyan);"></i> <span>Turni Lab</span>
@@ -1839,6 +1878,15 @@
                     <button type="button" onclick="closeMobileMenuSheet(); openTimetableModal(null, 'teachers');" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
                         <i class="fa-solid fa-magnifying-glass-location text-sm t-accent"></i><span>Trova Prof / ITP</span>
                     </button>
+                    <button type="button" onclick="closeMobileMenuSheet(); openTimetableModal(null, 'substitutions');" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
+                        <i class="fa-solid fa-people-arrows text-sm" style="color:var(--signal-amber);"></i><span>Supplenze</span>
+                    </button>
+                    <button type="button" onclick="closeMobileMenuSheet(); openDelaysHistoryModal();" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
+                        <i class="fa-solid fa-clock-rotate-left text-sm" style="color:#FB923C;"></i><span>Storico Ritardi</span>
+                    </button>
+                    <button type="button" onclick="closeMobileMenuSheet(); openLabExperiencesModal();" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
+                        <i class="fa-solid fa-clipboard-check text-sm" style="color:var(--signal-emerald);"></i><span>Esperienze Lab</span>
+                    </button>
                     <button type="button" onclick="toggleWebPushNotifications()" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
                         <i class="fa-regular fa-bell text-sm t-accent"></i><span id="mob-lbl-push">Notifiche Push</span>
                     </button>
@@ -1918,6 +1966,7 @@
             <div id="status-legend-bar" class="flex items-center gap-1.5 text-[10px] font-mono uppercase font-bold overflow-x-auto py-0.5 scrollbar-none shrink">
                 <button type="button" onclick="toggleStatusFilter('presente')" data-filter="presente" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led led-emerald"></span>Presente</button>
                 <button type="button" onclick="toggleStatusFilter('bagno')" data-filter="bagno" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led led-cyan"></span>Bagno</button>
+                <button type="button" onclick="toggleStatusFilter('ritardo_breve')" data-filter="ritardo_breve" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led" style="background:#FB923C;box-shadow:0 0 8px #FB923C;"></span>Rit. Breve</button>
                 <button type="button" onclick="toggleStatusFilter('ritardo')" data-filter="ritardo" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led led-amber"></span>Ritardo</button>
                 <button type="button" onclick="toggleStatusFilter('seconda_ora')" data-filter="seconda_ora" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led led-violet"></span>2° Ora</button>
                 <button type="button" onclick="toggleStatusFilter('uscita_anticipata')" data-filter="uscita_anticipata" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led" style="background:#EAB308;box-shadow:0 0 8px #EAB308;"></span>Uscita</button>
@@ -2489,6 +2538,14 @@
                                     <button type="button" onclick="runDbRetentionCleanup()" class="hw-key flex-1 py-2.5 px-3 rounded-xl font-mono text-xs font-bold" style="color:var(--signal-amber);"><i class="fa-solid fa-broom mr-1.5"></i>PULISCI LOG</button>
                                 </div>
                             </div>
+                            <div class="pt-3 border-t flex flex-wrap items-center justify-between gap-2" style="border-color:var(--border-hair);">
+                                <div class="text-[11px] font-mono t-sub">
+                                    <strong style="color:var(--signal-red);">CONTROLLO TOTALE SESSIONI:</strong> Disconnetti forzatamente tutti gli account (Docenti, Studenti, Kiosk) mantenendo attiva solo la tua sessione Admin.
+                                </div>
+                                <button type="button" onclick="adminGlobalForceLogoutAll()" class="hw-key px-3.5 py-2 rounded-xl font-mono text-[11px] font-extrabold shrink-0" style="color:var(--signal-red); border-color:rgba(255,59,48,0.45);">
+                                    <i class="fa-solid fa-user-slash mr-1.5"></i>DISCONNETTI TUTTI
+                                </button>
+                            </div>
                         </div>
                     </div>
 
@@ -2985,6 +3042,7 @@
                             <div class="grid grid-cols-2 gap-2 mt-2 font-mono">
                                 <button onclick="selectStatusPreview('presente')" id="btn-presente" class="status-btn py-2 text-[11px] font-bold rounded-lg pill-presente">PRESENTE</button>
                                 <button onclick="selectStatusPreview('bagno')" id="btn-bagno" class="status-btn py-2 text-[11px] font-bold rounded-lg pill-bagno">BAGNO</button>
+                                <button onclick="selectStatusPreview('ritardo_breve')" id="btn-ritardo_breve" class="status-btn py-2 text-[11px] font-bold rounded-lg pill-ritardo-breve">RIT. BREVE</button>
                                 <button onclick="selectStatusPreview('ritardo')" id="btn-ritardo" class="status-btn py-2 text-[11px] font-bold rounded-lg pill-ritardo">RITARDO</button>
                                 <button onclick="selectStatusPreview('seconda_ora')" id="btn-seconda_ora" class="status-btn py-2 text-[11px] font-bold rounded-lg pill-seconda-ora">2° ORA</button>
                                 <button onclick="selectStatusPreview('uscita_anticipata')" id="btn-uscita_anticipata" class="status-btn py-2 text-[11px] font-bold rounded-lg pill-uscita-anticipata">USCITA</button>
@@ -3187,13 +3245,16 @@
                 <div id="tt-versions-bar" class="flex items-center gap-2 flex-wrap pt-2 border-t font-mono text-[10px]" style="border-color:var(--border-hair);"></div>
             </div>
 
-            <!-- SELETTORE TAB MODALE ORARIO: ORARIO CLASSE vs TROVA PROF & ITP -->
-            <div class="hw-inset p-1 rounded-xl grid grid-cols-2 gap-1.5 font-mono text-xs font-extrabold shrink-0">
-                <button type="button" id="tt-tab-class" onclick="switchTimetableModalTab('class')" class="py-2 rounded-lg transition flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-table-cells"></i><span>01 · ORARIO 22 CLASSI</span>
+            <!-- SELETTORE TAB MODALE ORARIO: 22 CLASSI · TROVA PROF · MODALITÀ SOSTITUZIONI -->
+            <div class="hw-inset p-1 rounded-xl grid grid-cols-3 gap-1.5 font-mono text-[11px] sm:text-xs font-extrabold shrink-0">
+                <button type="button" id="tt-tab-class" onclick="switchTimetableModalTab('class')" class="py-2 rounded-lg transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-table-cells"></i><span>01 · 22 CLASSI</span>
                 </button>
-                <button type="button" id="tt-tab-teachers" onclick="switchTimetableModalTab('teachers')" class="py-2 rounded-lg transition flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-magnifying-glass-location"></i><span>02 · TROVA PROF &amp; ITP (60)</span>
+                <button type="button" id="tt-tab-teachers" onclick="switchTimetableModalTab('teachers')" class="py-2 rounded-lg transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-magnifying-glass-location"></i><span>02 · TROVA PROF</span>
+                </button>
+                <button type="button" id="tt-tab-subs" onclick="switchTimetableModalTab('substitutions')" class="py-2 rounded-lg transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-people-arrows"></i><span>03 · SUPPLENZE</span>
                 </button>
             </div>
 
@@ -3202,6 +3263,9 @@
 
             <!-- PANNELLO TROVA DOCENTE & ITP IN TEMPO REALE -->
             <div id="tt-teachers-container" class="hidden flex-1 overflow-y-auto pr-1 space-y-4"></div>
+
+            <!-- PANNELLO MODALITÀ SOSTITUZIONI / SUPPLENZE GIORNALIERE -->
+            <div id="tt-subs-container" class="hidden flex-1 overflow-y-auto pr-1 space-y-4"></div>
 
             <div id="tt-edit-footer" class="hidden pt-2 border-t flex justify-end gap-2 shrink-0" style="border-color:var(--border-hair);">
                 <button type="button" onclick="toggleTimetableEditMode()" class="hw-key px-4 py-2 rounded-xl font-mono text-xs font-bold">ANNULLA</button>
@@ -4250,6 +4314,93 @@
         </div>
     </div>
 
+
+    <!-- ================= MODALE ISPEZIONE 360° ACCOUNT & CONTROLLO TOTALE ADMIN ================= -->
+    <div id="modal-admin-inspect-user" class="hidden fixed inset-0 z-[142] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4" onclick="if(event.target===this) closeAdminInspectUserModal()">
+        <div class="hw-panel hw-reticle w-full max-w-4xl max-h-[92vh] p-5 sm:p-6 rounded-2xl flex flex-col overflow-hidden gap-4">
+            <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b shrink-0" style="border-color: var(--border-hair);">
+                <div class="min-w-0">
+                    <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest" style="color:var(--signal-violet);">ADMIN TOTAL CONTROL // ISPEZIONE 360° ACCOUNT</div>
+                    <h2 id="aiu-title" class="font-display text-xl sm:text-2xl font-bold t-main truncate">--</h2>
+                    <p id="aiu-sub" class="text-[11px] font-mono t-sub truncate">--</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="aiu-btn-impersonate" class="px-3.5 py-2 rounded-xl font-mono text-[11px] font-black uppercase shadow-lg" style="background:#7C3AED; color:#FFFFFF; border:1px solid #C8FF00;">
+                        <i class="fa-solid fa-eye mr-1.5"></i>VEDI COME QUESTO UTENTE
+                    </button>
+                    <button type="button" onclick="closeAdminInspectUserModal()" class="hw-key w-9 h-9 rounded-lg text-xs">✕</button>
+                </div>
+            </div>
+            <div id="aiu-body" class="flex-1 overflow-y-auto space-y-4 pr-1"></div>
+        </div>
+    </div>
+
+    <!-- ================= MODALE REGISTRO CONSEGNE & ESPERIENZE DI LABORATORIO PER GRUPPO ================= -->
+    <div id="modal-lab-experiences" class="hidden fixed inset-0 z-[104] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4" onclick="if(event.target===this) closeLabExperiencesModal()">
+        <div class="hw-panel hw-reticle w-full max-w-5xl max-h-[92vh] p-5 sm:p-6 rounded-2xl flex flex-col overflow-hidden gap-4">
+            <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b shrink-0" style="border-color: var(--border-hair);">
+                <div>
+                    <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest" style="color:var(--signal-emerald);">LAB GROUP DELIVERABLES // CONSEGNE &amp; VALUTAZIONI</div>
+                    <h2 id="lexp-title" class="font-display text-xl sm:text-2xl font-bold t-main">Registro Esperienze di Laboratorio</h2>
+                    <p class="text-[11px] font-mono t-sub">Fotografa automaticamente i gruppi seduti sui banchi e gli strumenti prelevati dall'armadio</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="loadLabExperiencesWeb()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-xs"><i class="fa-solid fa-rotate"></i></button>
+                    <button type="button" onclick="closeLabExperiencesModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
+                </div>
+            </div>
+
+            <div id="lexp-create-box" class="hidden hw-inset p-4 rounded-xl space-y-2.5 shrink-0" style="border-left: 3.5px solid var(--signal-emerald);">
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <input type="text" id="lexp-new-title" placeholder="Titolo esperienza (es. Rifasamento trifase · Filtro RC passa-basso)..." class="hw-input sm:col-span-6 px-3.5 py-2 rounded-xl font-mono text-xs">
+                    <select id="lexp-new-lab" class="hw-input sm:col-span-3 px-3 py-2 rounded-xl font-mono text-xs font-bold">
+                        <option value="misure">Lab. Misure</option>
+                        <option value="sistemi">Lab. Sistemi</option>
+                        <option value="tpsee">Lab. TPSEE</option>
+                    </select>
+                    <button type="button" onclick="createLabExperienceWeb()" class="hw-key-accent sm:col-span-3 py-2 px-3 rounded-xl font-mono text-xs uppercase">+ AVVIA ESPERIENZA</button>
+                </div>
+                <input type="text" id="lexp-new-desc" placeholder="Obiettivo / consegna prevista per ciascun banco (opzionale)..." class="hw-input w-full px-3.5 py-2 rounded-xl font-mono text-xs">
+            </div>
+
+            <div id="lexp-list" class="flex-1 overflow-y-auto space-y-4 pr-1"></div>
+        </div>
+    </div>
+
+    <!-- ================= MODALE STORICO RITARDI BREVI (>08:35), 2ª ORA (>09:45) & GIUSTIFICAZIONI ================= -->
+    <div id="modal-delays-history" class="hidden fixed inset-0 z-[104] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4" onclick="if(event.target===this) closeDelaysHistoryModal()">
+        <div class="hw-panel hw-reticle w-full max-w-5xl max-h-[92vh] p-5 sm:p-6 rounded-2xl flex flex-col overflow-hidden gap-4">
+            <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b shrink-0" style="border-color: var(--border-hair);">
+                <div>
+                    <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest" style="color:#FB923C;">AUTO-DELAY TRACKER // &gt;08:35 RITARDO BREVE · &gt;09:45 2ª ORA</div>
+                    <h2 id="dh-title" class="font-display text-xl sm:text-2xl font-bold t-main">Storico Ritardi &amp; Giustificazioni</h2>
+                    <p class="text-[11px] font-mono t-sub">Riepilogo mensile per alunno con semaforo criticità e registrazione giustificazioni</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <select id="dh-days-select" onchange="loadDelaysHistoryWeb()" class="hw-input px-3 py-1.5 rounded-lg font-mono text-xs font-bold">
+                        <option value="7">Ultimi 7 giorni</option>
+                        <option value="30" selected>Ultimi 30 giorni</option>
+                        <option value="90">Ultimi 90 giorni</option>
+                        <option value="365">Intero Anno</option>
+                    </select>
+                    <button type="button" onclick="loadDelaysHistoryWeb()" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-xs"><i class="fa-solid fa-rotate"></i></button>
+                    <button type="button" onclick="closeDelaysHistoryModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
+                </div>
+            </div>
+            <div id="dh-kpis" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 font-mono shrink-0"></div>
+            <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4 overflow-hidden">
+                <div class="lg:col-span-5 hw-inset rounded-xl p-3.5 flex flex-col overflow-hidden">
+                    <div class="font-mono text-[10px] font-extrabold uppercase t-accent mb-2 shrink-0">RIEPILOGO ALUNNI (SEMAFORO)</div>
+                    <div id="dh-summary-list" class="flex-1 overflow-y-auto space-y-1.5 pr-1"></div>
+                </div>
+                <div class="lg:col-span-7 hw-inset rounded-xl p-3.5 flex flex-col overflow-hidden">
+                    <div class="font-mono text-[10px] font-extrabold uppercase mb-2 shrink-0" style="color:var(--signal-cyan);">CRONOLOGIA INGRESSI &amp; GIUSTIFICAZIONI</div>
+                    <div id="dh-events-list" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div id="modal-class-list" class="hidden fixed inset-0 z-[70] flex items-center justify-center hw-modal-backdrop p-3 sm:p-4">
         <div class="hw-panel hw-reticle w-full max-w-2xl max-h-[85vh] p-5 sm:p-7 rounded-2xl flex flex-col overflow-hidden">
             <div class="flex justify-between items-center mb-4 pb-3 border-b" style="border-color: var(--border-hair);">
@@ -4689,13 +4840,17 @@
         }
 
         async function enterPlatformAfterAuth(showWelcome = false) {
-            if (currentUser?.role === 'kiosk') {
+            renderImpersonationBanner();
+            if (currentUser?.role === 'kiosk' && !currentUser?.impersonated) {
                 window.location.href = '/kiosk.html';
                 return;
             }
             document.getElementById('view-login')?.classList.add('hidden');
             document.getElementById('view-first-password')?.classList.add('hidden');
-            if (currentUser.role === 'studente') {
+            if (currentUser.role === 'kiosk') {
+                await loadClassroom(currentUser.class_name || '5AEE');
+                switchMainMode('lab');
+            } else if (currentUser.role === 'studente') {
                 await loadClassroom(currentUser.class_name);
             } else {
                 const activeCls = localStorage.getItem('SC_ACTIVE_CLASS');
@@ -7388,7 +7543,7 @@
             const statusClass = stKey.replace(/_/g, '-');
             const dim = activeStatusFilter && !isLibero && stKey !== activeStatusFilter;
             const slotNum = getPhoneSlotForStudent(d.db_id);
-            const missingPhoneExam = !isLibero && slotNum && examModeState?.active && ['presente', 'ritardo', 'seconda_ora', 'bagno'].includes(stKey) && !phoneState[slotNum];
+            const missingPhoneExam = !isLibero && slotNum && examModeState?.active && ['presente', 'ritardo_breve', 'ritardo', 'seconda_ora', 'bagno'].includes(stKey) && !phoneState[slotNum];
             const card = document.createElement('div');
             card.className = `desk-node p-3 rounded-xl ${isLibero ? (canClaim ? 'cursor-pointer' : (canStaffAssign ? 'opacity-55 cursor-pointer hover:opacity-90' : 'opacity-25')) : `status-${statusClass} cursor-pointer`} ${dim ? 'desk-dimmed' : ''} ${missingPhoneExam ? 'desk-phone-missing' : ''} flex flex-col justify-between min-h-[96px]`;
             if (canClaim) card.style.borderColor = 'var(--accent)';
@@ -7463,7 +7618,7 @@
             const statusClass = stKey.replace(/_/g, '-');
             const dim = activeStatusFilter && !isLibero && stKey !== activeStatusFilter;
             const slotNum = getPhoneSlotForStudent(d.db_id);
-            const missingPhoneExam = !isLibero && slotNum && examModeState?.active && ['presente', 'ritardo', 'seconda_ora', 'bagno'].includes(stKey) && !phoneState[slotNum];
+            const missingPhoneExam = !isLibero && slotNum && examModeState?.active && ['presente', 'ritardo_breve', 'ritardo', 'seconda_ora', 'bagno'].includes(stKey) && !phoneState[slotNum];
 
             const wrap = document.createElement('div');
             wrap.className = 'w-full h-full';
@@ -7637,9 +7792,9 @@
             const statsEl = document.getElementById('aula-telemetry-stats');
             if (statsEl) {
                 const real = Object.values(data).filter(v => v && v.name !== 'Libero');
-                const cntPresent = real.filter(v => ['presente', 'bagno', 'ritardo', 'seconda_ora'].includes(v.status)).length;
+                const cntPresent = real.filter(v => ['presente', 'bagno', 'ritardo_breve', 'ritardo', 'seconda_ora'].includes(v.status)).length;
                 const cntAbsent = real.filter(v => v.status === 'assente').length;
-                const cntLate = real.filter(v => v.status === 'ritardo' || v.status === 'seconda_ora').length;
+                const cntLate = real.filter(v => v.status === 'ritardo_breve' || v.status === 'ritardo' || v.status === 'seconda_ora').length;
                 statsEl.innerHTML = `
                     <span class="hw-panel px-2.5 py-1 rounded-lg flex items-center gap-1.5"><span class="led led-emerald"></span><span class="t-sub">IN AULA</span> <strong class="t-main">${cntPresent}/${real.length}</strong></span>
                     <span class="hw-panel px-2.5 py-1 rounded-lg flex items-center gap-1.5"><span class="led led-red"></span><span class="t-sub">ASSENTI</span> <strong class="t-main">${cntAbsent}</strong></span>
@@ -7975,6 +8130,8 @@
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
                                 ${rebootBtn}
+                                ${u.id !== currentUser?.id ? `<button type="button" onclick="startAdminImpersonation(${u.id}, '${esc(u.full_name).replace(/'/g, '')}')" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-extrabold" style="color:var(--signal-violet); border-color:var(--signal-violet);" title="Entra nella vista esatta di questo utente per assistenza"><i class="fa-solid fa-eye mr-1"></i>VEDI COME</button>` : ''}
+                                <button type="button" onclick="openAdminInspectUserModal(${u.id})" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-extrabold" style="color:var(--signal-cyan);" title="Ispezione 360° stato, sessioni, ritardi e log"><i class="fa-solid fa-magnifying-glass-chart mr-1"></i>ISPEZIONA</button>
                                 <button type="button" onclick="openAdminEditUser(${u.id})" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold">MODIFICA</button>
                                 <button type="button" onclick="resetAdminUserPassword(${u.id}, '${esc(u.full_name).replace(/'/g, '')}')" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-amber);">RESET PWD</button>
                             </div>
@@ -12392,7 +12549,7 @@
             const missing = [];
             Object.entries(map).forEach(([deskId, s]) => {
                 if (!s || s.name === 'Libero') return;
-                if (!['presente', 'ritardo', 'seconda_ora', 'bagno'].includes(s.status)) return;
+                if (!['presente', 'ritardo_breve', 'ritardo', 'seconda_ora', 'bagno'].includes(s.status)) return;
                 const slot = getPhoneSlotForStudent(s.db_id);
                 if (slot && !phoneState[slot]) missing.push({ deskId, slot, name: s.name, status: s.status });
             });
@@ -12915,7 +13072,7 @@
 
             const data = localSchoolDB[currentClass] || {};
             const real = Object.values(data).filter(v => v && v.name !== 'Libero');
-            const presentList = real.filter(v => ['presente', 'bagno', 'ritardo', 'seconda_ora', 'fuori_aula'].includes(v.status));
+            const presentList = real.filter(v => ['presente', 'bagno', 'ritardo_breve', 'ritardo', 'seconda_ora', 'fuori_aula'].includes(v.status));
             const outsideList = real.filter(v => v.status === 'bagno' || v.status === 'fuori_aula');
 
             // FULLSCREEN EMERGENCY / DRILL TAKEOVER ON LIM
@@ -13598,7 +13755,7 @@
         }
 
         // ================= ORARIO SETTIMANALE & AUTO-AGGIORNAMENTO AI =================
-        const WEB_FALLBACK_TEACHERS_60 = {"cacciatore.eliana": {"full_name": "Prof. Eliana Cacciatore", "dept": "CHIMICA", "is_itp": false, "days": {"lun": [{"cls": "3ACM", "subject": "CHIMICA ANALIT"}, {"cls": "3ACM", "subject": "CHIMICA ANALIT"}, null, {"cls": "1CMQ", "subject": "S.T.A. CHIMICA"}, {"cls": "1 MA/R", "subject": "CHIMICA"}], "mar": [null, null, null, null, null], "mer": [{"cls": "3ACM", "subject": "CHIMICA ANALIT"}, {"cls": "3ACM", "subject": "CHIMICA ANALIT"}, {"cls": "1 MROB", "subject": "CHIMICA"}, null, {"cls": "1 MA/R", "subject": "CHIMICA"}], "gio": [null, null, {"cls": "3ACM", "subject": "CHIMICA ANALITICA"}, {"cls": "1 MROB", "subject": "CHIMICA"}, {"cls": "3ACM", "subject": "CHIMICA ANALITICA"}], "ven": [null, null, null, null, null], "sab": [null, null, null, null, null]}}, "caputo.tonino": {"full_name": "Prof. Tonino Caputo", "dept": "LETTERE", "is_itp": false, "days": {"lun": [{"cls": "1CMQ", "subject": "ITALIANO STORIA"}, null, {"cls": "3AMM", "subject": "ITALIANO STORIA"}, {"cls": "3AMM", "subject": "ITALIANO STORIA"}, {"cls": "5 MAUT", "subject": "ITALIANO STORIA"}], "mar": [null, null, null, null, null], "mer": [{"cls": "5 MAUT", "subject": "ITALIANO STORIA"}, null, {"cls": "3AMM", "subject": "ITALIANO STORIA"}, null, null], "gio": [null, null, {"cls": "3AMM", "subject": "ITALIANO STORIA"}, {"cls": "5 MAUT", "subject": "ITALIANO STORIA"}, {"cls": "3AMM", "subject": "ITALIANO STORIA"}], "ven": [{"cls": "1CMQ", "subject": "ITALIANO STORIA"}, {"cls": "1CMQ", "subject": "ITALIANO STORIA"}, {"cls": "3AMM", "subject": "ITALIANO STORIA"}, null, null], "sab": [{"cls": "5 MAUT", "subject": "ITALIANO STORIA"}, {"cls": "5 MAUT", "subject": "ITALIANO STORIA"}, {"cls": "1CMQ", "subject": "ITALIANO STORIA"}, {"cls": "1CMQ", "subject": "ITALIANO STORIA"}, null]}}, "cardilli.giuseppina": {"full_name": "Prof. Giuseppina Cardilli", "dept": "CHIMICA", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [null, null, null, {"cls": "2AEE", "subject": "CHIMICA"}, {"cls": "2AEE", "subject": "CHIMICA"}], "mer": [null, null, {"cls": "2AEE", "subject": "CHIMICA"}, null, null], "gio": [null, null, null, null, null], "ven": [null, null, null, {"cls": "2 MA/R", "subject": "CHIMICA"}, null], "sab": [null, null, {"cls": "2 MA/R", "subject": "CHIMICA"}, {"cls": "2 MA/R", "subject": "CHIMICA"}, null]}}, "centofanti.pietro": {"full_name": "Prof. Pietro Centofanti", "dept": "FISICA", "is_itp": false, "days": {"lun": [null, {"cls": "2ACM", "subject": "FISICA"}, {"cls": "2ACM", "subject": "FISICA"}, {"cls": "2AEE", "subject": "FISICA"}, {"cls": "1CMQ", "subject": "FISICA"}], "mar": [null, null, null, null, null], "mer": [null, {"cls": "2ACM", "subject": "FISICA"}, {"cls": "1CMQ", "subject": "FISICA"}, {"cls": "1CMQ", "subject": "FISICA"}, {"cls": "2AEE", "subject": "FISICA"}], "gio": [null, null, null, {"cls": "2AEE", "subject": "FISICA"}, null], "ven": [null, null, null, null, null], "sab": [null, null, null, null, null]}}, "chiarelli.sandra": {"full_name": "Prof. Sandra Chiarelli", "dept": "MATEMATICA", "is_itp": false, "days": {"lun": [{"cls": "2AEE", "subject": "MATEMATICA"}, {"cls": "5 MAUT", "subject": "MATEMATICA"}, {"cls": "1AEE", "subject": "MATEMATICA"}, null, null], "mar": [{"cls": "2AEE", "subject": "MATEMATICA"}, null, {"cls": "5 MAUT", "subject": "MATEMATICA"}, {"cls": "1AMM", "subject": "MATEMATICA"}, {"cls": "1AEE", "subject": "MATEMATICA"}], "mer": [{"cls": "1AMM", "subject": "MATEMATICA"}, null, {"cls": "3 MA/R", "subject": "MATEMATICA"}, {"cls": "2AEE", "subject": "MATEMATICA"}, {"cls": "1AEE", "subject": "MATEMATICA"}], "gio": [null, null, null, {"cls": "3 MA/R", "subject": "COMPLEMENTI MAT."}, null], "ven": [null, null, null, {"cls": "5 MAUT", "subject": "MATEMATICA"}, {"cls": "3 MA/R", "subject": "MATEMATICA"}], "sab": [{"cls": "1AMM", "subject": "MATEMATICA"}, {"cls": "1AEE", "subject": "MATEMATICA"}, {"cls": "3 MA/R", "subject": "MATEMATICA"}, null, null]}}, "consalvo.simone": {"full_name": "Prof. Simone Consalvo", "dept": "AUTOMAZIONE", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [{"cls": "4 MA/R", "subject": "D.P.O.I."}, {"cls": "5 MAUT", "subject": "D.P.O.I."}, {"cls": "1 MROB", "subject": "FONDAMENTI MECC."}, null, null], "mer": [{"cls": "4 MA/R", "subject": "MECCANICA"}, {"cls": "3 MA/R", "subject": "ROBOTICA/DPPV"}, null, {"cls": "5 MROB", "subject": "MECCANICA"}, {"cls": "5 MROB", "subject": "MECCANICA"}], "gio": [{"cls": "4 MA/R", "subject": "D.P.O.I."}, {"cls": "1 MROB", "subject": "FONDAMENTI MECC."}, {"cls": "5 MROB", "subject": "MECCANICA"}, null, null], "ven": [{"cls": "4 MA/R", "subject": "MECCANICA"}, null, {"cls": "3 MA/R", "subject": "ROBOTICA/DPPV"}, {"cls": "3 MA/R", "subject": "ROBOTICA/DPPV"}, {"cls": "5 MAUT", "subject": "D.P.O.I."}], "sab": [null, null, {"cls": "5 MAUT", "subject": "D.P.O.I."}, {"cls": "5 MAUT", "subject": "D.P.O.I."}, null]}}, "conti.donatella": {"full_name": "Prof. Donatella Conti", "dept": "MATEMATICA", "is_itp": false, "days": {"lun": [{"cls": "1 MA/R", "subject": "MATEMATICA"}, null, {"cls": "5AMM", "subject": "MATEMATICA"}, {"cls": "4AMM", "subject": "MATEM E COMPL"}, {"cls": "4AMM", "subject": "MATEM E COMPL"}], "mar": [{"cls": "3AMM", "subject": "MATEM E COMPL"}, {"cls": "1 MA/R", "subject": "MATEMATICA"}, {"cls": "4AMM", "subject": "MATEM E COMPL"}, null, null], "mer": [null, null, null, null, null], "gio": [{"cls": "3AMM", "subject": "MATEM E COMPL"}, null, {"cls": "4AMM", "subject": "MATEM E COMPL"}, {"cls": "5AMM", "subject": "MATEMATICA"}, {"cls": "5AMM", "subject": "MATEMATICA"}], "ven": [{"cls": "1 MA/R", "subject": "MATEMATICA"}, {"cls": "3AMM", "subject": "MATEM E COMPL"}, null, null, null], "sab": [null, null, null, null, null]}}, "demartinis.barbara": {"full_name": "Prof. Barbara De Martinis", "dept": "LETTERE", "is_itp": false, "days": {"lun": [{"cls": "5 MROB", "subject": "ITALIANO STORIA"}, {"cls": "5 MROB", "subject": "ITALIANO STORIA"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null, {"cls": "1AEE", "subject": "STORIA"}], "mar": [{"cls": "1AEE", "subject": "ITALIANO"}, {"cls": "1AEE", "subject": "ITALIANO"}, null, {"cls": "5 MROB", "subject": "ITALIANO STORIA"}, {"cls": "4ACM / 4AMM", "subject": "ITALIANO STORIA"}], "mer": [{"cls": "4ACM / 4AMM", "subject": "ITALIANO STORIA"}, {"cls": "4ACM / 4AMM", "subject": "ITALIANO STORIA"}, {"cls": "5 MROB", "subject": "ITALIANO STORIA"}, null, null], "gio": [{"cls": "5 MROB", "subject": "ITALIANO STORIA"}, {"cls": "4ACM / 4AMM", "subject": "ITALIANO STORIA"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null, null], "ven": [{"cls": "4ACM / 4AMM", "subject": "ITALIANO STORIA"}, {"cls": "1AEE", "subject": "STORIA"}, null, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}], "sab": [{"cls": "1AEE", "subject": "ITALIANO"}, null, null, null, null]}}, "delfattore.alice": {"full_name": "Prof. Alice Del Fattore", "dept": "MECCANICA", "is_itp": false, "days": {"lun": [{"cls": "5AMM", "subject": "MECCANICA"}, {"cls": "4AMM", "subject": "MECCANICA"}, {"cls": "4AMM", "subject": "MECCANICA"}, null, null], "mar": [null, null, null, {"cls": "3AMM", "subject": "MECCANICA"}, {"cls": "5 MROB", "subject": "TECNOLOGIE MECC."}], "mer": [{"cls": "5 MROB", "subject": "TECNOLOGIE MECC"}, {"cls": "3AMM", "subject": "MECCANICA"}, {"cls": "4AMM", "subject": "MECCANICA"}, {"cls": "5AMM", "subject": "MECCANICA"}, null], "gio": [null, null, null, null, null], "ven": [{"cls": "5 MROB", "subject": "TECNOLOGIE MECC"}, {"cls": "1 MROB", "subject": "TECNOLOGIE MAT."}, null, null, {"cls": "3AMM", "subject": "MECCANICA"}], "sab": [{"cls": "5AMM", "subject": "MECCANICA"}, {"cls": "3AMM", "subject": "MECCANICA"}, {"cls": "4AMM", "subject": "MECCANICA"}, {"cls": "1 MROB", "subject": "TECNOLOGIE MAT."}, null]}}, "diberardino.luigi": {"full_name": "Prof. Luigi Di Berardino", "dept": "FISICA", "is_itp": false, "days": {"lun": [null, {"cls": "2AMM", "subject": "FISICA"}, {"cls": "2AMM", "subject": "FISICA"}, {"cls": "1AMM", "subject": "FISICA"}, {"cls": "1 MROB", "subject": "FISICA"}], "mar": [null, {"cls": "2 MA/R", "subject": "FISICA"}, {"cls": "2 MA/R", "subject": "FISICA"}, {"cls": "1AEE", "subject": "FISICA"}, {"cls": "2AMM", "subject": "FISICA"}], "mer": [null, null, null, null, null], "gio": [null, null, null, {"cls": "1 MA/R", "subject": "FISICA"}, {"cls": "1AMM", "subject": "FISICA"}], "ven": [null, {"cls": "2 MA/R", "subject": "FISICA"}, {"cls": "1 MROB", "subject": "FISICA"}, {"cls": "1 MA/R", "subject": "FISICA"}, {"cls": "1AEE", "subject": "FISICA"}], "sab": [null, null, null, null, null]}}, "dicenso.sara": {"full_name": "Prof. Sara Di Censo", "dept": "MATEMATICA", "is_itp": false, "days": {"lun": [null, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null], "mar": [{"cls": "3ACM", "subject": "MATEM E COMPL"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "4ACM", "subject": "MATEM E COMPL"}, null, null], "mer": [null, null, null, null, null], "gio": [{"cls": "3ACM", "subject": "MATEM E COMPL"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null, {"cls": "4ACM", "subject": "MATEM E COMPL"}, {"cls": "4ACM", "subject": "MATEM E COMPL"}], "ven": [{"cls": "5ACM", "subject": "MATEMATICA"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null, null], "sab": [{"cls": "5ACM", "subject": "MATEMATICA"}, null, {"cls": "4ACM", "subject": "MATEM E COMPL"}, {"cls": "3ACM", "subject": "MATEM E COMPL"}, null]}}, "dicioccio.felicia": {"full_name": "Prof. Felicia Di Cioccio", "dept": "SCIENZE MOTORIE", "is_itp": false, "days": {"lun": [null, {"cls": "4 MA/R", "subject": "SCIENZE MOT. IN AULA"}, {"cls": "1 MROB", "subject": "SCIENZE MOT. IN AULA"}, null, {"cls": "5 MROB", "subject": "SCIENZE MOT. IN AULA"}], "mar": [null, {"cls": "4ACM / 4AMM", "subject": "SCIENZE MOTORIE"}, {"cls": "3AMM", "subject": "SCIENZE MOTORIE"}, {"cls": "1 MA/R", "subject": "SCIENZE MOTORIE"}, {"cls": "5AMM", "subject": "SCIENZE MOT. IN AULA"}], "mer": [null, {"cls": "2AMM", "subject": "SCIENZE MOTORIE"}, {"cls": "2ACM", "subject": "SCIENZE MOT. IN AULA"}, {"cls": "1 MROB", "subject": "SCIENZE MOTORIE"}, {"cls": "3AMM", "subject": "SCIENZE MOT. IN AULA"}], "gio": [null, null, null, null, null], "ven": [null, {"cls": "2AMM", "subject": "SCIENZE MOT. IN AULA"}, {"cls": "4ACM / 4AMM", "subject": "SCIENZE MOT. IN AULA"}, {"cls": "5AMM", "subject": "SCIENZE MOTORIE"}, {"cls": "1 MA/R", "subject": "SCIENZE MOT. IN AULA"}], "sab": [null, {"cls": "4 MA/R", "subject": "SCIENZE MOTORIE"}, {"cls": "5 MROB", "subject": "SCIENZE MOTORIE"}, {"cls": "2ACM", "subject": "SCIENZE MOTORIE"}, null]}}, "digiacomo.pierluigi": {"full_name": "Prof. Pierluigi Di Giacomo", "dept": "INFORMATICA", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [null, null, {"cls": "1 MA/R", "subject": "TECNOLOGIE INFO."}, null, {"cls": "1 MROB", "subject": "TECNOLOGIE INFO."}], "mer": [null, null, null, null, null], "gio": [null, null, null, null, null], "ven": [null, {"cls": "1 MA/R", "subject": "TECNOLOGIE INFO."}, {"cls": "1 MA/R", "subject": "TECNOLOGIE INFO."}, {"cls": "1 MROB", "subject": "TECNOLOGIE INFO."}, {"cls": "1 MROB", "subject": "TECNOLOGIE INFO."}], "sab": [null, null, null, null, null]}}, "digiamberardino.sara": {"full_name": "Prof. Sara Di Giamberardino", "dept": "MATEMATICA", "is_itp": false, "days": {"lun": [{"cls": "4AEE", "subject": "MATEM E COMPL"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null, {"cls": "3AEE", "subject": "MATEM E COMPL"}, {"cls": "3AEE", "subject": "MATEM E COMPL"}], "mar": [null, null, null, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "4AEE", "subject": "MATEM E COMPL"}], "mer": [{"cls": "5AEE", "subject": "MATEMATICA"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null], "gio": [null, null, null, null, null], "ven": [{"cls": "5AEE", "subject": "MATEMATICA"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null, null, null], "sab": [{"cls": "4AEE", "subject": "MATEM E COMPL"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "3AEE", "subject": "MATEM E COMPL"}, {"cls": "3AEE", "subject": "MATEM E COMPL"}, null]}}, "digiovine.giammarco": {"full_name": "Prof. Giammarco Di Giovine", "dept": "MECCANICA", "is_itp": false, "days": {"lun": [{"cls": "4AMM", "subject": "D.P.O.I."}, null, {"cls": "4 MA/R", "subject": "ROBOTICA/DPPV"}, {"cls": "5AMM", "subject": "D.P.O.I."}, {"cls": "5AMM", "subject": "D.P.O.I."}], "mar": [{"cls": "3 MA/R", "subject": "D.P.O.I."}, {"cls": "5AMM", "subject": "D.P.O.I."}, null, null, null], "mer": [null, null, {"cls": "4 MA/R", "subject": "ROBOTICA/DPPV"}, {"cls": "4 MA/R", "subject": "ROBOTICA/DPPV"}, {"cls": "4AMM", "subject": "D.P.O.I."}], "gio": [null, null, null, null, null], "ven": [{"cls": "3 MA/R", "subject": "D.P.O.I."}, null, {"cls": "3 MA/R", "subject": "ROBOTICA/DPPV"}, {"cls": "3 MA/R", "subject": "ROBOTICA/DPPV"}, {"cls": "5AMM", "subject": "D.P.O.I."}], "sab": [{"cls": "4AMM", "subject": "D.P.O.I."}, {"cls": "5AMM", "subject": "D.P.O.I."}, null, null, null]}}, "diiorio.luisa": {"full_name": "Prof. Luisa Di Iorio", "dept": "DIRITTO", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [null, null, null, null, null], "mer": [null, {"cls": "1AMM", "subject": "DIRITTO"}, {"cls": "2AMM", "subject": "DIRITTO"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}], "gio": [null, null, null, null, null], "ven": [null, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "1AMM", "subject": "DIRITTO"}, {"cls": "2AMM", "subject": "DIRITTO"}], "sab": [null, null, null, null, null]}}, "dimascio.stefano": {"full_name": "Prof. Stefano Di Mascio", "dept": "MECCANICA", "is_itp": false, "days": {"lun": [{"cls": "3AMM", "subject": "TECNOLOGIE MECC"}, {"cls": "3AMM", "subject": "TECNOLOGIE MECC."}, null, {"cls": "4 MA/R", "subject": "TECNOLOGIE MECC."}, {"cls": "4 MA/R", "subject": "TECNOLOGIE MECC."}], "mar": [{"cls": "5AMM", "subject": "TECNOLOGIE MECC"}, {"cls": "4 MA/R", "subject": "TECNOLOGIE MECC."}, {"cls": "4 MA/R", "subject": "TECNOLOGIE MECC."}, null, null], "mer": [null, null, null, {"cls": "3 MA/R", "subject": "TECNOLOGIE MECC."}, {"cls": "3 MA/R", "subject": "TECNOLOGIE MECC."}], "gio": [{"cls": "5AMM", "subject": "TECNOLOGIE MECC"}, {"cls": "5AMM", "subject": "TECNOLOGIE MECC"}, {"cls": "3 MA/R", "subject": "TECNOLOGIE MECC."}, {"cls": "3AMM", "subject": "TECNOLOGIE MECC."}, null], "ven": [null, null, null, null, null], "sab": [{"cls": "3AMM", "subject": "TECNOLOGIE MECC"}, {"cls": "3 MA/R", "subject": "TECNOLOGIE MECC."}, null, {"cls": "5AMM", "subject": "TECNOLOGIE MECC."}, null]}}, "diventura.ramona": {"full_name": "Prof. Ramona Di Ventura", "dept": "INGLESE", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [{"cls": "1AMM", "subject": "INGLESE"}, null, {"cls": "5AMM", "subject": "INGLESE"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}], "mer": [{"cls": "1CMQ", "subject": "INGLESE"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "5AMM", "subject": "INGLESE"}, {"cls": "3AMM", "subject": "INGLESE"}, null], "gio": [{"cls": "1AMM", "subject": "INGLESE"}, {"cls": "3AMM", "subject": "INGLESE"}, {"cls": "5AMM", "subject": "INGLESE"}, null, {"cls": "5ACM", "subject": "INGLESE"}], "ven": [null, null, null, {"cls": "3AMM", "subject": "INGLESE"}, {"cls": "5ACM", "subject": "INGLESE"}], "sab": [{"cls": "1CMQ", "subject": "INGLESE"}, {"cls": "5ACM", "subject": "INGLESE"}, null, null, null]}}, "evangelista.raffaele": {"full_name": "Prof. Raffaele Evangelista", "dept": "AUTOMAZIONE", "is_itp": false, "days": {"lun": [{"cls": "4 MA/R", "subject": "SISTEMI E AUTOM."}, null, {"cls": "3 MA/R", "subject": "SISTEMI E AUTOM."}, {"cls": "5 MAUT", "subject": "SISTEMI E AUTOM."}, null], "mar": [{"cls": "4AMM", "subject": "SISTEMI E AUTOM."}, null, {"cls": "3 MA/R", "subject": "SISTEMI E AUTOM."}, {"cls": "3 MA/R", "subject": "SISTEMI E AUTOM."}, {"cls": "5 MAUT", "subject": "SISTEMI E AUTOM."}], "mer": [null, null, null, null, null], "gio": [{"cls": "4AMM", "subject": "SISTEMI E AUTOM."}, {"cls": "5 MAUT", "subject": "SISTEMI E AUTOM."}, null, null, null], "ven": [null, {"cls": "1AMM", "subject": "TECNOLOGIE MAT."}, {"cls": "1AMM", "subject": "FONDAMENTI MECC."}, null, null], "sab": [{"cls": "4 MA/R", "subject": "SISTEMI E AUTOM."}, {"cls": "1AMM", "subject": "FONDAMENTI MECC."}, {"cls": "1AMM", "subject": "TECNOLOGIE MAT."}, null, null]}}, "fabrizi.paola": {"full_name": "Prof. Paola Fabrizi", "dept": "RELIGIONE", "is_itp": false, "days": {"lun": [null, {"cls": "1 MA/R", "subject": "RELIGIONE"}, {"cls": "1CMQ", "subject": "RELIGIONE"}, {"cls": "3 MA/R", "subject": "RELIGIONE"}, {"cls": "2 MA/R", "subject": "RELIGIONE"}], "mar": [null, null, null, null, {"cls": "3AMM", "subject": "RELIGIONE"}], "mer": [null, null, null, null, null], "gio": [null, {"cls": "1AEE", "subject": "RELIGIONE"}, {"cls": "1 MROB", "subject": "RELIGIONE"}, null, {"cls": "5 MAUT", "subject": "RELIGIONE"}], "ven": [null, null, {"cls": "5AMM", "subject": "RELIGIONE"}, {"cls": "4AEE", "subject": "RELIGIONE"}, {"cls": "4 MA/R", "subject": "RELIGIONE"}], "sab": [null, null, null, null, null]}}, "falcone.luca": {"full_name": "Prof. Luca Falcone", "dept": "LETTERE", "is_itp": false, "days": {"lun": [{"cls": "3 MA/R", "subject": "ITALIANO STORIA"}, {"cls": "1 MROB", "subject": "ITALIANO STORIA"}, null, null, null], "mar": [{"cls": "1 MROB", "subject": "ITALIANO STORIA"}, {"cls": "1 MROB", "subject": "ITALIANO STORIA"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null, {"cls": "3 MA/R", "subject": "ITALIANO STORIA"}], "mer": [null, null, null, {"cls": "4AEE", "subject": "STORIA"}, {"cls": "4AEE", "subject": "STORIA"}], "gio": [{"cls": "3 MA/R", "subject": "ITALIANO STORIA"}, {"cls": "3 MA/R", "subject": "ITALIANO STORIA"}, {"cls": "1 MA/R", "subject": "STORIA"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null], "ven": [null, {"cls": "4AEE", "subject": "ITALIANO"}, {"cls": "4AEE", "subject": "ITALIANO"}, null, null], "sab": [{"cls": "1 MROB", "subject": "ITALIANO STORIA"}, {"cls": "1 MROB", "subject": "ITALIANO STORIA"}, null, {"cls": "3 MA/R", "subject": "ITALIANO STORIA"}, null]}}, "federico.annalucia": {"full_name": "Prof. Anna Lucia Federico", "dept": "INGLESE", "is_itp": false, "days": {"lun": [null, null, {"cls": "3AEE", "subject": "INGLESE"}, {"cls": "5 MROB", "subject": "INGLESE"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}], "mar": [{"cls": "1 MA/R", "subject": "INGLESE"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null, {"cls": "5AEE", "subject": "INGLESE"}, {"cls": "3AEE", "subject": "INGLESE"}], "mer": [{"cls": "2 MA/R", "subject": "INGLESE"}, {"cls": "5 MROB", "subject": "INGLESE"}, null, null, null], "gio": [{"cls": "1 MA/R", "subject": "INGLESE"}, {"cls": "3AEE", "subject": "INGLESE"}, {"cls": "5AEE", "subject": "INGLESE"}, null, {"cls": "5 MROB", "subject": "INGLESE"}], "ven": [null, null, null, null, null], "sab": [{"cls": "2 MA/R", "subject": "INGLESE"}, {"cls": "5AEE", "subject": "INGLESE"}, null, null, null]}}, "ferrauto.caterina": {"full_name": "Prof. Caterina Ferrauto", "dept": "DIRITTO", "is_itp": false, "days": {"lun": [{"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null, {"cls": "2 MA/R", "subject": "DIRITTO"}, {"cls": "1AEE", "subject": "DIRITTO"}, {"cls": "2AEE", "subject": "DIRITTO"}], "mar": [null, null, null, null, null], "mer": [null, {"cls": "1 MROB", "subject": "DIRITTO"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "2ACM", "subject": "DIRITTO"}, {"cls": "2 MA/R", "subject": "DIRITTO"}], "gio": [null, null, {"cls": "1AEE", "subject": "DIRITTO"}, {"cls": "1CMQ", "subject": "DIRITTO"}, {"cls": "1 MA/R", "subject": "DIRITTO"}], "ven": [null, null, null, {"cls": "2AEE", "subject": "DIRITTO"}, {"cls": "2ACM", "subject": "DIRITTO"}], "sab": [{"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "1CMQ", "subject": "DIRITTO"}, {"cls": "1 MROB", "subject": "DIRITTO"}, {"cls": "1 MA/R", "subject": "DIRITTO"}, null]}}, "fischione.miranda": {"full_name": "Prof. Miranda Fischione", "dept": "MATEMATICA", "is_itp": false, "days": {"lun": [{"cls": "1 MROB", "subject": "MATEMATICA"}, {"cls": "2 MA/R", "subject": "MATEMATICA"}, null, null, null], "mar": [null, null, null, null, null], "mer": [{"cls": "1 MROB", "subject": "MATEMATICA"}, null, {"cls": "2 MA/R", "subject": "MATEMATICA"}, {"cls": "2 MA/R", "subject": "MATEMATICA"}, {"cls": "4 MA/R", "subject": "COMPLEMENTI MAT."}], "gio": [null, null, {"cls": "2 MA/R", "subject": "MATEMATICA"}, null, {"cls": "1 MROB", "subject": "MATEMATICA"}], "ven": [null, null, null, null, null], "sab": [null, null, null, null, null]}}, "guadagnoli.francesco": {"full_name": "Prof. Francesco Guadagnoli", "dept": "ELETTRONICA", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [null, null, null, null, null], "mer": [null, {"cls": "1AEE", "subject": "TECNOLOGIE INFO."}, {"cls": "1AEE", "subject": "TECNOLOGIE INFO."}, {"cls": "3AEE", "subject": "ELETTROTECNICA"}, {"cls": "3AEE", "subject": "ELETTROTECNICA"}], "gio": [null, null, null, null, null], "ven": [{"cls": "3AEE", "subject": "ELETTROTECNICA"}, {"cls": "3AEE", "subject": "ELETTROTECNICA"}, null, {"cls": "1AEE", "subject": "TECNOLOGIE INFO."}, null], "sab": [{"cls": "3AEE", "subject": "ELETTROTECNICA"}, {"cls": "3AEE", "subject": "ELETTROTECNICA"}, null, null, null]}}, "iezzi.iolanda": {"full_name": "Prof. Iolanda Iezzi", "dept": "SCIENZE MOTORIE", "is_itp": false, "days": {"lun": [null, {"cls": "1CMQ", "subject": "SCIENZE MOTORIE"}, {"cls": "5ACM", "subject": "SCIENZE MOTORIE"}, {"cls": "2 MA/R", "subject": "SCIENZE MOT. IN AULA"}, {"cls": "3 MA/R", "subject": "SCIENZE MOT. IN AULA"}], "mar": [null, {"cls": "3 MA/R", "subject": "SCIENZE MOTORIE"}, {"cls": "5AEE", "subject": "SCIENZE MOTORIE"}, {"cls": "2 MA/R", "subject": "SCIENZE MOTORIE"}, {"cls": "5ACM", "subject": "SCIENZE MOT. IN AULA"}], "mer": [null, {"cls": "1CMQ", "subject": "SCIENZE MOT. IN AULA"}, null, {"cls": "1AEE", "subject": "SCIENZE MOT. IN AULA"}, {"cls": "3ACM", "subject": "SCIENZE MOT. IN AULA"}], "gio": [null, null, null, {"cls": "1AEE", "subject": "SCIENZE MOTORIE"}, {"cls": "2AEE", "subject": "SCIENZE MOTORIE"}], "ven": [null, {"cls": "5AEE", "subject": "SCIENZE MOT. IN AULA"}, {"cls": "3ACM", "subject": "SCIENZE MOTORIE"}, null, {"cls": "2AEE", "subject": "SCIENZE MOT. IN AULA"}], "sab": [null, null, null, null, null]}}, "lattanzio.debora": {"full_name": "Prof. Debora Lattanzio", "dept": "INGLESE", "is_itp": false, "days": {"lun": [{"cls": "2ACM", "subject": "INGLESE"}, {"cls": "3 MA/R", "subject": "INGLESE"}, {"cls": "5 MAUT", "subject": "INGLESE"}, null, null], "mar": [null, null, {"cls": "3ACM", "subject": "INGLESE"}, {"cls": "5 MAUT", "subject": "INGLESE"}, {"cls": "4 MA/R", "subject": "INGLESE"}], "mer": [{"cls": "1AEE", "subject": "INGLESE"}, {"cls": "4 MA/R", "subject": "INGLESE"}, null, null, null], "gio": [{"cls": "2ACM", "subject": "INGLESE"}, null, {"cls": "4 MA/R", "subject": "INGLESE"}, {"cls": "3ACM", "subject": "INGLESE"}, {"cls": "3 MA/R", "subject": "INGLESE"}], "ven": [{"cls": "1AEE", "subject": "INGLESE"}, {"cls": "3 MA/R", "subject": "INGLESE"}, {"cls": "5 MAUT", "subject": "INGLESE"}, null, {"cls": "3ACM", "subject": "INGLESE"}], "sab": [null, null, null, null, null]}}, "liberatore.walter": {"full_name": "Prof. Walter Liberatore", "dept": "CHIMICA", "is_itp": false, "days": {"lun": [{"cls": "5ACM", "subject": "TECNOLOGIE CHIMICHE"}, null, {"cls": "3ACM", "subject": "TECNOLOGIE CHIMICHE"}, {"cls": "3ACM", "subject": "TECNOLOGIE CHIMICHE"}, {"cls": "2ACM", "subject": "CHIMICA"}], "mar": [{"cls": "4ACM", "subject": "TECNOLOGIE CHIMICHE"}, {"cls": "3ACM", "subject": "TECNOLOGIE CHIMICHE"}, null, null, null], "mer": [null, null, null, null, null], "gio": [{"cls": "5ACM", "subject": "TECNOLOGIE CHIMICHE"}, {"cls": "5ACM", "subject": "TECNOLOGIE CH"}, {"cls": "4ACM", "subject": "TECNOLOGIE CH"}, null, {"cls": "2ACM", "subject": "CHIMICA"}], "ven": [null, null, {"cls": "5ACM", "subject": "TECNOLOGIE CH"}, {"cls": "4ACM", "subject": "TECNOLOGIE CH"}, null], "sab": [{"cls": "4ACM", "subject": "TECNOLOGIE CHIMICHE"}, {"cls": "2ACM", "subject": "CHIMICA"}, {"cls": "3ACM", "subject": "TECNOLOGIE CHIMICHE"}, {"cls": "5ACM", "subject": "TECNOLOGIE CHIMICHE"}, null]}}, "manna.valeria": {"full_name": "Prof. Valeria Manna", "dept": "SCIENZE", "is_itp": false, "days": {"lun": [null, null, {"cls": "1 MA/R", "subject": "SCIENZE"}, {"cls": "1 MROB", "subject": "SCIENZE"}, {"cls": "1AMM", "subject": "SCIENZE"}], "mar": [null, {"cls": "1CMQ", "subject": "SCIENZE"}, {"cls": "2ACM", "subject": "SCIENZE"}, null, {"cls": "2 MA/R", "subject": "SCIENZE"}], "mer": [null, {"cls": "2AEE", "subject": "SCIENZE"}, {"cls": "1AMM", "subject": "SCIENZE"}, {"cls": "1 MA/R", "subject": "SCIENZE"}, {"cls": "1 MROB", "subject": "SCIENZE"}], "gio": [null, null, null, null, null], "ven": [null, {"cls": "2AEE", "subject": "SCIENZE"}, {"cls": "2 MA/R", "subject": "SCIENZE"}, {"cls": "2ACM", "subject": "SCIENZE"}, {"cls": "1CMQ", "subject": "SCIENZE"}], "sab": [null, null, null, null, null]}}, "mariani.monica": {"full_name": "Prof. Monica Mariani", "dept": "INGLESE", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [{"cls": "2AMM", "subject": "INGLESE"}, {"cls": "2AEE", "subject": "INGLESE"}, {"cls": "4AEE", "subject": "INGLESE"}, {"cls": "4ACM / 4AMM", "subject": "INGLESE"}, null], "mer": [{"cls": "2AMM", "subject": "INGLESE"}, null, null, null, null], "gio": [{"cls": "1 MROB", "subject": "INGLESE"}, {"cls": "2AEE", "subject": "INGLESE"}, {"cls": "4AEE", "subject": "INGLESE"}, null, null], "ven": [{"cls": "1 MROB", "subject": "INGLESE"}, {"cls": "4ACM / 4AMM", "subject": "INGLESE"}, null, null, null], "sab": [null, {"cls": "2AEE", "subject": "INGLESE"}, {"cls": "4AEE", "subject": "INGLESE"}, {"cls": "4ACM / 4AMM", "subject": "INGLESE"}, null]}}, "mascarucci.maria": {"full_name": "Prof. Maria Mascarucci", "dept": "DISEGNO / TTRG", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [null, null, {"cls": "1CMQ", "subject": "T.T.R.G."}, {"cls": "2ACM", "subject": "T.T.R.G."}, {"cls": "2ACM", "subject": "T.T.R.G."}], "mer": [null, null, null, null, null], "gio": [null, null, null, {"cls": "2ACM", "subject": "T.T.R.G."}, {"cls": "1CMQ", "subject": "T.T.R.G."}], "ven": [null, null, null, null, null], "sab": [null, null, null, null, null]}}, "mascio.fabio": {"full_name": "Prof. Fabio Mascio", "dept": "ELETTRONICA", "is_itp": false, "days": {"lun": [{"cls": "1AEE", "subject": "FONDAMENTI ELETTR."}, {"cls": "1AEE", "subject": "FONDAMENTI"}, null, {"cls": "5AEE", "subject": "TPSEE"}, {"cls": "5AEE", "subject": "TPSEE"}], "mar": [{"cls": "4AEE", "subject": "ELETTROTECNICA"}, {"cls": "4AEE", "subject": "ELETTROTECNICA"}, null, {"cls": "1CMQ", "subject": "TECNOLOGIE INFO."}, {"cls": "1CMQ", "subject": "TECNOLOGIE INFO."}], "mer": [{"cls": "4AEE", "subject": "ELETTROTECNICA"}, {"cls": "4AEE", "subject": "ELETTROTECNICA"}, {"cls": "5AEE", "subject": "TPSEE"}, null, null], "gio": [{"cls": "1AEE", "subject": "FONDAMENTI ELETTR."}, {"cls": "5AEE", "subject": "TPSEE"}, null, null, null], "ven": [null, null, {"cls": "5AEE", "subject": "TPSEE"}, {"cls": "5AEE", "subject": "TPSEE"}, {"cls": "4AEE", "subject": "ELETTROTECNICA"}], "sab": [null, null, null, null, null]}}, "mascitti.valentina": {"full_name": "Prof. Valentina Mascitti", "dept": "MECCANICA", "is_itp": false, "days": {"lun": [{"cls": "5 MAUT", "subject": "MECCANICA"}, null, null, {"cls": "1 MA/R", "subject": "FONDAMENTI MECC."}, {"cls": "3AMM", "subject": "SISTEMI E AUTOM."}], "mar": [null, null, null, {"cls": "5AMM", "subject": "SISTEMI E AUTOM."}, null], "mer": [{"cls": "3AMM", "subject": "SISTEMI E AUTOM"}, {"cls": "1 MA/R", "subject": "TECNOLOGIE MAT."}, null, null, {"cls": "5AMM", "subject": "SISTEMI E AUTOM."}], "gio": [{"cls": "5 MAUT", "subject": "MECCANICA"}, {"cls": "1 MA/R", "subject": "TECNOLOGIE MAT."}, null, {"cls": "5 MROB", "subject": "D.P.O.I."}, null], "ven": [{"cls": "3AMM", "subject": "SISTEMI E AUTOM"}, {"cls": "5 MROB", "subject": "D.P.O.I."}, {"cls": "5 MROB", "subject": "D.P.O.I."}, null, null], "sab": [null, null, {"cls": "1 MA/R", "subject": "FONDAMENTI MECC."}, {"cls": "5 MROB", "subject": "D.P.O.I."}, null]}}, "mazzara.lucia": {"full_name": "Prof. Lucia Mazzara", "dept": "LETTERE", "is_itp": false, "days": {"lun": [null, null, null, {"cls": "2AMM", "subject": "ITALIANO STORIA"}, {"cls": "2AMM", "subject": "ITALIANO STORIA"}], "mar": [{"cls": "2ACM", "subject": "ITALIANO STORIA"}, {"cls": "2AMM", "subject": "ITALIANO STORIA"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null, null], "mer": [null, null, null, null, null], "gio": [{"cls": "2AMM", "subject": "ITALIANO STORIA"}, {"cls": "2ACM", "subject": "ITALIANO STORIA"}, {"cls": "2ACM", "subject": "ITALIANO STORIA"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null], "ven": [{"cls": "2AMM", "subject": "ITALIANO STORIA"}, {"cls": "2ACM", "subject": "ITALIANO STORIA"}, null, null, null], "sab": [{"cls": "2ACM", "subject": "ITALIANO STORIA"}, null, null, null, null]}}, "monterisi.savino": {"full_name": "Prof. Savino Monterisi", "dept": "GEOGRAFIA", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [null, {"cls": "1AMM", "subject": "GEOGRAFIA"}, {"cls": "1AEE", "subject": "GEOGRAFIA"}, {"cls": "1 MROB", "subject": "GEOGRAFIA"}, null], "mer": [null, null, {"cls": "1 MA/R", "subject": "GEOGRAFIA"}, null, {"cls": "1CMQ", "subject": "GEOGRAFIA"}], "gio": [null, null, null, null, null], "ven": [null, null, null, null, null], "sab": [null, null, null, null, null]}}, "nardella.marco": {"full_name": "Prof. Marco Nardella", "dept": "CHIMICA", "is_itp": false, "days": {"lun": [{"cls": "4ACM", "subject": "CHIMICA ANALIT"}, {"cls": "4ACM", "subject": "CHIMICA ANALIT"}, null, null, null], "mar": [null, null, {"cls": "1AMM", "subject": "CHIMICA"}, {"cls": "5ACM", "subject": "CHIMICA ORGANICA"}, null], "mer": [{"cls": "2ACM", "subject": "S.T.A. CHIMICA"}, null, {"cls": "5ACM", "subject": "CHIMICA ORGANICA"}, {"cls": "5ACM", "subject": "CHIMICA ORGANICA"}, {"cls": "5ACM", "subject": "CHIMICA ANALITICA"}], "gio": [{"cls": "4ACM", "subject": "CHIMICA ANALIT"}, {"cls": "1CMQ", "subject": "CHIMICA"}, {"cls": "1CMQ", "subject": "CHIMICA"}, {"cls": "1AMM", "subject": "CHIMICA"}, null], "ven": [{"cls": "2ACM", "subject": "S.T.A. CHIMICA"}, null, {"cls": "1CMQ", "subject": "CHIMICA"}, {"cls": "1CMQ", "subject": "CHIMICA"}, {"cls": "4ACM", "subject": "CHIMICA ANALITICA"}], "sab": [null, null, null, null, null]}}, "paciocco.marco": {"full_name": "Prof. Marco Paciocco", "dept": "AUTOMAZIONE", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [{"cls": "5 MROB", "subject": "ROBOTICA"}, {"cls": "5 MROB", "subject": "SISTEMI E AUTOM."}, null, null, null], "mer": [null, null, null, null, null], "gio": [null, {"cls": "5 MROB", "subject": "SISTEMI E AUTOM."}, null, null, null], "ven": [null, {"cls": "5AMM", "subject": "SISTEMI E AUTOM."}, null, null, null], "sab": [{"cls": "5 MROB", "subject": "ROBOTICA"}, {"cls": "5 MROB", "subject": "SISTEMI E AUTOM."}, null, null, null]}}, "pasqua.franca": {"full_name": "Prof. Franca Pasqua", "dept": "RELIGIONE", "is_itp": false, "days": {"lun": [null, {"cls": "3AEE", "subject": "RELIGIONE"}, {"cls": "1AMM", "subject": "RELIGIONE"}, {"cls": "5ACM", "subject": "RELIGIONE"}, {"cls": "3ACM", "subject": "RELIGIONE"}], "mar": [null, null, null, null, null], "mer": [null, null, null, {"cls": "4ACM / 4AMM", "subject": "RELIGIONE"}, {"cls": "2ACM", "subject": "RELIGIONE"}], "gio": [null, null, null, null, {"cls": "2AMM", "subject": "RELIGIONE"}], "ven": [null, null, {"cls": "2AEE", "subject": "RELIGIONE"}, {"cls": "5 MROB", "subject": "RELIGIONE"}, {"cls": "5AEE", "subject": "RELIGIONE"}], "sab": [null, null, null, null, null]}}, "petrilli.antonio": {"full_name": "Prof. Antonio Petrilli", "dept": "ELETTRONICA", "is_itp": false, "days": {"lun": [{"cls": "5AEE", "subject": "ELETTROTECNICA"}, {"cls": "4AEE", "subject": "SISTEMI AUTOMATI"}, {"cls": "4AEE", "subject": "SISTEMI AUTOMATI"}, null, null], "mar": [{"cls": "5AEE", "subject": "ELETTROTECNICA"}, {"cls": "5AEE", "subject": "ELETTROTECNICA"}, {"cls": "3AEE", "subject": "SISTEMI AUTOMATICI"}, {"cls": "3AEE", "subject": "SISTEMI AUTOMATICI"}, null], "mer": [null, null, {"cls": "3AEE", "subject": "SISTEMI AUTOMATICI"}, {"cls": "1AMM", "subject": "TECNOLOGIE INFO."}, {"cls": "1AMM", "subject": "TECNOLOGIE INFO."}], "gio": [{"cls": "4AEE", "subject": "SISTEMI AUTOMATICI"}, null, {"cls": "1AMM", "subject": "TECNOLOGIE INFO."}, {"cls": "5AEE", "subject": "ELETTROTECNICA"}, {"cls": "5AEE", "subject": "ELETTROTECNICA"}], "ven": [{"cls": "4AEE", "subject": "SISTEMI AUTOMATICI"}, null, {"cls": "3AEE", "subject": "SISTEMI AUTOMATICI"}, null, null], "sab": [null, null, null, null, null]}}, "piccirilli.stefania": {"full_name": "Prof. Stefania Piccirilli", "dept": "LETTERE", "is_itp": false, "days": {"lun": [null, {"cls": "5AMM", "subject": "ITALIANO STORIA"}, {"cls": "5AEE", "subject": "ITALIANO STORIA"}, null, null], "mar": [null, null, null, null, null], "mer": [{"cls": "5AMM", "subject": "ITALIANO STORIA"}, {"cls": "5AMM", "subject": "ITALIANO STORIA"}, null, {"cls": "5AEE", "subject": "ITALIANO STORIA"}, {"cls": "5AEE", "subject": "ITALIANO STORIA"}], "gio": [{"cls": "5AEE", "subject": "ITALIANO STORIA"}, null, null, null, null], "ven": [{"cls": "5AMM", "subject": "ITALIANO STORIA"}, null, null, null, null], "sab": [{"cls": "5AEE", "subject": "ITALIANO STORIA"}, null, {"cls": "5AMM", "subject": "ITALIANO STORIA"}, null, null]}}, "roselli.michele": {"full_name": "Prof. Michele Roselli", "dept": "ELETTRONICA", "is_itp": false, "days": {"lun": [{"cls": "3AEE", "subject": "TPSEE"}, {"cls": "5AEE", "subject": "SISTEMI AUTOMATICI"}, null, {"cls": "4AEE", "subject": "TPSEE"}, {"cls": "4AEE", "subject": "TPSEE"}], "mar": [null, null, null, {"cls": "4AEE", "subject": "TPSEE"}, {"cls": "5AEE", "subject": "SISTEMI AUTOMATICI"}], "mer": [{"cls": "3AEE", "subject": "TPSEE"}, {"cls": "5AEE", "subject": "SISTEMI AUTOMATICI"}, null, null, null], "gio": [{"cls": "2AEE", "subject": "S.T.A. ELETTRONICA"}, null, {"cls": "3AEE", "subject": "TPSEE"}, {"cls": "3AEE", "subject": "TPSEE"}, {"cls": "4AEE", "subject": "TPSEE"}], "ven": [null, null, null, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null], "sab": [{"cls": "2AEE", "subject": "S.T.A. ELETTRONICA"}, {"cls": "4AEE", "subject": "TPSEE"}, {"cls": "5AEE", "subject": "SISTEMI AUTOMATICI"}, {"cls": "5AEE", "subject": "SISTEMI AUTOMATICI"}, null]}}, "rucci.piero": {"full_name": "Prof. Piero Rucci", "dept": "MECCANICA", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [{"cls": "5 MAUT", "subject": "DPPV"}, {"cls": "3AMM", "subject": "D.P.O.I."}, null, null, null], "mer": [{"cls": "3 MA/R", "subject": "MECCANICA"}, {"cls": "5 MAUT", "subject": "TECNOLOGIE MECC."}, {"cls": "5 MAUT", "subject": "TECNOLOGIE MECC."}, null, {"cls": "5 MAUT", "subject": "TECNOLOGIE MECC."}], "gio": [null, null, null, {"cls": "4AMM", "subject": "TECNOLOGIE MECC."}, {"cls": "4AMM", "subject": "TECNOLOGIE MECC."}], "ven": [{"cls": "5 MAUT", "subject": "DPPV"}, {"cls": "5 MAUT", "subject": "TECNOLOGIE MECC."}, null, {"cls": "4AMM", "subject": "TECNOLOGIE MECC."}, {"cls": "4AMM", "subject": "TECNOLOGIE MECC."}], "sab": [{"cls": "3 MA/R", "subject": "MECCANICA"}, {"cls": "4AMM", "subject": "TECNOLOGIE MECC."}, {"cls": "3AMM", "subject": "D.P.O.I."}, {"cls": "3AMM", "subject": "D.P.O.I."}, null]}}, "sabatini.leonardo": {"full_name": "Prof. Leonardo Sabatini", "dept": "MATEMATICA", "is_itp": false, "days": {"lun": [{"cls": "2AMM", "subject": "MATEMATICA"}, null, {"cls": "5 MROB", "subject": "MATEMATICA"}, {"cls": "2ACM", "subject": "MATEMATICA"}, null], "mar": [{"cls": "1CMQ", "subject": "MATEMATICA"}, {"cls": "2ACM", "subject": "MATEMATICA"}, {"cls": "5 MROB", "subject": "MATEMATICA"}, {"cls": "2AMM", "subject": "MATEMATICA"}, null], "mer": [null, null, null, null, null], "gio": [{"cls": "1CMQ", "subject": "MATEMATICA"}, {"cls": "4 MA/R", "subject": "MATEMATICA"}, null, null, null], "ven": [null, null, {"cls": "2ACM", "subject": "MATEMATICA"}, {"cls": "4 MA/R", "subject": "MATEMATICA"}, {"cls": "5 MROB", "subject": "MATEMATICA"}], "sab": [{"cls": "2AMM", "subject": "MATEMATICA"}, null, {"cls": "2ACM", "subject": "MATEMATICA"}, {"cls": "4 MA/R", "subject": "MATEMATICA"}, {"cls": "1CMQ", "subject": "MATEMATICA"}]}}, "sambuco.nazzareno": {"full_name": "Prof. Nazzareno Sambuco", "dept": "CHIMICA", "is_itp": false, "days": {"lun": [null, null, {"cls": "4ACM", "subject": "CHIMICA ORGANICA"}, {"cls": "4ACM", "subject": "CHIMICA ORGANICA"}, {"cls": "4ACM", "subject": "CHIMICA ORGANICA"}], "mar": [{"cls": "5ACM", "subject": "CHIMICA ANALIT"}, {"cls": "5ACM", "subject": "CHIMICA ANALIT"}, {"cls": "5ACM", "subject": "CHIMICA ANALIT"}, {"cls": "3ACM", "subject": "CHIMICA ORGANICA"}, {"cls": "3ACM", "subject": "CHIMICA ORGANICA"}], "mer": [{"cls": "5ACM", "subject": "CHIMICA ANALIT"}, {"cls": "5ACM", "subject": "CHIMICA ANALIT"}, {"cls": "4ACM", "subject": "CHIMICA ORGANICA"}, null, {"cls": "4ACM", "subject": "CHIMICA ANALITICA"}], "gio": [null, null, null, null, null], "ven": [{"cls": "3ACM", "subject": "CHIMICA ORGANICA"}, {"cls": "5ACM", "subject": "CHIMICA ANALITICA"}, null, null, null], "sab": [{"cls": "3ACM", "subject": "CHIMICA ORGANICA"}, {"cls": "4ACM", "subject": "CHIMICA ORGANICA"}, null, null, null]}}, "santangelo.marco": {"full_name": "Prof. Marco Santangelo", "dept": "MECCANICA", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [{"cls": "2 MA/R", "subject": "S.T.A. MECCANICA"}, null, {"cls": "2AMM", "subject": "S.T.A. MECCANICA"}, null, null], "mer": [null, null, null, {"cls": "2AMM", "subject": "S.T.A. MECCANICA"}, null], "gio": [null, null, null, null, null], "ven": [{"cls": "2 MA/R", "subject": "S.T.A. MECCANICA"}, null, {"cls": "2AMM", "subject": "S.T.A. MECCANICA"}, null, null], "sab": [null, null, null, null, null]}}, "santarelli.fabrizio": {"full_name": "Prof. Fabrizio Santarelli", "dept": "CHIMICA / SCIENZE", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [null, null, null, null, null], "mer": [null, null, null, null, {"cls": "2AMM", "subject": "CHIMICA"}], "gio": [null, null, {"cls": "2AMM", "subject": "SCIENZE"}, {"cls": "2AMM", "subject": "CHIMICA"}, {"cls": "1AEE", "subject": "CHIMICA"}], "ven": [null, null, {"cls": "1AEE", "subject": "SCIENZE"}, {"cls": "2AMM", "subject": "CHIMICA"}, null], "sab": [null, {"cls": "2AMM", "subject": "SCIENZE"}, {"cls": "1AEE", "subject": "CHIMICA"}, {"cls": "1AEE", "subject": "SCIENZE"}, null]}}, "schiavo.marina": {"full_name": "Prof. Marina Schiavo", "dept": "SCIENZE MOTORIE", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [null, null, null, null, null], "mer": [null, null, {"cls": "4AEE", "subject": "SCIENZE MOT. IN AULA"}, {"cls": "5 MAUT", "subject": "SCIENZE MOT. IN AULA"}, null], "gio": [null, {"cls": "1AMM", "subject": "SCIENZE MOTORIE"}, {"cls": "5 MAUT", "subject": "SCIENZE MOTORIE"}, {"cls": "4AEE", "subject": "SCIENZE MOTORIE"}, {"cls": "3AEE", "subject": "SCIENZE MOTORIE"}], "ven": [null, null, null, {"cls": "3AEE", "subject": "SCIENZE MOT. IN AULA"}, {"cls": "1AMM", "subject": "SCIENZE MOT. IN AULA"}], "sab": [null, null, null, null, null]}}, "sciarra.santa": {"full_name": "Prof. Santa Sciarra", "dept": "LETTERE", "is_itp": false, "days": {"lun": [{"cls": "2 MA/R", "subject": "ITALIANO STORIA"}, {"cls": "5ACM", "subject": "ITALIANO STORIA"}, null, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "5ACM", "subject": "ITALIANO STORIA"}], "mar": [null, null, null, null, {"cls": "1 MA/R", "subject": "STORIA"}], "mer": [{"cls": "1 MA/R", "subject": "ITALIANO"}, {"cls": "2 MA/R", "subject": "ITALIANO STORIA"}, null, null, null], "gio": [{"cls": "2 MA/R", "subject": "ITALIANO STORIA"}, {"cls": "2 MA/R", "subject": "ITALIANO STORIA"}, {"cls": "5ACM", "subject": "ITALIANO STORIA"}, {"cls": "5ACM", "subject": "ITALIANO STORIA"}, null], "ven": [null, null, null, {"cls": "5ACM", "subject": "ITALIANO STORIA"}, {"cls": "2 MA/R", "subject": "ITALIANO STORIA"}], "sab": [{"cls": "1 MA/R", "subject": "ITALIANO"}, {"cls": "1 MA/R", "subject": "ITALIANO"}, {"cls": "5ACM", "subject": "ITALIANO STORIA"}, null, null]}}, "stampone.agata": {"full_name": "Prof. Agata Stampone", "dept": "LETTERE", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [{"cls": "3AEE", "subject": "ITALIANO STORIA"}, {"cls": "3AEE", "subject": "ITALIANO STORIA"}, {"cls": "2AEE", "subject": "ITALIANO STORIA"}, null, null], "mer": [{"cls": "2AEE", "subject": "ITALIANO STORIA"}, {"cls": "3AEE", "subject": "ITALIANO STORIA"}, {"cls": "3ACM", "subject": "ITALIANO STORIA"}, {"cls": "3ACM", "subject": "ITALIANO STORIA"}, null], "gio": [{"cls": "3AEE", "subject": "ITALIANO STORIA"}, {"cls": "3ACM", "subject": "ITALIANO STORIA"}, null, null, null], "ven": [{"cls": "2AEE", "subject": "ITALIANO STORIA"}, {"cls": "3ACM", "subject": "ITALIANO STORIA"}, null, {"cls": "3ACM", "subject": "ITALIANO STORIA"}, {"cls": "3AEE", "subject": "ITALIANO STORIA"}], "sab": [null, {"cls": "3ACM", "subject": "ITALIANO STORIA"}, {"cls": "2AEE", "subject": "ITALIANO STORIA"}, {"cls": "2AEE", "subject": "ITALIANO STORIA"}, null]}}, "vallera.alessandra": {"full_name": "Prof. Alessandra Vallera", "dept": "LETTERE", "is_itp": false, "days": {"lun": [{"cls": "1AMM", "subject": "ITALIANO STORIA"}, {"cls": "1AMM", "subject": "ITALIANO STORIA"}, null, null, null], "mar": [null, null, null, {"cls": "4 MA/R", "subject": "ITALIANO STORIA"}, {"cls": "1AMM", "subject": "ITALIANO STORIA"}], "mer": [null, null, null, null, null], "gio": [null, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "4 MA/R", "subject": "ITALIANO STORIA"}, {"cls": "4 MA/R", "subject": "ITALIANO STORIA"}], "ven": [{"cls": "1AMM", "subject": "ITALIANO STORIA"}, {"cls": "4 MA/R", "subject": "ITALIANO STORIA"}, {"cls": "4 MA/R", "subject": "ITALIANO STORIA"}, null, null], "sab": [null, null, {"cls": "4 MA/R", "subject": "ITALIANO STORIA"}, {"cls": "1AMM", "subject": "ITALIANO STORIA"}, null]}}, "buccilli.salvatore": {"full_name": "ITP Salvatore Buccilli", "dept": "ITP AUTOMAZIONE", "is_itp": true, "days": {"lun": [null, null, {"cls": "4 MA/R", "subject": "ROBOTICA/DPPV"}, {"cls": "5 MAUT", "subject": "SISTEMI E AUTOM."}, null], "mar": [{"cls": "5 MROB", "subject": "ROBOTICA"}, null, null, {"cls": "5AMM", "subject": "SISTEMI E AUTOM."}, {"cls": "5 MAUT", "subject": "SISTEMI E AUTOM."}], "mer": [{"cls": "3AMM", "subject": "SISTEMI E AUTOM"}, null, {"cls": "4 MA/R", "subject": "ROBOTICA/DPPV"}, {"cls": "4 MA/R", "subject": "ROBOTICA/DPPV"}, null], "gio": [null, {"cls": "5 MAUT", "subject": "SISTEMI E AUTOM."}, null, null, null], "ven": [{"cls": "3AMM", "subject": "SISTEMI E AUTOM"}, {"cls": "5AMM", "subject": "SISTEMI E AUTOM."}, {"cls": "3 MA/R", "subject": "ROBOTICA/DPPV"}, {"cls": "3 MA/R", "subject": "ROBOTICA/DPPV"}, null], "sab": [{"cls": "5 MROB", "subject": "ROBOTICA"}, {"cls": "2 MA/R", "subject": "T.T.R.G."}, null, null, null]}}, "dibacco.antonio": {"full_name": "ITP Antonio Di Bacco", "dept": "ITP MECCANICA", "is_itp": true, "days": {"lun": [{"cls": "4 MA/R", "subject": "SISTEMI E AUTOM."}, {"cls": "4AMM", "subject": "MECCANICA"}, {"cls": "4AMM", "subject": "MECCANICA"}, {"cls": "1 MA/R", "subject": "FONDAMENTI MECC."}, null], "mar": [{"cls": "5 MAUT", "subject": "DPPV"}, {"cls": "5 MAUT", "subject": "D.P.O.I."}, {"cls": "1 MROB", "subject": "FONDAMENTI MECC."}, {"cls": "3AMM", "subject": "MECCANICA"}, null], "mer": [null, null, null, null, null], "gio": [null, {"cls": "2AMM", "subject": "T.T.R.G."}, {"cls": "2AEE", "subject": "T.T.R.G."}, null, null], "ven": [{"cls": "5 MAUT", "subject": "DPPV"}, {"cls": "5 MROB", "subject": "D.P.O.I."}, null, null, null], "sab": [{"cls": "4 MA/R", "subject": "SISTEMI E AUTOM."}, {"cls": "3AMM", "subject": "MECCANICA"}, {"cls": "5 MAUT", "subject": "D.P.O.I."}, null, null]}}, "dicesare.pasqualino": {"full_name": "ITP Pasqualino Di Cesare", "dept": "ITP MECCANICA", "is_itp": true, "days": {"lun": [null, null, null, {"cls": "4 MA/R", "subject": "TECNOLOGIE MECC."}, {"cls": "4 MA/R", "subject": "TECNOLOGIE MECC."}], "mar": [{"cls": "5AMM", "subject": "TECNOLOGIE MECC"}, {"cls": "4 MA/R", "subject": "TECNOLOGIE MECC."}, null, null, null], "mer": [{"cls": "5 MROB", "subject": "TECNOLOGIE MECC"}, {"cls": "5 MAUT", "subject": "TECNOLOGIE MECC."}, {"cls": "5 MAUT", "subject": "TECNOLOGIE MECC."}, null, null], "gio": [{"cls": "5AMM", "subject": "TECNOLOGIE MECC"}, {"cls": "5AMM", "subject": "TECNOLOGIE MECC"}, null, {"cls": "4AMM", "subject": "TECNOLOGIE MECC."}, {"cls": "4AMM", "subject": "TECNOLOGIE MECC."}], "ven": [{"cls": "5 MROB", "subject": "TECNOLOGIE MECC"}, {"cls": "5 MAUT", "subject": "TECNOLOGIE MECC."}, {"cls": "1AMM", "subject": "FONDAMENTI MECC."}, {"cls": "4AMM", "subject": "TECNOLOGIE MECC."}, {"cls": "4AMM", "subject": "TECNOLOGIE MECC."}], "sab": [null, null, null, null, null]}}, "dinino.ivan": {"full_name": "ITP Ivan Di Nino", "dept": "ITP ELETTRONICA", "is_itp": true, "days": {"lun": [{"cls": "5AEE", "subject": "ELETTROTECNICA"}, {"cls": "4AEE", "subject": "SISTEMI AUTOMATI"}, {"cls": "4AEE", "subject": "SISTEMI AUTOMATI"}, {"cls": "5AEE", "subject": "TPSEE"}, {"cls": "5AEE", "subject": "TPSEE"}], "mar": [{"cls": "4AEE", "subject": "ELETTROTECNICA"}, {"cls": "4AEE", "subject": "ELETTROTECNICA"}, {"cls": "3AEE", "subject": "SISTEMI AUTOMATICI"}, {"cls": "3AEE", "subject": "SISTEMI AUTOMATICI"}, null], "mer": [null, null, null, {"cls": "3AEE", "subject": "ELETTROTECNICA"}, {"cls": "3AEE", "subject": "ELETTROTECNICA"}], "gio": [null, null, null, null, null], "ven": [{"cls": "3AEE", "subject": "ELETTROTECNICA"}, {"cls": "3AEE", "subject": "ELETTROTECNICA"}, {"cls": "5AEE", "subject": "TPSEE"}, {"cls": "5AEE", "subject": "TPSEE"}, null], "sab": [null, {"cls": "3AEE", "subject": "ELETTROTECNICA"}, {"cls": "5AEE", "subject": "SISTEMI AUTOMATICI"}, {"cls": "5AEE", "subject": "SISTEMI AUTOMATICI"}, null]}}, "febbo.katia": {"full_name": "ITP Katia Febbo", "dept": "ITP INFORMATICA", "is_itp": true, "days": {"lun": [null, null, null, null, null], "mar": [null, null, null, {"cls": "1CMQ", "subject": "TECNOLOGIE INFO."}, {"cls": "1CMQ", "subject": "TECNOLOGIE INFO."}], "mer": [null, {"cls": "1AEE", "subject": "TECNOLOGIE INFO."}, {"cls": "1AEE", "subject": "TECNOLOGIE INFO."}, {"cls": "1AMM", "subject": "TECNOLOGIE INFO."}, {"cls": "1AMM", "subject": "TECNOLOGIE INFO."}], "gio": [null, null, {"cls": "1AMM", "subject": "TECNOLOGIE INFO."}, null, null], "ven": [null, {"cls": "1 MA/R", "subject": "TECNOLOGIE INFO."}, {"cls": "1 MA/R", "subject": "TECNOLOGIE INFO."}, {"cls": "1 MROB", "subject": "TECNOLOGIE INFO."}, {"cls": "1 MROB", "subject": "TECNOLOGIE INFO."}], "sab": [null, null, null, null, null]}}, "grande.giovanni": {"full_name": "ITP Giovanni Grande", "dept": "ITP ELETTRONICA", "is_itp": true, "days": {"lun": [{"cls": "3AEE", "subject": "TPSEE"}, {"cls": "1AEE", "subject": "FONDAMENTI"}, null, {"cls": "4AEE", "subject": "TPSEE"}, {"cls": "4AEE", "subject": "TPSEE"}], "mar": [{"cls": "5AEE", "subject": "ELETTROTECNICA"}, {"cls": "5AEE", "subject": "ELETTROTECNICA"}, null, null, null], "mer": [null, null, null, null, null], "gio": [null, null, {"cls": "3AEE", "subject": "TPSEE"}, {"cls": "3AEE", "subject": "TPSEE"}, {"cls": "4AEE", "subject": "TPSEE"}], "ven": [null, null, null, null, null], "sab": [null, null, null, null, null]}}, "liberatore.piergiuseppe": {"full_name": "ITP Piergiuseppe Liberatore", "dept": "ITP CHIMICA", "is_itp": true, "days": {"lun": [{"cls": "4ACM", "subject": "CHIMICA ANALIT"}, {"cls": "4ACM", "subject": "CHIMICA ANALIT"}, null, null, {"cls": "1 MA/R", "subject": "CHIMICA"}], "mar": [{"cls": "5ACM", "subject": "CHIMICA ANALIT"}, {"cls": "5ACM", "subject": "CHIMICA ANALIT"}, {"cls": "5ACM", "subject": "CHIMICA ANALIT"}, {"cls": "2AEE", "subject": "CHIMICA"}, null], "mer": [{"cls": "5ACM", "subject": "CHIMICA ANALIT"}, {"cls": "5ACM", "subject": "CHIMICA ANALIT"}, {"cls": "1 MROB", "subject": "CHIMICA"}, null, null], "gio": [{"cls": "4ACM", "subject": "CHIMICA ANALIT"}, {"cls": "1CMQ", "subject": "CHIMICA"}, null, {"cls": "2AMM", "subject": "CHIMICA"}, {"cls": "1AEE", "subject": "CHIMICA"}], "ven": [null, null, null, null, null], "sab": [null, null, null, null, null]}}, "pace.dino": {"full_name": "ITP Dino Pace", "dept": "ITP MECCANICA", "is_itp": true, "days": {"lun": [{"cls": "3AMM", "subject": "TECNOLOGIE MECC"}, null, {"cls": "3 MA/R", "subject": "SISTEMI E AUTOM."}, {"cls": "5AMM", "subject": "D.P.O.I."}, {"cls": "5AMM", "subject": "D.P.O.I."}], "mar": [{"cls": "4AMM", "subject": "SISTEMI E AUTOM."}, {"cls": "5 MROB", "subject": "SISTEMI E AUTOM."}, {"cls": "3 MA/R", "subject": "SISTEMI E AUTOM."}, {"cls": "3 MA/R", "subject": "SISTEMI E AUTOM."}, null], "mer": [null, null, null, {"cls": "3 MA/R", "subject": "TECNOLOGIE MECC."}, {"cls": "3 MA/R", "subject": "TECNOLOGIE MECC."}], "gio": [{"cls": "4AMM", "subject": "SISTEMI E AUTOM."}, {"cls": "1CMQ", "subject": "CHIMICA"}, {"cls": "5 MROB", "subject": "MECCANICA"}, {"cls": "2AMM", "subject": "CHIMICA"}, null], "ven": [null, null, null, null, null], "sab": [null, null, null, null, null]}}, "tedeschi.diletta": {"full_name": "ITP Diletta Tedeschi", "dept": "ITP FISICA / CHIMICA", "is_itp": true, "days": {"lun": [null, {"cls": "2AMM", "subject": "FISICA"}, {"cls": "2ACM", "subject": "FISICA"}, {"cls": "1AMM", "subject": "FISICA"}, {"cls": "1 MROB", "subject": "FISICA"}], "mar": [null, null, {"cls": "2 MA/R", "subject": "FISICA"}, {"cls": "1AEE", "subject": "FISICA"}, null], "mer": [null, null, {"cls": "1CMQ", "subject": "FISICA"}, {"cls": "1CMQ", "subject": "FISICA"}, {"cls": "2AEE", "subject": "FISICA"}], "gio": [null, null, null, {"cls": "2ACM", "subject": "T.T.R.G."}, {"cls": "1CMQ", "subject": "T.T.R.G."}], "ven": [null, null, null, null, null], "sab": [null, null, null, null, null]}}, "vallera.villiam": {"full_name": "ITP Villiam Vallera", "dept": "ITP CHIMICA", "is_itp": true, "days": {"lun": [{"cls": "3ACM", "subject": "CHIMICA ANALIT"}, {"cls": "3ACM", "subject": "CHIMICA ANALIT"}, {"cls": "4ACM", "subject": "CHIMICA ORGANICA"}, {"cls": "4ACM", "subject": "CHIMICA ORGANICA"}, {"cls": "4ACM", "subject": "CHIMICA ORGANICA"}], "mar": [null, {"cls": "3ACM", "subject": "TECNOLOGIE CHIMICHE"}, {"cls": "1AMM", "subject": "CHIMICA"}, {"cls": "3ACM", "subject": "CHIMICA ORGANICA"}, {"cls": "3ACM", "subject": "CHIMICA ORGANICA"}], "mer": [{"cls": "3ACM", "subject": "CHIMICA ANALIT"}, {"cls": "3ACM", "subject": "CHIMICA ANALIT"}, {"cls": "5ACM", "subject": "CHIMICA ORGANICA"}, {"cls": "5ACM", "subject": "CHIMICA ORGANICA"}, null], "gio": [null, {"cls": "5ACM", "subject": "TECNOLOGIE CH"}, {"cls": "4ACM", "subject": "TECNOLOGIE CH"}, null, null], "ven": [null, null, {"cls": "5ACM", "subject": "TECNOLOGIE CH"}, {"cls": "4ACM", "subject": "TECNOLOGIE CH"}, null], "sab": [null, null, null, null, null]}}};
+        const WEB_FALLBACK_TEACHERS_60 = {"cacciatore.eliana": {"full_name": "Prof. Eliana Cacciatore", "dept": "CHIMICA", "is_itp": false, "days": {"lun": [{"cls": "3ACM", "subject": "CHIMICA ANALIT"}, {"cls": "3ACM", "subject": "CHIMICA ANALIT"}, null, {"cls": "1CMQ", "subject": "S.T.A. CHIMICA"}, {"cls": "1 MA/R", "subject": "CHIMICA"}], "mar": [null, null, null, null, null], "mer": [{"cls": "3ACM", "subject": "CHIMICA ANALIT"}, {"cls": "3ACM", "subject": "CHIMICA ANALIT"}, {"cls": "1 MROB", "subject": "CHIMICA"}, null, {"cls": "1 MA/R", "subject": "CHIMICA"}], "gio": [null, null, {"cls": "3ACM", "subject": "CHIMICA ANALITICA"}, {"cls": "1 MROB", "subject": "CHIMICA"}, {"cls": "3ACM", "subject": "CHIMICA ANALITICA"}], "ven": [null, null, null, null, null], "sab": [null, null, null, null, null]}}, "caputo.tonino": {"full_name": "Prof. Tonino Caputo", "dept": "LETTERE", "is_itp": false, "days": {"lun": [{"cls": "1CMQ", "subject": "ITALIANO STORIA"}, null, {"cls": "3AMM", "subject": "ITALIANO STORIA"}, {"cls": "3AMM", "subject": "ITALIANO STORIA"}, {"cls": "5 MAUT", "subject": "ITALIANO STORIA"}], "mar": [null, null, null, null, null], "mer": [{"cls": "5 MAUT", "subject": "ITALIANO STORIA"}, null, {"cls": "3AMM", "subject": "ITALIANO STORIA"}, null, null], "gio": [null, null, {"cls": "3AMM", "subject": "ITALIANO STORIA"}, {"cls": "5 MAUT", "subject": "ITALIANO STORIA"}, {"cls": "3AMM", "subject": "ITALIANO STORIA"}], "ven": [{"cls": "1CMQ", "subject": "ITALIANO STORIA"}, {"cls": "1CMQ", "subject": "ITALIANO STORIA"}, {"cls": "3AMM", "subject": "ITALIANO STORIA"}, null, null], "sab": [{"cls": "5 MAUT", "subject": "ITALIANO STORIA"}, {"cls": "5 MAUT", "subject": "ITALIANO STORIA"}, {"cls": "1CMQ", "subject": "ITALIANO STORIA"}, {"cls": "1CMQ", "subject": "ITALIANO STORIA"}, null]}}, "cardilli.giuseppina": {"full_name": "Prof. Giuseppina Cardilli", "dept": "CHIMICA", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [null, null, null, {"cls": "2AEE", "subject": "CHIMICA"}, {"cls": "2AEE", "subject": "CHIMICA"}], "mer": [null, null, {"cls": "2AEE", "subject": "CHIMICA"}, null, null], "gio": [null, null, null, null, null], "ven": [null, null, null, {"cls": "2 MA/R", "subject": "CHIMICA"}, null], "sab": [null, null, {"cls": "2 MA/R", "subject": "CHIMICA"}, {"cls": "2 MA/R", "subject": "CHIMICA"}, null]}}, "centofanti.pietro": {"full_name": "Prof. Pietro Centofanti", "dept": "FISICA", "is_itp": false, "days": {"lun": [null, {"cls": "2ACM", "subject": "FISICA"}, {"cls": "2ACM", "subject": "FISICA"}, {"cls": "2AEE", "subject": "FISICA"}, {"cls": "1CMQ", "subject": "FISICA"}], "mar": [null, null, null, null, null], "mer": [null, {"cls": "2ACM", "subject": "FISICA"}, {"cls": "1CMQ", "subject": "FISICA"}, {"cls": "1CMQ", "subject": "FISICA"}, {"cls": "2AEE", "subject": "FISICA"}], "gio": [null, null, null, {"cls": "2AEE", "subject": "FISICA"}, null], "ven": [null, null, null, null, null], "sab": [null, null, null, null, null]}}, "chiarelli.sandra": {"full_name": "Prof. Sandra Chiarelli", "dept": "MATEMATICA", "is_itp": false, "days": {"lun": [{"cls": "2AEE", "subject": "MATEMATICA"}, {"cls": "5 MAUT", "subject": "MATEMATICA"}, {"cls": "1AEE", "subject": "MATEMATICA"}, null, null], "mar": [{"cls": "2AEE", "subject": "MATEMATICA"}, null, {"cls": "5 MAUT", "subject": "MATEMATICA"}, {"cls": "1AMM", "subject": "MATEMATICA"}, {"cls": "1AEE", "subject": "MATEMATICA"}], "mer": [{"cls": "1AMM", "subject": "MATEMATICA"}, null, {"cls": "3 MA/R", "subject": "MATEMATICA"}, {"cls": "2AEE", "subject": "MATEMATICA"}, {"cls": "1AEE", "subject": "MATEMATICA"}], "gio": [null, null, null, {"cls": "3 MA/R", "subject": "COMPLEMENTI MAT."}, null], "ven": [null, null, null, {"cls": "5 MAUT", "subject": "MATEMATICA"}, {"cls": "3 MA/R", "subject": "MATEMATICA"}], "sab": [{"cls": "1AMM", "subject": "MATEMATICA"}, {"cls": "1AEE", "subject": "MATEMATICA"}, {"cls": "3 MA/R", "subject": "MATEMATICA"}, null, null]}}, "consalvo.simone": {"full_name": "Prof. Simone Consalvo", "dept": "AUTOMOTIVE / ROBOTICA", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [{"cls": "4 MA/R", "subject": "D.P.O.I."}, {"cls": "5 MAUT", "subject": "D.P.O.I."}, {"cls": "1 MROB", "subject": "FONDAMENTI MECC."}, null, null], "mer": [{"cls": "4 MA/R", "subject": "MECCANICA"}, {"cls": "3 MA/R", "subject": "ROBOTICA/DPPV"}, null, {"cls": "5 MROB", "subject": "MECCANICA"}, {"cls": "5 MROB", "subject": "MECCANICA"}], "gio": [{"cls": "4 MA/R", "subject": "D.P.O.I."}, {"cls": "1 MROB", "subject": "FONDAMENTI MECC."}, {"cls": "5 MROB", "subject": "MECCANICA"}, null, null], "ven": [{"cls": "4 MA/R", "subject": "MECCANICA"}, null, {"cls": "3 MA/R", "subject": "ROBOTICA/DPPV"}, {"cls": "3 MA/R", "subject": "ROBOTICA/DPPV"}, {"cls": "5 MAUT", "subject": "D.P.O.I."}], "sab": [null, null, {"cls": "5 MAUT", "subject": "D.P.O.I."}, {"cls": "5 MAUT", "subject": "D.P.O.I."}, null]}}, "conti.donatella": {"full_name": "Prof. Donatella Conti", "dept": "MATEMATICA", "is_itp": false, "days": {"lun": [{"cls": "1 MA/R", "subject": "MATEMATICA"}, null, {"cls": "5AMM", "subject": "MATEMATICA"}, {"cls": "4AMM", "subject": "MATEM E COMPL"}, {"cls": "4AMM", "subject": "MATEM E COMPL"}], "mar": [{"cls": "3AMM", "subject": "MATEM E COMPL"}, {"cls": "1 MA/R", "subject": "MATEMATICA"}, {"cls": "4AMM", "subject": "MATEM E COMPL"}, null, null], "mer": [null, null, null, null, null], "gio": [{"cls": "3AMM", "subject": "MATEM E COMPL"}, null, {"cls": "4AMM", "subject": "MATEM E COMPL"}, {"cls": "5AMM", "subject": "MATEMATICA"}, {"cls": "5AMM", "subject": "MATEMATICA"}], "ven": [{"cls": "1 MA/R", "subject": "MATEMATICA"}, {"cls": "3AMM", "subject": "MATEM E COMPL"}, null, null, null], "sab": [null, null, null, null, null]}}, "demartinis.barbara": {"full_name": "Prof. Barbara De Martinis", "dept": "LETTERE", "is_itp": false, "days": {"lun": [{"cls": "5 MROB", "subject": "ITALIANO STORIA"}, {"cls": "5 MROB", "subject": "ITALIANO STORIA"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null, {"cls": "1AEE", "subject": "STORIA"}], "mar": [{"cls": "1AEE", "subject": "ITALIANO"}, {"cls": "1AEE", "subject": "ITALIANO"}, null, {"cls": "5 MROB", "subject": "ITALIANO STORIA"}, {"cls": "4ACM / 4AMM", "subject": "ITALIANO STORIA"}], "mer": [{"cls": "4ACM / 4AMM", "subject": "ITALIANO STORIA"}, {"cls": "4ACM / 4AMM", "subject": "ITALIANO STORIA"}, {"cls": "5 MROB", "subject": "ITALIANO STORIA"}, null, null], "gio": [{"cls": "5 MROB", "subject": "ITALIANO STORIA"}, {"cls": "4ACM / 4AMM", "subject": "ITALIANO STORIA"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null, null], "ven": [{"cls": "4ACM / 4AMM", "subject": "ITALIANO STORIA"}, {"cls": "1AEE", "subject": "STORIA"}, null, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}], "sab": [{"cls": "1AEE", "subject": "ITALIANO"}, null, null, null, null]}}, "delfattore.alice": {"full_name": "Prof. Alice Del Fattore", "dept": "MECCANICA", "is_itp": false, "days": {"lun": [{"cls": "5AMM", "subject": "MECCANICA"}, {"cls": "4AMM", "subject": "MECCANICA"}, {"cls": "4AMM", "subject": "MECCANICA"}, null, null], "mar": [null, null, null, {"cls": "3AMM", "subject": "MECCANICA"}, {"cls": "5 MROB", "subject": "TECNOLOGIE MECC."}], "mer": [{"cls": "5 MROB", "subject": "TECNOLOGIE MECC"}, {"cls": "3AMM", "subject": "MECCANICA"}, {"cls": "4AMM", "subject": "MECCANICA"}, {"cls": "5AMM", "subject": "MECCANICA"}, null], "gio": [null, null, null, null, null], "ven": [{"cls": "5 MROB", "subject": "TECNOLOGIE MECC"}, {"cls": "1 MROB", "subject": "TECNOLOGIE MAT."}, null, null, {"cls": "3AMM", "subject": "MECCANICA"}], "sab": [{"cls": "5AMM", "subject": "MECCANICA"}, {"cls": "3AMM", "subject": "MECCANICA"}, {"cls": "4AMM", "subject": "MECCANICA"}, {"cls": "1 MROB", "subject": "TECNOLOGIE MAT."}, null]}}, "diberardino.luigi": {"full_name": "Prof. Luigi Di Berardino", "dept": "FISICA", "is_itp": false, "days": {"lun": [null, {"cls": "2AMM", "subject": "FISICA"}, {"cls": "2AMM", "subject": "FISICA"}, {"cls": "1AMM", "subject": "FISICA"}, {"cls": "1 MROB", "subject": "FISICA"}], "mar": [null, {"cls": "2 MA/R", "subject": "FISICA"}, {"cls": "2 MA/R", "subject": "FISICA"}, {"cls": "1AEE", "subject": "FISICA"}, {"cls": "2AMM", "subject": "FISICA"}], "mer": [null, null, null, null, null], "gio": [null, null, null, {"cls": "1 MA/R", "subject": "FISICA"}, {"cls": "1AMM", "subject": "FISICA"}], "ven": [null, {"cls": "2 MA/R", "subject": "FISICA"}, {"cls": "1 MROB", "subject": "FISICA"}, {"cls": "1 MA/R", "subject": "FISICA"}, {"cls": "1AEE", "subject": "FISICA"}], "sab": [null, null, null, null, null]}}, "dicenso.sara": {"full_name": "Prof. Sara Di Censo", "dept": "MATEMATICA", "is_itp": false, "days": {"lun": [null, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null], "mar": [{"cls": "3ACM", "subject": "MATEM E COMPL"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "4ACM", "subject": "MATEM E COMPL"}, null, null], "mer": [null, null, null, null, null], "gio": [{"cls": "3ACM", "subject": "MATEM E COMPL"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null, {"cls": "4ACM", "subject": "MATEM E COMPL"}, {"cls": "4ACM", "subject": "MATEM E COMPL"}], "ven": [{"cls": "5ACM", "subject": "MATEMATICA"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null, null], "sab": [{"cls": "5ACM", "subject": "MATEMATICA"}, null, {"cls": "4ACM", "subject": "MATEM E COMPL"}, {"cls": "3ACM", "subject": "MATEM E COMPL"}, null]}}, "dicioccio.felicia": {"full_name": "Prof. Felicia Di Cioccio", "dept": "SCIENZE MOTORIE", "is_itp": false, "days": {"lun": [null, {"cls": "4 MA/R", "subject": "SCIENZE MOT. IN AULA"}, {"cls": "1 MROB", "subject": "SCIENZE MOT. IN AULA"}, null, {"cls": "5 MROB", "subject": "SCIENZE MOT. IN AULA"}], "mar": [null, {"cls": "4ACM / 4AMM", "subject": "SCIENZE MOTORIE"}, {"cls": "3AMM", "subject": "SCIENZE MOTORIE"}, {"cls": "1 MA/R", "subject": "SCIENZE MOTORIE"}, {"cls": "5AMM", "subject": "SCIENZE MOT. IN AULA"}], "mer": [null, {"cls": "2AMM", "subject": "SCIENZE MOTORIE"}, {"cls": "2ACM", "subject": "SCIENZE MOT. IN AULA"}, {"cls": "1 MROB", "subject": "SCIENZE MOTORIE"}, {"cls": "3AMM", "subject": "SCIENZE MOT. IN AULA"}], "gio": [null, null, null, null, null], "ven": [null, {"cls": "2AMM", "subject": "SCIENZE MOT. IN AULA"}, {"cls": "4ACM / 4AMM", "subject": "SCIENZE MOT. IN AULA"}, {"cls": "5AMM", "subject": "SCIENZE MOTORIE"}, {"cls": "1 MA/R", "subject": "SCIENZE MOT. IN AULA"}], "sab": [null, {"cls": "4 MA/R", "subject": "SCIENZE MOTORIE"}, {"cls": "5 MROB", "subject": "SCIENZE MOTORIE"}, {"cls": "2ACM", "subject": "SCIENZE MOTORIE"}, null]}}, "digiacomo.pierluigi": {"full_name": "Prof. Pierluigi Di Giacomo", "dept": "INFORMATICA", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [null, null, {"cls": "1 MA/R", "subject": "TECNOLOGIE INFO."}, null, {"cls": "1 MROB", "subject": "TECNOLOGIE INFO."}], "mer": [null, null, null, null, null], "gio": [null, null, null, null, null], "ven": [null, {"cls": "1 MA/R", "subject": "TECNOLOGIE INFO."}, {"cls": "1 MA/R", "subject": "TECNOLOGIE INFO."}, {"cls": "1 MROB", "subject": "TECNOLOGIE INFO."}, {"cls": "1 MROB", "subject": "TECNOLOGIE INFO."}], "sab": [null, null, null, null, null]}}, "digiamberardino.sara": {"full_name": "Prof. Sara Di Giamberardino", "dept": "MATEMATICA", "is_itp": false, "days": {"lun": [{"cls": "4AEE", "subject": "MATEM E COMPL"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null, {"cls": "3AEE", "subject": "MATEM E COMPL"}, {"cls": "3AEE", "subject": "MATEM E COMPL"}], "mar": [null, null, null, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "4AEE", "subject": "MATEM E COMPL"}], "mer": [{"cls": "5AEE", "subject": "MATEMATICA"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null], "gio": [null, null, null, null, null], "ven": [{"cls": "5AEE", "subject": "MATEMATICA"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null, null, null], "sab": [{"cls": "4AEE", "subject": "MATEM E COMPL"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "3AEE", "subject": "MATEM E COMPL"}, {"cls": "3AEE", "subject": "MATEM E COMPL"}, null]}}, "digiovine.giammarco": {"full_name": "Prof. Giammarco Di Giovine", "dept": "MECCANICA", "is_itp": false, "days": {"lun": [{"cls": "4AMM", "subject": "D.P.O.I."}, null, {"cls": "4 MA/R", "subject": "ROBOTICA/DPPV"}, {"cls": "5AMM", "subject": "D.P.O.I."}, {"cls": "5AMM", "subject": "D.P.O.I."}], "mar": [{"cls": "3 MA/R", "subject": "D.P.O.I."}, {"cls": "5AMM", "subject": "D.P.O.I."}, null, null, null], "mer": [null, null, {"cls": "4 MA/R", "subject": "ROBOTICA/DPPV"}, {"cls": "4 MA/R", "subject": "ROBOTICA/DPPV"}, {"cls": "4AMM", "subject": "D.P.O.I."}], "gio": [null, null, null, null, null], "ven": [{"cls": "3 MA/R", "subject": "D.P.O.I."}, null, {"cls": "3 MA/R", "subject": "ROBOTICA/DPPV"}, {"cls": "3 MA/R", "subject": "ROBOTICA/DPPV"}, {"cls": "5AMM", "subject": "D.P.O.I."}], "sab": [{"cls": "4AMM", "subject": "D.P.O.I."}, {"cls": "5AMM", "subject": "D.P.O.I."}, null, null, null]}}, "diiorio.luisa": {"full_name": "Prof. Luisa Di Iorio", "dept": "DIRITTO", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [null, null, null, null, null], "mer": [null, {"cls": "1AMM", "subject": "DIRITTO"}, {"cls": "2AMM", "subject": "DIRITTO"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}], "gio": [null, null, null, null, null], "ven": [null, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "1AMM", "subject": "DIRITTO"}, {"cls": "2AMM", "subject": "DIRITTO"}], "sab": [null, null, null, null, null]}}, "dimascio.stefano": {"full_name": "Prof. Stefano Di Mascio", "dept": "MECCANICA", "is_itp": false, "days": {"lun": [{"cls": "3AMM", "subject": "TECNOLOGIE MECC"}, {"cls": "3AMM", "subject": "TECNOLOGIE MECC."}, null, {"cls": "4 MA/R", "subject": "TECNOLOGIE MECC."}, {"cls": "4 MA/R", "subject": "TECNOLOGIE MECC."}], "mar": [{"cls": "5AMM", "subject": "TECNOLOGIE MECC"}, {"cls": "4 MA/R", "subject": "TECNOLOGIE MECC."}, {"cls": "4 MA/R", "subject": "TECNOLOGIE MECC."}, null, null], "mer": [null, null, null, {"cls": "3 MA/R", "subject": "TECNOLOGIE MECC."}, {"cls": "3 MA/R", "subject": "TECNOLOGIE MECC."}], "gio": [{"cls": "5AMM", "subject": "TECNOLOGIE MECC"}, {"cls": "5AMM", "subject": "TECNOLOGIE MECC"}, {"cls": "3 MA/R", "subject": "TECNOLOGIE MECC."}, {"cls": "3AMM", "subject": "TECNOLOGIE MECC."}, null], "ven": [null, null, null, null, null], "sab": [{"cls": "3AMM", "subject": "TECNOLOGIE MECC"}, {"cls": "3 MA/R", "subject": "TECNOLOGIE MECC."}, null, {"cls": "5AMM", "subject": "TECNOLOGIE MECC."}, null]}}, "diventura.ramona": {"full_name": "Prof. Ramona Di Ventura", "dept": "INGLESE", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [{"cls": "1AMM", "subject": "INGLESE"}, null, {"cls": "5AMM", "subject": "INGLESE"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}], "mer": [{"cls": "1CMQ", "subject": "INGLESE"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "5AMM", "subject": "INGLESE"}, {"cls": "3AMM", "subject": "INGLESE"}, null], "gio": [{"cls": "1AMM", "subject": "INGLESE"}, {"cls": "3AMM", "subject": "INGLESE"}, {"cls": "5AMM", "subject": "INGLESE"}, null, {"cls": "5ACM", "subject": "INGLESE"}], "ven": [null, null, null, {"cls": "3AMM", "subject": "INGLESE"}, {"cls": "5ACM", "subject": "INGLESE"}], "sab": [{"cls": "1CMQ", "subject": "INGLESE"}, {"cls": "5ACM", "subject": "INGLESE"}, null, null, null]}}, "evangelista.raffaele": {"full_name": "Prof. Raffaele Evangelista", "dept": "AUTOMOTIVE / ROBOTICA", "is_itp": false, "days": {"lun": [{"cls": "4 MA/R", "subject": "SISTEMI E AUTOM."}, null, {"cls": "3 MA/R", "subject": "SISTEMI E AUTOM."}, {"cls": "5 MAUT", "subject": "SISTEMI E AUTOM."}, null], "mar": [{"cls": "4AMM", "subject": "SISTEMI E AUTOM."}, null, {"cls": "3 MA/R", "subject": "SISTEMI E AUTOM."}, {"cls": "3 MA/R", "subject": "SISTEMI E AUTOM."}, {"cls": "5 MAUT", "subject": "SISTEMI E AUTOM."}], "mer": [null, null, null, null, null], "gio": [{"cls": "4AMM", "subject": "SISTEMI E AUTOM."}, {"cls": "5 MAUT", "subject": "SISTEMI E AUTOM."}, null, null, null], "ven": [null, {"cls": "1AMM", "subject": "TECNOLOGIE MAT."}, {"cls": "1AMM", "subject": "FONDAMENTI MECC."}, null, null], "sab": [{"cls": "4 MA/R", "subject": "SISTEMI E AUTOM."}, {"cls": "1AMM", "subject": "FONDAMENTI MECC."}, {"cls": "1AMM", "subject": "TECNOLOGIE MAT."}, null, null]}}, "fabrizi.paola": {"full_name": "Prof. Paola Fabrizi", "dept": "RELIGIONE", "is_itp": false, "days": {"lun": [null, {"cls": "1 MA/R", "subject": "RELIGIONE"}, {"cls": "1CMQ", "subject": "RELIGIONE"}, {"cls": "3 MA/R", "subject": "RELIGIONE"}, {"cls": "2 MA/R", "subject": "RELIGIONE"}], "mar": [null, null, null, null, {"cls": "3AMM", "subject": "RELIGIONE"}], "mer": [null, null, null, null, null], "gio": [null, {"cls": "1AEE", "subject": "RELIGIONE"}, {"cls": "1 MROB", "subject": "RELIGIONE"}, null, {"cls": "5 MAUT", "subject": "RELIGIONE"}], "ven": [null, null, {"cls": "5AMM", "subject": "RELIGIONE"}, {"cls": "4AEE", "subject": "RELIGIONE"}, {"cls": "4 MA/R", "subject": "RELIGIONE"}], "sab": [null, null, null, null, null]}}, "falcone.luca": {"full_name": "Prof. Luca Falcone", "dept": "LETTERE", "is_itp": false, "days": {"lun": [{"cls": "3 MA/R", "subject": "ITALIANO STORIA"}, {"cls": "1 MROB", "subject": "ITALIANO STORIA"}, null, null, null], "mar": [{"cls": "1 MROB", "subject": "ITALIANO STORIA"}, {"cls": "1 MROB", "subject": "ITALIANO STORIA"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null, {"cls": "3 MA/R", "subject": "ITALIANO STORIA"}], "mer": [null, null, null, {"cls": "4AEE", "subject": "STORIA"}, {"cls": "4AEE", "subject": "STORIA"}], "gio": [{"cls": "3 MA/R", "subject": "ITALIANO STORIA"}, {"cls": "3 MA/R", "subject": "ITALIANO STORIA"}, {"cls": "1 MA/R", "subject": "STORIA"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null], "ven": [null, {"cls": "4AEE", "subject": "ITALIANO"}, {"cls": "4AEE", "subject": "ITALIANO"}, null, null], "sab": [{"cls": "1 MROB", "subject": "ITALIANO STORIA"}, {"cls": "1 MROB", "subject": "ITALIANO STORIA"}, null, {"cls": "3 MA/R", "subject": "ITALIANO STORIA"}, null]}}, "federico.annalucia": {"full_name": "Prof. Anna Lucia Federico", "dept": "INGLESE", "is_itp": false, "days": {"lun": [null, null, {"cls": "3AEE", "subject": "INGLESE"}, {"cls": "5 MROB", "subject": "INGLESE"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}], "mar": [{"cls": "1 MA/R", "subject": "INGLESE"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null, {"cls": "5AEE", "subject": "INGLESE"}, {"cls": "3AEE", "subject": "INGLESE"}], "mer": [{"cls": "2 MA/R", "subject": "INGLESE"}, {"cls": "5 MROB", "subject": "INGLESE"}, null, null, null], "gio": [{"cls": "1 MA/R", "subject": "INGLESE"}, {"cls": "3AEE", "subject": "INGLESE"}, {"cls": "5AEE", "subject": "INGLESE"}, null, {"cls": "5 MROB", "subject": "INGLESE"}], "ven": [null, null, null, null, null], "sab": [{"cls": "2 MA/R", "subject": "INGLESE"}, {"cls": "5AEE", "subject": "INGLESE"}, null, null, null]}}, "ferrauto.caterina": {"full_name": "Prof. Caterina Ferrauto", "dept": "DIRITTO", "is_itp": false, "days": {"lun": [{"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null, {"cls": "2 MA/R", "subject": "DIRITTO"}, {"cls": "1AEE", "subject": "DIRITTO"}, {"cls": "2AEE", "subject": "DIRITTO"}], "mar": [null, null, null, null, null], "mer": [null, {"cls": "1 MROB", "subject": "DIRITTO"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "2ACM", "subject": "DIRITTO"}, {"cls": "2 MA/R", "subject": "DIRITTO"}], "gio": [null, null, {"cls": "1AEE", "subject": "DIRITTO"}, {"cls": "1CMQ", "subject": "DIRITTO"}, {"cls": "1 MA/R", "subject": "DIRITTO"}], "ven": [null, null, null, {"cls": "2AEE", "subject": "DIRITTO"}, {"cls": "2ACM", "subject": "DIRITTO"}], "sab": [{"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "1CMQ", "subject": "DIRITTO"}, {"cls": "1 MROB", "subject": "DIRITTO"}, {"cls": "1 MA/R", "subject": "DIRITTO"}, null]}}, "fischione.miranda": {"full_name": "Prof. Miranda Fischione", "dept": "MATEMATICA", "is_itp": false, "days": {"lun": [{"cls": "1 MROB", "subject": "MATEMATICA"}, {"cls": "2 MA/R", "subject": "MATEMATICA"}, null, null, null], "mar": [null, null, null, null, null], "mer": [{"cls": "1 MROB", "subject": "MATEMATICA"}, null, {"cls": "2 MA/R", "subject": "MATEMATICA"}, {"cls": "2 MA/R", "subject": "MATEMATICA"}, {"cls": "4 MA/R", "subject": "COMPLEMENTI MAT."}], "gio": [null, null, {"cls": "2 MA/R", "subject": "MATEMATICA"}, null, {"cls": "1 MROB", "subject": "MATEMATICA"}], "ven": [null, null, null, null, null], "sab": [null, null, null, null, null]}}, "guadagnoli.francesco": {"full_name": "Prof. Francesco Guadagnoli", "dept": "ELETTRONICA", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [null, null, null, null, null], "mer": [null, {"cls": "1AEE", "subject": "TECNOLOGIE INFO."}, {"cls": "1AEE", "subject": "TECNOLOGIE INFO."}, {"cls": "3AEE", "subject": "ELETTROTECNICA"}, {"cls": "3AEE", "subject": "ELETTROTECNICA"}], "gio": [null, null, null, null, null], "ven": [{"cls": "3AEE", "subject": "ELETTROTECNICA"}, {"cls": "3AEE", "subject": "ELETTROTECNICA"}, null, {"cls": "1AEE", "subject": "TECNOLOGIE INFO."}, null], "sab": [{"cls": "3AEE", "subject": "ELETTROTECNICA"}, {"cls": "3AEE", "subject": "ELETTROTECNICA"}, null, null, null]}}, "iezzi.iolanda": {"full_name": "Prof. Iolanda Iezzi", "dept": "SCIENZE MOTORIE", "is_itp": false, "days": {"lun": [null, {"cls": "1CMQ", "subject": "SCIENZE MOTORIE"}, {"cls": "5ACM", "subject": "SCIENZE MOTORIE"}, {"cls": "2 MA/R", "subject": "SCIENZE MOT. IN AULA"}, {"cls": "3 MA/R", "subject": "SCIENZE MOT. IN AULA"}], "mar": [null, {"cls": "3 MA/R", "subject": "SCIENZE MOTORIE"}, {"cls": "5AEE", "subject": "SCIENZE MOTORIE"}, {"cls": "2 MA/R", "subject": "SCIENZE MOTORIE"}, {"cls": "5ACM", "subject": "SCIENZE MOT. IN AULA"}], "mer": [null, {"cls": "1CMQ", "subject": "SCIENZE MOT. IN AULA"}, null, {"cls": "1AEE", "subject": "SCIENZE MOT. IN AULA"}, {"cls": "3ACM", "subject": "SCIENZE MOT. IN AULA"}], "gio": [null, null, null, {"cls": "1AEE", "subject": "SCIENZE MOTORIE"}, {"cls": "2AEE", "subject": "SCIENZE MOTORIE"}], "ven": [null, {"cls": "5AEE", "subject": "SCIENZE MOT. IN AULA"}, {"cls": "3ACM", "subject": "SCIENZE MOTORIE"}, null, {"cls": "2AEE", "subject": "SCIENZE MOT. IN AULA"}], "sab": [null, null, null, null, null]}}, "lattanzio.debora": {"full_name": "Prof. Debora Lattanzio", "dept": "INGLESE", "is_itp": false, "days": {"lun": [{"cls": "2ACM", "subject": "INGLESE"}, {"cls": "3 MA/R", "subject": "INGLESE"}, {"cls": "5 MAUT", "subject": "INGLESE"}, null, null], "mar": [null, null, {"cls": "3ACM", "subject": "INGLESE"}, {"cls": "5 MAUT", "subject": "INGLESE"}, {"cls": "4 MA/R", "subject": "INGLESE"}], "mer": [{"cls": "1AEE", "subject": "INGLESE"}, {"cls": "4 MA/R", "subject": "INGLESE"}, null, null, null], "gio": [{"cls": "2ACM", "subject": "INGLESE"}, null, {"cls": "4 MA/R", "subject": "INGLESE"}, {"cls": "3ACM", "subject": "INGLESE"}, {"cls": "3 MA/R", "subject": "INGLESE"}], "ven": [{"cls": "1AEE", "subject": "INGLESE"}, {"cls": "3 MA/R", "subject": "INGLESE"}, {"cls": "5 MAUT", "subject": "INGLESE"}, null, {"cls": "3ACM", "subject": "INGLESE"}], "sab": [null, null, null, null, null]}}, "liberatore.walter": {"full_name": "Prof. Walter Liberatore", "dept": "CHIMICA", "is_itp": false, "days": {"lun": [{"cls": "5ACM", "subject": "TECNOLOGIE CHIMICHE"}, null, {"cls": "3ACM", "subject": "TECNOLOGIE CHIMICHE"}, {"cls": "3ACM", "subject": "TECNOLOGIE CHIMICHE"}, {"cls": "2ACM", "subject": "CHIMICA"}], "mar": [{"cls": "4ACM", "subject": "TECNOLOGIE CHIMICHE"}, {"cls": "3ACM", "subject": "TECNOLOGIE CHIMICHE"}, null, null, null], "mer": [null, null, null, null, null], "gio": [{"cls": "5ACM", "subject": "TECNOLOGIE CHIMICHE"}, {"cls": "5ACM", "subject": "TECNOLOGIE CH"}, {"cls": "4ACM", "subject": "TECNOLOGIE CH"}, null, {"cls": "2ACM", "subject": "CHIMICA"}], "ven": [null, null, {"cls": "5ACM", "subject": "TECNOLOGIE CH"}, {"cls": "4ACM", "subject": "TECNOLOGIE CH"}, null], "sab": [{"cls": "4ACM", "subject": "TECNOLOGIE CHIMICHE"}, {"cls": "2ACM", "subject": "CHIMICA"}, {"cls": "3ACM", "subject": "TECNOLOGIE CHIMICHE"}, {"cls": "5ACM", "subject": "TECNOLOGIE CHIMICHE"}, null]}}, "manna.valeria": {"full_name": "Prof. Valeria Manna", "dept": "SCIENZE", "is_itp": false, "days": {"lun": [null, null, {"cls": "1 MA/R", "subject": "SCIENZE"}, {"cls": "1 MROB", "subject": "SCIENZE"}, {"cls": "1AMM", "subject": "SCIENZE"}], "mar": [null, {"cls": "1CMQ", "subject": "SCIENZE"}, {"cls": "2ACM", "subject": "SCIENZE"}, null, {"cls": "2 MA/R", "subject": "SCIENZE"}], "mer": [null, {"cls": "2AEE", "subject": "SCIENZE"}, {"cls": "1AMM", "subject": "SCIENZE"}, {"cls": "1 MA/R", "subject": "SCIENZE"}, {"cls": "1 MROB", "subject": "SCIENZE"}], "gio": [null, null, null, null, null], "ven": [null, {"cls": "2AEE", "subject": "SCIENZE"}, {"cls": "2 MA/R", "subject": "SCIENZE"}, {"cls": "2ACM", "subject": "SCIENZE"}, {"cls": "1CMQ", "subject": "SCIENZE"}], "sab": [null, null, null, null, null]}}, "mariani.monica": {"full_name": "Prof. Monica Mariani", "dept": "INGLESE", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [{"cls": "2AMM", "subject": "INGLESE"}, {"cls": "2AEE", "subject": "INGLESE"}, {"cls": "4AEE", "subject": "INGLESE"}, {"cls": "4ACM / 4AMM", "subject": "INGLESE"}, null], "mer": [{"cls": "2AMM", "subject": "INGLESE"}, null, null, null, null], "gio": [{"cls": "1 MROB", "subject": "INGLESE"}, {"cls": "2AEE", "subject": "INGLESE"}, {"cls": "4AEE", "subject": "INGLESE"}, null, null], "ven": [{"cls": "1 MROB", "subject": "INGLESE"}, {"cls": "4ACM / 4AMM", "subject": "INGLESE"}, null, null, null], "sab": [null, {"cls": "2AEE", "subject": "INGLESE"}, {"cls": "4AEE", "subject": "INGLESE"}, {"cls": "4ACM / 4AMM", "subject": "INGLESE"}, null]}}, "mascarucci.maria": {"full_name": "Prof. Maria Mascarucci", "dept": "DISEGNO / TTRG", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [null, null, {"cls": "1CMQ", "subject": "T.T.R.G."}, {"cls": "2ACM", "subject": "T.T.R.G."}, {"cls": "2ACM", "subject": "T.T.R.G."}], "mer": [null, null, null, null, null], "gio": [null, null, null, {"cls": "2ACM", "subject": "T.T.R.G."}, {"cls": "1CMQ", "subject": "T.T.R.G."}], "ven": [null, null, null, null, null], "sab": [null, null, null, null, null]}}, "mascio.fabio": {"full_name": "Prof. Fabio Mascio", "dept": "ELETTRONICA", "is_itp": false, "days": {"lun": [{"cls": "1AEE", "subject": "FONDAMENTI ELETTR."}, {"cls": "1AEE", "subject": "FONDAMENTI"}, null, {"cls": "5AEE", "subject": "TPSEE"}, {"cls": "5AEE", "subject": "TPSEE"}], "mar": [{"cls": "4AEE", "subject": "ELETTROTECNICA"}, {"cls": "4AEE", "subject": "ELETTROTECNICA"}, null, {"cls": "1CMQ", "subject": "TECNOLOGIE INFO."}, {"cls": "1CMQ", "subject": "TECNOLOGIE INFO."}], "mer": [{"cls": "4AEE", "subject": "ELETTROTECNICA"}, {"cls": "4AEE", "subject": "ELETTROTECNICA"}, {"cls": "5AEE", "subject": "TPSEE"}, null, null], "gio": [{"cls": "1AEE", "subject": "FONDAMENTI ELETTR."}, {"cls": "5AEE", "subject": "TPSEE"}, null, null, null], "ven": [null, null, {"cls": "5AEE", "subject": "TPSEE"}, {"cls": "5AEE", "subject": "TPSEE"}, {"cls": "4AEE", "subject": "ELETTROTECNICA"}], "sab": [null, null, null, null, null]}}, "mascitti.valentina": {"full_name": "Prof. Valentina Mascitti", "dept": "MECCANICA", "is_itp": false, "days": {"lun": [{"cls": "5 MAUT", "subject": "MECCANICA"}, null, null, {"cls": "1 MA/R", "subject": "FONDAMENTI MECC."}, {"cls": "3AMM", "subject": "SISTEMI E AUTOM."}], "mar": [null, null, null, {"cls": "5AMM", "subject": "SISTEMI E AUTOM."}, null], "mer": [{"cls": "3AMM", "subject": "SISTEMI E AUTOM"}, {"cls": "1 MA/R", "subject": "TECNOLOGIE MAT."}, null, null, {"cls": "5AMM", "subject": "SISTEMI E AUTOM."}], "gio": [{"cls": "5 MAUT", "subject": "MECCANICA"}, {"cls": "1 MA/R", "subject": "TECNOLOGIE MAT."}, null, {"cls": "5 MROB", "subject": "D.P.O.I."}, null], "ven": [{"cls": "3AMM", "subject": "SISTEMI E AUTOM"}, {"cls": "5 MROB", "subject": "D.P.O.I."}, {"cls": "5 MROB", "subject": "D.P.O.I."}, null, null], "sab": [null, null, {"cls": "1 MA/R", "subject": "FONDAMENTI MECC."}, {"cls": "5 MROB", "subject": "D.P.O.I."}, null]}}, "mazzara.lucia": {"full_name": "Prof. Lucia Mazzara", "dept": "LETTERE", "is_itp": false, "days": {"lun": [null, null, null, {"cls": "2AMM", "subject": "ITALIANO STORIA"}, {"cls": "2AMM", "subject": "ITALIANO STORIA"}], "mar": [{"cls": "2ACM", "subject": "ITALIANO STORIA"}, {"cls": "2AMM", "subject": "ITALIANO STORIA"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null, null], "mer": [null, null, null, null, null], "gio": [{"cls": "2AMM", "subject": "ITALIANO STORIA"}, {"cls": "2ACM", "subject": "ITALIANO STORIA"}, {"cls": "2ACM", "subject": "ITALIANO STORIA"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null], "ven": [{"cls": "2AMM", "subject": "ITALIANO STORIA"}, {"cls": "2ACM", "subject": "ITALIANO STORIA"}, null, null, null], "sab": [{"cls": "2ACM", "subject": "ITALIANO STORIA"}, null, null, null, null]}}, "monterisi.savino": {"full_name": "Prof. Savino Monterisi", "dept": "GEOGRAFIA", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [null, {"cls": "1AMM", "subject": "GEOGRAFIA"}, {"cls": "1AEE", "subject": "GEOGRAFIA"}, {"cls": "1 MROB", "subject": "GEOGRAFIA"}, null], "mer": [null, null, {"cls": "1 MA/R", "subject": "GEOGRAFIA"}, null, {"cls": "1CMQ", "subject": "GEOGRAFIA"}], "gio": [null, null, null, null, null], "ven": [null, null, null, null, null], "sab": [null, null, null, null, null]}}, "nardella.marco": {"full_name": "Prof. Marco Nardella", "dept": "CHIMICA", "is_itp": false, "days": {"lun": [{"cls": "4ACM", "subject": "CHIMICA ANALIT"}, {"cls": "4ACM", "subject": "CHIMICA ANALIT"}, null, null, null], "mar": [null, null, {"cls": "1AMM", "subject": "CHIMICA"}, {"cls": "5ACM", "subject": "CHIMICA ORGANICA"}, null], "mer": [{"cls": "2ACM", "subject": "S.T.A. CHIMICA"}, null, {"cls": "5ACM", "subject": "CHIMICA ORGANICA"}, {"cls": "5ACM", "subject": "CHIMICA ORGANICA"}, {"cls": "5ACM", "subject": "CHIMICA ANALITICA"}], "gio": [{"cls": "4ACM", "subject": "CHIMICA ANALIT"}, {"cls": "1CMQ", "subject": "CHIMICA"}, {"cls": "1CMQ", "subject": "CHIMICA"}, {"cls": "1AMM", "subject": "CHIMICA"}, null], "ven": [{"cls": "2ACM", "subject": "S.T.A. CHIMICA"}, null, {"cls": "1CMQ", "subject": "CHIMICA"}, {"cls": "1CMQ", "subject": "CHIMICA"}, {"cls": "4ACM", "subject": "CHIMICA ANALITICA"}], "sab": [null, null, null, null, null]}}, "paciocco.marco": {"full_name": "Prof. Marco Paciocco", "dept": "AUTOMOTIVE / ROBOTICA", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [{"cls": "5 MROB", "subject": "ROBOTICA"}, {"cls": "5 MROB", "subject": "SISTEMI E AUTOM."}, null, null, null], "mer": [null, null, null, null, null], "gio": [null, {"cls": "5 MROB", "subject": "SISTEMI E AUTOM."}, null, null, null], "ven": [null, {"cls": "5AMM", "subject": "SISTEMI E AUTOM."}, null, null, null], "sab": [{"cls": "5 MROB", "subject": "ROBOTICA"}, {"cls": "5 MROB", "subject": "SISTEMI E AUTOM."}, null, null, null]}}, "pasqua.franca": {"full_name": "Prof. Franca Pasqua", "dept": "RELIGIONE", "is_itp": false, "days": {"lun": [null, {"cls": "3AEE", "subject": "RELIGIONE"}, {"cls": "1AMM", "subject": "RELIGIONE"}, {"cls": "5ACM", "subject": "RELIGIONE"}, {"cls": "3ACM", "subject": "RELIGIONE"}], "mar": [null, null, null, null, null], "mer": [null, null, null, {"cls": "4ACM / 4AMM", "subject": "RELIGIONE"}, {"cls": "2ACM", "subject": "RELIGIONE"}], "gio": [null, null, null, null, {"cls": "2AMM", "subject": "RELIGIONE"}], "ven": [null, null, {"cls": "2AEE", "subject": "RELIGIONE"}, {"cls": "5 MROB", "subject": "RELIGIONE"}, {"cls": "5AEE", "subject": "RELIGIONE"}], "sab": [null, null, null, null, null]}}, "petrilli.antonio": {"full_name": "Prof. Antonio Petrilli", "dept": "ELETTRONICA", "is_itp": false, "days": {"lun": [{"cls": "5AEE", "subject": "ELETTROTECNICA"}, {"cls": "4AEE", "subject": "SISTEMI AUTOMATI"}, {"cls": "4AEE", "subject": "SISTEMI AUTOMATI"}, null, null], "mar": [{"cls": "5AEE", "subject": "ELETTROTECNICA"}, {"cls": "5AEE", "subject": "ELETTROTECNICA"}, {"cls": "3AEE", "subject": "SISTEMI AUTOMATICI"}, {"cls": "3AEE", "subject": "SISTEMI AUTOMATICI"}, null], "mer": [null, null, {"cls": "3AEE", "subject": "SISTEMI AUTOMATICI"}, {"cls": "1AMM", "subject": "TECNOLOGIE INFO."}, {"cls": "1AMM", "subject": "TECNOLOGIE INFO."}], "gio": [{"cls": "4AEE", "subject": "SISTEMI AUTOMATICI"}, null, {"cls": "1AMM", "subject": "TECNOLOGIE INFO."}, {"cls": "5AEE", "subject": "ELETTROTECNICA"}, {"cls": "5AEE", "subject": "ELETTROTECNICA"}], "ven": [{"cls": "4AEE", "subject": "SISTEMI AUTOMATICI"}, null, {"cls": "3AEE", "subject": "SISTEMI AUTOMATICI"}, null, null], "sab": [null, null, null, null, null]}}, "piccirilli.stefania": {"full_name": "Prof. Stefania Piccirilli", "dept": "LETTERE", "is_itp": false, "days": {"lun": [null, {"cls": "5AMM", "subject": "ITALIANO STORIA"}, {"cls": "5AEE", "subject": "ITALIANO STORIA"}, null, null], "mar": [null, null, null, null, null], "mer": [{"cls": "5AMM", "subject": "ITALIANO STORIA"}, {"cls": "5AMM", "subject": "ITALIANO STORIA"}, null, {"cls": "5AEE", "subject": "ITALIANO STORIA"}, {"cls": "5AEE", "subject": "ITALIANO STORIA"}], "gio": [{"cls": "5AEE", "subject": "ITALIANO STORIA"}, null, null, null, null], "ven": [{"cls": "5AMM", "subject": "ITALIANO STORIA"}, null, null, null, null], "sab": [{"cls": "5AEE", "subject": "ITALIANO STORIA"}, null, {"cls": "5AMM", "subject": "ITALIANO STORIA"}, null, null]}}, "roselli.michele": {"full_name": "Prof. Michele Roselli", "dept": "ELETTRONICA", "is_itp": false, "days": {"lun": [{"cls": "3AEE", "subject": "TPSEE"}, {"cls": "5AEE", "subject": "SISTEMI AUTOMATICI"}, null, {"cls": "4AEE", "subject": "TPSEE"}, {"cls": "4AEE", "subject": "TPSEE"}], "mar": [null, null, null, {"cls": "4AEE", "subject": "TPSEE"}, {"cls": "5AEE", "subject": "SISTEMI AUTOMATICI"}], "mer": [{"cls": "3AEE", "subject": "TPSEE"}, {"cls": "5AEE", "subject": "SISTEMI AUTOMATICI"}, null, null, null], "gio": [{"cls": "2AEE", "subject": "S.T.A. ELETTRONICA"}, null, {"cls": "3AEE", "subject": "TPSEE"}, {"cls": "3AEE", "subject": "TPSEE"}, {"cls": "4AEE", "subject": "TPSEE"}], "ven": [null, null, null, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, null], "sab": [{"cls": "2AEE", "subject": "S.T.A. ELETTRONICA"}, {"cls": "4AEE", "subject": "TPSEE"}, {"cls": "5AEE", "subject": "SISTEMI AUTOMATICI"}, {"cls": "5AEE", "subject": "SISTEMI AUTOMATICI"}, null]}}, "rucci.piero": {"full_name": "Prof. Piero Rucci", "dept": "MECCANICA", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [{"cls": "5 MAUT", "subject": "DPPV"}, {"cls": "3AMM", "subject": "D.P.O.I."}, null, null, null], "mer": [{"cls": "3 MA/R", "subject": "MECCANICA"}, {"cls": "5 MAUT", "subject": "TECNOLOGIE MECC."}, {"cls": "5 MAUT", "subject": "TECNOLOGIE MECC."}, null, {"cls": "5 MAUT", "subject": "TECNOLOGIE MECC."}], "gio": [null, null, null, {"cls": "4AMM", "subject": "TECNOLOGIE MECC."}, {"cls": "4AMM", "subject": "TECNOLOGIE MECC."}], "ven": [{"cls": "5 MAUT", "subject": "DPPV"}, {"cls": "5 MAUT", "subject": "TECNOLOGIE MECC."}, null, {"cls": "4AMM", "subject": "TECNOLOGIE MECC."}, {"cls": "4AMM", "subject": "TECNOLOGIE MECC."}], "sab": [{"cls": "3 MA/R", "subject": "MECCANICA"}, {"cls": "4AMM", "subject": "TECNOLOGIE MECC."}, {"cls": "3AMM", "subject": "D.P.O.I."}, {"cls": "3AMM", "subject": "D.P.O.I."}, null]}}, "sabatini.leonardo": {"full_name": "Prof. Leonardo Sabatini", "dept": "MATEMATICA", "is_itp": false, "days": {"lun": [{"cls": "2AMM", "subject": "MATEMATICA"}, null, {"cls": "5 MROB", "subject": "MATEMATICA"}, {"cls": "2ACM", "subject": "MATEMATICA"}, null], "mar": [{"cls": "1CMQ", "subject": "MATEMATICA"}, {"cls": "2ACM", "subject": "MATEMATICA"}, {"cls": "5 MROB", "subject": "MATEMATICA"}, {"cls": "2AMM", "subject": "MATEMATICA"}, null], "mer": [null, null, null, null, null], "gio": [{"cls": "1CMQ", "subject": "MATEMATICA"}, {"cls": "4 MA/R", "subject": "MATEMATICA"}, null, null, null], "ven": [null, null, {"cls": "2ACM", "subject": "MATEMATICA"}, {"cls": "4 MA/R", "subject": "MATEMATICA"}, {"cls": "5 MROB", "subject": "MATEMATICA"}], "sab": [{"cls": "2AMM", "subject": "MATEMATICA"}, null, {"cls": "2ACM", "subject": "MATEMATICA"}, {"cls": "4 MA/R", "subject": "MATEMATICA"}, {"cls": "1CMQ", "subject": "MATEMATICA"}]}}, "sambuco.nazzareno": {"full_name": "Prof. Nazzareno Sambuco", "dept": "CHIMICA", "is_itp": false, "days": {"lun": [null, null, {"cls": "4ACM", "subject": "CHIMICA ORGANICA"}, {"cls": "4ACM", "subject": "CHIMICA ORGANICA"}, {"cls": "4ACM", "subject": "CHIMICA ORGANICA"}], "mar": [{"cls": "5ACM", "subject": "CHIMICA ANALIT"}, {"cls": "5ACM", "subject": "CHIMICA ANALIT"}, {"cls": "5ACM", "subject": "CHIMICA ANALIT"}, {"cls": "3ACM", "subject": "CHIMICA ORGANICA"}, {"cls": "3ACM", "subject": "CHIMICA ORGANICA"}], "mer": [{"cls": "5ACM", "subject": "CHIMICA ANALIT"}, {"cls": "5ACM", "subject": "CHIMICA ANALIT"}, {"cls": "4ACM", "subject": "CHIMICA ORGANICA"}, null, {"cls": "4ACM", "subject": "CHIMICA ANALITICA"}], "gio": [null, null, null, null, null], "ven": [{"cls": "3ACM", "subject": "CHIMICA ORGANICA"}, {"cls": "5ACM", "subject": "CHIMICA ANALITICA"}, null, null, null], "sab": [{"cls": "3ACM", "subject": "CHIMICA ORGANICA"}, {"cls": "4ACM", "subject": "CHIMICA ORGANICA"}, null, null, null]}}, "santangelo.marco": {"full_name": "Prof. Marco Santangelo", "dept": "MECCANICA", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [{"cls": "2 MA/R", "subject": "S.T.A. MECCANICA"}, null, {"cls": "2AMM", "subject": "S.T.A. MECCANICA"}, null, null], "mer": [null, null, null, {"cls": "2AMM", "subject": "S.T.A. MECCANICA"}, null], "gio": [null, null, null, null, null], "ven": [{"cls": "2 MA/R", "subject": "S.T.A. MECCANICA"}, null, {"cls": "2AMM", "subject": "S.T.A. MECCANICA"}, null, null], "sab": [null, null, null, null, null]}}, "santarelli.fabrizio": {"full_name": "Prof. Fabrizio Santarelli", "dept": "CHIMICA / SCIENZE", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [null, null, null, null, null], "mer": [null, null, null, null, {"cls": "2AMM", "subject": "CHIMICA"}], "gio": [null, null, {"cls": "2AMM", "subject": "SCIENZE"}, {"cls": "2AMM", "subject": "CHIMICA"}, {"cls": "1AEE", "subject": "CHIMICA"}], "ven": [null, null, {"cls": "1AEE", "subject": "SCIENZE"}, {"cls": "2AMM", "subject": "CHIMICA"}, null], "sab": [null, {"cls": "2AMM", "subject": "SCIENZE"}, {"cls": "1AEE", "subject": "CHIMICA"}, {"cls": "1AEE", "subject": "SCIENZE"}, null]}}, "schiavo.marina": {"full_name": "Prof. Marina Schiavo", "dept": "SCIENZE MOTORIE", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [null, null, null, null, null], "mer": [null, null, {"cls": "4AEE", "subject": "SCIENZE MOT. IN AULA"}, {"cls": "5 MAUT", "subject": "SCIENZE MOT. IN AULA"}, null], "gio": [null, {"cls": "1AMM", "subject": "SCIENZE MOTORIE"}, {"cls": "5 MAUT", "subject": "SCIENZE MOTORIE"}, {"cls": "4AEE", "subject": "SCIENZE MOTORIE"}, {"cls": "3AEE", "subject": "SCIENZE MOTORIE"}], "ven": [null, null, null, {"cls": "3AEE", "subject": "SCIENZE MOT. IN AULA"}, {"cls": "1AMM", "subject": "SCIENZE MOT. IN AULA"}], "sab": [null, null, null, null, null]}}, "sciarra.santa": {"full_name": "Prof. Santa Sciarra", "dept": "LETTERE", "is_itp": false, "days": {"lun": [{"cls": "2 MA/R", "subject": "ITALIANO STORIA"}, {"cls": "5ACM", "subject": "ITALIANO STORIA"}, null, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "5ACM", "subject": "ITALIANO STORIA"}], "mar": [null, null, null, null, {"cls": "1 MA/R", "subject": "STORIA"}], "mer": [{"cls": "1 MA/R", "subject": "ITALIANO"}, {"cls": "2 MA/R", "subject": "ITALIANO STORIA"}, null, null, null], "gio": [{"cls": "2 MA/R", "subject": "ITALIANO STORIA"}, {"cls": "2 MA/R", "subject": "ITALIANO STORIA"}, {"cls": "5ACM", "subject": "ITALIANO STORIA"}, {"cls": "5ACM", "subject": "ITALIANO STORIA"}, null], "ven": [null, null, null, {"cls": "5ACM", "subject": "ITALIANO STORIA"}, {"cls": "2 MA/R", "subject": "ITALIANO STORIA"}], "sab": [{"cls": "1 MA/R", "subject": "ITALIANO"}, {"cls": "1 MA/R", "subject": "ITALIANO"}, {"cls": "5ACM", "subject": "ITALIANO STORIA"}, null, null]}}, "stampone.agata": {"full_name": "Prof. Agata Stampone", "dept": "LETTERE", "is_itp": false, "days": {"lun": [null, null, null, null, null], "mar": [{"cls": "3AEE", "subject": "ITALIANO STORIA"}, {"cls": "3AEE", "subject": "ITALIANO STORIA"}, {"cls": "2AEE", "subject": "ITALIANO STORIA"}, null, null], "mer": [{"cls": "2AEE", "subject": "ITALIANO STORIA"}, {"cls": "3AEE", "subject": "ITALIANO STORIA"}, {"cls": "3ACM", "subject": "ITALIANO STORIA"}, {"cls": "3ACM", "subject": "ITALIANO STORIA"}, null], "gio": [{"cls": "3AEE", "subject": "ITALIANO STORIA"}, {"cls": "3ACM", "subject": "ITALIANO STORIA"}, null, null, null], "ven": [{"cls": "2AEE", "subject": "ITALIANO STORIA"}, {"cls": "3ACM", "subject": "ITALIANO STORIA"}, null, {"cls": "3ACM", "subject": "ITALIANO STORIA"}, {"cls": "3AEE", "subject": "ITALIANO STORIA"}], "sab": [null, {"cls": "3ACM", "subject": "ITALIANO STORIA"}, {"cls": "2AEE", "subject": "ITALIANO STORIA"}, {"cls": "2AEE", "subject": "ITALIANO STORIA"}, null]}}, "vallera.alessandra": {"full_name": "Prof. Alessandra Vallera", "dept": "LETTERE", "is_itp": false, "days": {"lun": [{"cls": "1AMM", "subject": "ITALIANO STORIA"}, {"cls": "1AMM", "subject": "ITALIANO STORIA"}, null, null, null], "mar": [null, null, null, {"cls": "4 MA/R", "subject": "ITALIANO STORIA"}, {"cls": "1AMM", "subject": "ITALIANO STORIA"}], "mer": [null, null, null, null, null], "gio": [null, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "OP", "subject": "Ora a Disposizione (OP)"}, {"cls": "4 MA/R", "subject": "ITALIANO STORIA"}, {"cls": "4 MA/R", "subject": "ITALIANO STORIA"}], "ven": [{"cls": "1AMM", "subject": "ITALIANO STORIA"}, {"cls": "4 MA/R", "subject": "ITALIANO STORIA"}, {"cls": "4 MA/R", "subject": "ITALIANO STORIA"}, null, null], "sab": [null, null, {"cls": "4 MA/R", "subject": "ITALIANO STORIA"}, {"cls": "1AMM", "subject": "ITALIANO STORIA"}, null]}}, "buccilli.salvatore": {"full_name": "ITP Salvatore Buccilli", "dept": "ITP AUTOMOTIVE / ROBOTICA", "is_itp": true, "days": {"lun": [null, null, {"cls": "4 MA/R", "subject": "ROBOTICA/DPPV"}, {"cls": "5 MAUT", "subject": "SISTEMI E AUTOM."}, null], "mar": [{"cls": "5 MROB", "subject": "ROBOTICA"}, null, null, {"cls": "5AMM", "subject": "SISTEMI E AUTOM."}, {"cls": "5 MAUT", "subject": "SISTEMI E AUTOM."}], "mer": [{"cls": "3AMM", "subject": "SISTEMI E AUTOM"}, null, {"cls": "4 MA/R", "subject": "ROBOTICA/DPPV"}, {"cls": "4 MA/R", "subject": "ROBOTICA/DPPV"}, null], "gio": [null, {"cls": "5 MAUT", "subject": "SISTEMI E AUTOM."}, null, null, null], "ven": [{"cls": "3AMM", "subject": "SISTEMI E AUTOM"}, {"cls": "5AMM", "subject": "SISTEMI E AUTOM."}, {"cls": "3 MA/R", "subject": "ROBOTICA/DPPV"}, {"cls": "3 MA/R", "subject": "ROBOTICA/DPPV"}, null], "sab": [{"cls": "5 MROB", "subject": "ROBOTICA"}, {"cls": "2 MA/R", "subject": "T.T.R.G."}, null, null, null]}}, "dibacco.antonio": {"full_name": "ITP Antonio Di Bacco", "dept": "ITP MECCANICA", "is_itp": true, "days": {"lun": [{"cls": "4 MA/R", "subject": "SISTEMI E AUTOM."}, {"cls": "4AMM", "subject": "MECCANICA"}, {"cls": "4AMM", "subject": "MECCANICA"}, {"cls": "1 MA/R", "subject": "FONDAMENTI MECC."}, null], "mar": [{"cls": "5 MAUT", "subject": "DPPV"}, {"cls": "5 MAUT", "subject": "D.P.O.I."}, {"cls": "1 MROB", "subject": "FONDAMENTI MECC."}, {"cls": "3AMM", "subject": "MECCANICA"}, null], "mer": [null, null, null, null, null], "gio": [null, {"cls": "2AMM", "subject": "T.T.R.G."}, {"cls": "2AEE", "subject": "T.T.R.G."}, null, null], "ven": [{"cls": "5 MAUT", "subject": "DPPV"}, {"cls": "5 MROB", "subject": "D.P.O.I."}, null, null, null], "sab": [{"cls": "4 MA/R", "subject": "SISTEMI E AUTOM."}, {"cls": "3AMM", "subject": "MECCANICA"}, {"cls": "5 MAUT", "subject": "D.P.O.I."}, null, null]}}, "dicesare.pasqualino": {"full_name": "ITP Pasqualino Di Cesare", "dept": "ITP MECCANICA", "is_itp": true, "days": {"lun": [null, null, null, {"cls": "4 MA/R", "subject": "TECNOLOGIE MECC."}, {"cls": "4 MA/R", "subject": "TECNOLOGIE MECC."}], "mar": [{"cls": "5AMM", "subject": "TECNOLOGIE MECC"}, {"cls": "4 MA/R", "subject": "TECNOLOGIE MECC."}, null, null, null], "mer": [{"cls": "5 MROB", "subject": "TECNOLOGIE MECC"}, {"cls": "5 MAUT", "subject": "TECNOLOGIE MECC."}, {"cls": "5 MAUT", "subject": "TECNOLOGIE MECC."}, null, null], "gio": [{"cls": "5AMM", "subject": "TECNOLOGIE MECC"}, {"cls": "5AMM", "subject": "TECNOLOGIE MECC"}, null, {"cls": "4AMM", "subject": "TECNOLOGIE MECC."}, {"cls": "4AMM", "subject": "TECNOLOGIE MECC."}], "ven": [{"cls": "5 MROB", "subject": "TECNOLOGIE MECC"}, {"cls": "5 MAUT", "subject": "TECNOLOGIE MECC."}, {"cls": "1AMM", "subject": "FONDAMENTI MECC."}, {"cls": "4AMM", "subject": "TECNOLOGIE MECC."}, {"cls": "4AMM", "subject": "TECNOLOGIE MECC."}], "sab": [null, null, null, null, null]}}, "dinino.ivan": {"full_name": "ITP Ivan Di Nino", "dept": "ITP ELETTRONICA", "is_itp": true, "days": {"lun": [{"cls": "5AEE", "subject": "ELETTROTECNICA"}, {"cls": "4AEE", "subject": "SISTEMI AUTOMATI"}, {"cls": "4AEE", "subject": "SISTEMI AUTOMATI"}, {"cls": "5AEE", "subject": "TPSEE"}, {"cls": "5AEE", "subject": "TPSEE"}], "mar": [{"cls": "4AEE", "subject": "ELETTROTECNICA"}, {"cls": "4AEE", "subject": "ELETTROTECNICA"}, {"cls": "3AEE", "subject": "SISTEMI AUTOMATICI"}, {"cls": "3AEE", "subject": "SISTEMI AUTOMATICI"}, null], "mer": [null, null, null, {"cls": "3AEE", "subject": "ELETTROTECNICA"}, {"cls": "3AEE", "subject": "ELETTROTECNICA"}], "gio": [null, null, null, null, null], "ven": [{"cls": "3AEE", "subject": "ELETTROTECNICA"}, {"cls": "3AEE", "subject": "ELETTROTECNICA"}, {"cls": "5AEE", "subject": "TPSEE"}, {"cls": "5AEE", "subject": "TPSEE"}, null], "sab": [null, {"cls": "3AEE", "subject": "ELETTROTECNICA"}, {"cls": "5AEE", "subject": "SISTEMI AUTOMATICI"}, {"cls": "5AEE", "subject": "SISTEMI AUTOMATICI"}, null]}}, "febbo.katia": {"full_name": "ITP Katia Febbo", "dept": "ITP INFORMATICA", "is_itp": true, "days": {"lun": [null, null, null, null, null], "mar": [null, null, null, {"cls": "1CMQ", "subject": "TECNOLOGIE INFO."}, {"cls": "1CMQ", "subject": "TECNOLOGIE INFO."}], "mer": [null, {"cls": "1AEE", "subject": "TECNOLOGIE INFO."}, {"cls": "1AEE", "subject": "TECNOLOGIE INFO."}, {"cls": "1AMM", "subject": "TECNOLOGIE INFO."}, {"cls": "1AMM", "subject": "TECNOLOGIE INFO."}], "gio": [null, null, {"cls": "1AMM", "subject": "TECNOLOGIE INFO."}, null, null], "ven": [null, {"cls": "1 MA/R", "subject": "TECNOLOGIE INFO."}, {"cls": "1 MA/R", "subject": "TECNOLOGIE INFO."}, {"cls": "1 MROB", "subject": "TECNOLOGIE INFO."}, {"cls": "1 MROB", "subject": "TECNOLOGIE INFO."}], "sab": [null, null, null, null, null]}}, "grande.giovanni": {"full_name": "ITP Giovanni Grande", "dept": "ITP ELETTRONICA", "is_itp": true, "days": {"lun": [{"cls": "3AEE", "subject": "TPSEE"}, {"cls": "1AEE", "subject": "FONDAMENTI"}, null, {"cls": "4AEE", "subject": "TPSEE"}, {"cls": "4AEE", "subject": "TPSEE"}], "mar": [{"cls": "5AEE", "subject": "ELETTROTECNICA"}, {"cls": "5AEE", "subject": "ELETTROTECNICA"}, null, null, null], "mer": [null, null, null, null, null], "gio": [null, null, {"cls": "3AEE", "subject": "TPSEE"}, {"cls": "3AEE", "subject": "TPSEE"}, {"cls": "4AEE", "subject": "TPSEE"}], "ven": [null, null, null, null, null], "sab": [null, null, null, null, null]}}, "liberatore.piergiuseppe": {"full_name": "ITP Piergiuseppe Liberatore", "dept": "ITP CHIMICA", "is_itp": true, "days": {"lun": [{"cls": "4ACM", "subject": "CHIMICA ANALIT"}, {"cls": "4ACM", "subject": "CHIMICA ANALIT"}, null, null, {"cls": "1 MA/R", "subject": "CHIMICA"}], "mar": [{"cls": "5ACM", "subject": "CHIMICA ANALIT"}, {"cls": "5ACM", "subject": "CHIMICA ANALIT"}, {"cls": "5ACM", "subject": "CHIMICA ANALIT"}, {"cls": "2AEE", "subject": "CHIMICA"}, null], "mer": [{"cls": "5ACM", "subject": "CHIMICA ANALIT"}, {"cls": "5ACM", "subject": "CHIMICA ANALIT"}, {"cls": "1 MROB", "subject": "CHIMICA"}, null, null], "gio": [{"cls": "4ACM", "subject": "CHIMICA ANALIT"}, {"cls": "1CMQ", "subject": "CHIMICA"}, null, {"cls": "2AMM", "subject": "CHIMICA"}, {"cls": "1AEE", "subject": "CHIMICA"}], "ven": [null, null, null, null, null], "sab": [null, null, null, null, null]}}, "pace.dino": {"full_name": "ITP Dino Pace", "dept": "ITP MECCANICA", "is_itp": true, "days": {"lun": [{"cls": "3AMM", "subject": "TECNOLOGIE MECC"}, null, {"cls": "3 MA/R", "subject": "SISTEMI E AUTOM."}, {"cls": "5AMM", "subject": "D.P.O.I."}, {"cls": "5AMM", "subject": "D.P.O.I."}], "mar": [{"cls": "4AMM", "subject": "SISTEMI E AUTOM."}, {"cls": "5 MROB", "subject": "SISTEMI E AUTOM."}, {"cls": "3 MA/R", "subject": "SISTEMI E AUTOM."}, {"cls": "3 MA/R", "subject": "SISTEMI E AUTOM."}, null], "mer": [null, null, null, {"cls": "3 MA/R", "subject": "TECNOLOGIE MECC."}, {"cls": "3 MA/R", "subject": "TECNOLOGIE MECC."}], "gio": [{"cls": "4AMM", "subject": "SISTEMI E AUTOM."}, {"cls": "1CMQ", "subject": "CHIMICA"}, {"cls": "5 MROB", "subject": "MECCANICA"}, {"cls": "2AMM", "subject": "CHIMICA"}, null], "ven": [null, null, null, null, null], "sab": [null, null, null, null, null]}}, "tedeschi.diletta": {"full_name": "ITP Diletta Tedeschi", "dept": "ITP FISICA / CHIMICA", "is_itp": true, "days": {"lun": [null, {"cls": "2AMM", "subject": "FISICA"}, {"cls": "2ACM", "subject": "FISICA"}, {"cls": "1AMM", "subject": "FISICA"}, {"cls": "1 MROB", "subject": "FISICA"}], "mar": [null, null, {"cls": "2 MA/R", "subject": "FISICA"}, {"cls": "1AEE", "subject": "FISICA"}, null], "mer": [null, null, {"cls": "1CMQ", "subject": "FISICA"}, {"cls": "1CMQ", "subject": "FISICA"}, {"cls": "2AEE", "subject": "FISICA"}], "gio": [null, null, null, {"cls": "2ACM", "subject": "T.T.R.G."}, {"cls": "1CMQ", "subject": "T.T.R.G."}], "ven": [null, null, null, null, null], "sab": [null, null, null, null, null]}}, "vallera.villiam": {"full_name": "ITP Villiam Vallera", "dept": "ITP CHIMICA", "is_itp": true, "days": {"lun": [{"cls": "3ACM", "subject": "CHIMICA ANALIT"}, {"cls": "3ACM", "subject": "CHIMICA ANALIT"}, {"cls": "4ACM", "subject": "CHIMICA ORGANICA"}, {"cls": "4ACM", "subject": "CHIMICA ORGANICA"}, {"cls": "4ACM", "subject": "CHIMICA ORGANICA"}], "mar": [null, {"cls": "3ACM", "subject": "TECNOLOGIE CHIMICHE"}, {"cls": "1AMM", "subject": "CHIMICA"}, {"cls": "3ACM", "subject": "CHIMICA ORGANICA"}, {"cls": "3ACM", "subject": "CHIMICA ORGANICA"}], "mer": [{"cls": "3ACM", "subject": "CHIMICA ANALIT"}, {"cls": "3ACM", "subject": "CHIMICA ANALIT"}, {"cls": "5ACM", "subject": "CHIMICA ORGANICA"}, {"cls": "5ACM", "subject": "CHIMICA ORGANICA"}, null], "gio": [null, {"cls": "5ACM", "subject": "TECNOLOGIE CH"}, {"cls": "4ACM", "subject": "TECNOLOGIE CH"}, null, null], "ven": [null, null, {"cls": "5ACM", "subject": "TECNOLOGIE CH"}, {"cls": "4ACM", "subject": "TECNOLOGIE CH"}, null], "sab": [null, null, null, null, null]}}};
         let ttModalActiveTab = 'class';
         let webTeacherDirCache = null;
         let webTfFilterRole = 'all'; // 'all' | 'doc' | 'itp'
@@ -13637,27 +13794,32 @@
         }
 
         function switchTimetableModalTab(tab) {
-            ttModalActiveTab = tab === 'teachers' ? 'teachers' : 'class';
+            ttModalActiveTab = ['teachers', 'substitutions'].includes(tab) ? tab : 'class';
+            const isClass = ttModalActiveTab === 'class';
             const isTeachers = ttModalActiveTab === 'teachers';
-            const bCls = document.getElementById('tt-tab-class');
-            const bTch = document.getElementById('tt-tab-teachers');
-            if (bCls) {
-                bCls.style.background = !isTeachers ? 'var(--accent)' : 'transparent';
-                bCls.style.color = !isTeachers ? 'var(--accent-fg)' : 'var(--text-secondary)';
-            }
-            if (bTch) {
-                bTch.style.background = isTeachers ? 'var(--accent)' : 'transparent';
-                bTch.style.color = isTeachers ? 'var(--accent-fg)' : 'var(--text-secondary)';
-            }
-            document.getElementById('tt-grid-container')?.classList.toggle('hidden', isTeachers);
+            const isSubs = ttModalActiveTab === 'substitutions';
+            [['tt-tab-class', isClass], ['tt-tab-teachers', isTeachers], ['tt-tab-subs', isSubs]].forEach(([id, on]) => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.style.background = on ? 'var(--accent)' : 'transparent';
+                    el.style.color = on ? 'var(--accent-fg)' : 'var(--text-secondary)';
+                }
+            });
+            document.getElementById('tt-grid-container')?.classList.toggle('hidden', !isClass);
             document.getElementById('tt-teachers-container')?.classList.toggle('hidden', !isTeachers);
-            if (isTeachers) {
+            document.getElementById('tt-subs-container')?.classList.toggle('hidden', !isSubs);
+            if (!isClass) {
                 document.getElementById('tt-admin-ai-bar')?.classList.add('hidden');
                 document.getElementById('btn-tt-edit-toggle')?.classList.add('hidden');
                 document.getElementById('tt-edit-footer')?.classList.add('hidden');
                 document.getElementById('tt-class-switcher')?.classList.add('hidden');
+            }
+            if (isTeachers) {
                 document.getElementById('tt-modal-title').textContent = 'Trova Docente & ITP Live';
                 loadAndRenderWebTeacherFinder();
+            } else if (isSubs) {
+                document.getElementById('tt-modal-title').textContent = 'Modalità Sostituzioni & Supplenze Giornaliere';
+                loadAndRenderWebSubstitutions();
             } else {
                 loadAndRenderTimetableModal(ttActiveViewClass || currentClass || '5AEE');
             }
@@ -13876,7 +14038,8 @@
             ttEditMode = false;
             document.getElementById('tt-edit-footer')?.classList.add('hidden');
             document.getElementById('modal-timetable')?.classList.remove('hidden');
-            switchTimetableModalTab(initialTab === 'teachers' ? 'teachers' : 'class');
+            const targetTab = ['teachers', 'substitutions'].includes(initialTab) ? initialTab : 'class';
+            switchTimetableModalTab(targetTab);
         }
 
         function closeTimetableModal() {
@@ -14332,6 +14495,514 @@
                 toast('Pulizia Completata', `Eliminati ${res.total_deleted} record obsoleti`, 'success');
                 await loadAdminSystemHealth();
             } catch (e) { toast('Errore Pulizia', e.message, 'error'); }
+        }
+
+
+        // =====================================================================
+        // CONTROLLO TOTALE ADMIN: MODALITÀ SUPPORTO ("VEDI COME") & ISPEZIONE 360°
+        // =====================================================================
+        function renderImpersonationBanner() {
+            const bar = document.getElementById('global-impersonation-bar');
+            const isImp = Boolean(currentUser && currentUser.impersonated);
+            document.body.classList.toggle('sc-impersonating', isImp);
+            if (!bar) return;
+            bar.classList.toggle('hidden', !isImp);
+            if (isImp) {
+                const lbl = document.getElementById('imp-bar-label');
+                if (lbl) lbl.textContent = `Stai vedendo come ${currentUser.name} (@${currentUser.username} · ${String(currentUser.role || '').toUpperCase()}${currentUser.class_name ? ' · ' + currentUser.class_name : ''})`;
+                document.getElementById('imp-kiosk-link')?.classList.toggle('hidden', currentUser.role !== 'kiosk');
+            }
+        }
+
+        async function startAdminImpersonation(userId, fullName) {
+            if (!confirm(`Vuoi entrare in Modalità Supporto vedendo l'app esattamente come ${fullName}? Potrai tornare Admin in 1 click dalla barra in alto.`)) return;
+            setLoading(true, `INGRESSO COME ${String(fullName || '').toUpperCase()}...`);
+            try {
+                const res = await api('/api/admin/impersonate', 'POST', { user_id: userId });
+                currentUser = res.user;
+                closeAdminInspectUserModal();
+                closeAdminConsoleModal();
+                localStorage.removeItem('SC_ACTIVE_CLASS');
+                await enterPlatformAfterAuth(false);
+                toast('Modalità Supporto Attiva', `Vista come ${currentUser.name} (${currentUser.role})`, 'info', 4500);
+            } catch (e) {
+                toast('Errore Supporto Admin', e.message, 'error');
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        async function stopAdminImpersonation() {
+            setLoading(true, 'RITORNO AD AMMINISTRATORE...');
+            try {
+                const res = await api('/api/admin/impersonate/stop', 'POST');
+                currentUser = res.user;
+                renderImpersonationBanner();
+                await enterPlatformAfterAuth(false);
+                openAdminConsoleModal();
+                switchAdminTab('users');
+                toast('Tornato Admin', 'Modalità supporto conclusa', 'success');
+            } catch (e) {
+                toast('Errore', e.message, 'error');
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        function closeAdminInspectUserModal() {
+            document.getElementById('modal-admin-inspect-user')?.classList.add('hidden');
+        }
+
+        async function openAdminInspectUserModal(userId) {
+            const modal = document.getElementById('modal-admin-inspect-user');
+            const body = document.getElementById('aiu-body');
+            if (!modal || !body) return;
+            modal.classList.remove('hidden');
+            body.innerHTML = '<div class="p-8 text-center font-mono text-xs t-muted">Caricamento telemetria 360° account...</div>';
+            try {
+                const d = await api(`/api/admin/users/${userId}/inspect`);
+                const u = d.user;
+                document.getElementById('aiu-title').textContent = u.full_name;
+                document.getElementById('aiu-sub').textContent = `@${u.username} · ${String(u.role).toUpperCase()} · ${u.class_name || '--'}${u.desk_id ? ' · ' + u.desk_id : ''}${u.email ? ' · ' + u.email : ''}`;
+                const btnImp = document.getElementById('aiu-btn-impersonate');
+                if (btnImp) {
+                    btnImp.classList.toggle('hidden', u.id === currentUser?.id);
+                    btnImp.onclick = () => startAdminImpersonation(u.id, u.full_name);
+                }
+
+                const att = d.today_attendance;
+                const dl = d.delays_30d || {};
+                const duty = d.teacher_duty;
+
+                body.innerHTML = `
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-[11px] font-bold">
+                        <button type="button" onclick="adminForceLogoutUser(${u.id}, '${esc(u.full_name).replace(/'/g,'')}')" class="hw-key py-2.5 px-3 rounded-xl" style="color:var(--signal-red);"><i class="fa-solid fa-plug-circle-xmark mr-1"></i>REVOCA SESSIONI</button>
+                        <button type="button" onclick="adminToggleFirstPassLock(${u.id}, ${!u.must_change_password})" class="hw-key py-2.5 px-3 rounded-xl" style="color:var(--signal-amber);"><i class="fa-solid fa-unlock-keyhole mr-1"></i>${u.must_change_password ? 'SBLOCCA 1° ACCESSO' : 'FORZA CAMBIO PWD'}</button>
+                        <button type="button" onclick="resetAdminUserPassword(${u.id}, '${esc(u.full_name).replace(/'/g,'')}')" class="hw-key py-2.5 px-3 rounded-xl" style="color:var(--signal-cyan);"><i class="fa-solid fa-key mr-1"></i>RESET PASSWORD</button>
+                        <button type="button" onclick="closeAdminInspectUserModal(); openAdminEditUser(${u.id});" class="hw-key py-2.5 px-3 rounded-xl t-accent"><i class="fa-solid fa-pen mr-1"></i>MODIFICA PROFILO</button>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono text-xs">
+                        <div class="hw-inset p-3 rounded-xl"><div class="text-[9px] t-muted">STATO OGGI</div><div class="font-extrabold mt-0.5 uppercase t-main">${esc(att?.status || (u.role === 'studente' ? 'assente' : u.role))}</div><div class="text-[10px] t-sub">${att?.first_in ? 'IN ' + esc(att.first_in) : '--'}</div></div>
+                        <div class="hw-inset p-3 rounded-xl"><div class="text-[9px] t-muted">BADGE NFC</div><div class="font-extrabold mt-0.5" style="color:${u.nfc_uid ? 'var(--signal-cyan)' : 'var(--signal-amber)'};">${esc(u.nfc_uid || 'NON ASSOCIATO')}</div><div class="text-[10px] t-sub">Session v${u.session_version}</div></div>
+                        <div class="hw-inset p-3 rounded-xl"><div class="text-[9px] t-muted">RITARDI / 2ª (30G)</div><div class="font-extrabold mt-0.5" style="color:#FB923C;">RB:${dl.ritardi_brevi || 0} · R:${dl.ritardi || 0} · 2ª:${dl.seconde_ore || 0}</div><div class="text-[10px] t-sub">Assenze: ${dl.assenze || 0}</div></div>
+                        <div class="hw-inset p-3 rounded-xl"><div class="text-[9px] t-muted">LAB &amp; CORSI</div><div class="font-extrabold mt-0.5 t-main">${(d.active_lab_loans || []).length} strum. · ${(d.courses || []).length} corsi</div><div class="text-[10px] t-sub">${esc(u.workbench_id || 'Nessun banco lab')}</div></div>
+                    </div>
+
+                    ${u.role === 'studente' ? `
+                        <div class="hw-inset p-3.5 rounded-xl space-y-2">
+                            <div class="font-mono text-[10px] font-extrabold uppercase t-accent">FORZA STATO AULA OGGI (${esc(u.class_name)})</div>
+                            <div class="flex flex-wrap gap-1.5 font-mono text-[10px] font-bold">
+                                ${[['presente','PRESENTE','var(--signal-emerald)'],['ritardo_breve','RIT. BREVE','#FB923C'],['seconda_ora','2ª ORA','var(--signal-violet)'],['bagno','BAGNO','var(--signal-cyan)'],['uscita_anticipata','USCITA ANT.','#EAB308'],['assente','ASSENTE','var(--signal-red)']].map(([st, lbl, col]) => `
+                                    <button type="button" onclick="adminForceStudentStatus(${u.id}, '${esc(u.class_name)}', '${st}')" class="hw-key px-3 py-1.5 rounded-lg" style="color:${col};">${lbl}</button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    ${duty && duty.has_schedule ? `
+                        <div class="hw-inset p-3.5 rounded-xl space-y-2">
+                            <div class="font-mono text-[10px] font-extrabold uppercase" style="color:var(--signal-cyan);">ORARIO OGGI (${String(duty.day_key || '').toUpperCase()}) · ${duty.on_duty_now ? 'IN SERVIZIO ORA' : 'FUORI ORA'}</div>
+                            <div class="grid grid-cols-5 gap-1.5 font-mono text-[10px]">
+                                ${(duty.today_slots || []).map(sl => `
+                                    <div class="hw-surface-2 p-2 rounded-lg text-center ${sl.cls ? '' : 'opacity-45'}">
+                                        <div class="t-muted">${sl.hour}ª · ${esc(sl.start)}</div>
+                                        <div class="font-extrabold t-main mt-0.5">${esc(sl.cls || 'Buca')}</div>
+                                        <div class="text-[9px] t-sub truncate">${esc(sl.subject || '--')}</div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                        <div class="hw-inset p-3.5 rounded-xl space-y-2">
+                            <div class="font-mono text-[10px] font-extrabold uppercase" style="color:#FB923C;">EVENTI RITARDI / ASSENZE (30 GG)</div>
+                            <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1 font-mono text-[11px]">
+                                ${(dl.events || []).length === 0 ? '<div class="t-muted">Nessun evento anomalo negli ultimi 30 giorni.</div>' : dl.events.map(ev => `
+                                    <div class="hw-surface-2 px-2.5 py-1.5 rounded-lg flex justify-between gap-2">
+                                        <span class="t-main font-bold">${esc(ev.date)} · ${esc(ev.status).toUpperCase().replace(/_/g,' ')}</span>
+                                        <span class="${Number(ev.justified) ? '' : 'text-red-400'}" style="${Number(ev.justified) ? 'color:var(--signal-emerald);' : ''}">${esc(ev.first_in || ev.time || '--')} ${Number(ev.justified) ? '✓' : '●'}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                        <div class="hw-inset p-3.5 rounded-xl space-y-2">
+                            <div class="font-mono text-[10px] font-extrabold uppercase" style="color:var(--signal-emerald);">ULTIMI LOG AUDIT ACCOUNT</div>
+                            <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1 font-mono text-[10.5px]">
+                                ${(d.recent_audit || []).length === 0 ? '<div class="t-muted">Nessun log recente per questo account.</div>' : d.recent_audit.map(a => `
+                                    <div class="hw-surface-2 px-2.5 py-1.5 rounded-lg">
+                                        <div class="flex justify-between"><strong class="t-accent">${esc(a.action)}</strong><span class="t-muted">${esc(a.created_at)}</span></div>
+                                        <div class="t-sub truncate">${esc(a.details || a.target || '')}</div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } catch (e) {
+                body.innerHTML = `<div class="p-6 text-center font-mono text-xs text-red-400">Errore ispezione: ${esc(e.message)}</div>`;
+            }
+        }
+
+        async function adminForceLogoutUser(userId, fullName) {
+            if (!confirm(`Disconnettere forzatamente tutte le sessioni attive di ${fullName}?`)) return;
+            try {
+                await api(`/api/admin/users/${userId}/force-logout`, 'POST');
+                toast('Sessioni Revocate', `${fullName} dovrà rifare il login`, 'success');
+                openAdminInspectUserModal(userId);
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        async function adminToggleFirstPassLock(userId, requireChange) {
+            try {
+                await api(`/api/admin/users/${userId}/unlock-first-pass`, 'POST', { require_change: requireChange });
+                toast(requireChange ? 'Cambio Password Richiesto' : 'Primo Accesso Sbloccato', '', 'success');
+                openAdminInspectUserModal(userId);
+                loadAdminUsers();
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        async function adminForceStudentStatus(studentId, cls, status) {
+            try {
+                await api('/api/attendance', 'POST', { student_id: studentId, class_id: cls, date: getTodayStr(), status, time: new Date().toLocaleTimeString('it-IT', { hour:'2-digit', minute:'2-digit' }) });
+                toast('Stato Aggiornato', status.toUpperCase().replace(/_/g, ' '), 'success');
+                openAdminInspectUserModal(studentId);
+                if (cls === currentClass) syncClassroomData();
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        async function adminGlobalForceLogoutAll() {
+            if (!confirm('Vuoi revocare IMMEDIATAMENTE tutte le sessioni attive di Docenti, Dirigente, Studenti e Kiosk? (Solo la tua sessione Admin resterà aperta)')) return;
+            try {
+                const res = await api('/api/admin/system/force-logout-all', 'POST');
+                toast('Sessioni Globali Revocate', `${res.affected} account disconnessi`, 'success');
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        // =====================================================================
+        // MODALITÀ SOSTITUZIONI / SUPPLENZE GIORNALIERE (WEB)
+        // =====================================================================
+        let webSubDate = getTodayStr();
+        let webSubHour = 1;
+        let webSubClass = '5AEE';
+
+        async function loadAndRenderWebSubstitutions() {
+            const box = document.getElementById('tt-subs-container');
+            if (!box) return;
+            if (!webSubClass || webSubClass === '5AEE') webSubClass = currentClass || '5AEE';
+            box.innerHTML = '<div class="p-8 text-center font-mono text-xs t-muted">Caricamento sostituzioni e candidati disponibili...</div>';
+            try {
+                const isTop = currentUser && ['admin', 'dirigente'].includes(currentUser.role);
+                const [subRes, candRes] = await Promise.all([
+                    api(`/api/substitutions?date=${encodeURIComponent(webSubDate)}`),
+                    isTop ? api(`/api/substitutions/candidates?date=${encodeURIComponent(webSubDate)}&hour=${webSubHour}&class_name=${encodeURIComponent(webSubClass)}`) : Promise.resolve(null)
+                ]);
+                const subs = subRes.substitutions || [];
+                const allClasses = (CFG.classes || []).flatMap(d => d.classes || []).sort((a, b) => a.localeCompare(b, 'it', { numeric: true }));
+                const clsList = allClasses.length ? allClasses : ['5AEE', '4AEE', '3AEE', '2AEE', '1AEE'];
+
+                box.innerHTML = `
+                    <div class="grid grid-cols-1 ${isTop ? 'lg:grid-cols-12' : ''} gap-4">
+                        <div class="${isTop ? 'lg:col-span-5' : ''} hw-inset p-4 rounded-2xl space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <div class="font-mono text-[10px] font-extrabold uppercase" style="color:var(--signal-amber);">SUPPLENZE ATTIVE · ${esc(webSubDate)}</div>
+                                    <div class="text-xs font-mono t-sub">Sostituiscono automaticamente il docente sul Radar e nell'orario</div>
+                                </div>
+                                <input type="date" value="${esc(webSubDate)}" onchange="webSubDate=this.value; loadAndRenderWebSubstitutions();" class="hw-input px-2.5 py-1.5 rounded-lg font-mono text-xs">
+                            </div>
+                            ${subs.length === 0 ? '<div class="p-6 text-center font-mono text-xs t-muted hw-surface-2 rounded-xl">Nessuna sostituzione programmata per questa data.</div>' : `
+                                <div class="space-y-2">
+                                    ${subs.map(s => `
+                                        <div class="hw-surface-2 p-3 rounded-xl flex items-center justify-between gap-2" style="border-left: 3.5px solid var(--signal-amber);">
+                                            <div class="min-w-0">
+                                                <div class="font-mono text-[10px] font-extrabold t-accent">${s.hour}ª ORA · ${esc(s.class_name)} · ${esc(s.subject || 'Supplenza')}</div>
+                                                <div class="font-display font-bold text-sm t-main truncate"><i class="fa-solid fa-user-check mr-1" style="color:var(--signal-emerald);"></i>${esc(s.substitute_teacher_name)}</div>
+                                                <div class="font-mono text-[10px] t-sub truncate">Al posto di: ${esc(s.absent_teacher_name)}</div>
+                                            </div>
+                                            ${isTop ? `<button type="button" onclick="deleteWebSubstitution(${s.id})" class="hw-key px-2.5 py-1.5 rounded-lg font-mono text-xs" style="color:var(--signal-red);">✕</button>` : ''}
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            `}
+                        </div>
+
+                        ${isTop && candRes ? `
+                            <div class="lg:col-span-7 hw-inset p-4 rounded-2xl space-y-3">
+                                <div class="font-mono text-[10px] font-extrabold uppercase" style="color:var(--signal-cyan);">ASSEGNA SUPPLENTE (INCROCIO AUTOMATICO 60 DOCENTI + ITP)</div>
+                                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 font-mono text-xs">
+                                    <select onchange="webSubHour=Number(this.value); loadAndRenderWebSubstitutions();" class="hw-input px-3 py-2 rounded-xl font-bold">
+                                        ${[1,2,3,4,5].map(h => `<option value="${h}" ${webSubHour===h ? 'selected' : ''}>${h}ª Ora</option>`).join('')}
+                                    </select>
+                                    <select onchange="webSubClass=this.value; loadAndRenderWebSubstitutions();" class="hw-input px-3 py-2 rounded-xl font-bold">
+                                        ${clsList.map(c => `<option value="${esc(c)}" ${webSubClass===c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+                                    </select>
+                                    <div class="col-span-2 sm:col-span-1 hw-surface-2 px-3 py-2 rounded-xl text-[10.5px] flex items-center truncate">
+                                        <span class="t-sub truncate">${candRes.scheduled_teachers?.length ? esc(candRes.scheduled_teachers[0].full_name) : 'Nessun prof in orario'}</span>
+                                    </div>
+                                </div>
+                                ${(candRes.op_teachers || []).length > 0 ? `
+                                    <div class="space-y-1.5">
+                                        <div class="font-mono text-[10px] font-extrabold" style="color:var(--signal-emerald);">● ORA A DISPOSIZIONE (OP) — PRIORITARI (${candRes.op_teachers.length})</div>
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                            ${candRes.op_teachers.map(t => `
+                                                <button type="button" onclick="assignWebSubstitution('${esc(t.username).replace(/'/g,'')}', '${esc(t.full_name).replace(/'/g,'')}', '${esc(candRes.scheduled_teachers?.[0]?.username || '').replace(/'/g,'')}', '${esc(candRes.scheduled_teachers?.[0]?.full_name || 'Docente Assente').replace(/'/g,'')}', '${esc(candRes.scheduled_teachers?.[0]?.subject || 'Supplenza').replace(/'/g,'')}')" class="hw-surface-2 p-2.5 rounded-xl flex items-center justify-between text-left hover:border-[var(--accent)] border transition" style="border-left:3.5px solid var(--signal-emerald); border-color:var(--border-hair);">
+                                                    <div class="min-w-0"><div class="font-display font-bold text-xs t-main truncate">${esc(t.full_name)}</div><div class="font-mono text-[9.5px] t-sub">${esc(t.dept)} · OP</div></div>
+                                                    <span class="px-2 py-1 rounded-lg font-mono text-[9px] font-black shrink-0" style="background:var(--accent); color:var(--accent-fg);">ASSEGNA</span>
+                                                </button>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+                                ` : ''}
+                                <div class="space-y-1.5">
+                                    <div class="font-mono text-[10px] font-extrabold" style="color:var(--signal-cyan);">● DOCENTI &amp; ITP LIBERI / ORA BUCA (${(candRes.free_teachers || []).length})</div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-60 overflow-y-auto pr-1">
+                                        ${(candRes.free_teachers || []).map(t => `
+                                            <button type="button" onclick="assignWebSubstitution('${esc(t.username).replace(/'/g,'')}', '${esc(t.full_name).replace(/'/g,'')}', '${esc(candRes.scheduled_teachers?.[0]?.username || '').replace(/'/g,'')}', '${esc(candRes.scheduled_teachers?.[0]?.full_name || 'Docente Assente').replace(/'/g,'')}', '${esc(candRes.scheduled_teachers?.[0]?.subject || 'Supplenza').replace(/'/g,'')}')" class="hw-surface-2 px-3 py-2 rounded-xl flex items-center justify-between text-left hover:border-[var(--accent)] border transition" style="border-color:var(--border-hair);">
+                                                <div class="min-w-0"><div class="font-mono text-[11px] font-bold t-main truncate">${esc(t.full_name)}</div><div class="font-mono text-[9px] t-muted">${esc(t.dept)}${t.is_itp ? ' · ITP' : ''}</div></div>
+                                                <span class="font-mono text-[9px] font-extrabold t-accent shrink-0">+ SUPPL.</span>
+                                            </button>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            } catch (e) {
+                box.innerHTML = `<div class="p-6 text-center font-mono text-xs text-red-400">Errore: ${esc(e.message)}</div>`;
+            }
+        }
+
+        async function assignWebSubstitution(subU, subN, absU, absN, subj) {
+            try {
+                await api('/api/substitutions', 'POST', {
+                    date: webSubDate,
+                    hour: webSubHour,
+                    class_name: webSubClass,
+                    absent_teacher_username: absU || null,
+                    absent_teacher_name: absN || 'Docente Assente',
+                    substitute_teacher_username: subU,
+                    substitute_teacher_name: subN,
+                    subject: subj || 'Supplenza'
+                });
+                toast('Supplenza Salvata', `${webSubClass} · ${webSubHour}ª Ora → ${subN}`, 'success');
+                loadAndRenderWebSubstitutions();
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        async function deleteWebSubstitution(id) {
+            try {
+                await api(`/api/substitutions/${id}`, 'DELETE');
+                toast('Supplenza Rimossa', '', 'info');
+                loadAndRenderWebSubstitutions();
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        // =====================================================================
+        // REGISTRO CONSEGNE & ESPERIENZE DI LABORATORIO PER GRUPPO (WEB)
+        // =====================================================================
+        function closeLabExperiencesModal() {
+            document.getElementById('modal-lab-experiences')?.classList.add('hidden');
+        }
+
+        async function openLabExperiencesModal() {
+            const cls = currentClass || '5AEE';
+            document.getElementById('lexp-title').textContent = `Esperienze di Laboratorio · ${cls}`;
+            const isOp = currentUser && ['admin', 'dirigente', 'docente', 'kiosk'].includes(currentUser.role);
+            document.getElementById('lexp-create-box')?.classList.toggle('hidden', !isOp);
+            const labSel = document.getElementById('lexp-new-lab');
+            if (labSel && selectedLabId) labSel.value = selectedLabId;
+            document.getElementById('modal-lab-experiences')?.classList.remove('hidden');
+            await loadLabExperiencesWeb();
+        }
+
+        async function loadLabExperiencesWeb() {
+            const box = document.getElementById('lexp-list');
+            if (!box) return;
+            const cls = currentClass || '5AEE';
+            const isOp = currentUser && ['admin', 'dirigente', 'docente', 'kiosk'].includes(currentUser.role);
+            box.innerHTML = '<div class="p-8 text-center font-mono text-xs t-muted">Caricamento registro esperienze...</div>';
+            try {
+                const res = await api(`/api/lab/experiences/${encodeURIComponent(cls)}`);
+                const list = res.experiences || [];
+                if (list.length === 0) {
+                    box.innerHTML = '<div class="p-8 text-center font-mono text-xs t-muted hw-inset rounded-xl">Nessuna esperienza registrata per questa classe. Avviane una sopra per fotografare automaticamente i gruppi sui banchi!</div>';
+                    return;
+                }
+                box.innerHTML = list.map(exp => {
+                    const groups = exp.groups || [];
+                    const done = groups.filter(g => g.delivered).length;
+                    const isOpen = exp.status === 'active';
+                    return `
+                        <div class="hw-inset p-4 rounded-2xl space-y-3" style="border-left: 4px solid ${isOpen ? 'var(--accent)' : 'var(--signal-emerald)'};">
+                            <div class="flex flex-wrap items-start justify-between gap-2">
+                                <div>
+                                    <div class="font-mono text-[10px] font-extrabold uppercase" style="color:${isOpen ? 'var(--accent)' : 'var(--signal-emerald)'};">
+                                        ${isOpen ? '● IN CORSO' : '✓ CONCLUSA'} · ${esc(exp.date)} · LAB ${esc(exp.lab_id).toUpperCase()} · ${esc(exp.teacher)}
+                                    </div>
+                                    <h3 class="font-display text-lg font-bold t-main">${esc(exp.title)}</h3>
+                                    ${exp.description ? `<p class="text-xs t-sub mt-0.5">${esc(exp.description)}</p>` : ''}
+                                </div>
+                                <div class="flex items-center gap-1.5 font-mono text-[10px] font-bold">
+                                    <span class="px-2.5 py-1 rounded-lg hw-surface-2 t-accent font-black">${done}/${groups.length} CONSEGNATI</span>
+                                    ${isOp ? `
+                                        <button type="button" onclick="updateLabExpWeb(${exp.id}, { resync: true })" class="hw-key px-2.5 py-1 rounded-lg" style="color:var(--signal-cyan);">↻ SYNC BANCHI</button>
+                                        <button type="button" onclick="updateLabExpWeb(${exp.id}, { status: '${isOpen ? 'completed' : 'active'}' })" class="hw-key px-2.5 py-1 rounded-lg" style="color:${isOpen ? 'var(--signal-emerald)' : 'var(--signal-amber)'};">${isOpen ? '✓ CHIUDI' : 'RIAPRI'}</button>
+                                        <button type="button" onclick="deleteLabExpWeb(${exp.id})" class="hw-key px-2 py-1 rounded-lg" style="color:var(--signal-red);">✕</button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
+                                ${groups.map(g => `
+                                    <div class="hw-surface-2 p-3 rounded-xl space-y-2" style="border-left: 3.5px solid ${g.delivered ? 'var(--signal-emerald)' : 'var(--border-strong)'};">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <strong class="font-mono text-xs t-main">${esc(g.bench_name)}</strong>
+                                            ${isOp ? `
+                                                <button type="button" onclick="updateLabExpWeb(${exp.id}, { bench_id: '${esc(g.bench_id)}', delivered: ${!g.delivered} })" class="px-2 py-1 rounded-lg font-mono text-[9.5px] font-black" style="background:${g.delivered ? 'rgba(16,233,136,0.2)' : 'var(--bg-inset)'}; color:${g.delivered ? 'var(--signal-emerald)' : 'var(--text-secondary)'};">${g.delivered ? '✓ CONSEGNATO' : 'SEGNA CONSEGNA'}</button>
+                                            ` : `<span class="font-mono text-[9.5px] font-extrabold" style="color:${g.delivered ? 'var(--signal-emerald)' : 'var(--text-muted)'};">${g.delivered ? '✓ CONSEGNATO' : 'IN CORSO'}</span>`}
+                                        </div>
+                                        <div class="text-xs t-sub">${(g.students || []).length ? g.students.map(s => esc(s.name)).join(', ') : '<span class="t-muted">Nessuno studente sul banco</span>'}</div>
+                                        ${(g.instruments || []).length ? `<div class="font-mono text-[10px]" style="color:var(--signal-amber);">🔧 ${g.instruments.map(esc).join(' · ')}</div>` : ''}
+                                        ${isOp ? `
+                                            <div class="flex gap-1.5 pt-1">
+                                                <input type="text" id="lg-grade-${exp.id}-${esc(g.bench_id)}" value="${esc(g.grade || '')}" placeholder="Voto/Giud." class="hw-input w-24 px-2 py-1 rounded-lg font-mono text-[11px] font-bold">
+                                                <input type="text" id="lg-note-${exp.id}-${esc(g.bench_id)}" value="${esc(g.note || '')}" placeholder="Note banco..." class="hw-input flex-1 min-w-0 px-2 py-1 rounded-lg font-mono text-[11px]">
+                                                <button type="button" onclick="saveLabExpGroupWeb(${exp.id}, '${esc(g.bench_id)}')" class="hw-key-accent px-2.5 py-1 rounded-lg font-mono text-[10px]">OK</button>
+                                            </div>
+                                        ` : (g.grade || g.note ? `<div class="font-mono text-[11px] t-accent font-bold">${esc(g.grade || '')} <span class="t-sub font-normal">${esc(g.note || '')}</span></div>` : '')}
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (e) {
+                box.innerHTML = `<div class="p-6 text-center font-mono text-xs text-red-400">Errore: ${esc(e.message)}</div>`;
+            }
+        }
+
+        async function createLabExperienceWeb() {
+            const title = (document.getElementById('lexp-new-title')?.value || '').trim();
+            const description = (document.getElementById('lexp-new-desc')?.value || '').trim();
+            const lab_id = document.getElementById('lexp-new-lab')?.value || selectedLabId || 'misure';
+            if (!title) return toast('Titolo mancante', 'Inserisci il nome dell\'esperienza', 'error');
+            try {
+                await api('/api/lab/experiences', 'POST', { class_name: currentClass || '5AEE', lab_id, title, description });
+                document.getElementById('lexp-new-title').value = '';
+                document.getElementById('lexp-new-desc').value = '';
+                toast('Esperienza Creata', 'Gruppi e strumenti fotografati dal laboratorio', 'success');
+                await loadLabExperiencesWeb();
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        async function updateLabExpWeb(id, payload) {
+            try {
+                await api(`/api/lab/experiences/${id}`, 'PUT', payload);
+                await loadLabExperiencesWeb();
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        async function saveLabExpGroupWeb(expId, benchId) {
+            const grade = (document.getElementById(`lg-grade-${expId}-${benchId}`)?.value || '').trim();
+            const note = (document.getElementById(`lg-note-${expId}-${benchId}`)?.value || '').trim();
+            await updateLabExpWeb(expId, { bench_id: benchId, grade, note });
+            toast('Valutazione Salvata', benchId, 'success');
+        }
+
+        async function deleteLabExpWeb(id) {
+            if (!confirm('Eliminare questa esperienza dal registro?')) return;
+            try {
+                await api(`/api/lab/experiences/${id}`, 'DELETE');
+                await loadLabExperiencesWeb();
+            } catch (e) { toast('Errore', e.message, 'error'); }
+        }
+
+        // =====================================================================
+        // STORICO RITARDI BREVI (>08:35), 2ª ORA (>09:45) & GIUSTIFICAZIONI (WEB)
+        // =====================================================================
+        function closeDelaysHistoryModal() {
+            document.getElementById('modal-delays-history')?.classList.add('hidden');
+        }
+
+        async function openDelaysHistoryModal() {
+            document.getElementById('dh-title').textContent = `Storico Ritardi & Giustificazioni · ${currentClass || '5AEE'}`;
+            document.getElementById('modal-delays-history')?.classList.remove('hidden');
+            await loadDelaysHistoryWeb();
+        }
+
+        async function loadDelaysHistoryWeb() {
+            const cls = currentClass || '5AEE';
+            const days = Number(document.getElementById('dh-days-select')?.value || 30);
+            const kpis = document.getElementById('dh-kpis');
+            const sBox = document.getElementById('dh-summary-list');
+            const eBox = document.getElementById('dh-events-list');
+            if (eBox) eBox.innerHTML = '<div class="p-6 text-center font-mono text-xs t-muted">Caricamento...</div>';
+            try {
+                const d = await api(`/api/delays/history/${encodeURIComponent(cls)}?days=${days}`);
+                const t = d.totals || {};
+                const isStaff = currentUser && currentUser.role !== 'studente';
+                if (kpis) {
+                    kpis.innerHTML = `
+                        <div class="hw-inset p-3 rounded-xl"><div class="text-[9px] t-muted">RIT. BREVI (&gt;08:35)</div><div class="text-2xl font-extrabold" style="color:#FB923C;">${t.ritardi_brevi || 0}</div></div>
+                        <div class="hw-inset p-3 rounded-xl"><div class="text-[9px] t-muted">RITARDI MAN.</div><div class="text-2xl font-extrabold" style="color:var(--signal-amber);">${t.ritardi || 0}</div></div>
+                        <div class="hw-inset p-3 rounded-xl"><div class="text-[9px] t-muted">2ª ORA (&gt;09:45)</div><div class="text-2xl font-extrabold" style="color:var(--signal-violet);">${t.seconde_ore || 0}</div></div>
+                        <div class="hw-inset p-3 rounded-xl"><div class="text-[9px] t-muted">USCITE ANT.</div><div class="text-2xl font-extrabold" style="color:#EAB308;">${t.uscite_anticipate || 0}</div></div>
+                        <div class="hw-inset p-3 rounded-xl"><div class="text-[9px] t-muted">DA GIUSTIFICARE</div><div class="text-2xl font-extrabold" style="color:${t.unjustified ? 'var(--signal-red)' : 'var(--signal-emerald)'};">${t.unjustified || 0}</div></div>
+                    `;
+                }
+                const sum = d.summary || [];
+                if (sBox) {
+                    sBox.innerHTML = sum.length === 0
+                        ? '<div class="p-4 text-center font-mono text-xs t-muted">Nessun ritardo nel periodo.</div>'
+                        : sum.map(s => {
+                            const dot = s.unjustified >= 3 ? 'var(--signal-red)' : (s.unjustified >= 1 ? 'var(--signal-amber)' : 'var(--signal-emerald)');
+                            return `
+                                <div class="hw-surface-2 px-3 py-2 rounded-xl flex items-center justify-between gap-2 font-mono text-xs">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <span class="led" style="background:${dot}; box-shadow:0 0 8px ${dot};"></span>
+                                        <span class="font-display font-bold t-main truncate">${esc(s.student_name)}</span>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 text-[10px] font-extrabold shrink-0">
+                                        ${s.ritardi_brevi ? `<span class="px-1.5 py-0.5 rounded" style="background:rgba(251,146,60,0.18); color:#FB923C;">RB:${s.ritardi_brevi}</span>` : ''}
+                                        ${s.ritardi ? `<span class="px-1.5 py-0.5 rounded" style="background:rgba(255,159,10,0.18); color:var(--signal-amber);">R:${s.ritardi}</span>` : ''}
+                                        ${s.seconde_ore ? `<span class="px-1.5 py-0.5 rounded" style="background:rgba(168,85,247,0.18); color:var(--signal-violet);">2ª:${s.seconde_ore}</span>` : ''}
+                                        ${s.unjustified ? `<span style="color:var(--signal-red);">(${s.unjustified}!)</span>` : `<span style="color:var(--signal-emerald);">✓</span>`}
+                                    </div>
+                                </div>
+                            `;
+                        }).join('');
+                }
+                const evs = d.events || [];
+                if (eBox) {
+                    eBox.innerHTML = evs.length === 0
+                        ? '<div class="p-6 text-center font-mono text-xs t-muted">Nessun ingresso in ritardo registrato.</div>'
+                        : evs.map(e => {
+                            const col = e.status === 'ritardo_breve' ? '#FB923C' : (e.status === 'seconda_ora' ? 'var(--signal-violet)' : (e.status === 'uscita_anticipata' ? '#EAB308' : 'var(--signal-amber)'));
+                            return `
+                                <div class="hw-surface-2 p-3 rounded-xl flex items-center justify-between gap-2" style="border-left: 3.5px solid ${col};">
+                                    <div class="min-w-0">
+                                        <div class="font-mono text-[10px] font-extrabold uppercase" style="color:${col};">${esc(e.status).replace(/_/g,' ')} · ${esc(e.date)} alle ${esc(e.time)}</div>
+                                        <div class="font-display font-bold text-sm t-main truncate">${esc(e.student_name)}</div>
+                                        <div class="font-mono text-[10px]" style="color:${e.justified ? 'var(--signal-emerald)' : 'var(--signal-red)'};">${e.justified ? `✓ Giustificato${e.justified_by ? ' da ' + esc(e.justified_by) : ''}` : '● Da giustificare'}</div>
+                                    </div>
+                                    ${isStaff ? `<button type="button" onclick="toggleDelayJustifyWeb(${e.id}, ${!e.justified})" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[10px] font-extrabold shrink-0" style="color:${e.justified ? 'var(--text-muted)' : 'var(--signal-emerald)'};">${e.justified ? 'ANNULLA' : '✓ GIUSTIFICA'}</button>` : ''}
+                                </div>
+                            `;
+                        }).join('');
+                }
+            } catch (e) {
+                if (eBox) eBox.innerHTML = `<div class="p-6 text-center font-mono text-xs text-red-400">Errore: ${esc(e.message)}</div>`;
+            }
+        }
+
+        async function toggleDelayJustifyWeb(attId, nextJust) {
+            try {
+                await api('/api/delays/justify', 'POST', { attendance_id: attId, justified: nextJust, note: nextJust ? 'Giustificato da Web' : '' });
+                toast(nextJust ? 'Ritardo Giustificato' : 'Giustificazione Rimossa', '', 'success');
+                await loadDelaysHistoryWeb();
+            } catch (e) { toast('Errore', e.message, 'error'); }
         }
 
         setTimeout(() => syncPushToggleButtonsUI(), 400);
