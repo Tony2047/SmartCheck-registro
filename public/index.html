@@ -920,7 +920,7 @@
 
                     <h1 class="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[0.95] t-main">
                         SMARTCHECK<span class="t-accent">_</span><br>
-                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v50</span>
+                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v51</span>
                     </h1>
 
                     <!-- LIVE OSCILLOSCOPE / SIGNAL SUBSTRATE -->
@@ -1157,48 +1157,22 @@
                 </div>
 
                 <div class="flex items-center gap-2 flex-wrap">
-                    <button id="btn-open-admin-console" onclick="openAdminConsoleModal()" class="hidden relative hw-key-accent px-3.5 py-2 rounded-xl font-mono text-[11px] uppercase tracking-wider flex items-center gap-2">
-                        <i class="fa-solid fa-microchip"></i> Console Admin
+                    <button type="button" onclick="openUnifiedMenu()" class="relative hw-key-accent px-4 py-2 rounded-xl font-mono text-[11px] uppercase tracking-wider flex items-center gap-2" title="Apri il Menù Unico con tutti gli strumenti (Ctrl+K)">
+                        <i class="fa-solid fa-bars"></i> <span>MENÙ UNICO</span>
+                        <span id="badge-unified-menu-hub" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:#DC2626;color:#fff;">0</span>
+                    </button>
+                    <button id="btn-open-admin-console" onclick="openAdminConsoleModal()" class="hidden relative hw-key px-3.5 py-2 rounded-xl font-mono text-[11px] font-extrabold uppercase tracking-wider flex items-center gap-2" style="color:var(--signal-violet); border-color:var(--signal-violet);">
+                        <i class="fa-solid fa-microchip"></i> <span class="hidden sm:inline">Admin</span>
                         <span id="badge-hub-pwd-req" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:#DC2626;color:#fff;">0</span>
                     </button>
-                    <button id="btn-open-dirigente-panel" onclick="openDirigentePanelModal()" class="hidden relative hw-key-accent px-3.5 py-2 rounded-xl font-mono text-[11px] uppercase tracking-wider flex items-center gap-2">
-                        <i class="fa-solid fa-user-shield"></i> Gestione Reset & Permessi
+                    <button id="btn-open-dirigente-panel" onclick="openDirigentePanelModal()" class="hidden relative hw-key px-3.5 py-2 rounded-xl font-mono text-[11px] font-extrabold uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-user-shield t-accent"></i> <span class="hidden sm:inline">Reset Pwd</span>
                         <span id="badge-dir-pwd-req" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:#DC2626;color:#fff;">0</span>
                     </button>
-                    <button id="btn-hub-chat" onclick="openStaffChatModal()" class="hidden relative hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5">
-                        <i class="fa-solid fa-comments" style="color:var(--signal-cyan);"></i> <span>Chat</span>
-                        <span id="badge-chat-unread-hub" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:var(--signal-cyan);color:#08090C;">0</span>
+                    <button id="btn-hub-emergency-launch" onclick="openEmergencyModal()" class="hidden px-3.5 py-2 rounded-xl font-mono text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-lg transition" style="background:#DC2626; color:#FFFFFF; border:1px solid #FF6B6B;" title="Avvia Evacuazione Reale o Prova di Evacuazione">
+                        <i class="fa-solid fa-triangle-exclamation"></i> <span id="btn-hub-em-label" class="hidden sm:inline">EMERGENZA</span>
                     </button>
-                    <button id="btn-hub-emergency-launch" onclick="openEmergencyModal()" class="hidden px-3.5 py-2 rounded-xl font-mono text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-lg transition" style="background:#DC2626; color:#FFFFFF; border:1px solid #FF6B6B;" title="Avvia Evacuazione Reale o Prova di Evacuazione dell'Intero Istituto">
-                        <i class="fa-solid fa-triangle-exclamation"></i> <span id="btn-hub-em-label">EMERGENZA ISTITUTO</span>
-                    </button>
-                    <button id="btn-hub-em-archive" onclick="openEmergencyArchiveModal()" class="hidden relative hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5" style="color:var(--signal-amber);" title="Archivio Storico Emergenze & Allarmi">
-                        <i class="fa-solid fa-shield-halved"></i> <span>Emergenze</span>
-                        <span id="badge-em-archive-hub" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:var(--signal-red);color:#fff;">0</span>
-                    </button>
-                    <button id="btn-hub-find-prof" onclick="openTimetableModal(null, 'teachers')" class="hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5" style="color:var(--signal-cyan);" title="Trova in che classe si trova qualsiasi Docente o ITP">
-                        <i class="fa-solid fa-magnifying-glass-location"></i> <span>Trova Prof</span>
-                    </button>
-                    <button id="btn-hub-institute" onclick="openInstituteDashboardModal()" class="hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5" style="color:var(--signal-emerald);" title="Cruscotto Istituto Live (22 Classi, Firme 1ª Ora, Lab & Supplenze)">
-                        <i class="fa-solid fa-building-columns"></i> <span>Istituto Live</span>
-                    </button>
-                    <button id="btn-hub-subs" onclick="openTimetableModal(null, 'substitutions')" class="hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5" style="color:var(--signal-amber);" title="Modalità Sostituzioni & Supplenze Giornaliere">
-                        <i class="fa-solid fa-people-arrows"></i> <span>Supplenze</span>
-                    </button>
-                    <button id="btn-hub-ai-help" onclick="openAiHelperModal()" class="hidden hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5">
-                        <i class="fa-solid fa-wand-magic-sparkles t-accent"></i> <span>AI Help</span>
-                    </button>
-                    <button id="btn-hub-remote-reboot" onclick="openRemoteRebootModal()" class="hidden hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5" style="color:var(--signal-amber);">
-                        <i class="fa-solid fa-power-off"></i> <span>Riavvio ESP</span>
-                    </button>
-                    <button onclick="toggleTheme()" title="Cambia tema Obsidian / Paper Lab" class="hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5">
-                        <i class="fa-solid fa-circle-half-stroke t-accent"></i>
-                        <span class="hidden sm:inline theme-label">OBSIDIAN</span>
-                    </button>
-                    <button onclick="openChangePasswordModal()" class="hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5">
-                        <i class="fa-solid fa-user-gear" style="color: var(--signal-cyan);"></i> <span class="hidden sm:inline">Account</span>
-                    </button>
-                    <button onclick="logout()" class="hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5" style="color: var(--signal-red);">
+                    <button onclick="logout()" title="Disconnetti" class="hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5" style="color: var(--signal-red);">
                         <i class="fa-solid fa-power-off"></i> <span class="hidden sm:inline">Esci</span>
                     </button>
                 </div>
@@ -1254,7 +1228,7 @@
                         <i class="fa-solid fa-restroom text-xs" style="color:var(--signal-cyan);"></i>
                         <span id="mob-wc-badge" class="hidden text-[10px] font-black" style="color:var(--signal-cyan);">0</span>
                     </button>
-                    <button type="button" onclick="openMobileMenuSheet()" class="hw-key-accent w-9 h-9 rounded-xl flex items-center justify-center" title="Menu & Strumenti">
+                    <button type="button" onclick="openUnifiedMenu()" class="hw-key-accent w-9 h-9 rounded-xl flex items-center justify-center" title="Menu & Strumenti">
                         <i class="fa-solid fa-bars text-sm"></i>
                     </button>
                 </div>
@@ -1308,33 +1282,22 @@
                         </div>
                     </div>
 
-                    <button onclick="openListModal()" title="Elenco Studenti" class="hw-key h-8 md:h-9 px-2.5 rounded-lg font-mono text-[0.7rem] font-bold flex items-center gap-1.5 shrink-0">
-                        <i class="fa-solid fa-list-ul text-xs t-sub"></i> <span class="hidden lg:inline">ELENCO</span>
-                    </button>
-
-                    <button id="sign-btn" onclick="openSignModal()" title="Giornale del Professore" class="hw-key-accent h-8 md:h-9 px-3 rounded-lg font-mono text-[0.7rem] uppercase tracking-wider flex items-center gap-1.5 shrink-0">
-                        <i class="fa-solid fa-pen-nib text-xs"></i> <span class="hidden lg:inline">REGISTRO</span>
-                    </button>
-
-                    <button id="btn-header-emergency" type="button" onclick="openEmergencyModal()" title="Evacuazione Reale o Prova di Evacuazione" class="hidden h-8 md:h-9 px-3 rounded-lg font-mono text-[0.7rem] font-black uppercase tracking-wider flex items-center gap-1.5 shrink-0 transition shadow-lg" style="background: #DC2626; color: #FFFFFF; border: 1px solid #FF6B6B;">
-                        <i class="fa-solid fa-triangle-exclamation text-xs"></i>
-                        <span id="btn-header-emergency-label">EMERGENZA</span>
+                    <button id="sign-btn" onclick="openSignModal()" title="Giornale del Professore / Firme" class="hw-key h-8 md:h-9 px-3 rounded-lg font-mono text-[0.7rem] font-extrabold uppercase tracking-wider flex items-center gap-1.5 shrink-0">
+                        <i class="fa-solid fa-pen-nib text-xs t-accent"></i> <span class="hidden lg:inline">REGISTRO</span>
                     </button>
                 </div>
 
                 <div class="header-divider shrink-0 h-6 w-[1px] mx-1 md:order-3" style="background: var(--border-strong);"></div>
 
-                <!-- RIGHT: CLOCK + THEME + ACCOUNT + POWER -->
-                <div class="col-start-2 row-start-1 justify-self-end flex items-center gap-1.5 md:order-4 shrink-0">
+                <!-- RIGHT: CLOCK + MENÙ UNICO + POWER -->
+                <div class="col-start-2 row-start-1 justify-self-end flex items-center gap-2 md:order-4 shrink-0">
                     <div class="text-right leading-none pr-1">
                         <div id="clock" class="mono text-sm sm:text-base font-extrabold t-main tracking-wider">00:00:00</div>
                         <div id="hour-badge" class="text-[0.5rem] sm:text-[0.56rem] font-mono font-bold uppercase tracking-wider t-accent mt-0.5">--</div>
                     </div>
-                    <button onclick="toggleTheme()" title="Tema Obsidian / Paper Lab" class="hw-key w-8 h-8 md:w-9 md:h-9 rounded-lg flex items-center justify-center shrink-0">
-                        <i class="fa-solid fa-circle-half-stroke text-xs t-accent"></i>
-                    </button>
-                    <button onclick="openChangePasswordModal()" title="Account & Sicurezza" class="hw-key w-8 h-8 md:w-9 md:h-9 rounded-lg flex items-center justify-center shrink-0">
-                        <i class="fa-solid fa-user-gear text-xs" style="color: var(--signal-cyan);"></i>
+                    <button type="button" onclick="openUnifiedMenu()" title="Apri il Menù Unico con tutti gli strumenti (Ctrl+K)" class="relative hw-key-accent h-8 md:h-9 px-3 rounded-lg font-mono text-[0.7rem] uppercase tracking-wider flex items-center gap-1.5 shrink-0">
+                        <i class="fa-solid fa-bars text-xs"></i> <span>MENÙ</span>
+                        <span id="badge-unified-menu-aula" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black leading-none" style="background:#DC2626;color:#fff;">0</span>
                     </button>
                     <button onclick="logout()" title="Disconnetti" class="hw-key w-8 h-8 md:w-9 md:h-9 rounded-lg flex items-center justify-center shrink-0" style="color: var(--signal-red);">
                         <i class="fa-solid fa-power-off text-xs"></i>
@@ -1351,75 +1314,11 @@
             <div class="w-full mb-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
                 <div id="aula-telemetry-stats" class="flex items-center gap-1.5 sm:gap-2 flex-wrap font-mono text-[10px] sm:text-[11px] font-bold"></div>
 
-                <div class="hidden md:flex items-center gap-1.5 sm:gap-2 ml-auto flex-wrap justify-end">
-                    <button id="btn-open-exam" type="button" onclick="openExamModal()" class="hidden hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Modalità Verifica + Controllo Telefoni">
-                        <i class="fa-solid fa-stopwatch" style="color:var(--signal-amber);"></i>
-                        <span id="btn-exam-label">VERIFICA</span>
-                    </button>
-                    <!-- Emergenza spostata nella barra comandi principale in alto per massima visibilità -->
-                    <button id="btn-open-analytics" type="button" onclick="openAnalyticsModal()" class="hidden hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Analytics & Export Report CSV">
-                        <i class="fa-solid fa-chart-column" style="color:var(--signal-cyan);"></i>
-                        <span class="hidden sm:inline">REPORT</span>
-                    </button>
-                    <button id="btn-open-cv-exc" type="button" onclick="openCvExceptionsModal()" class="hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" style="color:var(--signal-emerald);" title="Pronto per ClasseViva: Riepilogo Eccezioni (Assenti, Ritardi, 2ª Ora, Uscite)">
-                        <i class="fa-solid fa-clipboard-list"></i>
-                        <span class="hidden lg:inline">CVIVA</span>
-                    </button>
-                    <button id="btn-open-delays" type="button" onclick="openDelaysHistoryModal()" class="hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" style="color:#FB923C;" title="Ritardi Brevi (>08:35), 2ª Ora (>09:45) & Storico Giustificazioni">
-                        <i class="fa-solid fa-clock-rotate-left"></i>
-                        <span class="hidden sm:inline">RITARDI</span>
-                    </button>
-                    <button id="btn-aula-chat" type="button" onclick="openStaffChatModal()" class="hidden hw-key relative px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Chat interne Dirigenza / Admin / Docenti">
-                        <i class="fa-solid fa-comments" style="color:var(--signal-cyan);"></i>
-                        <span class="hidden sm:inline">CHAT</span>
-                        <span id="badge-chat-unread-aula" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:var(--signal-cyan);color:#08090C;">0</span>
-                    </button>
-                    <button id="btn-aula-em-archive" type="button" onclick="openEmergencyArchiveModal()" class="hidden hw-key relative px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" style="color:var(--signal-amber);" title="Archivio Emergenze & Stato Sirene">
-                        <i class="fa-solid fa-shield-halved"></i>
-                        <span class="hidden sm:inline">EMERGENZE</span>
-                        <span id="badge-em-archive-aula" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:var(--signal-red);color:#fff;">0</span>
-                    </button>
-                    <button id="btn-aula-ai-help" type="button" onclick="openAiHelperModal()" class="hidden hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Assistente AI Gemini per risoluzione problemi">
-                        <i class="fa-solid fa-wand-magic-sparkles t-accent"></i>
-                        <span class="hidden sm:inline">AI HELP</span>
-                    </button>
-                    <button id="btn-aula-remote-reboot" type="button" onclick="openRemoteRebootModal()" class="hidden hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" style="color:var(--signal-amber);" title="Riavvio remoto dispositivi ESP32">
-                        <i class="fa-solid fa-power-off"></i>
-                        <span class="hidden lg:inline">RIAVVIO ESP</span>
-                    </button>
-                    <button id="btn-open-timetable" type="button" onclick="openTimetableModal(null, 'class')" class="hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Orario Settimanale Classe + Auto-Aggiornamento AI">
-                        <i class="fa-solid fa-table-cells" style="color:var(--signal-cyan);"></i>
-                        <span class="hidden sm:inline">ORARIO</span>
-                    </button>
-                    <button id="btn-open-find-prof" type="button" onclick="openTimetableModal(null, 'teachers')" class="hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Trova Docente o ITP in tempo reale su tutte le 22 classi">
-                        <i class="fa-solid fa-magnifying-glass-location t-accent"></i>
-                        <span class="hidden sm:inline">TROVA PROF</span>
-                    </button>
-                    <button id="btn-open-subs-aula" type="button" onclick="openTimetableModal(null, 'substitutions')" class="hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" style="color:var(--signal-amber);" title="Modalità Sostituzioni & Supplenze Giornaliere">
-                        <i class="fa-solid fa-people-arrows"></i>
-                        <span class="hidden lg:inline">SUPPLENZE</span>
-                    </button>
-                    <button id="btn-push-toggle-aula" type="button" onclick="toggleWebPushNotifications()" class="hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Attiva o disattiva Notifiche Push Web del browser">
-                        <i class="fa-regular fa-bell" id="ico-push-aula"></i>
-                        <span class="hidden lg:inline" id="lbl-push-aula">PUSH</span>
-                    </button>
-                    <button id="btn-open-lim" type="button" onclick="openLimKiosk()" class="hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Modalità LIM / Proiettore a tutto schermo">
-                        <i class="fa-solid fa-tv t-accent"></i>
-                        <span class="hidden sm:inline">LIM</span>
-                    </button>
+                <div class="hidden md:flex items-center gap-2 ml-auto flex-wrap justify-end">
                     <button id="btn-open-early-exit" type="button" onclick="openEarlyExitModal()" class="hw-key relative px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Richieste e Approvazioni Uscita Anticipata">
                         <i class="fa-solid fa-door-open" style="color:#EAB308;"></i>
                         <span id="lbl-open-early-exit">USCITE</span>
                         <span id="badge-early-exit-pending" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black animate-pulse" style="background:var(--signal-red);color:#fff;">0</span>
-                    </button>
-                    <button id="btn-quick-daylock" type="button" onclick="toggleQuickDayLock()" class="hidden hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Blocca registrazioni e simula fine giornata (tutti a casa)">
-                        <i class="fa-solid fa-house-lock" id="ico-quick-daylock" style="color:#14B8A6;"></i>
-                        <span id="lbl-quick-daylock">TUTTI A CASA</span>
-                    </button>
-                    <button id="btn-open-seating" type="button" onclick="openSeatingModal()" class="hidden hw-key px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Gestione Posti Aula (Manuale e Auto-Seating)">
-                        <i class="fa-solid fa-chair t-accent"></i>
-                        <span>POSTI</span>
-                        <span id="badge-seating-auto" class="hidden px-1.5 py-0.5 rounded text-[9px] font-black" style="background:var(--accent);color:var(--accent-fg);">AUTO</span>
                     </button>
                     <div id="history-warning" class="hidden px-3 py-1.5 rounded-lg border font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" style="background: rgba(255,159,10,0.14); border-color: var(--signal-amber); color: var(--signal-amber);">
                         <i class="fa-solid fa-clock-rotate-left"></i> ARCHIVIO STORICO
@@ -1845,131 +1744,20 @@
                 <i class="fa-solid fa-mobile-screen-button text-base" style="color:var(--signal-emerald);"></i>
                 <span>Telefoni</span>
             </button>
-            <button type="button" id="mob-nav-more" onclick="openMobileMenuSheet()" class="flex flex-col items-center gap-0.5 py-1 font-mono text-[10px] font-bold t-sub">
-                <i class="fa-solid fa-ellipsis text-base"></i>
-                <span>Altro</span>
+            <button type="button" id="mob-nav-more" onclick="openUnifiedMenu()" class="flex flex-col items-center gap-0.5 py-1 font-mono text-[10px] font-bold t-sub">
+                <i class="fa-solid fa-bars text-base t-accent"></i>
+                <span>Menù</span>
             </button>
         </nav>
 
-        <!-- MOBILE ACTION SHEET (TUTTI GLI STRUMENTI ORDINATI E SPAZIOSI) -->
-        <div id="modal-mobile-sheet" class="hidden md:hidden fixed inset-0 z-[138] flex items-end justify-center hw-modal-backdrop" onclick="if(event.target===this) closeMobileMenuSheet()">
-            <div class="hw-panel w-full max-w-lg rounded-t-3xl p-5 pb-7 space-y-4 max-h-[85vh] overflow-y-auto">
-                <div class="w-10 h-1 rounded-full mx-auto" style="background:var(--border-strong);"></div>
-                <div class="flex items-center justify-between">
-                    <div>
-                        <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest t-accent">MENU RAPIDO</div>
-                        <div id="mob-sheet-user" class="font-display text-lg font-bold t-main">--</div>
-                    </div>
-                    <button type="button" onclick="closeMobileMenuSheet()" class="hw-key w-9 h-9 rounded-xl text-xs">✕</button>
-                </div>
-
-                <div class="grid grid-cols-2 gap-2.5 font-mono text-xs font-bold">
-                    <button type="button" id="mob-act-sign" onclick="closeMobileMenuSheet(); openSignModal();" class="hw-key-accent p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
-                        <i class="fa-solid fa-pen-nib text-sm"></i><span>Registro / Firme</span>
-                    </button>
-                    <button type="button" onclick="closeMobileMenuSheet(); toggleNoticeModal();" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
-                        <i class="fa-solid fa-bullhorn text-sm" style="color:var(--signal-amber);"></i><span>Circolari</span>
-                    </button>
-                    <button type="button" onclick="closeMobileMenuSheet(); openListModal();" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
-                        <i class="fa-solid fa-list-ul text-sm t-accent"></i><span>Elenco Alunni</span>
-                    </button>
-                    <button type="button" onclick="closeMobileMenuSheet(); openBathroomQueueModal();" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
-                        <i class="fa-solid fa-restroom text-sm" style="color:var(--signal-cyan);"></i><span>Coda Bagno</span>
-                    </button>
-                    <button type="button" onclick="closeMobileMenuSheet(); switchMainMode('cabinet');" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
-                        <i class="fa-solid fa-boxes-stacked text-sm" style="color:var(--signal-amber);"></i><span>Armadio Lab</span>
-                    </button>
-                    <button type="button" onclick="closeMobileMenuSheet(); openEarlyExitModal();" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
-                        <i class="fa-solid fa-door-open text-sm" style="color:#EAB308;"></i><span id="mob-lbl-early-exit">Uscita Anticipata</span>
-                    </button>
-                    <button id="mob-act-afternoon" type="button" onclick="closeMobileMenuSheet(); switchMainMode('afternoon');" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
-                        <i class="fa-solid fa-moon text-sm" style="color:var(--signal-cyan);"></i><span>Corsi / Pom.</span>
-                    </button>
-                    <button type="button" onclick="closeMobileMenuSheet(); openTimetableModal(null, 'class');" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
-                        <i class="fa-solid fa-table-cells text-sm" style="color:var(--signal-cyan);"></i><span>Orario Classe</span>
-                    </button>
-                    <button type="button" onclick="closeMobileMenuSheet(); openTimetableModal(null, 'teachers');" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
-                        <i class="fa-solid fa-magnifying-glass-location text-sm t-accent"></i><span>Trova Prof / ITP</span>
-                    </button>
-                    <button type="button" onclick="closeMobileMenuSheet(); openTimetableModal(null, 'substitutions');" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
-                        <i class="fa-solid fa-people-arrows text-sm" style="color:var(--signal-amber);"></i><span>Supplenze</span>
-                    </button>
-                    <button type="button" onclick="closeMobileMenuSheet(); openDelaysHistoryModal();" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
-                        <i class="fa-solid fa-clock-rotate-left text-sm" style="color:#FB923C;"></i><span>Storico Ritardi</span>
-                    </button>
-                    <button type="button" onclick="closeMobileMenuSheet(); openLabExperiencesModal();" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
-                        <i class="fa-solid fa-clipboard-check text-sm" style="color:var(--signal-emerald);"></i><span>Esperienze Lab</span>
-                    </button>
-                    <button type="button" onclick="toggleWebPushNotifications()" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
-                        <i class="fa-regular fa-bell text-sm t-accent"></i><span id="mob-lbl-push">Notifiche Push</span>
-                    </button>
-                    <button type="button" onclick="closeMobileMenuSheet(); openLimKiosk();" class="hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
-                        <i class="fa-solid fa-tv text-sm t-accent"></i><span>Schermo LIM</span>
-                    </button>
-                    <button id="mob-act-ai-all" type="button" onclick="closeMobileMenuSheet(); openAiHelperModal();" class="hidden hw-key p-3.5 rounded-2xl flex items-center gap-2.5 text-left">
-                        <i class="fa-solid fa-wand-magic-sparkles text-sm t-accent"></i><span id="mob-lbl-ai-all">AI Scuola</span>
-                    </button>
-                </div>
-
-                <div id="mob-sheet-staff-box" class="hidden pt-2 border-t space-y-2" style="border-color:var(--border-hair);">
-                    <div class="text-[10px] font-mono uppercase font-extrabold t-muted">STRUMENTI DOCENTE / ADMIN</div>
-                    <div class="grid grid-cols-2 gap-2.5 font-mono text-xs font-bold">
-                        <button type="button" onclick="closeMobileMenuSheet(); openSeatingModal();" class="hw-key p-3 rounded-2xl flex items-center gap-2 text-left">
-                            <i class="fa-solid fa-chair t-accent"></i><span>Posti Aula</span>
-                        </button>
-                        <button type="button" onclick="closeMobileMenuSheet(); openExamModal();" class="hw-key p-3 rounded-2xl flex items-center gap-2 text-left">
-                            <i class="fa-solid fa-stopwatch" style="color:var(--signal-amber);"></i><span>Verifica</span>
-                        </button>
-                        <button type="button" onclick="closeMobileMenuSheet(); openAnalyticsModal();" class="hw-key p-3 rounded-2xl flex items-center gap-2 text-left">
-                            <i class="fa-solid fa-chart-column" style="color:var(--signal-cyan);"></i><span>Report CSV</span>
-                        </button>
-                        <button id="mob-act-emergency-launch" type="button" onclick="closeMobileMenuSheet(); openEmergencyModal();" class="hidden p-3 rounded-2xl flex items-center gap-2 text-left font-black" style="background:#DC2626; color:#fff;">
-                            <i class="fa-solid fa-triangle-exclamation"></i><span>Emergenza</span>
-                        </button>
-                        <button type="button" onclick="closeMobileMenuSheet(); openEmergencyArchiveModal();" class="hw-key p-3 rounded-2xl flex items-center gap-2 text-left" style="color:var(--signal-amber);">
-                            <i class="fa-solid fa-shield-halved"></i><span>Archivio Em.</span>
-                        </button>
-                        <button type="button" onclick="closeMobileMenuSheet(); openStaffChatModal();" class="hw-key p-3 rounded-2xl flex items-center gap-2 text-left">
-                            <i class="fa-solid fa-comments" style="color:var(--signal-cyan);"></i><span>Chat Staff</span>
-                        </button>
-                        <button id="mob-act-reboot" type="button" onclick="closeMobileMenuSheet(); openRemoteRebootModal();" class="hidden hw-key p-3 rounded-2xl flex items-center gap-2 text-left" style="color:var(--signal-amber);">
-                            <i class="fa-solid fa-power-off"></i><span>Riavvio ESP</span>
-                        </button>
-                        <button id="mob-act-dirigente" type="button" onclick="closeMobileMenuSheet(); openDirigentePanelModal();" class="hidden hw-key p-3 rounded-2xl flex items-center gap-2 text-left">
-                            <i class="fa-solid fa-user-shield t-accent"></i><span>Reset Pwd</span>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="pt-2 border-t grid grid-cols-3 gap-2 font-mono text-[11px] font-bold" style="border-color:var(--border-hair);">
-                    <button type="button" onclick="toggleTheme()" class="hw-key py-2.5 rounded-xl flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-circle-half-stroke t-accent"></i><span>Tema</span>
-                    </button>
-                    <button type="button" onclick="closeMobileMenuSheet(); openChangePasswordModal();" class="hw-key py-2.5 rounded-xl flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-user-gear" style="color:var(--signal-cyan);"></i><span>Account</span>
-                    </button>
-                    <button type="button" onclick="logout()" class="hw-key py-2.5 rounded-xl flex items-center justify-center gap-1.5" style="color:var(--signal-red);">
-                        <i class="fa-solid fa-power-off"></i><span>Esci</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- BOTTOM MECHANICAL TOOL DOCK + INTERACTIVE STATUS FILTER (DESKTOP >= 768px) -->
-        <div class="hidden md:flex fixed bottom-2.5 left-1/2 -translate-x-1/2 w-[calc(100%-20px)] sm:w-auto max-w-6xl hw-panel px-2.5 sm:px-4 py-1.5 rounded-2xl items-center justify-between sm:justify-center gap-2.5 sm:gap-4 z-50">
+        <!-- BOTTOM STATUS FILTER BAR (DESKTOP >= 768px — ZERO RIPETIZIONI) -->
+        <div class="hidden md:flex fixed bottom-2.5 left-1/2 -translate-x-1/2 w-[calc(100%-20px)] sm:w-auto max-w-6xl hw-panel px-2.5 sm:px-4 py-1.5 rounded-2xl items-center justify-between sm:justify-center gap-2.5 sm:gap-3.5 z-50">
             <div class="flex items-center gap-1.5 shrink-0">
                 <button onclick="openAgendaModal()" class="hw-key px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 font-mono text-[10px] font-bold">
-                    <i class="fa-solid fa-calendar-check" style="color: #EC4899;"></i><span class="hidden sm:inline">AGENDA</span>
+                    <i class="fa-solid fa-calendar-check" style="color: #EC4899;"></i><span>AGENDA</span>
                 </button>
                 <button onclick="toggleNoticeModal()" class="hw-key px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 font-mono text-[10px] font-bold">
-                    <i class="fa-solid fa-bullhorn" style="color: var(--signal-amber);"></i><span class="hidden sm:inline">AVVISI</span>
-                </button>
-                <button onclick="openBathroomQueueModal()" class="hw-key relative px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 font-mono text-[10px] font-bold">
-                    <i class="fa-solid fa-restroom" style="color: var(--signal-cyan);"></i><span class="hidden sm:inline">CODA</span>
-                    <span id="queue-badge-count" class="hidden -top-1.5 -right-1.5 absolute min-w-[18px] h-[18px] px-1 rounded-full font-mono text-[10px] font-black flex items-center justify-center" style="background: var(--signal-cyan); color: #08090C;">0</span>
-                </button>
-                <button onclick="switchMainMode('lab')" class="hw-key px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 font-mono text-[10px] font-bold">
-                    <i class="fa-solid fa-screwdriver-wrench t-accent"></i><span class="hidden sm:inline">LAB</span>
+                    <i class="fa-solid fa-bullhorn" style="color: var(--signal-amber);"></i><span>AVVISI</span>
                 </button>
             </div>
 
@@ -1987,6 +1775,46 @@
                 <button type="button" onclick="toggleStatusFilter('uscita_casa')" data-filter="uscita_casa" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led" style="background:#14B8A6;box-shadow:0 0 8px #14B8A6;"></span>A Casa</button>
                 <button type="button" onclick="toggleStatusFilter('assente')" data-filter="assente" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led led-red"></span>Assente</button>
             </div>
+        </div>
+    </div>
+
+    <!-- ================= MENÙ UNICO DI GESTIONE (DESKTOP & MOBILE · CTRL+K) ================= -->
+    <div id="modal-unified-menu" class="hidden fixed inset-0 z-[148] flex items-end sm:items-center justify-center hw-modal-backdrop p-0 sm:p-4" onclick="if(event.target===this) closeUnifiedMenu()">
+        <div class="hw-panel hw-reticle w-full max-w-5xl max-h-[92vh] sm:max-h-[88vh] rounded-t-3xl sm:rounded-2xl p-4 sm:p-6 flex flex-col overflow-hidden gap-3.5">
+            <!-- HEADER MENÙ UNICO -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b shrink-0" style="border-color: var(--border-hair);">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center font-mono font-black text-sm shrink-0" style="background: var(--accent); color: var(--accent-fg);">
+                        <i class="fa-solid fa-bars"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="font-mono text-[10px] font-extrabold uppercase tracking-widest t-accent">SMARTCHECK // MENÙ UNICO DI GESTIONE</div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h2 id="um-user-name" class="font-display text-lg sm:text-xl font-bold t-main truncate">--</h2>
+                            <span id="um-role-class-pill" class="px-2 py-0.5 rounded hw-inset font-mono text-[10px] font-extrabold uppercase t-sub">--</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="toggleTheme(); renderUnifiedMenuBody();" class="hw-key px-3 py-1.5 rounded-xl font-mono text-[10px] font-bold flex items-center gap-1.5" title="Cambia tema Obsidian / Paper Lab">
+                        <i class="fa-solid fa-circle-half-stroke t-accent"></i><span class="theme-label">OBSIDIAN</span>
+                    </button>
+                    <button type="button" onclick="closeUnifiedMenu(); openChangePasswordModal();" class="hw-key px-3 py-1.5 rounded-xl font-mono text-[10px] font-bold flex items-center gap-1.5" style="color:var(--signal-cyan);">
+                        <i class="fa-solid fa-user-gear"></i><span class="hidden sm:inline">Account &amp; 2FA</span>
+                    </button>
+                    <button type="button" onclick="closeUnifiedMenu()" class="hw-key w-9 h-9 rounded-xl text-xs" title="Chiudi (ESC)">✕</button>
+                </div>
+            </div>
+
+            <!-- BARRA RICERCA ISTANTANEA -->
+            <div class="relative shrink-0">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 t-muted text-xs"></i>
+                <input type="text" id="um-search-input" oninput="renderUnifiedMenuBody()" placeholder="Cerca qualsiasi funzione (es. Orario, Supplenze, ClasseViva, Ritardi, Esperienze, PDF, AI, ESP32, Verifica, LIM)..." class="hw-input w-full pl-10 pr-20 py-2.5 rounded-xl font-mono text-xs font-semibold">
+                <span class="hidden sm:inline-block absolute right-3 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded hw-surface-2 font-mono text-[9.5px] t-muted">CTRL+K</span>
+            </div>
+
+            <!-- SEZIONI UNIFICATE (ZERO RIPETIZIONI) -->
+            <div id="um-sections-body" class="flex-1 overflow-y-auto space-y-4 pr-1"></div>
         </div>
     </div>
 
@@ -6504,12 +6332,8 @@
             if (mlbl) mlbl.textContent = mode === 'cabinet' ? 'Armadio' : 'Lab';
             if (mode === 'lab' || mode === 'cabinet') syncLabData();
         }
-        function openMobileMenuSheet() {
-            document.getElementById('modal-mobile-sheet')?.classList.remove('hidden');
-        }
-        function closeMobileMenuSheet() {
-            document.getElementById('modal-mobile-sheet')?.classList.add('hidden');
-        }
+        function openMobileMenuSheet() { openUnifiedMenu(); }
+        function closeMobileMenuSheet() { closeUnifiedMenu(); }
 
         async function syncLabData() {
             if (!currentClass) return;
@@ -8071,6 +7895,8 @@
         }
 
         function updatePwdResetBadges(cnt) {
+            window._lastPwdResetCount = Number(cnt || 0);
+            updateUnifiedMenuBadges();
             ['badge-hub-pwd-req', 'badge-dir-pwd-req'].forEach(id => {
                 const el = document.getElementById(id);
                 if (!el) return;
@@ -11909,6 +11735,8 @@
         }
 
         function updateEmergencyArchiveBadges(activeCount) {
+            window._lastActiveIncidentsCount = Number(activeCount || 0);
+            updateUnifiedMenuBadges();
             ['badge-em-archive-hub', 'badge-em-archive-aula'].forEach(id => {
                 const el = document.getElementById(id);
                 if (!el) return;
@@ -12149,6 +11977,7 @@
                 const data = await api('/api/chat/overview');
                 staffChatOverview = data;
                 const cnt = Number(data.total_unread || 0);
+                updateUnifiedMenuBadges();
                 ['badge-chat-unread-hub', 'badge-chat-unread-aula'].forEach(id => {
                     const el = document.getElementById(id);
                     if (!el) return;
@@ -12207,6 +12036,7 @@
                 staffChatOverview = data;
                 renderChatSidebar();
                 const cnt = Number(data.total_unread || 0);
+                updateUnifiedMenuBadges();
                 ['badge-chat-unread-hub', 'badge-chat-unread-aula'].forEach(id => {
                     const el = document.getElementById(id);
                     if (!el) return;
@@ -15449,7 +15279,201 @@
             } catch (e) { toast('Errore', e.message, 'error'); }
         }
 
-        setTimeout(() => syncPushToggleButtonsUI(), 400);
+
+        // =====================================================================
+        // MENÙ UNICO DI GESTIONE (CENTRO DI CONTROLLO UNIFICATO · ZERO RIPETIZIONI)
+        // =====================================================================
+        function updateUnifiedMenuBadges() {
+            const chatUnread = Number(staffChatOverview?.total_unread || 0);
+            const pwdPend = Number(window._lastPwdResetCount || 0);
+            const activeInc = Number(window._lastActiveIncidentsCount || 0);
+            const exitPend = Array.isArray(earlyExitRequests) ? earlyExitRequests.filter(r => r.status === 'pending').length : 0;
+            const total = chatUnread + pwdPend + activeInc + exitPend;
+            ['badge-unified-menu-hub', 'badge-unified-menu-aula'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.textContent = String(total);
+                el.classList.toggle('hidden', total === 0);
+            });
+        }
+
+        function openUnifiedMenu() {
+            if (!currentUser) return;
+            const modal = document.getElementById('modal-unified-menu');
+            if (!modal) return;
+            const uEl = document.getElementById('um-user-name');
+            const rEl = document.getElementById('um-role-class-pill');
+            if (uEl) uEl.textContent = currentUser.name || '--';
+            if (rEl) rEl.textContent = `${String(currentUser.role || '').toUpperCase()}${currentClass ? ' · ' + currentClass : ''}`;
+            const inp = document.getElementById('um-search-input');
+            if (inp) inp.value = '';
+            renderUnifiedMenuBody();
+            modal.classList.remove('hidden');
+            setTimeout(() => inp?.focus(), 60);
+        }
+
+        function closeUnifiedMenu() {
+            document.getElementById('modal-unified-menu')?.classList.add('hidden');
+        }
+
+        function runUnifiedMenuAction(fn) {
+            closeUnifiedMenu();
+            try { fn(); } catch (e) { console.error(e); }
+        }
+
+        function ensureClassThen(fn) {
+            if (currentClass) {
+                fn();
+                return;
+            }
+            const fallbackCls = localStorage.getItem('SC_ACTIVE_CLASS') || currentUser?.class_name || '5AEE';
+            loadClassroom(fallbackCls).then(() => fn());
+        }
+
+        function renderUnifiedMenuBody() {
+            const box = document.getElementById('um-sections-body');
+            if (!box || !currentUser) return;
+
+            const role = currentUser.role;
+            const isAdmin = role === 'admin';
+            const isDir = role === 'dirigente';
+            const isTop = isAdmin || isDir;
+            const isStaff = role !== 'studente';
+            const canReboot = isTop || Boolean(currentUser.can_remote_reboot);
+            const inClass = !document.getElementById('view-classroom')?.classList.contains('hidden');
+            const clsLbl = currentClass || localStorage.getItem('SC_ACTIVE_CLASS') || '5AEE';
+            const q = (document.getElementById('um-search-input')?.value || '').trim().toLowerCase();
+
+            const chatUnread = Number(staffChatOverview?.total_unread || 0);
+            const pwdPend = Number(window._lastPwdResetCount || 0);
+            const activeInc = Number(window._lastActiveIncidentsCount || 0);
+            const exitPend = Array.isArray(earlyExitRequests) ? earlyExitRequests.filter(r => r.status === 'pending').length : 0;
+            const pushOn = Boolean(webPushEnabled && ('Notification' in window) && Notification.permission === 'granted');
+            const showAfternoon = isStaff || studentEnrolledCoursesCount > 0;
+
+            const sections = [
+                {
+                    title: `01 · DIDATTICA & AULA (${clsLbl})`,
+                    color: 'var(--signal-cyan)',
+                    items: [
+                        ...(!inClass && isStaff ? [{ icon: 'fa-chalkboard-user', col: 'var(--accent)', lbl: `Apri Aula ${clsLbl}`, desc: 'Mappa banchi e presenze live', kw: 'aula banchi presenze appello', act: () => loadClassroom(clsLbl) }] : []),
+                        ...(inClass && isStaff ? [{ icon: 'fa-th-large', col: 'var(--accent)', lbl: 'Torna a Sector Hub', desc: 'Elenco completo 22 classi', kw: 'hub home classi', act: () => backToHub() }] : []),
+                        { icon: 'fa-list-ul', col: 'var(--text-primary)', lbl: 'Elenco Studenti', desc: 'Ricerca rapida alunni e banchi', kw: 'elenco studenti lista alunni', act: () => ensureClassThen(() => openListModal()) },
+                        { icon: 'fa-pen-nib', col: 'var(--accent)', lbl: 'Registro / Firme', desc: 'Giornale del professore e argomenti', kw: 'registro firme giornale lezioni', act: () => ensureClassThen(() => openSignModal()) },
+                        { icon: 'fa-calendar-check', col: '#EC4899', lbl: 'Agenda di Classe', desc: 'Verifiche, orali, compiti e calendario', kw: 'agenda compiti verifiche calendario', act: () => ensureClassThen(() => openAgendaModal()) },
+                        { icon: 'fa-bullhorn', col: 'var(--signal-amber)', lbl: 'Circolari & Bacheca', desc: 'Avvisi scuola e allegati PDF', kw: 'circolari bacheca avvisi pdf', act: () => ensureClassThen(() => toggleNoticeModal()) },
+                        { icon: 'fa-table-cells', col: 'var(--signal-cyan)', lbl: 'Orario 22 Classi', desc: 'Settimanale + aggiornamento AI PDF', kw: 'orario lezioni materie settimana', act: () => openTimetableModal(clsLbl, 'class') },
+                        { icon: 'fa-magnifying-glass-location', col: 'var(--accent)', lbl: 'Trova Prof & ITP Live', desc: 'Dove si trovano i 60 docenti ora', kw: 'trova prof docenti itp', act: () => openTimetableModal(clsLbl, 'teachers') },
+                        { icon: 'fa-people-arrows', col: 'var(--signal-amber)', lbl: 'Supplenze & Sostituzioni', desc: isTop ? 'Assegna OP e ore buche' : 'Sostituzioni di oggi', kw: 'supplenze sostituzioni assenti op', act: () => openTimetableModal(clsLbl, 'substitutions') },
+                        { icon: 'fa-clock-rotate-left', col: '#FB923C', lbl: 'Storico Ritardi & Giustif.', desc: 'Ritardi brevi >08:35 e 2ª ora >09:45', kw: 'ritardi breve seconda ora giustificazioni', act: () => ensureClassThen(() => openDelaysHistoryModal()) },
+                        ...(isStaff ? [
+                            { icon: 'fa-clipboard-list', col: 'var(--signal-emerald)', lbl: 'Pronto per ClasseViva', desc: 'Solo eccezioni (SPID / CIE ok)', kw: 'classeviva cviva eccezioni appello copia', act: () => ensureClassThen(() => openCvExceptionsModal()) },
+                            { icon: 'fa-stopwatch', col: 'var(--signal-amber)', lbl: examModeState?.active ? 'Modalità Verifica (ATTIVA)' : 'Modalità Verifica', desc: 'Timer prova, blocco WC e telefoni', kw: 'verifica esame timer telefoni', act: () => ensureClassThen(() => openExamModal()) },
+                            { icon: 'fa-chair', col: 'var(--accent)', lbl: seatingAutoMode ? 'Posti Aula (AUTO ON)' : 'Gestione Posti Aula', desc: 'Assegna banchi o attiva Auto-Seating', kw: 'posti banchi seating assegnazione', act: () => ensureClassThen(() => openSeatingModal()) },
+                            { icon: 'fa-house-lock', col: '#14B8A6', lbl: dayControlState?.day_locked ? 'Sblocca Giornata' : 'Tutti a Casa / Chiudi', desc: 'Fine lezioni e chiusura presenze', kw: 'tutti a casa chiudi giornata fine lezioni', act: () => ensureClassThen(() => toggleQuickDayLock()) }
+                        ] : []),
+                        { icon: 'fa-restroom', col: 'var(--signal-cyan)', lbl: 'Coda Bagno Smart', desc: 'Turni, occupante e timer uscita', kw: 'bagno wc coda', act: () => ensureClassThen(() => openBathroomQueueModal()) },
+                        { icon: 'fa-door-open', col: '#EAB308', lbl: 'Uscite Anticipate', desc: exitPend ? `${exitPend} richieste in attesa` : 'Permessi e approvazioni live', badge: exitPend, kw: 'uscite anticipate permessi', act: () => ensureClassThen(() => openEarlyExitModal()) }
+                    ]
+                },
+                {
+                    title: '02 · LABORATORI, CORSI & TELEFONI',
+                    color: 'var(--signal-amber)',
+                    items: [
+                        { icon: 'fa-map', col: 'var(--signal-cyan)', lbl: 'Piantina Banchi Lab', desc: 'Misure, Sistemi e TPSEE live', kw: 'laboratorio lab piantina banchi misure sistemi', act: () => ensureClassThen(() => switchMainMode('lab')) },
+                        { icon: 'fa-boxes-stacked', col: 'var(--signal-amber)', lbl: 'Armadio Strumenti', desc: 'Inventario, prelievi e rientri', kw: 'armadio inventario strumenti prestiti', act: () => ensureClassThen(() => switchMainMode('cabinet')) },
+                        { icon: 'fa-clipboard-check', col: 'var(--signal-emerald)', lbl: 'Esperienze & Gruppi Lab', desc: 'Foto banchi, consegne e valutazioni', kw: 'esperienze lab gruppi consegne voti', act: () => ensureClassThen(() => openLabExperiencesModal()) },
+                        { icon: 'fa-wrench', col: 'var(--signal-red)', lbl: 'Segnalazioni Guasti Lab', desc: 'Ticket banchi e strumenti fuori uso', kw: 'guasti ticket manutenzione', act: () => ensureClassThen(() => openLabTicketsModal()) },
+                        { icon: 'fa-calendar-days', col: 'var(--signal-cyan)', lbl: 'Prenotazioni & Turni Lab', desc: 'Calendario fasce orarie laboratori', kw: 'prenotazioni turni lab calendario', act: () => ensureClassThen(() => openLabBookingsModal()) },
+                        { icon: 'fa-mobile-screen-button', col: 'var(--signal-emerald)', lbl: 'Cassetta Telefoni (24-Slot)', desc: 'Matrice consegne smartphone', kw: 'telefoni vault cassetta smartphone', act: () => ensureClassThen(() => switchMainMode('phones')) },
+                        ...(showAfternoon ? [{ icon: 'fa-graduation-cap', col: '#14B8A6', lbl: 'Corsi Pomeridiani & Ore', desc: 'Appelli corsi, ore PNRR e archivio', kw: 'corsi pomeridiani pnrr ore archivio', act: () => ensureClassThen(() => switchMainMode('afternoon')) }] : [])
+                    ]
+                },
+                {
+                    title: '03 · ISTITUTO, REPORT & STAMPA PDF',
+                    color: 'var(--signal-emerald)',
+                    items: [
+                        ...(isStaff ? [
+                            { icon: 'fa-building-columns', col: 'var(--signal-emerald)', lbl: 'Cruscotto Istituto Live', desc: '22 classi, firme 1ª ora, lab e supplenze', kw: 'istituto cruscotto 22 classi live dirigenza', act: () => openInstituteDashboardModal() },
+                            { icon: 'fa-chart-column', col: 'var(--signal-cyan)', lbl: 'Analytics & Report CSV', desc: 'Statistiche mensili e export Excel/CSV', kw: 'analytics report statistiche csv', act: () => ensureClassThen(() => openAnalyticsModal()) },
+                            { icon: 'fa-file-pdf', col: 'var(--signal-red)', lbl: 'PDF Verbale Evacuazioni', desc: 'Documento protocollo D.Lgs. 81/2008', kw: 'pdf stampa verbale evacuazione sicurezza', act: () => printOfficialEmergencyPdf() },
+                            { icon: 'fa-file-pdf', col: '#FB923C', lbl: 'PDF Report Ritardi', desc: `Report mensile ritardi e uscite ${clsLbl}`, kw: 'pdf stampa report ritardi consiglio classe', act: () => ensureClassThen(() => printOfficialDelaysPdf()) },
+                            { icon: 'fa-file-pdf', col: '#14B8A6', lbl: 'PDF Registro Ore Corsi', desc: 'Attestati e ore effettive PNRR', kw: 'pdf stampa registro ore corsi pnrr', act: () => ensureClassThen(() => { switchMainMode('afternoon'); setTimeout(() => printOfficialCourseHoursPdf(), 450); }) }
+                        ] : [
+                            { icon: 'fa-graduation-cap', col: 'var(--accent)', lbl: 'Le Mie Valutazioni', desc: 'Media voti e andamento', kw: 'voti valutazioni media', act: () => ensureClassThen(() => openGradesModal()) }
+                        ])
+                    ]
+                },
+                {
+                    title: '04 · COMUNICAZIONI, AI & HARDWARE',
+                    color: 'var(--signal-violet)',
+                    items: [
+                        ...(isStaff ? [{ icon: 'fa-comments', col: 'var(--signal-cyan)', lbl: 'Chat Interne Staff', desc: chatUnread ? `${chatUnread} messaggi non letti` : 'Dirigenza, Admin e Docenti', badge: chatUnread, kw: 'chat messaggi staff docenti', act: () => openStaffChatModal() }] : []),
+                        { icon: 'fa-wand-magic-sparkles', col: 'var(--accent)', lbl: 'Assistente AI Gemini', desc: 'Diagnostica, circolari e supporto', kw: 'ai gemini assistente chat intelligente', act: () => openAiHelperModal() },
+                        { icon: 'fa-tv', col: 'var(--signal-cyan)', lbl: 'Schermo LIM / Proiettore', desc: 'Lavagna orologio, campanella e agenda', kw: 'lim schermo proiettore lavagna', act: () => ensureClassThen(() => openLimKiosk()) },
+                        { icon: 'fa-bell', col: pushOn ? 'var(--signal-emerald)' : 'var(--text-secondary)', lbl: pushOn ? 'Notifiche Push Web (ON)' : 'Notifiche Push Web (OFF)', desc: 'Avvisi browser in tempo reale', kw: 'notifiche push browser alert', act: () => toggleWebPushNotifications() },
+                        ...(canReboot ? [{ icon: 'fa-power-off', col: 'var(--signal-amber)', lbl: 'Riavvio Remoto ESP32', desc: 'Ping, buzzer e reboot nodi hardware', kw: 'esp32 riavvio remoto reboot hardware', act: () => openRemoteRebootModal() }] : []),
+                        ...(isAdmin ? [{ icon: 'fa-microchip', col: 'var(--signal-violet)', lbl: 'Console Admin (Root)', desc: 'Flotte ESP, Tag NFC, Utenti 360°, AI, CVIVA', badge: pwdPend, kw: 'admin console root nfc utenti vedi come classeviva ota', act: () => openAdminConsoleModal() }] : []),
+                        ...(isDir ? [{ icon: 'fa-user-shield', col: 'var(--accent)', lbl: 'Gestione Reset & Permessi', desc: 'Reset password e permessi riavvio ESP', badge: pwdPend, kw: 'dirigente reset password permessi', act: () => openDirigentePanelModal() }] : [])
+                    ]
+                },
+                {
+                    title: '05 · SICUREZZA, ACCOUNT & SISTEMA',
+                    color: 'var(--signal-red)',
+                    items: [
+                        ...(isTop ? [{ icon: 'fa-triangle-exclamation', col: 'var(--signal-red)', lbl: 'Avvia Evacuazione / Prova', desc: 'Allarme istituto reale o esercitazione', kw: 'emergenza evacuazione prova allarme', act: () => openEmergencyModal() }] : []),
+                        ...(isStaff ? [{ icon: 'fa-shield-halved', col: 'var(--signal-amber)', lbl: 'Archivio Emergenze & Sirene', desc: activeInc ? `${activeInc} eventi attivi` : 'Storico prove, tamper e verbali', badge: activeInc, kw: 'archivio emergenze tamper sirene sicurezza', act: () => openEmergencyArchiveModal() }] : []),
+                        { icon: 'fa-user-shield', col: 'var(--signal-cyan)', lbl: 'Account, 2FA & Privacy GDPR', desc: 'Profilo, password, Google Auth e GDPR', kw: 'account profilo password 2fa totp authenticator gdpr privacy', act: () => openChangePasswordModal('privacy') },
+                        { icon: 'fa-circle-half-stroke', col: 'var(--accent)', lbl: `Tema: ${document.documentElement.getAttribute('data-theme') === 'paper' ? 'Paper Lab' : 'Obsidian'}`, desc: 'Alterna tema scuro / chiaro', kw: 'tema scuro chiaro obsidian paper', act: () => toggleTheme() },
+                        { icon: 'fa-power-off', col: 'var(--signal-red)', lbl: 'Disconnetti / Esci', desc: `@${currentUser.username}`, kw: 'esci logout disconnetti', act: () => logout() }
+                    ]
+                }
+            ];
+
+            window._umActions = [];
+            const html = sections.map(sec => {
+                const items = sec.items.filter(it => !q || `${sec.title} ${it.lbl} ${it.desc} ${it.kw || ''}`.toLowerCase().includes(q));
+                if (items.length === 0) return '';
+                return `
+                    <div class="space-y-2">
+                        <div class="font-mono text-[10px] font-extrabold uppercase tracking-wider px-0.5" style="color:${sec.color};">// ${esc(sec.title)}</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                            ${items.map(it => {
+                                const idx = window._umActions.push(it.act) - 1;
+                                return `
+                                    <button type="button" onclick="runUnifiedMenuAction(window._umActions[${idx}])" class="hw-inset hover:border-[var(--accent)] p-3 rounded-xl text-left flex items-center gap-3 relative transition border" style="border-left: 3.5px solid ${it.col}; border-color: var(--border-hair);">
+                                        <div class="w-9 h-9 rounded-lg hw-surface-2 flex items-center justify-center shrink-0">
+                                            <i class="fa-solid ${it.icon} text-sm" style="color:${it.col};"></i>
+                                        </div>
+                                        <div class="min-w-0 flex-1">
+                                            <div class="font-display font-bold text-xs sm:text-sm t-main truncate">${esc(it.lbl)}</div>
+                                            <div class="font-mono text-[10px] t-sub truncate">${esc(it.desc)}</div>
+                                        </div>
+                                        ${it.badge ? `<span class="px-1.5 py-0.5 rounded-full font-mono text-[9.5px] font-black shrink-0" style="background:var(--signal-red);color:#fff;">${it.badge}</span>` : ''}
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            box.innerHTML = html || `<div class="p-8 text-center font-mono text-xs t-muted hw-inset rounded-xl">Nessuno strumento trovato per "${esc(q)}".</div>`;
+        }
+
+        document.addEventListener('keydown', e => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && currentUser) {
+                e.preventDefault();
+                const m = document.getElementById('modal-unified-menu');
+                if (m && !m.classList.contains('hidden')) closeUnifiedMenu();
+                else openUnifiedMenu();
+            } else if (e.key === 'Escape') {
+                const m = document.getElementById('modal-unified-menu');
+                if (m && !m.classList.contains('hidden')) closeUnifiedMenu();
+            }
+        });
+
+        setTimeout(() => { syncPushToggleButtonsUI(); updateUnifiedMenuBadges(); }, 400);
 
     </script>
 </body>
