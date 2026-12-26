@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<style>
+  body { width: 340px; margin: 0; padding: 14px; background: #08090C; color: #F4F6FA; font-family: system-ui, -apple-system, sans-serif; font-size: 12px; }
+  h2 { margin: 0 0 4px 0; font-size: 15px; color: #C8FF00; }
+  .sub { color: #9AA3B2; font-size: 11px; margin-bottom: 12px; }
+  label { display: block; font-size: 10px; font-weight: 700; color: #9AA3B2; text-transform: uppercase; margin: 8px 0 4px; }
+  input { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid #2A303C; background: #111318; color: #fff; font-family: monospace; font-size: 12px; }
+  .row { display: flex; gap: 6px; margin-top: 10px; }
+  button { flex: 1; padding: 9px; border-radius: 9px; border: none; font-weight: 800; font-size: 11px; cursor: pointer; }
+  .btn-main { background: #C8FF00; color: #08090C; }
+  .btn-sec { background: #171A21; color: #00E5FF; border: 1px solid #2A303C; }
+  pre { background: #111318; border: 1px solid #232833; border-radius: 10px; padding: 10px; white-space: pre-wrap; font-size: 11px; max-height: 220px; overflow: auto; margin-top: 10px; }
+  .err { color: #FF3B30; font-weight: 700; margin-top: 8px; }
+</style>
+</head>
+<body>
+  <h2>SMARTCHECK ↔ CLASSEVIVA</h2>
+  <div class="sub">Zero password salvate · 100% compatibile SPID / CIE</div>
+  <label>URL Server SmartCheck</label>
+  <input id="scUrl" type="url" value="https://smart-check-registro.vercel.app">
+  <label>Classe</label>
+  <input id="scClass" type="text" value="5AEE">
+  <div class="row">
+    <button id="btnLoad" class="btn-sec">🔄 CARICA ECCEZIONI</button>
+    <button id="btnApply" class="btn-main">⚡ COMPILA APPELLO</button>
+  </div>
+  <div id="status" class="err" style="display:none;"></div>
+  <pre id="out">Premi "Carica Eccezioni" (devi essere loggato come docente/admin su SmartCheck in una scheda di questo browser).</pre>
+  <script src="popup.js"></script>
+</body>
+</html>

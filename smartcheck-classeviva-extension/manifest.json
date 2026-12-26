@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "SmartCheck ↔ ClasseViva Appello Rapido",
+  "version": "1.0.0",
+  "description": "Compila l'appello di ClasseViva (Assenti, Ritardi Brevi, 2ª Ora, Uscite Anticipate) da SmartCheck OS senza mai salvare credenziali docenti. Compatibile SPID/CIE.",
+  "permissions": [
+    "storage",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://*.spaggiari.eu/*",
+    "https://smart-check-registro.vercel.app/*",
+    "http://localhost:*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "SmartCheck ↔ ClasseViva"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.spaggiari.eu/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
