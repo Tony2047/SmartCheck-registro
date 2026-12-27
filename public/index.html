@@ -713,6 +713,160 @@
                 padding-top: 138px;
             }
         }
+
+        /* =====================================================================
+           SMARTCHECK // FIELD OS v55 — MOTION & MICRO-INTERACTION ENGINE
+           GPU-composited (transform + opacity), zero polling flicker
+           ===================================================================== */
+        @keyframes scBackdropIn {
+            from { opacity: 0; }
+            to   { opacity: 1; }
+        }
+        @keyframes scModalSpring {
+            0%   { opacity: 0; transform: translateY(14px) scale(0.965); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes scSheetUp {
+            0%   { opacity: 0; transform: translateY(32px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes scModeEnter {
+            0%   { opacity: 0; transform: translateY(10px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes scStaggerIn {
+            0%   { opacity: 0; transform: translateY(12px) scale(0.975); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes scDeskLiveRipple {
+            0%   { transform: scale(0.97); box-shadow: 0 0 0 0 var(--accent-glow), 0 0 0 0 var(--accent); }
+            35%  { transform: scale(1.03); box-shadow: 0 0 0 10px rgba(200,255,0,0), 0 0 26px -2px var(--accent-glow); }
+            100% { transform: scale(1);    box-shadow: 0 0 0 18px rgba(200,255,0,0), 0 0 0 0 transparent; }
+        }
+        @keyframes scStatBump {
+            0%   { transform: scale(1); }
+            35%  { transform: scale(1.1); border-color: var(--accent); }
+            100% { transform: scale(1); }
+        }
+        @keyframes scLedBreath {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50%      { opacity: 0.62; transform: scale(0.88); }
+        }
+        @keyframes scStepSlide {
+            0%   { opacity: 0; transform: translateX(14px); }
+            100% { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes scSheenSweep {
+            0%   { transform: translateX(-140%) skewX(-22deg); }
+            100% { transform: translateX(260%) skewX(-22deg); }
+        }
+
+        /* Elastic modal backdrop + spring panel entrance (works on ALL modals automatically) */
+        .hw-modal-backdrop:not(.hidden) {
+            animation: scBackdropIn 0.18s ease-out both;
+        }
+        .hw-modal-backdrop:not(.hidden) > .hw-panel {
+            animation: scModalSpring 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+            will-change: transform, opacity;
+        }
+        @media (max-width: 639px) {
+            #modal-unified-menu:not(.hidden) > .hw-panel {
+                animation: scSheetUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+            }
+        }
+
+        /* Smooth view/mode cross-fade */
+        .sc-mode-enter {
+            animation: scModeEnter 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+
+        /* Staggered card entrance (armed only on navigation/class switch, never on 3s polling) */
+        .sc-stagger-item {
+            opacity: 0;
+            animation: scStaggerIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+            animation-delay: calc(var(--stagger-i, 0) * 20ms);
+        }
+
+        /* Live NFC / Attendance change ripple on the exact desk that changed */
+        .desk-live-ripple {
+            animation: scDeskLiveRipple 0.95s cubic-bezier(0.16, 1, 0.3, 1) both;
+            border-color: var(--accent) !important;
+            z-index: 5;
+        }
+
+        /* Telemetry counter bump when value changes */
+        .sc-stat-bump {
+            animation: scStatBump 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* Login step 2 & 2FA reveal */
+        #password-container:not(.hidden),
+        #login-2fa-wrap:not(.hidden) {
+            animation: scStepSlide 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+
+        /* Subtle breathing on live status LEDs */
+        .led-lime, .led-emerald, .led-cyan {
+            animation: scLedBreath 2.6s ease-in-out infinite;
+        }
+
+        /* Reticle corner micro-expansion on hover */
+        .hw-reticle::before, .hw-reticle::after {
+            transition: width 0.22s cubic-bezier(0.16, 1, 0.3, 1), height 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+        }
+        .hw-reticle:hover::before, .hw-reticle:hover::after {
+            width: 15px;
+            height: 15px;
+            opacity: 1;
+        }
+
+        /* Laser sheen sweep on accent buttons */
+        .hw-key-accent {
+            position: relative;
+            overflow: hidden;
+        }
+        .hw-key-accent::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 45%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.38), transparent);
+            transform: translateX(-140%) skewX(-22deg);
+            pointer-events: none;
+        }
+        .hw-key-accent:hover::after {
+            animation: scSheenSweep 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* Hub class node & Unified Menu tile hover elevation */
+        .sc-hub-card {
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s ease, box-shadow 0.22s ease;
+        }
+        .sc-hub-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 18px 34px -18px rgba(0, 0, 0, 0.75), 0 0 0 1px var(--accent);
+        }
+        .sc-um-tile {
+            transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.18s ease;
+        }
+        .sc-um-tile:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px -14px rgba(0, 0, 0, 0.65);
+        }
+        .sc-um-tile:active {
+            transform: scale(0.985);
+        }
+
+        /* Respect user/OS accessibility preference */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -920,7 +1074,7 @@
 
                     <h1 class="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[0.95] t-main">
                         SMARTCHECK<span class="t-accent">_</span><br>
-                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v54</span>
+                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v55</span>
                     </h1>
 
                     <!-- LIVE OSCILLOSCOPE / SIGNAL SUBSTRATE -->
@@ -4416,6 +4570,12 @@
         let cmDraggedStudentId = null;
         let cmDraggedDesk = null;
         let cmBusy = false;
+        // Motion state (stagger armed ONLY on navigation/class switch, never on 3s polling)
+        let _gridStaggerArmed = false;
+        let _hubStaggerArmed = false;
+        let _prevDeskStatusByClass = {};
+        let _changedDesksThisRender = new Set();
+        let _prevAulaStatCounts = { present: null, absent: null, late: null };
 
         let CFG = { schoolYear: '2026/2027', classes: [], subjects: [], layouts: {}, seatingModes: {} };
         async function loadConfig() {
@@ -5134,7 +5294,9 @@
 
         async function loadClassroom(cls) {
             window.scrollTo(0, 0);
+            if (currentClass !== cls) _gridStaggerArmed = true;
             currentClass = cls;
+            _prevAulaStatCounts = { present: null, absent: null, late: null };
             activeStatusFilter = null;
             localStorage.setItem('SC_ACTIVE_CLASS', cls);
             if (!CFG.subjects.length) await loadConfig();
@@ -6355,11 +6517,20 @@
             }
             currentMainMode = mode;
             updateClassroomBackButtonUI();
-            document.getElementById('section-mode-aula')?.classList.toggle('hidden', mode !== 'aula');
-            document.getElementById('section-mode-lab')?.classList.toggle('hidden', mode !== 'lab');
-            document.getElementById('section-mode-cabinet')?.classList.toggle('hidden', mode !== 'cabinet');
-            document.getElementById('section-mode-phones')?.classList.toggle('hidden', mode !== 'phones');
-            document.getElementById('section-mode-afternoon')?.classList.toggle('hidden', mode !== 'afternoon');
+            const modeSecIds = {
+                aula: 'section-mode-aula',
+                lab: 'section-mode-lab',
+                cabinet: 'section-mode-cabinet',
+                phones: 'section-mode-phones',
+                afternoon: 'section-mode-afternoon'
+            };
+            Object.entries(modeSecIds).forEach(([k, id]) => {
+                const sec = document.getElementById(id);
+                if (!sec) return;
+                const show = (k === mode);
+                sec.classList.toggle('hidden', !show);
+                if (show) triggerModeEnterAnim(sec);
+            });
             if (mode === 'phones') renderPhones();
             if (mode === 'afternoon') loadAfternoonState();
 
@@ -7598,7 +7769,7 @@
                     </div>
                 `
                 : `
-                    <div class="desk-node relative h-full min-h-[7.2rem] max-h-[11.5rem] w-full rounded-xl p-3 lg:p-3.5 flex flex-col justify-between status-${statusClass} ${dim ? 'desk-dimmed' : ''} ${missingPhoneExam ? 'desk-phone-missing' : ''} overflow-hidden">
+                    <div class="desk-node relative h-full min-h-[7.2rem] max-h-[11.5rem] w-full rounded-xl p-3 lg:p-3.5 flex flex-col justify-between status-${statusClass} ${dim ? 'desk-dimmed' : ''} ${missingPhoneExam ? 'desk-phone-missing' : ''} ${_changedDesksThisRender.has(id) ? 'desk-live-ripple' : ''} ${window._activeDeskStaggerIdx >= 0 ? 'sc-stagger-item' : ''} overflow-hidden" ${window._activeDeskStaggerIdx >= 0 ? `style="--stagger-i:${Math.min(24, window._activeDeskStaggerIdx++)}"` : ''}>
                         <div class="flex justify-between items-center gap-1.5">
                             <span class="font-mono text-xs lg:text-[0.8rem] font-extrabold t-muted leading-none">#${id.split('_')[1]}</span>
                             <div class="flex items-center gap-1.5 min-w-0">
@@ -7707,8 +7878,34 @@
             } catch (e) { toast('Impossibile prendere posto', e.message, 'error'); }
         }
 
+        function triggerModeEnterAnim(el) {
+            if (!el) return;
+            el.classList.remove('sc-mode-enter');
+            void el.offsetWidth;
+            el.classList.add('sc-mode-enter');
+        }
+
         function renderGrid(data) {
             if (!data) return;
+            // Detect desks whose status changed since last sync for live NFC pulse ripple
+            const clsKey = currentClass || '_default';
+            const prevMap = _prevDeskStatusByClass[clsKey] || null;
+            _changedDesksThisRender = new Set();
+            const nextMap = {};
+            Object.entries(data).forEach(([deskId, info]) => {
+                if (!info || info.name === 'Libero') return;
+                const st = String(info.status || 'assente');
+                nextMap[deskId] = st;
+                if (prevMap && prevMap[deskId] && prevMap[deskId] !== st) {
+                    _changedDesksThisRender.add(deskId);
+                }
+            });
+            _prevDeskStatusByClass[clsKey] = nextMap;
+
+            const useStagger = _gridStaggerArmed;
+            _gridStaggerArmed = false;
+            window._activeDeskStaggerIdx = useStagger ? 0 : -1;
+
             renderMobileClassroom(data);
             const grid = document.getElementById('classroom-grid');
             if (!grid) return;
@@ -7744,10 +7941,14 @@
                 const cntPresent = real.filter(v => ['presente', 'bagno', 'ritardo_breve', 'ritardo', 'seconda_ora'].includes(v.status)).length;
                 const cntAbsent = real.filter(v => v.status === 'assente').length;
                 const cntLate = real.filter(v => v.status === 'ritardo_breve' || v.status === 'ritardo' || v.status === 'seconda_ora').length;
+                const bumpP = _prevAulaStatCounts.present !== null && _prevAulaStatCounts.present !== cntPresent;
+                const bumpA = _prevAulaStatCounts.absent !== null && _prevAulaStatCounts.absent !== cntAbsent;
+                const bumpL = _prevAulaStatCounts.late !== null && _prevAulaStatCounts.late !== cntLate;
+                _prevAulaStatCounts = { present: cntPresent, absent: cntAbsent, late: cntLate };
                 statsEl.innerHTML = `
-                    <span class="hw-panel px-2.5 py-1 rounded-lg flex items-center gap-1.5"><span class="led led-emerald"></span><span class="t-sub">IN AULA</span> <strong class="t-main">${cntPresent}/${real.length}</strong></span>
-                    <span class="hw-panel px-2.5 py-1 rounded-lg flex items-center gap-1.5"><span class="led led-red"></span><span class="t-sub">ASSENTI</span> <strong class="t-main">${cntAbsent}</strong></span>
-                    ${cntLate ? `<span class="hw-panel px-2.5 py-1 rounded-lg flex items-center gap-1.5"><span class="led led-amber"></span><span class="t-sub">RIT/2°</span> <strong class="t-main">${cntLate}</strong></span>` : ''}
+                    <span class="hw-panel px-2.5 py-1 rounded-lg flex items-center gap-1.5 ${bumpP ? 'sc-stat-bump' : ''}"><span class="led led-emerald"></span><span class="t-sub">IN AULA</span> <strong class="t-main">${cntPresent}/${real.length}</strong></span>
+                    <span class="hw-panel px-2.5 py-1 rounded-lg flex items-center gap-1.5 ${bumpA ? 'sc-stat-bump' : ''}"><span class="led led-red"></span><span class="t-sub">ASSENTI</span> <strong class="t-main">${cntAbsent}</strong></span>
+                    ${cntLate ? `<span class="hw-panel px-2.5 py-1 rounded-lg flex items-center gap-1.5 ${bumpL ? 'sc-stat-bump' : ''}"><span class="led led-amber"></span><span class="t-sub">RIT/2°</span> <strong class="t-main">${cntLate}</strong></span>` : ''}
                 `;
             }
 
@@ -12380,7 +12581,10 @@
         }
 
         async function initHub() {
-            document.getElementById('view-hub').classList.remove('hidden');
+            const hubEl = document.getElementById('view-hub');
+            hubEl.classList.remove('hidden');
+            triggerModeEnterAnim(hubEl);
+            _hubStaggerArmed = true;
             document.getElementById('hub-user-name').innerText = currentUser.name;
             document.getElementById('hub-role-badge').innerText = currentUser.role.toUpperCase();
             const isAdmin = currentUser.role === 'admin';
@@ -12410,7 +12614,7 @@
 
         const DEPT_COLOR = { blue: 'var(--signal-cyan)', amber: 'var(--signal-amber)', emerald: 'var(--signal-emerald)', violet: 'var(--signal-violet)' };
         let hubDept = '*';
-        function setHubDept(d) { hubDept = d; renderClassSelector(); }
+        function setHubDept(d) { hubDept = d; _hubStaggerArmed = true; renderClassSelector(); }
 
         function renderClassSelector() {
             const wrap = document.getElementById('classes-container'); if (!wrap) return;
@@ -12434,6 +12638,9 @@
                 b.textContent = c.label; chips.appendChild(b);
             });
 
+            const useHubStagger = _hubStaggerArmed && !q;
+            _hubStaggerArmed = false;
+            let hubCardAnimIdx = 0;
             wrap.innerHTML = '';
             let shown = 0;
             depts.filter(d => hubDept === '*' || d.dept === hubDept).forEach((d, dIdx) => {
@@ -12458,8 +12665,9 @@
                 const grid = sec.lastElementChild;
                 list.forEach((c, idx) => {
                     const btn = document.createElement('button'); btn.type = 'button'; btn.onclick = () => loadClassroom(c);
-                    btn.className = 'group hw-panel p-5 rounded-xl text-left hover:-translate-y-0.5 hover:border-[var(--accent)] transition flex flex-col justify-between min-h-[126px] sm:min-h-[136px]';
+                    btn.className = `group hw-panel sc-hub-card p-5 rounded-xl text-left hover:border-[var(--accent)] flex flex-col justify-between min-h-[126px] sm:min-h-[136px] ${useHubStagger ? 'sc-stagger-item' : ''}`;
                     btn.style.borderTop = `3px solid ${col}`;
+                    if (useHubStagger) btn.style.setProperty('--stagger-i', String(Math.min(24, hubCardAnimIdx++)));
                     btn.innerHTML = `
                         <div class="flex items-center justify-between font-mono text-[11px] t-muted">
                             <span>NODE ${String(idx + 1).padStart(2, '0')}</span>
@@ -15561,6 +15769,8 @@
                 }
             ];
 
+            const umStagger = !q;
+            let umTileIdx = 0;
             window._umActions = [];
             const html = sections.map(sec => {
                 const items = sec.items.filter(it => !q || `${sec.title} ${it.lbl} ${it.desc} ${it.kw || ''}`.toLowerCase().includes(q));
@@ -15572,7 +15782,7 @@
                             ${items.map(it => {
                                 const idx = window._umActions.push(it.act) - 1;
                                 return `
-                                    <button type="button" onclick="runUnifiedMenuAction(window._umActions[${idx}])" class="hw-inset hover:border-[var(--accent)] p-3 rounded-xl text-left flex items-center gap-3 relative transition border" style="border-left: 3.5px solid ${it.col}; border-color: var(--border-hair);">
+                                    <button type="button" onclick="runUnifiedMenuAction(window._umActions[${idx}])" class="sc-um-tile hw-inset hover:border-[var(--accent)] p-3 rounded-xl text-left flex items-center gap-3 relative border ${umStagger ? 'sc-stagger-item' : ''}" style="border-left: 3.5px solid ${it.col}; border-color: var(--border-hair); ${umStagger ? `--stagger-i:${Math.min(24, umTileIdx++)};` : ''}">
                                         <div class="w-9 h-9 rounded-lg hw-surface-2 flex items-center justify-center shrink-0">
                                             <i class="fa-solid ${it.icon} text-sm" style="color:${it.col};"></i>
                                         </div>
