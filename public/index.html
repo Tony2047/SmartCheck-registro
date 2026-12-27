@@ -867,6 +867,139 @@
                 transition-duration: 0.01ms !important;
             }
         }
+
+        /* =====================================================================
+           SMARTCHECK32 // ARCHITECTURAL BLUEPRINT & 3D DIGITAL TWIN ENGINE
+           Exact 100x140mm Tinkercad Geometry + Openable 3D Carbon Enclosure
+           ===================================================================== */
+        .sc-bp-stage {
+            background-color: #040507;
+            background-image:
+                linear-gradient(to right, rgba(255,255,255,0.045) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255,255,255,0.045) 1px, transparent 1px),
+                radial-gradient(circle at 50% 45%, rgba(255,255,255,0.04) 0%, transparent 68%);
+            background-size: 28px 28px, 28px 28px, 100% 100%;
+            border: 1px solid rgba(255,255,255,0.16);
+            position: relative;
+            overflow: hidden;
+        }
+        .sc-bp-reader-btn {
+            cursor: pointer;
+            transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), filter 0.24s ease;
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+        .sc-bp-reader-btn:hover {
+            transform: scale(1.06);
+            filter: drop-shadow(0 0 18px rgba(200, 255, 0, 0.42));
+        }
+        @keyframes scCsiRadarWave {
+            0%   { r: 16; opacity: 0.72; stroke-width: 1.8; }
+            100% { r: 155; opacity: 0; stroke-width: 0.5; }
+        }
+        .sc-csi-wave-1 { animation: scCsiRadarWave 2.8s cubic-bezier(0.1, 0.4, 0.3, 1) infinite; }
+        .sc-csi-wave-2 { animation: scCsiRadarWave 2.8s cubic-bezier(0.1, 0.4, 0.3, 1) 0.95s infinite; }
+        .sc-csi-wave-3 { animation: scCsiRadarWave 2.8s cubic-bezier(0.1, 0.4, 0.3, 1) 1.9s infinite; }
+
+        /* 3D INTERACTIVE ENCLOSURE STAGE (100x140x38mm exact scale: 200x280x72px) */
+        .sc3d-viewport {
+            perspective: 1150px;
+            user-select: none;
+            touch-action: none;
+            cursor: grab;
+        }
+        .sc3d-viewport:active { cursor: grabbing; }
+        .sc3d-pivot {
+            width: 200px;
+            height: 280px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.14s ease-out;
+        }
+        .sc3d-pivot.is-dragging { transition: none; }
+        .sc3d-face {
+            position: absolute;
+            backface-visibility: visible;
+            transform-style: preserve-3d;
+        }
+        /* Base box walls (depth = 68px, centered at Z = -34..+34) */
+        .sc3d-back {
+            width: 200px; height: 280px;
+            transform: translateZ(-34px) rotateY(180deg);
+            background: linear-gradient(145deg, #101216, #08090c);
+            border: 1px solid rgba(255,255,255,0.16);
+            border-radius: 12px;
+        }
+        .sc3d-interior {
+            width: 196px; height: 276px;
+            left: 2px; top: 2px;
+            transform: translateZ(-30px);
+            background: radial-gradient(circle at 50% 40%, #171a22 0%, #0b0d12 100%);
+            border: 1px solid rgba(255,255,255,0.14);
+            border-radius: 10px;
+            box-shadow: inset 0 0 26px rgba(0,0,0,0.92);
+        }
+        .sc3d-side-l {
+            width: 68px; height: 268px;
+            left: -34px; top: 6px;
+            transform: rotateY(-90deg) translateZ(100px);
+            background: linear-gradient(180deg, #1b1e25, #0e1015);
+            border: 1px solid rgba(255,255,255,0.14);
+        }
+        .sc3d-side-r {
+            width: 68px; height: 268px;
+            left: 166px; top: 6px;
+            transform: rotateY(90deg) translateZ(0px);
+            background: linear-gradient(180deg, #21252e, #101218);
+            border: 1px solid rgba(255,255,255,0.14);
+        }
+        .sc3d-side-t {
+            width: 188px; height: 68px;
+            left: 6px; top: -34px;
+            transform: rotateX(90deg) translateZ(0px);
+            background: linear-gradient(90deg, #1a1d24, #262a34, #1a1d24);
+            border: 1px solid rgba(255,255,255,0.16);
+        }
+        .sc3d-side-b {
+            width: 188px; height: 68px;
+            left: 6px; top: 246px;
+            transform: rotateX(-90deg) translateZ(0px);
+            background: linear-gradient(90deg, #12141a, #1d2028, #12141a);
+            border: 1px solid rgba(255,255,255,0.14);
+        }
+        /* Hinged top cover (opens from top edge like user's open-case photo!) */
+        .sc3d-lid-hinge {
+            position: absolute;
+            inset: 0;
+            transform-style: preserve-3d;
+            transform-origin: 50% 0% 34px;
+            transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .sc3d-lid-front {
+            width: 200px; height: 280px;
+            transform: translateZ(34px);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 0 0 1px rgba(255,255,255,0.22), 0 18px 40px rgba(0,0,0,0.75);
+            backface-visibility: hidden;
+        }
+        .sc3d-lid-inner {
+            width: 200px; height: 280px;
+            transform: translateZ(31px) rotateY(180deg);
+            background: linear-gradient(160deg, #16181f, #0c0e13);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 12px;
+            backface-visibility: hidden;
+        }
+        .sc3d-comp-hotspot {
+            cursor: pointer;
+            transition: filter 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+        }
+        .sc3d-comp-hotspot:hover,
+        .sc3d-comp-hotspot.is-selected {
+            filter: brightness(1.18);
+            box-shadow: 0 0 0 2px var(--accent), 0 0 18px var(--accent-glow);
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -1074,7 +1207,7 @@
 
                     <h1 class="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[0.95] t-main">
                         SMARTCHECK<span class="t-accent">_</span><br>
-                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v55</span>
+                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v56</span>
                     </h1>
 
                     <!-- LIVE OSCILLOSCOPE / SIGNAL SUBSTRATE -->
@@ -1479,6 +1612,10 @@
                 <div id="aula-telemetry-stats" class="flex items-center gap-1.5 sm:gap-2 flex-wrap font-mono text-[10px] sm:text-[11px] font-bold"></div>
 
                 <div class="hidden md:flex items-center gap-2 ml-auto flex-wrap justify-end">
+                    <button id="btn-open-reader-blueprint" type="button" onclick="openReaderBlueprintModal()" class="hidden hw-key relative px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" style="color:var(--signal-cyan); border-color:rgba(0,229,255,0.38);" title="Digital Twin Blueprint & Modello 3D Lettore SMARTCHECK32">
+                        <i class="fa-solid fa-cube"></i>
+                        <span>LETTORE 3D</span>
+                    </button>
                     <button id="btn-open-early-exit" type="button" onclick="openEarlyExitModal()" class="hw-key relative px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Richieste e Approvazioni Uscita Anticipata">
                         <i class="fa-solid fa-door-open" style="color:#EAB308;"></i>
                         <span id="lbl-open-early-exit">USCITE</span>
@@ -4459,6 +4596,95 @@
         </div>
     </div>
 
+    <!-- ================= DIGITAL TWIN: ARCHITECTURAL BLUEPRINT & 3D SMARTCHECK32 INSPECTOR ================= -->
+    <div id="modal-reader-blueprint" class="hidden fixed inset-0 z-[240] flex items-center justify-center hw-modal-backdrop p-2 sm:p-4" onclick="if(event.target===this) closeReaderBlueprintModal()">
+        <div class="hw-panel hw-reticle w-full max-w-6xl h-[93vh] p-4 sm:p-5 rounded-2xl flex flex-col overflow-hidden gap-3" style="background:#08090C; border-color: rgba(255,255,255,0.22);">
+
+            <!-- HEADER -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b shrink-0" style="border-color: rgba(255,255,255,0.12);">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center font-mono font-black text-sm shrink-0" style="background:var(--accent); color:var(--accent-fg);">
+                        <i class="fa-solid fa-cube"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap font-mono text-[10px] font-extrabold uppercase tracking-widest">
+                            <span class="t-accent">DIGITAL TWIN // SMARTCHECK32</span>
+                            <span id="bp-live-status-pill" class="px-2 py-0.5 rounded bg-white/5 border border-white/15 text-emerald-400">ONLINE</span>
+                            <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-zinc-400 hidden sm:inline">COVER CAD: 100×140 mm</span>
+                        </div>
+                        <h2 id="bp-modal-title" class="font-display text-lg sm:text-xl font-bold text-white truncate mt-0.5">Stato Lettore · 5AEE</h2>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+                    <div class="p-1 rounded-xl bg-black/70 border border-white/15 flex items-center gap-1 font-mono text-[10.5px] font-extrabold">
+                        <button type="button" id="bp-tab-wall" onclick="setReaderBlueprintTab('wall')" class="px-3 py-1.5 rounded-lg transition">01 · PARETE BLUEPRINT</button>
+                        <button type="button" id="bp-tab-3d" onclick="setReaderBlueprintTab('3d')" class="px-3 py-1.5 rounded-lg transition">02 · MODELLO 3D &amp; INTERNO</button>
+                    </div>
+                    <select id="bp-node-select" onchange="onReaderBlueprintNodeChange(this.value)" class="hw-input px-2.5 py-1.5 rounded-lg font-mono text-[11px] font-bold max-w-[175px]"></select>
+                    <button type="button" onclick="refreshReaderBlueprintData()" class="hw-key w-8 h-8 rounded-lg text-xs" title="Aggiorna telemetria"><i class="fa-solid fa-rotate"></i></button>
+                    <button type="button" onclick="closeReaderBlueprintModal()" class="hw-key w-8 h-8 rounded-lg text-xs">✕</button>
+                </div>
+            </div>
+
+            <!-- CORPO SPLIT: SX STAGE INTERATTIVO (8/12) | DX TELEMETRIA & COMPONENTI (4/12) -->
+            <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5 overflow-y-auto lg:overflow-hidden">
+
+                <!-- STAGE SINISTRO -->
+                <div class="lg:col-span-8 sc-bp-stage rounded-2xl flex flex-col min-h-[420px] lg:min-h-0">
+
+                    <!-- TOOLBAR STAGE -->
+                    <div class="px-3.5 py-2.5 border-b border-white/10 bg-black/60 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] shrink-0">
+                        <div id="bp-wall-controls" class="flex items-center gap-1.5 flex-wrap">
+                            <button type="button" id="bp-scene-door-left" onclick="setReaderBlueprintScene('door_left')" class="px-2.5 py-1 rounded-lg border transition font-bold">PORTA SX</button>
+                            <button type="button" id="bp-scene-door-right" onclick="setReaderBlueprintScene('door_right')" class="px-2.5 py-1 rounded-lg border transition font-bold">PORTA DX</button>
+                            <button type="button" id="bp-scene-lab" onclick="setReaderBlueprintScene('lab')" class="px-2.5 py-1 rounded-lg border transition font-bold">LAB. MISURE</button>
+                            <button type="button" id="bp-csi-toggle" onclick="toggleBlueprintCsiRadar()" class="px-2.5 py-1 rounded-lg border border-white/20 text-cyan-300 hover:border-cyan-400 transition font-bold"><i class="fa-solid fa-wifi mr-1"></i>ONDA CSI</button>
+                        </div>
+
+                        <div id="bp-3d-controls" class="hidden flex items-center gap-1.5 flex-wrap w-full justify-between">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <button type="button" onclick="setSc3dPreset('front')" class="px-2.5 py-1 rounded-lg border border-white/20 text-white hover:border-[var(--accent)] font-bold">FRONTE</button>
+                                <button type="button" onclick="setSc3dPreset('iso')" class="px-2.5 py-1 rounded-lg border border-white/20 text-white hover:border-[var(--accent)] font-bold">3/4 ISO</button>
+                                <button type="button" id="bp-btn-open-lid" onclick="toggleSc3dLid()" class="px-3 py-1 rounded-lg font-black uppercase" style="background:var(--accent); color:var(--accent-fg);"><i class="fa-solid fa-box-open mr-1"></i>APRI SCOCCA</button>
+                                <button type="button" id="bp-btn-cad-overlay" onclick="toggleSc3dCadOverlay()" class="px-2.5 py-1 rounded-lg border border-white/20 text-white hover:border-cyan-400 font-bold"><i class="fa-solid fa-vector-square mr-1"></i>CAD TINKERCAD</button>
+                            </div>
+                            <div class="flex items-center gap-2 text-zinc-300">
+                                <span>APERTURA:</span>
+                                <input type="range" id="bp-lid-slider" min="0" max="112" value="0" oninput="setSc3dLidAngle(this.value)" class="w-24 accent-[#C8FF00]">
+                                <span id="bp-lid-deg" class="w-8 text-right font-bold text-[#C8FF00]">0°</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- VIEW 1: ARCHITECTURAL WIREFRAME WALL BLUEPRINT (WHITE ON BLACK + REAL SC32 COVER) -->
+                    <div id="bp-view-wall" class="flex-1 min-h-0 flex items-center justify-center p-3 sm:p-5 relative"></div>
+
+                    <!-- VIEW 2: INTERACTIVE 3D SMARTCHECK32 + OPENABLE INTERNAL COMPONENTS -->
+                    <div id="bp-view-3d" class="hidden flex-1 min-h-0 flex flex-col items-center justify-center p-4 relative">
+                        <div id="sc3d-viewport" class="sc3d-viewport flex-1 w-full flex items-center justify-center min-h-[340px]"></div>
+                        <div class="w-full flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10 font-mono text-[10px] text-zinc-400">
+                            <span><i class="fa-solid fa-arrows-up-down-left-right mr-1 text-[#C8FF00]"></i>Trascina per ruotare in 3D · Apri la scocca e clicca i componenti interni</span>
+                            <span id="bp-3d-angle-readout">ROT: -14° / 22°</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- COLONNA DESTRA: TELEMETRIA LIVE + DIAGNOSTICA COMPONENTI INTERNI -->
+                <div class="lg:col-span-4 hw-inset rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3 min-h-[320px] lg:min-h-0 overflow-y-auto" style="background:#0C0E13; border-color: rgba(255,255,255,0.12);">
+                    <div id="bp-telemetry-summary" class="space-y-2.5"></div>
+                    <div class="border-t border-white/10 pt-3 space-y-2">
+                        <div class="font-mono text-[10px] font-extrabold uppercase tracking-wider text-zinc-400">COMPONENTI INTERNI SMARTCHECK32</div>
+                        <div id="bp-components-list" class="space-y-1.5"></div>
+                    </div>
+                    <div id="bp-selected-comp-card" class="p-3 rounded-xl bg-black/60 border border-white/15 font-mono text-[11px] space-y-1.5"></div>
+                    <div id="bp-remote-actions" class="mt-auto pt-2 border-t border-white/10 flex flex-wrap gap-1.5"></div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
     <!-- ================= ANTEPRIMA & STAMPA PDF UFFICIALE IN-PAGE (ZERO POPUP!) ================= -->
     <div id="modal-pdf-preview" class="hidden fixed inset-0 z-[265] flex items-center justify-center hw-modal-backdrop p-2.5 sm:p-5" onclick="if(event.target===this) closePdfPreviewModal()">
         <div class="hw-panel hw-reticle w-full max-w-5xl h-[92vh] p-4 sm:p-5 rounded-2xl flex flex-col overflow-hidden gap-3">
@@ -5312,6 +5538,7 @@
             updateClassroomBackButtonUI();
             document.getElementById('sign-btn')?.classList.toggle('hidden', isStud);
             document.getElementById('btn-header-cv-exc')?.classList.toggle('hidden', isStud);
+            document.getElementById('btn-open-reader-blueprint')?.classList.toggle('hidden', isStud);
             document.getElementById('mob-btn-cv-exc')?.classList.toggle('hidden', isStud);
             const cvLbl = document.getElementById('lbl-header-cv-exc');
             if (cvLbl) cvLbl.textContent = `ECCEZIONI ${cls}`;
@@ -10317,6 +10544,7 @@
             if (foot) {
                 foot.innerHTML = `
                     <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="openReaderBlueprintModal('${esc(d.device_code)}', '${esc(d.class_name || '')}')" class="hw-key-accent px-3 py-1.5 rounded-lg font-mono text-[11px] uppercase"><i class="fa-solid fa-cube mr-1"></i>VISTA 3D / BLUEPRINT</button>
                         <button type="button" onclick="sendDeviceCommand('${esc(d.device_code)}', 'PING')" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold">PING</button>
                         <button type="button" onclick="sendDeviceCommand('${esc(d.device_code)}', 'BUZZER_TEST')" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold"><i class="fa-solid fa-volume-high mr-1"></i>BUZZER</button>
                         <button type="button" onclick="sendDeviceCommand('${esc(d.device_code)}', 'REBOOT')" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-bold" style="color:var(--signal-amber);"><i class="fa-solid fa-rotate-right mr-1"></i>RIAVVIA ESP32</button>
@@ -15719,6 +15947,7 @@
                     title: '02 · LABORATORI, CORSI & TELEFONI',
                     color: 'var(--signal-amber)',
                     items: [
+                        { icon: 'fa-cube', col: 'var(--accent)', lbl: 'Digital Twin Lettore 3D', desc: `Blueprint parete ${clsLbl} + Scocca 3D SC32`, kw: 'blueprint 3d lettore sc32 cover tinkercad digital twin porta esp32 pn532', act: () => openReaderBlueprintModal(null, clsLbl) },
                         { icon: 'fa-map', col: 'var(--signal-cyan)', lbl: 'Piantina Banchi Lab', desc: 'Misure, Sistemi e TPSEE live', kw: 'laboratorio lab piantina banchi misure sistemi', act: () => ensureClassThen(() => switchMainMode('lab')) },
                         { icon: 'fa-boxes-stacked', col: 'var(--signal-amber)', lbl: 'Armadio Strumenti', desc: 'Inventario, prelievi e rientri', kw: 'armadio inventario strumenti prestiti', act: () => ensureClassThen(() => switchMainMode('cabinet')) },
                         { icon: 'fa-clipboard-check', col: 'var(--signal-emerald)', lbl: 'Esperienze & Gruppi Lab', desc: 'Foto banchi, consegne e valutazioni', kw: 'esperienze lab gruppi consegne voti', act: () => ensureClassThen(() => openLabExperiencesModal()) },
@@ -15839,7 +16068,8 @@
             'modal-staff-chat': 'Chat',
             'modal-ai-helper': 'AI',
             'modal-change-password': 'Account',
-            'modal-pdf-preview': 'PDF'
+            'modal-pdf-preview': 'PDF',
+            'modal-reader-blueprint': 'Lettore 3D'
         };
 
         function pushWebModalBack(modalId) {
@@ -15962,6 +16192,675 @@
                 }
             });
             modalEls.forEach(el => obs.observe(el, { attributes: true, attributeFilter: ['class'] }));
+        }
+
+
+        // =====================================================================
+        // DIGITAL TWIN: ARCHITECTURAL BLUEPRINT + 3D SMARTCHECK32 (TINKERCAD CAD)
+        // Geometria esatta da "Copy of SC32 Cover.svg" (100.00 x 139.84 mm)
+        // =====================================================================
+        const SC32_TINKERCAD_OUTER_D = "M98.37,1.89 L98.45,1.98 L98.72,2.29 L99.12,2.87 L99.46,3.52 L99.81,4.52 L99.93,5.1 L99.99,5.8 L100.0,6.07 L100.0,6.34 L100.0,7.48 L100.0,7.94 L100.0,8.53 L100.0,9.13 L100.0,9.79 L100.0,10.17 L100.0,10.61 L100.0,13.72 L100.0,14.14 L100.0,14.27 L100.0,15.32 L100.0,15.73 L100.0,17.19 L100.0,19.21 L100.0,22.46 L100.0,30.07 L100.0,30.65 L100.0,38.84 L100.0,47.03 L100.0,55.23 L100.0,59.32 L100.0,63.42 L100.0,67.51 L100.0,68.01 L99.97,68.55 L99.83,69.45 L99.73,69.78 L99.47,70.48 L98.76,72.72 L14.4,139.84 L30.6,139.82 L30.64,139.47 L31.03,139.46 L31.05,139.05 L31.37,138.63 L31.73,138.62 L31.74,137.71 L32.25,137.66 L32.28,137.48 L32.34,137.15 L32.45,136.79 L32.58,136.76 L32.61,136.38 L32.66,135.98 L32.73,135.78 L32.77,135.23 L32.8,71.61 L32.8,48.77 L32.8,47.21 L32.8,46.5 L32.76,45.99 L32.67,45.57 L32.55,45.33 L32.48,45.26 L32.45,44.77 L32.28,44.74 L32.26,44.08 L31.89,43.81 L31.75,43.8 L31.71,43.27 L31.25,42.75 L30.77,42.61 L30.64,42.43 L31.51,55.61 L0.89,71.14 L0.74,70.87 L0.61,70.64 L0.35,70.0 L0.19,69.44 L0.11,69.12 L0.01,68.05 L0.0,67.51 L0.0,63.42 L0.0,55.23 L0.0,38.84 L0.0,22.46 L0.0,14.27 L0.0,6.07 L0.16,4.67 L0.17,4.56 L0.56,3.49 L1.05,2.61 L1.57,1.98 L1.75,1.76 L2.3,1.27 L2.88,0.88 L3.83,0.41 L4.16,0.29 L4.5,0.2 L4.63,0.16 L5.61,0.01 L5.82,0.0 L6.0,-0.0 L7.7,-0.0 L14.02,-0.0 L30.4,-0.0 L46.78,-0.0 L54.98,-0.0 L63.17,-0.0 L71.36,-0.0 L79.55,-0.0 L87.74,-0.0 L91.84,-0.0 L94.0,-0.0 L95.25,0.13 L95.76,0.26 L95.94,0.33 L96.8,0.69 L97.25,0.96 L98.36,1.88 Z";
+        const SC32_TINKERCAD_HOLES_D = "M32.92,103.95 L32.45,103.95 L31.42,103.95 L30.4,103.94 L29.38,103.94 L28.87,103.95 L28.44,103.94 L28.18,103.93 L28.18,103.35 L28.18,102.33 L28.38,102.24 L30.4,102.24 L32.98,102.24 L33.18,102.24 L33.18,103.35 L33.18,103.95 L32.92,103.95 Z M45.61,136.15 L45.74,136.34 L45.86,136.59 L45.93,136.88 L45.95,137.13 L45.91,137.43 L45.87,137.58 L45.8,137.75 L45.74,137.84 L45.62,138.03 L45.41,138.25 L45.21,138.4 L45.12,138.44 L44.91,138.54 L44.74,138.58 L44.54,138.61 L44.38,138.61 L44.27,138.6 L43.82,138.5 L43.74,138.45 L43.62,138.39 L43.35,138.17 L43.29,138.1 L43.14,137.92 L43.06,137.79 L42.98,137.57 L42.91,137.29 L42.9,137.15 L42.93,136.78 L42.99,136.57 L43.16,136.25 L43.26,136.12 L43.36,136.01 L43.64,135.79 L43.89,135.67 L44.16,135.6 L44.31,135.58 L44.7,135.6 L44.85,135.63 L45.07,135.72 L45.32,135.86 L45.44,135.96 L45.54,136.07 L45.61,136.15 Z M33.18,144.45 L33.18,145.34 L33.18,146.54 L32.98,146.54 L32.45,146.54 L30.4,146.54 L28.35,146.54 L28.22,146.54 L28.18,145.34 L28.18,144.77 L28.18,144.43 L28.35,144.43 L29.38,144.44 L30.4,144.44 L31.42,144.44 L32.04,144.45 L32.45,144.44 L32.9,144.45 L33.18,144.45 Z M18.15,111.87 L18.11,112.02 L17.99,112.3 L17.8,112.57 L17.74,112.65 L17.53,112.82 L17.3,112.96 L16.78,113.1 L16.51,113.1 L16.25,113.05 L16.16,113.02 L16.06,112.97 L15.75,112.81 L15.63,112.71 L15.5,112.57 L15.39,112.44 L15.28,112.23 L15.17,111.94 L15.14,111.71 L15.14,111.55 L15.17,111.33 L15.19,111.18 L15.25,111.04 L15.3,110.89 L15.37,110.76 L15.52,110.58 L15.72,110.38 L15.9,110.26 L16.06,110.19 L16.17,110.15 L16.39,110.09 L16.75,110.07 L16.98,110.1 L17.07,110.13 L17.35,110.24 L17.55,110.35 L17.74,110.52 L17.99,110.86 L18.04,110.97 L18.11,111.22 L18.17,111.4 L18.18,111.56 L18.16,111.79 Z M74.53,59.87 L74.51,60.02 L74.53,60.28 L74.65,60.79 L74.69,60.93 L74.8,61.16 L75.08,61.57 L75.19,61.72 L75.38,61.89 L75.46,61.95 L75.62,62.07 L75.69,62.13 L76.01,62.29 L76.25,62.35 L76.54,62.42 L76.64,62.45 L77.04,62.5 L77.2,62.48 L77.44,62.46 L77.61,62.43 L77.83,62.34 L78.0,62.26 L78.28,62.15 L78.37,62.08 L78.89,61.58 L78.97,61.51 L79.08,61.37 L79.2,61.18 L79.28,60.97 L79.37,60.72 L79.45,60.47 L79.47,60.32 L79.47,59.8 L79.44,59.49 L79.41,59.39 L79.32,59.16 L79.22,58.91 L79.16,58.77 L79.02,58.55 L78.72,58.24 L78.66,58.17 L78.55,58.06 L78.38,57.94 L78.12,57.8 L77.97,57.72 L77.79,57.65 L77.68,57.61 L77.24,57.55 L76.84,57.52 L76.64,57.55 L76.45,57.58 L76.2,57.64 L75.64,57.98 L75.55,58.02 L75.46,58.08 L75.29,58.19 L75.22,58.26 L75.1,58.41 L75.0,58.54 L74.82,58.79 L74.67,59.16 L74.61,59.32 L74.58,59.42 L74.53,59.87 Z M22.65,11.57 L22.29,11.61 L22.02,11.74 L21.89,11.8 L21.75,11.87 L21.63,11.92 L21.42,12.1 L21.29,12.23 L21.0,12.53 L20.86,12.72 L20.65,13.17 L20.57,13.48 L20.53,13.68 L20.52,13.94 L20.52,14.27 L20.53,14.4 L20.7,14.9 L20.74,15.05 L20.83,15.22 L20.97,15.42 L21.08,15.57 L21.19,15.71 L21.38,15.88 L21.69,16.12 L22.01,16.28 L22.21,16.32 L22.7,16.43 L22.97,16.49 L23.15,16.49 L23.58,16.41 L23.88,16.34 L24.1,16.22 L24.31,16.1 L24.49,15.99 L24.57,15.94 L24.83,15.63 L24.94,15.49 L25.02,15.42 L25.2,15.17 L25.25,15.08 L25.37,14.71 L25.42,14.56 L25.47,14.31 L25.47,13.97 L25.47,13.79 L25.46,13.64 L25.42,13.44 L25.29,13.01 L25.23,12.89 L24.97,12.51 L24.89,12.38 L24.73,12.22 L24.51,12.03 L24.41,11.94 L24.28,11.86 L24.0,11.74 L23.77,11.65 L23.57,11.57 L23.39,11.54 L23.07,11.52 L22.91,11.52 L22.65,11.57 Z";
+
+        let bpState = {
+            tab: 'wall',
+            scene: 'door_left',
+            className: '5AEE',
+            deviceCode: null,
+            devices: [],
+            csiRadarOn: true,
+            cadOverlay: false,
+            lidAngle: 0,
+            rotX: -14,
+            rotY: 22,
+            selectedComp: 'esp32',
+            dragging: false,
+            lastX: 0,
+            lastY: 0,
+            pollTimer: null
+        };
+
+        function buildSc32CoverSvg(opts = {}) {
+            const ledColor = opts.ledColor || '#10E988';
+            const ledGlow = opts.ledGlow || 'rgba(16,233,136,0.9)';
+            const cadOnly = Boolean(opts.cadOnly);
+            const cadOverlay = Boolean(opts.cadOverlay);
+            const uid = opts.uid || 'sc32';
+            return `
+                <svg viewBox="0 0 100 140" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <pattern id="carbon-${uid}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                            <rect width="6" height="6" fill="#15171C"/>
+                            <rect x="0" y="0" width="3" height="3" fill="#232730"/>
+                            <rect x="3" y="3" width="3" height="3" fill="#1D2028"/>
+                            <line x1="0" y1="0" x2="6" y2="0" stroke="rgba(255,255,255,0.06)" stroke-width="0.4"/>
+                        </pattern>
+                        <radialGradient id="led-${uid}" cx="50%" cy="50%" r="50%">
+                            <stop offset="0%" stop-color="#FFFFFF"/>
+                            <stop offset="45%" stop-color="${ledColor}"/>
+                            <stop offset="100%" stop-color="${ledColor}" stop-opacity="0"/>
+                        </radialGradient>
+                        <linearGradient id="sheen-${uid}" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="rgba(255,255,255,0.14)"/>
+                            <stop offset="45%" stop-color="rgba(255,255,255,0.01)"/>
+                            <stop offset="100%" stop-color="rgba(0,0,0,0.35)"/>
+                        </linearGradient>
+                    </defs>
+
+                    ${!cadOnly ? `
+                        <!-- Scocca esatta da Copy of SC32 Cover.svg (100 x 139.84 mm) con texture Carbonio 3D -->
+                        <path d="${SC32_TINKERCAD_OUTER_D}" fill="url(#carbon-${uid})" stroke="rgba(255,255,255,0.22)" stroke-width="0.9"/>
+                        <path d="${SC32_TINKERCAD_OUTER_D}" fill="url(#sheen-${uid})"/>
+
+                        <!-- LED di stato 5mm alla coordinata esatta Tinkercad (22.99, 14.00) -->
+                        <circle cx="22.99" cy="14.00" r="8.5" fill="url(#led-${uid})" opacity="0.72"/>
+                        <circle cx="22.99" cy="14.00" r="3.4" fill="#0B0D11" stroke="rgba(255,255,255,0.45)" stroke-width="0.6"/>
+                        <circle cx="22.99" cy="14.00" r="2.3" fill="${ledColor}" style="filter:drop-shadow(0 0 3px ${ledGlow});"/>
+                        <circle cx="22.1" cy="13.2" r="0.7" fill="#FFFFFF" opacity="0.85"/>
+
+                        <!-- Anello NFC in rilievo (come foto reale SC32) -->
+                        <circle cx="62" cy="43" r="25.5" fill="rgba(0,0,0,0.28)" stroke="rgba(255,255,255,0.18)" stroke-width="1.2"/>
+                        <circle cx="62" cy="43" r="21.5" fill="url(#carbon-${uid})" stroke="rgba(255,255,255,0.12)" stroke-width="1.4"/>
+                        <circle cx="62" cy="43" r="18.2" fill="none" stroke="rgba(0,0,0,0.65)" stroke-width="1.6"/>
+                        <circle cx="62" cy="43" r="16.5" fill="none" stroke="${ledColor}" stroke-opacity="0.28" stroke-width="0.7" stroke-dasharray="3 2.5"/>
+
+                        <!-- Micro foro buzzer -->
+                        <circle cx="19" cy="64" r="1.4" fill="#07080A" stroke="rgba(255,255,255,0.15)" stroke-width="0.4"/>
+
+                        <!-- Scritta bicolore reale SMART CHECK32 (Rosso / Bianco / Rosso) -->
+                        <text x="10" y="106" font-family="'Space Grotesk', Arial, sans-serif" font-weight="800" font-size="16.2" letter-spacing="0.9" fill="#E84033" stroke="#08090C" stroke-width="0.45">SMART</text>
+                        <text x="23" y="125" font-family="'Space Grotesk', Arial, sans-serif" font-weight="800" font-size="16.2" letter-spacing="0.6" fill="#F1F5F9" stroke="#08090C" stroke-width="0.45">CHECK<tspan fill="#E84033">32</tspan></text>
+                    ` : ''}
+
+                    ${(cadOnly || cadOverlay) ? `
+                        <!-- Layer CAD Wireframe esatto esportato da Tinkercad (Copy of SC32 Cover.svg) -->
+                        <path d="${SC32_TINKERCAD_OUTER_D}" fill="none" stroke="#C8FF00" stroke-width="1.05" stroke-linejoin="round"/>
+                        <path d="${SC32_TINKERCAD_HOLES_D}" fill="none" stroke="#00E5FF" stroke-width="0.85" stroke-dasharray="2 1.2"/>
+                        <line x1="22.99" y1="8" x2="22.99" y2="20" stroke="#00E5FF" stroke-width="0.4" opacity="0.7"/>
+                        <line x1="17" y1="14" x2="29" y2="14" stroke="#00E5FF" stroke-width="0.4" opacity="0.7"/>
+                        <text x="50" y="136.5" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="4.2" fill="#C8FF00">TINKERCAD CAD · 100.0 × 139.8 mm</text>
+                    ` : ''}
+                </svg>
+            `;
+        }
+
+        function getBpActiveDevice() {
+            const list = bpState.devices || [];
+            if (bpState.deviceCode) {
+                const exact = list.find(d => d.device_code === bpState.deviceCode);
+                if (exact) return exact;
+            }
+            const clsUp = String(bpState.className || currentClass || '5AEE').toUpperCase();
+            const byCls = list.find(d => String(d.class_name || '').toUpperCase() === clsUp);
+            return byCls || list[0] || null;
+        }
+
+        function getBpDeviceVisualStatus(dev) {
+            if (!dev) {
+                return {
+                    label: 'STANDBY / DEMO',
+                    ledColor: '#10E988',
+                    ledGlow: 'rgba(16,233,136,0.85)',
+                    pillClass: 'text-emerald-300 border-emerald-400/40 bg-emerald-500/10',
+                    online: true,
+                    tamper: false
+                };
+            }
+            const live = typeof getLiveDeviceSnapshot === 'function' ? getLiveDeviceSnapshot(dev) : { tamp: Number(dev.is_tampered) === 1, isOffline: dev.status === 'offline', isStale: dev.status === 'stale' };
+            if (live.tamp) return { label: 'ALLARME TAMPER', ledColor: '#FF3B30', ledGlow: 'rgba(255,59,48,0.95)', pillClass: 'text-red-300 border-red-500/60 bg-red-500/20 animate-pulse', online: true, tamper: true };
+            if (live.isOffline) return { label: 'OFFLINE', ledColor: '#FF3B30', ledGlow: 'rgba(255,59,48,0.8)', pillClass: 'text-red-300 border-red-500/40 bg-red-500/10', online: false, tamper: false };
+            if (live.isStale) return { label: 'SEGNALE DEBOLE', ledColor: '#FF9F0A', ledGlow: 'rgba(255,159,10,0.85)', pillClass: 'text-amber-300 border-amber-500/40 bg-amber-500/10', online: true, tamper: false };
+            return { label: 'ONLINE · PRONTO', ledColor: '#10E988', ledGlow: 'rgba(16,233,136,0.9)', pillClass: 'text-emerald-300 border-emerald-400/40 bg-emerald-500/15', online: true, tamper: false };
+        }
+
+        async function openReaderBlueprintModal(deviceCode = null, classOverride = null) {
+            if (!currentUser) return;
+            bpState.className = (classOverride || currentClass || localStorage.getItem('SC_ACTIVE_CLASS') || '5AEE').toUpperCase();
+            bpState.deviceCode = deviceCode || null;
+            bpState.tab = deviceCode ? '3d' : 'wall';
+            bpState.scene = (currentMainMode === 'lab' || currentMainMode === 'cabinet') ? 'lab' : 'door_left';
+            bpState.lidAngle = 0;
+            bpState.rotX = -14;
+            bpState.rotY = 22;
+            const slider = document.getElementById('bp-lid-slider');
+            if (slider) slider.value = '0';
+            const deg = document.getElementById('bp-lid-deg');
+            if (deg) deg.textContent = '0°';
+
+            document.getElementById('modal-reader-blueprint')?.classList.remove('hidden');
+            await refreshReaderBlueprintData();
+            if (bpState.pollTimer) clearInterval(bpState.pollTimer);
+            bpState.pollTimer = setInterval(() => {
+                const m = document.getElementById('modal-reader-blueprint');
+                if (!m || m.classList.contains('hidden')) {
+                    clearInterval(bpState.pollTimer);
+                    bpState.pollTimer = null;
+                    return;
+                }
+                refreshReaderBlueprintData(true);
+            }, 4000);
+        }
+
+        function closeReaderBlueprintModal() {
+            document.getElementById('modal-reader-blueprint')?.classList.add('hidden');
+            if (bpState.pollTimer) { clearInterval(bpState.pollTimer); bpState.pollTimer = null; }
+        }
+
+        async function refreshReaderBlueprintData(silent = false) {
+            try {
+                if (currentUser?.role === 'admin') {
+                    const res = await api('/api/devices');
+                    bpState.devices = res.devices || [];
+                    schoolDevices = bpState.devices;
+                } else if (currentUser?.role === 'dirigente' || currentUser?.can_remote_reboot) {
+                    const res = await api('/api/remote-devices');
+                    bpState.devices = res.devices || [];
+                } else {
+                    bpState.devices = [];
+                }
+            } catch (e) {
+                if (!silent) bpState.devices = schoolDevices || [];
+            }
+            populateReaderBlueprintNodeSelect();
+            renderReaderBlueprintAll();
+        }
+
+        function populateReaderBlueprintNodeSelect() {
+            const sel = document.getElementById('bp-node-select');
+            if (!sel) return;
+            const devs = bpState.devices || [];
+            if (!devs.length) {
+                sel.innerHTML = `<option value="">SC32-${esc(bpState.className)} (Demo)</option>`;
+                return;
+            }
+            const active = getBpActiveDevice();
+            sel.innerHTML = devs.map(d => `<option value="${esc(d.device_code)}" ${active && active.device_code === d.device_code ? 'selected' : ''}>${esc(d.device_code)} · ${esc(d.class_name || d.location || '')}</option>`).join('');
+        }
+
+        function onReaderBlueprintNodeChange(code) {
+            bpState.deviceCode = code || null;
+            const dev = getBpActiveDevice();
+            if (dev?.class_name) bpState.className = String(dev.class_name).toUpperCase();
+            renderReaderBlueprintAll();
+        }
+
+        function setReaderBlueprintTab(tab) {
+            bpState.tab = (tab === '3d') ? '3d' : 'wall';
+            renderReaderBlueprintAll();
+        }
+
+        function setReaderBlueprintScene(scene) {
+            bpState.scene = scene;
+            renderReaderBlueprintWall();
+            syncBpToolbarButtons();
+        }
+
+        function toggleBlueprintCsiRadar() {
+            bpState.csiRadarOn = !bpState.csiRadarOn;
+            renderReaderBlueprintWall();
+            syncBpToolbarButtons();
+        }
+
+        function toggleSc3dCadOverlay() {
+            bpState.cadOverlay = !bpState.cadOverlay;
+            renderReaderBlueprint3D();
+            syncBpToolbarButtons();
+        }
+
+        function setSc3dLidAngle(val) {
+            bpState.lidAngle = Math.max(0, Math.min(112, Number(val) || 0));
+            const slider = document.getElementById('bp-lid-slider');
+            if (slider) slider.value = String(bpState.lidAngle);
+            const deg = document.getElementById('bp-lid-deg');
+            if (deg) deg.textContent = `${bpState.lidAngle}°`;
+            const hinge = document.getElementById('sc3d-lid-hinge');
+            if (hinge) hinge.style.transform = `rotateX(${bpState.lidAngle}deg)`;
+            const btn = document.getElementById('bp-btn-open-lid');
+            if (btn) btn.innerHTML = bpState.lidAngle > 20 ? '<i class="fa-solid fa-box mr-1"></i>CHIUDI SCOCCA' : '<i class="fa-solid fa-box-open mr-1"></i>APRI SCOCCA';
+        }
+
+        function toggleSc3dLid() {
+            if (bpState.lidAngle > 20) {
+                setSc3dLidAngle(0);
+                setSc3dPreset('iso');
+            } else {
+                setSc3dLidAngle(102);
+                bpState.rotX = -32;
+                bpState.rotY = 18;
+                applySc3dTransform();
+            }
+        }
+
+        function setSc3dPreset(preset) {
+            if (preset === 'front') { bpState.rotX = 0; bpState.rotY = 0; }
+            else if (preset === 'iso') { bpState.rotX = -16; bpState.rotY = 26; }
+            applySc3dTransform();
+        }
+
+        function applySc3dTransform() {
+            const pivot = document.getElementById('sc3d-pivot');
+            if (pivot) pivot.style.transform = `rotateX(${bpState.rotX}deg) rotateY(${bpState.rotY}deg)`;
+            const ro = document.getElementById('bp-3d-angle-readout');
+            if (ro) ro.textContent = `ROT: ${Math.round(bpState.rotX)}° / ${Math.round(bpState.rotY)}°`;
+        }
+
+        function selectBpComponent(compId) {
+            bpState.selectedComp = compId;
+            if (bpState.tab === '3d' && ['pn532', 'esp32', 'power', 'tamper'].includes(compId) && bpState.lidAngle < 45) {
+                setSc3dLidAngle(102);
+                bpState.rotX = -32;
+                bpState.rotY = 18;
+                applySc3dTransform();
+            }
+            renderReaderBlueprintSidebar();
+            document.querySelectorAll('.sc3d-comp-hotspot').forEach(el => {
+                el.classList.toggle('is-selected', el.getAttribute('data-comp') === compId);
+            });
+        }
+
+        function syncBpToolbarButtons() {
+            const isWall = bpState.tab === 'wall';
+            const tw = document.getElementById('bp-tab-wall');
+            const t3 = document.getElementById('bp-tab-3d');
+            if (tw) { tw.style.background = isWall ? 'var(--accent)' : 'transparent'; tw.style.color = isWall ? 'var(--accent-fg)' : '#A1A1AA'; }
+            if (t3) { t3.style.background = !isWall ? 'var(--accent)' : 'transparent'; t3.style.color = !isWall ? 'var(--accent-fg)' : '#A1A1AA'; }
+
+            document.getElementById('bp-wall-controls')?.classList.toggle('hidden', !isWall);
+            document.getElementById('bp-3d-controls')?.classList.toggle('hidden', isWall);
+            document.getElementById('bp-view-wall')?.classList.toggle('hidden', !isWall);
+            document.getElementById('bp-view-3d')?.classList.toggle('hidden', isWall);
+
+            [['door_left', 'bp-scene-door-left'], ['door_right', 'bp-scene-door-right'], ['lab', 'bp-scene-lab']].forEach(([sc, id]) => {
+                const b = document.getElementById(id);
+                if (!b) return;
+                const on = bpState.scene === sc;
+                b.style.borderColor = on ? 'var(--accent)' : 'rgba(255,255,255,0.2)';
+                b.style.color = on ? 'var(--accent)' : '#D4D4D8';
+                b.style.background = on ? 'rgba(200,255,0,0.12)' : 'transparent';
+            });
+
+            const csiBtn = document.getElementById('bp-csi-toggle');
+            if (csiBtn) {
+                csiBtn.style.background = bpState.csiRadarOn ? 'rgba(0,229,255,0.16)' : 'transparent';
+                csiBtn.style.borderColor = bpState.csiRadarOn ? '#00E5FF' : 'rgba(255,255,255,0.2)';
+            }
+            const cadBtn = document.getElementById('bp-btn-cad-overlay');
+            if (cadBtn) {
+                cadBtn.style.background = bpState.cadOverlay ? 'rgba(200,255,0,0.18)' : 'transparent';
+                cadBtn.style.borderColor = bpState.cadOverlay ? '#C8FF00' : 'rgba(255,255,255,0.2)';
+                cadBtn.style.color = bpState.cadOverlay ? '#C8FF00' : '#FFFFFF';
+            }
+        }
+
+        function renderReaderBlueprintAll() {
+            const dev = getBpActiveDevice();
+            const vis = getBpDeviceVisualStatus(dev);
+            const cls = (dev?.class_name || bpState.className || currentClass || '5AEE').toUpperCase();
+            bpState.className = cls;
+
+            const titleEl = document.getElementById('bp-modal-title');
+            if (titleEl) titleEl.textContent = `Stato Lettore · ${cls}${dev ? ' (' + dev.device_code + ')' : ''}`;
+
+            const pillEl = document.getElementById('bp-live-status-pill');
+            if (pillEl) {
+                pillEl.className = `px-2 py-0.5 rounded border font-mono text-[10px] font-black ${vis.pillClass}`;
+                pillEl.textContent = vis.label;
+            }
+
+            syncBpToolbarButtons();
+            if (bpState.tab === 'wall') renderReaderBlueprintWall();
+            else renderReaderBlueprint3D();
+            renderReaderBlueprintSidebar();
+        }
+
+        function renderReaderBlueprintWall() {
+            const box = document.getElementById('bp-view-wall');
+            if (!box) return;
+            const dev = getBpActiveDevice();
+            const vis = getBpDeviceVisualStatus(dev);
+            const cls = bpState.className || '5AEE';
+            const coverSvg = buildSc32CoverSvg({ ledColor: vis.ledColor, ledGlow: vis.ledGlow, cadOverlay: false, uid: 'bpwall' });
+
+            const csiWaves = (cx, cy) => bpState.csiRadarOn ? `
+                <g pointer-events="none">
+                    <circle cx="${cx}" cy="${cy}" r="24" fill="none" stroke="#00E5FF" class="sc-csi-wave-1"/>
+                    <circle cx="${cx}" cy="${cy}" r="24" fill="none" stroke="#00E5FF" class="sc-csi-wave-2"/>
+                    <circle cx="${cx}" cy="${cy}" r="24" fill="none" stroke="#00E5FF" class="sc-csi-wave-3"/>
+                </g>
+            ` : '';
+
+            if (bpState.scene === 'lab') {
+                // BLUEPRINT LABORATORIO (BANCO OSCILLOSCOPIO SX · LETTORE SC32 CENTRO · ARMADIO DX)
+                box.innerHTML = `
+                    <div class="w-full h-full flex items-center justify-center">
+                        <svg viewBox="0 0 680 460" class="w-full h-full max-h-[68vh]" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Pavimento e soffitto -->
+                            <line x1="25" y1="420" x2="655" y2="420" stroke="#FFFFFF" stroke-width="1.6"/>
+                            <line x1="25" y1="36" x2="655" y2="36" stroke="rgba(255,255,255,0.35)" stroke-width="1" stroke-dasharray="6 4"/>
+                            <text x="340" y="25" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" fill="rgba(255,255,255,0.5)" letter-spacing="3">ELEVAZIONE PARETE LABORATORIO // ${esc(cls)}</text>
+
+                            <!-- Banco Misure SX (Wireframe bianco) -->
+                            <g stroke="#FFFFFF" fill="none">
+                                <rect x="42" y="250" width="200" height="16" stroke-width="1.6"/>
+                                <line x1="56" y1="266" x2="56" y2="420" stroke-width="1.5"/>
+                                <line x1="228" y1="266" x2="228" y2="420" stroke-width="1.5"/>
+                                <line x1="56" y1="365" x2="228" y2="365" stroke-width="1" opacity="0.5"/>
+                                <!-- Oscilloscopio & Alimentatore sul banco -->
+                                <rect x="64" y="196" width="84" height="54" rx="4" stroke-width="1.4"/>
+                                <rect x="72" y="204" width="44" height="30" stroke-width="1" opacity="0.7"/>
+                                <path d="M75 219 Q83 206 91 219 T107 219 T114 219" stroke="#C8FF00" stroke-width="1.2"/>
+                                <circle cx="132" cy="212" r="4" stroke-width="1"/><circle cx="132" cy="226" r="4" stroke-width="1"/>
+                                <rect x="158" y="208" width="66" height="42" rx="3" stroke-width="1.2" opacity="0.8"/>
+                                <text x="142" y="294" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" fill="rgba(255,255,255,0.65)" stroke="none">BANCO MISURE #01</text>
+                            </g>
+
+                            <!-- Armadio Strumenti DX (Wireframe bianco) -->
+                            <g stroke="#FFFFFF" fill="none">
+                                <rect x="462" y="88" width="174" height="332" stroke-width="1.6"/>
+                                <line x1="549" y1="88" x2="549" y2="420" stroke-width="1.2"/>
+                                <line x1="462" y1="170" x2="636" y2="170" stroke-width="0.8" stroke-dasharray="4 4" opacity="0.4"/>
+                                <line x1="462" y1="252" x2="636" y2="252" stroke-width="0.8" stroke-dasharray="4 4" opacity="0.4"/>
+                                <line x1="462" y1="334" x2="636" y2="334" stroke-width="0.8" stroke-dasharray="4 4" opacity="0.4"/>
+                                <line x1="538" y1="230" x2="538" y2="270" stroke-width="2"/>
+                                <line x1="560" y1="230" x2="560" y2="270" stroke-width="2"/>
+                                <text x="549" y="76" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" fill="rgba(255,255,255,0.75)" stroke="none" letter-spacing="2">ARMADIO LAB</text>
+                            </g>
+
+                            <!-- Pilastro centrale + Targa + Canalina + Lettore Reale SMARTCHECK32 -->
+                            <line x1="286" y1="36" x2="286" y2="420" stroke="rgba(255,255,255,0.45)" stroke-width="1.2"/>
+                            <line x1="422" y1="36" x2="422" y2="420" stroke="rgba(255,255,255,0.45)" stroke-width="1.2"/>
+                            <rect x="308" y="106" width="92" height="44" rx="4" fill="none" stroke="#FFFFFF" stroke-width="1.5"/>
+                            <text x="354" y="133" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-weight="800" font-size="14" fill="#FFFFFF">LAB MISURE</text>
+                            <line x1="354" y1="150" x2="354" y2="174" stroke="rgba(255,255,255,0.35)" stroke-width="1.2" stroke-dasharray="3 3"/>
+
+                            ${csiWaves(354, 232)}
+
+                            <!-- LETTORE SMARTCHECK32 CLICCABILE -->
+                            <g class="sc-bp-reader-btn" onclick="setReaderBlueprintTab('3d')" title="Clicca per aprire il modello 3D e ispezionare i componenti interni">
+                                <rect x="308" y="174" width="92" height="128.6" rx="7" fill="#08090C" stroke="${vis.ledColor}" stroke-width="1.2"/>
+                                <g transform="translate(310, 176) scale(0.88)">${coverSvg}</g>
+                            </g>
+
+                            <text x="354" y="324" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.5" fill="#C8FF00" font-weight="700">▲ CLICCA PER ISPEZIONE 3D</text>
+                            <text x="354" y="340" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.5" fill="rgba(255,255,255,0.5)">100×140 mm · H 135 cm</text>
+                        </svg>
+                    </div>
+                `;
+                return;
+            }
+
+            // BLUEPRINT INGRESSO AULA (FEDELE ALLO SCHIZZO: SOPRALUCE VETRO + PORTA + TARGA 5AEE + LETTORE SC32)
+            const mirrored = bpState.scene === 'door_right';
+            const doorX = mirrored ? 335 : 85;
+            const handleX = mirrored ? 364 : 292;
+            const pillarX = mirrored ? 185 : 345;
+            const plaqueX = pillarX + 26;
+            const readerX = pillarX + 28;
+            const readerCenterX = readerX + 47;
+
+            box.innerHTML = `
+                <div class="w-full h-full flex items-center justify-center">
+                    <svg viewBox="0 0 600 490" class="w-full h-full max-h-[68vh]" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Quote architettoniche superiori -->
+                        <text x="300" y="20" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10" fill="rgba(255,255,255,0.5)" letter-spacing="3">ARCHITECTURAL BLUEPRINT // INGRESSO ${esc(cls)}</text>
+
+                        <!-- Cornice esterna parete / infisso -->
+                        <line x1="70" y1="36" x2="70" y2="452" stroke="#FFFFFF" stroke-width="1.8"/>
+                        <line x1="530" y1="36" x2="530" y2="452" stroke="#FFFFFF" stroke-width="1.8"/>
+                        <line x1="40" y1="452" x2="560" y2="452" stroke="#FFFFFF" stroke-width="1.8"/>
+
+                        <!-- SOPRALUCE VETRO (in alto, esattamente come lo schizzo) -->
+                        <rect x="70" y="36" width="460" height="106" fill="rgba(255,255,255,0.02)" stroke="#FFFFFF" stroke-width="1.7"/>
+                        <line x1="120" y1="130" x2="175" y2="48" stroke="rgba(255,255,255,0.18)" stroke-width="1"/>
+                        <line x1="145" y1="130" x2="200" y2="48" stroke="rgba(255,255,255,0.18)" stroke-width="1"/>
+                        <line x1="415" y1="130" x2="470" y2="48" stroke="rgba(255,255,255,0.18)" stroke-width="1"/>
+                        <text x="300" y="96" text-anchor="middle" font-family="'Space Grotesk', monospace" font-weight="600" font-size="22" fill="rgba(255,255,255,0.78)" letter-spacing="9">VETRO</text>
+
+                        <!-- Stipite verticale separatore tra Porta e Pilastro Lettore -->
+                        <line x1="${mirrored ? 326 : 334}" y1="142" x2="${mirrored ? 326 : 334}" y2="452" stroke="#FFFFFF" stroke-width="1.8"/>
+
+                        <!-- PORTA AULA (Wireframe bianco) -->
+                        <g stroke="#FFFFFF" fill="none">
+                            <rect x="${doorX}" y="154" width="234" height="298" stroke-width="1.6"/>
+                            <rect x="${doorX + 12}" y="166" width="210" height="274" stroke-width="0.7" opacity="0.28"/>
+                            <!-- Cerniere -->
+                            <rect x="${mirrored ? doorX + 230 : doorX - 4}" y="190" width="6" height="22" stroke-width="1.2"/>
+                            <rect x="${mirrored ? doorX + 230 : doorX - 4}" y="370" width="6" height="22" stroke-width="1.2"/>
+                            <!-- Maniglia -->
+                            <circle cx="${handleX}" cy="316" r="6" stroke-width="1.6"/>
+                            <line x1="${handleX}" y1="316" x2="${mirrored ? handleX + 24 : handleX - 24}" y2="316" stroke-width="2.4" stroke-linecap="round"/>
+                            <text x="${doorX + 117}" y="294" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="14" fill="rgba(255,255,255,0.58)" stroke="none" letter-spacing="4">(PORTA)</text>
+                        </g>
+
+                        <!-- TARGA CLASSE (es. 5AEE) SOPRA AL LETTORE -->
+                        <rect x="${plaqueX}" y="172" width="102" height="50" rx="4" fill="rgba(255,255,255,0.03)" stroke="#FFFFFF" stroke-width="1.7"/>
+                        <text x="${plaqueX + 51}" y="205" text-anchor="middle" font-family="'Space Grotesk', monospace" font-weight="700" font-size="22" fill="#FFFFFF" letter-spacing="2">${esc(cls)}</text>
+
+                        <!-- Canalina verticale verso il lettore -->
+                        <line x1="${readerCenterX}" y1="222" x2="${readerCenterX}" y2="246" stroke="rgba(255,255,255,0.35)" stroke-width="1.2" stroke-dasharray="3 3"/>
+
+                        <!-- ONDE RADAR WI-FI CSI (se attive) -->
+                        ${csiWaves(readerCenterX, 308)}
+
+                        <!-- LETTORE REALE SMARTCHECK32 INCASTONATO NELLA PARETE (CLICCABILE -> 3D) -->
+                        <g class="sc-bp-reader-btn" onclick="setReaderBlueprintTab('3d')" title="Clicca per aprire il modello 3D di SMARTCHECK32 e vedere i componenti interni">
+                            <rect x="${readerX - 3}" y="243" width="100" height="137.8" rx="8" fill="#060709" stroke="${vis.ledColor}" stroke-width="1.4" stroke-opacity="0.85"/>
+                            <g transform="translate(${readerX}, 246) scale(0.94)">${coverSvg}</g>
+                        </g>
+
+                        <!-- Callout tecnici & quote -->
+                        <line x1="${readerX + 104}" y1="246" x2="${readerX + 118}" y2="246" stroke="rgba(255,255,255,0.35)" stroke-width="0.9"/>
+                        <line x1="${readerX + 104}" y1="378" x2="${readerX + 118}" y2="378" stroke="rgba(255,255,255,0.35)" stroke-width="0.9"/>
+                        <line x1="${readerX + 112}" y1="246" x2="${readerX + 112}" y2="378" stroke="rgba(255,255,255,0.35)" stroke-width="0.9"/>
+                        <text x="${readerX + 122}" y="316" font-family="'JetBrains Mono', monospace" font-size="8.5" fill="rgba(255,255,255,0.55)">140mm</text>
+
+                        <text x="${readerCenterX}" y="405" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.5" fill="#C8FF00" font-weight="800">▲ CLICCA PER 3D &amp; INTERNO</text>
+                        <text x="${readerCenterX}" y="421" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="8.5" fill="rgba(255,255,255,0.45)">${bpState.csiRadarOn ? 'CSI WI-FI: RADAR PRESENZA' : 'NFC PN532 · 13.56 MHz'}</text>
+                    </svg>
+                </div>
+            `;
+        }
+
+        function renderReaderBlueprint3D() {
+            const vp = document.getElementById('sc3d-viewport');
+            if (!vp) return;
+            const dev = getBpActiveDevice();
+            const vis = getBpDeviceVisualStatus(dev);
+            const t = dev?.telemetry || {};
+            const pnOk = t.pn532_ok !== false && vis.online;
+            const frontSvg = buildSc32CoverSvg({ ledColor: vis.ledColor, ledGlow: vis.ledGlow, cadOverlay: bpState.cadOverlay, uid: 'sc3dfront' });
+
+            vp.innerHTML = `
+                <div id="sc3d-pivot" class="sc3d-pivot" style="transform: rotateX(${bpState.rotX}deg) rotateY(${bpState.rotY}deg);">
+                    <!-- RETRO + PARETI ESTRUSE 3D DELLA SCOCCA PLA NERA -->
+                    <div class="sc3d-face sc3d-back flex items-center justify-center">
+                        <div class="text-center font-mono text-[9px] text-zinc-500">
+                            <div class="font-bold text-zinc-300">SMARTCHECK32</div>
+                            <div>PLA CARBON · 100×140×38mm</div>
+                            <div class="mt-2 w-8 h-8 mx-auto rounded-full border border-white/15 flex items-center justify-center text-[8px]">TAMPER</div>
+                        </div>
+                    </div>
+                    <div class="sc3d-face sc3d-side-l"></div>
+                    <div class="sc3d-face sc3d-side-r"></div>
+                    <div class="sc3d-face sc3d-side-t"></div>
+                    <div class="sc3d-face sc3d-side-b flex items-center justify-center">
+                        <!-- Porta USB-C / Alimentazione sul fondo -->
+                        <div class="w-9 h-3.5 rounded-sm bg-zinc-900 border border-zinc-500 flex items-center justify-center">
+                            <div class="w-6 h-1.5 rounded-full bg-black border border-amber-400/50"></div>
+                        </div>
+                    </div>
+
+                    <!-- INTERNO BASE (FEDELE ALLA FOTO REALE: ESP32 HEADER GIALLI A SX · MINI BREADBOARD A DX · CABLAGGI) -->
+                    <div class="sc3d-face sc3d-interior p-3 flex flex-col justify-between overflow-hidden">
+                        <!-- Cablaggi jumper SVG sul fondo -->
+                        <svg viewBox="0 0 190 270" class="absolute inset-0 w-full h-full pointer-events-none opacity-80">
+                            <path d="M52 175 C52 100, 90 45, 95 14" stroke="#EF4444" stroke-width="2.4" fill="none"/>
+                            <path d="M58 175 C65 110, 96 50, 102 14" stroke="#E5E7EB" stroke-width="2.2" fill="none"/>
+                            <path d="M64 175 C75 115, 108 55, 109 14" stroke="#38BDF8" stroke-width="2.2" fill="none"/>
+                            <path d="M68 195 C100 195, 110 175, 128 165" stroke="#22C55E" stroke-width="2" fill="none"/>
+                            <path d="M68 205 C102 205, 114 190, 128 182" stroke="#F59E0B" stroke-width="2" fill="none"/>
+                            <path d="M68 215 C98 225, 118 215, 128 202" stroke="#A855F7" stroke-width="2" fill="none"/>
+                        </svg>
+
+                        <!-- Sensore Tamper & Buzzer in alto -->
+                        <div class="relative z-10 flex items-center justify-between gap-2">
+                            <button type="button" data-comp="tamper" onclick="event.stopPropagation(); selectBpComponent('tamper');" class="sc3d-comp-hotspot ${bpState.selectedComp==='tamper'?'is-selected':''} px-2 py-1 rounded bg-zinc-900 border ${vis.tamper ? 'border-red-500 text-red-400 animate-pulse' : 'border-white/25 text-zinc-300'} font-mono text-[8px] font-bold">
+                                TAMPER ${vis.tamper ? 'ALERT' : 'OK'}
+                            </button>
+                            <button type="button" data-comp="led" onclick="event.stopPropagation(); selectBpComponent('led');" class="sc3d-comp-hotspot ${bpState.selectedComp==='led'?'is-selected':''} px-2 py-1 rounded bg-zinc-900 border border-white/25 font-mono text-[8px] font-bold text-cyan-300">
+                                LED / BUZZER
+                            </button>
+                        </div>
+
+                        <!-- Area bassa: ESP32 con pin header GIALLI (SX) + Mini-Breadboard bianca (DX) -->
+                        <div class="relative z-10 grid grid-cols-12 gap-2 items-end mt-auto">
+                            <!-- ESP32 DEVKIT (HEADER GIALLI COME FOTO REALE!) -->
+                            <button type="button" data-comp="esp32" onclick="event.stopPropagation(); selectBpComponent('esp32');" class="sc3d-comp-hotspot ${bpState.selectedComp==='esp32'?'is-selected':''} col-span-6 h-32 rounded-md bg-[#111827] border border-zinc-600 p-1.5 flex flex-col justify-between text-left relative">
+                                <div class="w-full h-7 rounded-sm bg-zinc-300/90 border border-zinc-500 flex items-center justify-center font-mono text-[7px] font-black text-zinc-900">ESP32</div>
+                                <div class="flex justify-between px-0.5 my-1">
+                                    <div class="flex flex-col gap-[2px]">${'<span class="w-1.5 h-1.5 rounded-[1px] bg-yellow-400 block"></span>'.repeat(10)}</div>
+                                    <div class="flex flex-col items-center justify-center font-mono text-[6.5px] text-emerald-400 font-bold">
+                                        <span>WIFI</span>
+                                        <span>2.4G</span>
+                                    </div>
+                                    <div class="flex flex-col gap-[2px]">${'<span class="w-1.5 h-1.5 rounded-[1px] bg-yellow-400 block"></span>'.repeat(10)}</div>
+                                </div>
+                                <div class="w-6 h-2.5 mx-auto rounded-xs bg-zinc-400"></div>
+                            </button>
+
+                            <!-- MINI BREADBOARD BIANCA + BUS ALIMENTAZIONE (DX COME FOTO REALE!) -->
+                            <button type="button" data-comp="power" onclick="event.stopPropagation(); selectBpComponent('power');" class="sc3d-comp-hotspot ${bpState.selectedComp==='power'?'is-selected':''} col-span-6 h-28 rounded-md bg-zinc-100 border border-zinc-400 p-1.5 flex flex-col justify-between text-left">
+                                <div class="font-mono text-[7px] font-black text-zinc-800 text-center">BUS / PWR</div>
+                                <div class="grid grid-cols-4 gap-1 px-1 opacity-70">
+                                    ${'<span class="w-1.5 h-1.5 rounded-full bg-zinc-700 block mx-auto"></span>'.repeat(16)}
+                                </div>
+                                <div class="text-[7px] font-mono font-bold text-center text-emerald-700">3.3V · 5V OK</div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- COPERCHIO INCERNIERATO IN ALTO (RUOTA FINO A 112° RIVELANDO IL PN532 ROSSO INTERNO!) -->
+                    <div id="sc3d-lid-hinge" class="sc3d-lid-hinge" style="transform: rotateX(${bpState.lidAngle}deg);">
+                        <!-- FACCIA ESTERNA: COVER ESATTA CARBONIO + TINKERCAD CAD -->
+                        <div class="sc3d-face sc3d-lid-front">
+                            ${frontSvg}
+                        </div>
+                        <!-- FACCIA INTERNA DEL COPERCHIO: MODULO PN532 ROSSO CON ANTENNA OTTAGONALE BIANCA! -->
+                        <div class="sc3d-face sc3d-lid-inner p-4 flex flex-col items-center justify-start gap-2">
+                            <div class="font-mono text-[8px] text-zinc-400 uppercase tracking-widest">INTERNO COPERCHIO</div>
+                            <button type="button" data-comp="pn532" onclick="event.stopPropagation(); selectBpComponent('pn532');" class="sc3d-comp-hotspot ${bpState.selectedComp==='pn532'?'is-selected':''} w-28 h-28 rounded-xl p-2 flex flex-col items-center justify-between border-2" style="background: linear-gradient(145deg, #B91C1C, #7F1D1D); border-color: ${pnOk ? '#F8FAFC' : '#FBBF24'};">
+                                <div class="w-full flex justify-between items-center font-mono text-[7px] font-black text-white">
+                                    <span>PN532</span>
+                                    <span class="w-2 h-2 rounded-full ${pnOk ? 'bg-emerald-400' : 'bg-amber-400'}"></span>
+                                </div>
+                                <div class="w-12 h-12 rounded-md bg-zinc-900 border border-white/50 flex items-center justify-center font-mono text-[7px] text-white/90 font-bold">13.56MHz</div>
+                                <div class="font-mono text-[7px] text-white/80">I2C · SDA/SCL</div>
+                            </button>
+                            <div class="font-mono text-[8px] text-zinc-500 mt-auto">NXP PN532 NFC READER</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Bind pointer drag-to-orbit directly on viewport
+            if (!vp.dataset.dragBound) {
+                vp.dataset.dragBound = '1';
+                vp.addEventListener('pointerdown', (e) => {
+                    if (e.target.closest('button')) return;
+                    bpState.dragging = true;
+                    bpState.lastX = e.clientX;
+                    bpState.lastY = e.clientY;
+                    document.getElementById('sc3d-pivot')?.classList.add('is-dragging');
+                    try { vp.setPointerCapture(e.pointerId); } catch (_) {}
+                });
+                vp.addEventListener('pointermove', (e) => {
+                    if (!bpState.dragging) return;
+                    const dx = e.clientX - bpState.lastX;
+                    const dy = e.clientY - bpState.lastY;
+                    bpState.lastX = e.clientX;
+                    bpState.lastY = e.clientY;
+                    bpState.rotY = Math.max(-180, Math.min(180, bpState.rotY + dx * 0.65));
+                    bpState.rotX = Math.max(-75, Math.min(75, bpState.rotX - dy * 0.65));
+                    applySc3dTransform();
+                });
+                const endDrag = () => {
+                    bpState.dragging = false;
+                    document.getElementById('sc3d-pivot')?.classList.remove('is-dragging');
+                };
+                vp.addEventListener('pointerup', endDrag);
+                vp.addEventListener('pointercancel', endDrag);
+            }
+        }
+
+        function renderReaderBlueprintSidebar() {
+            const dev = getBpActiveDevice();
+            const vis = getBpDeviceVisualStatus(dev);
+            const t = dev?.telemetry || {};
+            const tempStr = dev?.chip_temp_c != null ? `${Number(dev.chip_temp_c).toFixed(1)}°C` : '--';
+            const rssiStr = dev?.rssi ? `${dev.rssi} dBm` : '--';
+            const voltStr = dev?.battery_voltage ? `${Number(dev.battery_voltage).toFixed(2)}V` : '5.00V USB';
+            const fwStr = dev?.fw_version || 'v3.2';
+            const pnOk = t.pn532_ok !== false && vis.online;
+
+            const sumEl = document.getElementById('bp-telemetry-summary');
+            if (sumEl) {
+                sumEl.innerHTML = `
+                    <div class="grid grid-cols-2 gap-2 font-mono">
+                        <div class="p-2.5 rounded-xl bg-black/60 border border-white/10">
+                            <div class="text-[9px] text-zinc-400">NODO / POSIZIONE</div>
+                            <div class="text-xs font-extrabold text-white truncate mt-0.5">${esc(dev?.device_code || ('SC32-' + bpState.className))}</div>
+                            <div class="text-[9.5px] text-zinc-400 truncate">${esc(dev?.location || ('Ingresso ' + bpState.className))}</div>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-black/60 border border-white/10">
+                            <div class="text-[9px] text-zinc-400">SEGNALE / TEMP</div>
+                            <div class="text-xs font-extrabold text-cyan-300 mt-0.5">${esc(rssiStr)}</div>
+                            <div class="text-[9.5px] text-zinc-400">CPU: ${esc(tempStr)} · FW ${esc(fwStr)}</div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            const comps = [
+                { id: 'esp32',  name: 'ESP32-WROOM Core',      col: '#C8FF00', st: vis.online ? 'ATTIVO' : 'OFFLINE',  desc: `CPU ${tempStr} · Wi-Fi ${rssiStr} · Firmware ${fwStr} · Heap ${t.free_heap_kb ? t.free_heap_kb + ' KB' : 'OK'}` },
+                { id: 'pn532',  name: 'PN532 NFC (Coperchio)', col: '#EF4444', st: pnOk ? 'I2C OK' : 'CHECK BUS',       desc: `Lettore 13.56 MHz NTAG213/MIFARE montato nel coperchio carbonio · Bus I2C SDA/SCL.` },
+                { id: 'power',  name: 'Alimentazione & Bus',   col: '#10E988', st: voltStr,                             desc: `Distribuzione 5V/3.3V su mini-breadboard interna · Batteria ${dev?.battery_level != null ? dev.battery_level + '%' : 'USB diretta'}.` },
+                { id: 'tamper', name: 'Antimanomissione',      col: vis.tamper ? '#FF3B30' : '#00E5FF', st: vis.tamper ? 'ALLARME!' : 'ARMATO', desc: vis.tamper ? 'RILEVATA RIMOZIONE O APERTURA SCOCCA!' : 'Switch antirimozione chiuso e armato.' },
+                { id: 'led',    name: 'LED 5mm & Buzzer',      col: vis.ledColor, st: 'SINCRONIZZATO',                  desc: `Foro LED Ø5mm esatto (23mm, 14mm da Tinkercad CAD) + segnalatore acustico timbratura.` }
+            ];
+
+            const listEl = document.getElementById('bp-components-list');
+            if (listEl) {
+                listEl.innerHTML = comps.map(c => `
+                    <button type="button" onclick="selectBpComponent('${c.id}')" class="w-full p-2.5 rounded-xl border text-left flex items-center justify-between gap-2 font-mono transition ${bpState.selectedComp === c.id ? 'bg-white/10 border-[#C8FF00]' : 'bg-black/40 border-white/10 hover:border-white/25'}">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${c.col}; box-shadow:0 0 8px ${c.col};"></span>
+                            <span class="text-[11px] font-bold text-white truncate">${esc(c.name)}</span>
+                        </div>
+                        <span class="text-[9.5px] font-extrabold shrink-0" style="color:${c.col};">${esc(c.st)}</span>
+                    </button>
+                `).join('');
+            }
+
+            const cur = comps.find(c => c.id === bpState.selectedComp) || comps[0];
+            const cardEl = document.getElementById('bp-selected-comp-card');
+            if (cardEl && cur) {
+                cardEl.innerHTML = `
+                    <div class="text-[9.5px] font-extrabold uppercase" style="color:${cur.col};">DIAGNOSTICA: ${esc(cur.name)}</div>
+                    <div class="text-zinc-300 leading-relaxed">${esc(cur.desc)}</div>
+                `;
+            }
+
+            const actEl = document.getElementById('bp-remote-actions');
+            if (actEl) {
+                const canCmd = dev && (currentUser?.role === 'admin' || currentUser?.role === 'dirigente' || currentUser?.can_remote_reboot);
+                actEl.innerHTML = `
+                    ${bpState.tab === 'wall'
+                        ? `<button type="button" onclick="setReaderBlueprintTab('3d')" class="hw-key-accent flex-1 py-2 px-3 rounded-xl font-mono text-[10.5px] uppercase"><i class="fa-solid fa-cube mr-1"></i>ISPEZIONA IN 3D</button>`
+                        : `<button type="button" onclick="toggleSc3dLid()" class="hw-key-accent flex-1 py-2 px-3 rounded-xl font-mono text-[10.5px] uppercase"><i class="fa-solid fa-box-open mr-1"></i>${bpState.lidAngle > 20 ? 'CHIUDI' : 'APRI'} SCOCCA</button>`}
+                    ${canCmd ? `<button type="button" onclick="sendDeviceCommand('${esc(dev.device_code)}', 'BUZZER_TEST')" class="hw-key py-2 px-2.5 rounded-xl font-mono text-[10px] font-bold" title="Test Buzzer"><i class="fa-solid fa-volume-high"></i></button>` : ''}
+                    ${canCmd && currentUser?.role === 'admin' ? `<button type="button" onclick="closeReaderBlueprintModal(); openEspInspectorModal('${esc(dev.device_code)}');" class="hw-key py-2 px-2.5 rounded-xl font-mono text-[10px] font-bold" style="color:var(--signal-cyan);">PIT-WALL</button>` : ''}
+                `;
+            }
         }
 
         setTimeout(() => { initWebBackNavigationEngine(); syncPushToggleButtonsUI(); updateUnifiedMenuBadges(); }, 350);
