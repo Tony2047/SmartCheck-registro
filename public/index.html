@@ -1553,7 +1553,7 @@
 
                     <h1 class="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[0.95] t-main">
                         SMARTCHECK<span class="t-accent">_</span><br>
-                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v60</span>
+                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v61</span>
                     </h1>
 
                     <!-- LIVE OSCILLOSCOPE / SIGNAL SUBSTRATE -->
@@ -5033,11 +5033,20 @@
                             <button type="button" id="dt-sc-lab" onclick="dtSetEnvironment('lab')" class="dt-seg-btn px-2.5 py-1">LAB. MISURE</button>
                         </div>
 
-                        <div id="dt-inspect-pills" class="hidden dt-seg flex items-center gap-1 font-mono text-[10px] font-bold pointer-events-auto px-2">
-                            <button type="button" id="dt-btn-lid" onclick="dtToggleLid()" class="px-2.5 py-1 rounded-full bg-white/15 text-white hover:bg-white/25 transition"><i class="fa-solid fa-box-open mr-1"></i>APRI SCOCCA</button>
-                            <button type="button" id="dt-btn-xray" onclick="dtToggleXray()" class="px-2.5 py-1 rounded-full text-zinc-300 hover:text-white transition"><i class="fa-solid fa-layer-group mr-1"></i>X-RAY</button>
-                            <input type="range" id="dt-lid-range" min="0" max="110" value="0" oninput="dtSetLidAngle(this.value)" class="w-20 accent-[#C8FF00] cursor-pointer ml-1" title="Angolo apertura coperchio">
-                            <span id="dt-lid-deg" class="text-[10px] text-zinc-300 w-7 text-right">0°</span>
+                        <div id="dt-inspect-pills" class="hidden flex flex-wrap items-center gap-1.5 font-mono text-[10px] font-bold pointer-events-auto">
+                            <div class="dt-seg flex items-center gap-1 px-1.5">
+                                <button type="button" id="dt-btn-lid" onclick="dtToggleLid()" class="px-2.5 py-1 rounded-full bg-white/15 text-white hover:bg-white/25 transition"><i class="fa-solid fa-arrows-left-right mr-1"></i>SEPARA</button>
+                                <button type="button" id="dt-open-split" onclick="dtSetOpenStyle('split')" class="dt-seg-btn is-active px-2 py-1" title="Separazione netta affiancata (Base SX + Coperchio DX)">SEPARATO</button>
+                                <button type="button" id="dt-open-side" onclick="dtSetOpenStyle('side')" class="dt-seg-btn px-2 py-1" title="Apertura laterale a libro">A LIBRO</button>
+                                <input type="range" id="dt-lid-range" min="0" max="100" value="0" oninput="dtSetLidAngle(this.value)" class="w-20 accent-[#C8FF00] cursor-pointer ml-1" title="Apertura / Separazione scocca">
+                                <span id="dt-lid-deg" class="text-[10px] text-zinc-300 w-8 text-right">0%</span>
+                            </div>
+                            <div class="dt-seg flex items-center gap-0.5 px-1">
+                                <button type="button" id="dt-btn-xray" onclick="dtToggleXray()" class="px-2 py-1 rounded-full text-zinc-300 hover:text-white transition"><i class="fa-solid fa-layer-group mr-1"></i>X-RAY</button>
+                                <button type="button" onclick="dtSetInspectPreset('front')" class="px-2 py-1 rounded-full text-zinc-300 hover:text-white transition" title="Vista frontale">FRONTE</button>
+                                <button type="button" onclick="dtSetInspectPreset('inside')" class="px-2 py-1 rounded-full text-zinc-300 hover:text-white transition" title="Vista completa interno separato">INTERNO</button>
+                                <button type="button" onclick="dtSetInspectPreset('back')" class="px-2 py-1 rounded-full text-zinc-300 hover:text-white transition" title="Vista posteriore">RETRO</button>
+                            </div>
                         </div>
 
                         <div class="flex items-center gap-1.5 pointer-events-auto">
@@ -16718,8 +16727,9 @@
             envType: 'door_left',
             csiOn: true,
             xrayOn: false,
-            lidTargetDeg: 0,
-            lidCurrentDeg: 0,
+            lidTargetDeg: 0,    // 0..100 (%)
+            lidCurrentDeg: 0,   // 0..100 (%)
+            openStyle: 'split', // 'split' (netta separazione affiancata) | 'side' (apertura laterale a libro)
             selectedComp: 'esp32',
             pollTimer: null,
             // Three.js objects
@@ -16733,21 +16743,27 @@
             teslaEnvGroup: null,
             cadEnvGroup: null,
             readerRoot: null,
+            baseGroup: null,
             lidPivot: null,
+            lidInner: null,
+            splitGuides: null,
             csiWallGroup: null,
-            csiFloorGroup: null,
             ledLight: null,
             ledMesh: null,
             ledGlowMesh: null,
             shellMats: [],
             compMeshes: {},
-            // Orbit spherical coordinates
-            sph: { theta: 0.38, phi: 1.46, radius: 5.25, targetY: 1.62, targetX: 0.08 },
-            sphCur: { theta: 0.38, phi: 1.46, radius: 5.25, targetY: 1.62, targetX: 0.08 },
+            // Full 3D Orbit + Pan spherical coordinates
+            sph: { theta: 0.42, phi: 1.47, radius: 5.20, targetX: 0.06, targetY: 1.62, targetZ: 0.0 },
+            sphCur: { theta: 0.42, phi: 1.47, radius: 5.20, targetX: 0.06, targetY: 1.62, targetZ: 0.0 },
             dragging: false,
+            dragMode: 'orbit', // 'orbit' | 'pan'
             dragMoved: false,
             lastX: 0,
             lastY: 0,
+            activePointers: new Map(),
+            pinchLastDist: null,
+            pinchLastMid: null,
             pointerBound: false
         };
 
@@ -16776,14 +16792,12 @@
 
         function dtGetDefaultCameraForState() {
             if (dtState.cameraMode === 'inspect') {
-                return { theta: 0.42, phi: 1.24, radius: 2.35, targetY: 1.56, targetX: 0.0 };
+                return { theta: 0.30, phi: 1.42, radius: 2.55, targetX: 0.0, targetY: 1.56, targetZ: 0.0 };
             }
             if (dtState.renderStyle === 'cad') {
-                // Iconic angled 3D CAD corridor perspective matching image_379683.jpg!
-                return { theta: 0.54, phi: 1.48, radius: 4.55, targetY: 1.62, targetX: 0.30 };
+                return { theta: 0.54, phi: 1.48, radius: 4.55, targetX: 0.30, targetY: 1.62, targetZ: 0.0 };
             }
-            // Iconic Tesla Studio dark 3/4 hero perspective matching image_370872.jpg!
-            return { theta: 0.42, phi: 1.47, radius: 5.20, targetY: 1.62, targetX: 0.06 };
+            return { theta: 0.42, phi: 1.47, radius: 5.20, targetX: 0.06, targetY: 1.62, targetZ: 0.0 };
         }
 
         async function openTeslaDigitalTwinModal(deviceCode = null, classOverride = null, forceStyle = null) {
@@ -16920,24 +16934,55 @@
             dtApplyModeAndStyleVisibility();
         }
 
-        function dtSetLidAngle(deg) {
-            dtState.lidTargetDeg = Math.max(0, Math.min(110, Number(deg) || 0));
+        function dtSetOpenStyle(style) {
+            dtState.openStyle = style === 'side' ? 'side' : 'split';
+            dtSyncControlsUI();
+            if (dtState.lidTargetDeg > 15) {
+                dtSetInspectPreset('inside');
+            }
+        }
+
+        function dtSetLidAngle(pct) {
+            dtState.lidTargetDeg = Math.max(0, Math.min(100, Number(pct) || 0));
             const r = document.getElementById('dt-lid-range');
             if (r) r.value = String(dtState.lidTargetDeg);
             const d = document.getElementById('dt-lid-deg');
-            if (d) d.textContent = `${Math.round(dtState.lidTargetDeg)}°`;
+            if (d) d.textContent = `${Math.round(dtState.lidTargetDeg)}%`;
             const b = document.getElementById('dt-btn-lid');
-            if (b) b.innerHTML = dtState.lidTargetDeg > 20 ? '<i class="fa-solid fa-box mr-1"></i>CHIUDI SCOCCA' : '<i class="fa-solid fa-box-open mr-1"></i>APRI SCOCCA';
+            if (b) {
+                if (dtState.lidTargetDeg > 20) {
+                    b.innerHTML = '<i class="fa-solid fa-compress mr-1"></i>RICHIUDI';
+                } else {
+                    b.innerHTML = dtState.openStyle === 'side'
+                        ? '<i class="fa-solid fa-book-open mr-1"></i>APRI LATO'
+                        : '<i class="fa-solid fa-arrows-left-right mr-1"></i>SEPARA';
+                }
+            }
         }
 
         function dtToggleLid() {
             if (dtState.lidTargetDeg > 20) {
                 dtSetLidAngle(0);
+                dtState.sph = dtGetDefaultCameraForState();
             } else {
-                dtSetLidAngle(102);
-                dtState.sph.theta = 0.48;
-                dtState.sph.phi = 1.04;
-                dtState.sph.radius = 2.45;
+                dtSetLidAngle(100);
+                dtSetInspectPreset('inside');
+            }
+        }
+
+        function dtSetInspectPreset(preset) {
+            if (dtState.cameraMode !== 'inspect') dtSetCameraMode('inspect');
+            if (preset === 'inside') {
+                if (dtState.lidTargetDeg < 50) dtSetLidAngle(100);
+                if (dtState.openStyle === 'side') {
+                    dtState.sph = { theta: -0.06, phi: 1.50, radius: 3.15, targetX: -0.35, targetY: 1.56, targetZ: 0.0 };
+                } else {
+                    dtState.sph = { theta: 0.0, phi: 1.52, radius: 3.25, targetX: 0.0, targetY: 1.56, targetZ: 0.0 };
+                }
+            } else if (preset === 'back') {
+                dtState.sph = { theta: Math.PI, phi: 1.50, radius: dtState.lidTargetDeg > 30 ? 3.25 : 2.55, targetX: 0.0, targetY: 1.56, targetZ: 0.0 };
+            } else {
+                dtState.sph = { theta: 0.18, phi: 1.48, radius: dtState.lidTargetDeg > 30 ? 3.25 : 2.45, targetX: 0.0, targetY: 1.56, targetZ: 0.0 };
             }
         }
 
@@ -16953,10 +16998,17 @@
 
         function dtSelectComponent(compId) {
             dtState.selectedComp = compId;
-            if (dtState.cameraMode === 'inspect' && ['esp32', 'pn532', 'power', 'tamper'].includes(compId) && dtState.lidTargetDeg < 45 && !dtState.xrayOn) {
-                dtSetLidAngle(102);
-                dtState.sph.theta = 0.48;
-                dtState.sph.phi = 1.04;
+            if (dtState.cameraMode === 'inspect' && ['esp32', 'pn532', 'power', 'tamper'].includes(compId)) {
+                if (dtState.lidTargetDeg < 55 && !dtState.xrayOn) {
+                    dtSetLidAngle(100);
+                }
+                // Gently focus the exact half holding the selected component (Left = Base/ESP32, Right = Cover/PN532)!
+                if (dtState.openStyle === 'split' && !dtState.xrayOn) {
+                    const tx = compId === 'pn532' ? 0.58 : -0.58;
+                    dtState.sph = { theta: compId === 'pn532' ? -0.14 : 0.14, phi: 1.50, radius: 2.35, targetX: tx, targetY: 1.56, targetZ: 0.0 };
+                } else if (!dtState.xrayOn) {
+                    dtSetInspectPreset('inside');
+                }
             }
             dtRenderSidebarAndHeader();
             dtHighlightSelectedCompIn3D();
@@ -17010,11 +17062,14 @@
                 xrayBtn.style.color = dtState.xrayOn ? '#67E8F9' : '#D4D4D8';
             }
 
+            document.getElementById('dt-open-split')?.classList.toggle('is-active', dtState.openStyle === 'split');
+            document.getElementById('dt-open-side')?.classList.toggle('is-active', dtState.openStyle === 'side');
+
             const hint = document.getElementById('dt-stage-hint');
             if (hint) {
                 hint.textContent = isWall
-                    ? 'Trascina per orbitare · Scorri per zoom · Clicca sul lettore SMARTCHECK32'
-                    : 'Ruota il lettore 360° · Premi APRI SCOCCA o X-RAY per i componenti interni';
+                    ? 'SX: Ruota · DX/Shift: Sposta · Rotella: Zoom · Clicca sul lettore SMARTCHECK32'
+                    : 'SX: Ruota 360° · DX/Shift: Sposta visuale · Rotella: Zoom · Doppio clic: Centra';
             }
             dtSetLidAngle(dtState.lidTargetDeg);
         }
@@ -17470,21 +17525,22 @@
                 dtState.rafId = requestAnimationFrame(animate);
                 const t = clock.getElapsedTime();
 
-                // Smooth damped orbit camera
-                const ease = 0.11;
+                // Smooth damped 3D orbit + pan camera
+                const ease = 0.12;
                 dtState.sphCur.theta += (dtState.sph.theta - dtState.sphCur.theta) * ease;
                 dtState.sphCur.phi += (dtState.sph.phi - dtState.sphCur.phi) * ease;
                 dtState.sphCur.radius += (dtState.sph.radius - dtState.sphCur.radius) * ease;
                 dtState.sphCur.targetX += (dtState.sph.targetX - dtState.sphCur.targetX) * ease;
                 dtState.sphCur.targetY += (dtState.sph.targetY - dtState.sphCur.targetY) * ease;
+                dtState.sphCur.targetZ += ((dtState.sph.targetZ || 0) - (dtState.sphCur.targetZ || 0)) * ease;
 
-                const { theta, phi, radius, targetX, targetY } = dtState.sphCur;
+                const { theta, phi, radius, targetX, targetY, targetZ } = dtState.sphCur;
                 camera.position.set(
                     targetX + radius * Math.sin(phi) * Math.sin(theta),
                     targetY + radius * Math.cos(phi),
-                    radius * Math.sin(phi) * Math.cos(theta)
+                    targetZ + radius * Math.sin(phi) * Math.cos(theta)
                 );
-                camera.lookAt(targetX, targetY, 0);
+                camera.lookAt(targetX, targetY, targetZ);
 
                 // Sync live 3D XYZ axis triad in CAD HUD!
                 if (dtState.renderStyle === 'cad') {
@@ -17500,10 +17556,44 @@
                     if (az && lz) { az.setAttribute('x2', (vZ.x * L).toFixed(1)); az.setAttribute('y2', (-vZ.y * L).toFixed(1)); lz.setAttribute('x', (vZ.x * (L + 7) - 3).toFixed(1)); lz.setAttribute('y', (-vZ.y * (L + 7) + 3).toFixed(1)); }
                 }
 
-                // Smooth lid hinge
+                // Smooth CLEAN SEPARATION ('split') or SIDE BOOK HINGE ('side') — NEVER blocks view overhead!
                 dtState.lidCurrentDeg += (dtState.lidTargetDeg - dtState.lidCurrentDeg) * 0.12;
-                if (dtState.lidPivot) {
-                    dtState.lidPivot.rotation.x = -(dtState.lidCurrentDeg * Math.PI) / 180;
+                const p = Math.max(0, Math.min(1, dtState.lidCurrentDeg / 100));
+                if (dtState.baseGroup && dtState.lidPivot && dtState.lidInner) {
+                    const S = 0.0086;
+                    if (dtState.openStyle === 'side') {
+                        // Mode B: Side Book-Hinge along left vertical edge (-37mm, 0, +14mm)
+                        dtState.baseGroup.position.set(0, 0, 0);
+                        dtState.baseGroup.rotation.set(0, 0, 0);
+                        dtState.lidPivot.position.set(-37.0 * S, 0, 14.0 * S);
+                        dtState.lidInner.position.set(37.0 * S, 0, 0);
+                        dtState.lidPivot.rotation.set(0, -(p * 165 * Math.PI) / 180, 0);
+                        if (dtState.splitGuides) dtState.splitGuides.visible = false;
+                    } else {
+                        // Mode A (Default): Clean Exploded Side-by-Side Separation!
+                        // Phase 1 (0..0.28): Cover pulls cleanly forward along +Z to clear snap lip
+                        // Phase 2 (0.28..1.0): Base glides left, Cover glides right & flips 172 deg to reveal inner PN532!
+                        const pull = Math.min(1, p / 0.28);
+                        const slide = Math.max(0, (p - 0.22) / 0.78);
+                        const easeSlide = slide * slide * (3 - 2 * slide);
+
+                        dtState.baseGroup.position.set(-46.0 * S * easeSlide, 0, 0);
+                        dtState.baseGroup.rotation.set(0, 0.10 * easeSlide, 0);
+
+                        dtState.lidPivot.position.set(
+                            46.0 * S * easeSlide,
+                            0,
+                            14.0 * S + (22.0 * S * pull * (1 - easeSlide * 0.72))
+                        );
+                        dtState.lidInner.position.set(0, 0, 0);
+                        dtState.lidPivot.rotation.set(0, (easeSlide * 172 * Math.PI) / 180, 0);
+
+                        if (dtState.splitGuides) {
+                            dtState.splitGuides.visible = (p > 0.02 && dtState.cameraMode === 'inspect');
+                            const gOpacity = p > 0.02 ? Math.min(0.45, p * 0.6) : 0;
+                            dtState.splitGuides.children.forEach(ln => { if (ln.material) ln.material.opacity = gOpacity; });
+                        }
+                    }
                 }
 
                 // Live pinpoint LED breathing / tamper flash (clean soft glow, zero harsh red disc!)
@@ -17838,16 +17928,18 @@
             });
             dtState.shellMats.push(baseMat, coverCarbonMat, letterRedMat, letterWhiteMat);
 
+            // --- HALF 1: BASE CAVITY + ESP32 + BREADBOARD + TAMPER/BUZZER (MOVES CLEANLY AS ONE UNIT!) ---
+            const baseGroup = new THREE.Group();
             const exact = dtState.exactSc32;
             if (exact && exact.baseGeo) {
                 const baseMesh = new THREE.Mesh(exact.baseGeo, baseMat);
                 baseMesh.castShadow = true;
                 baseMesh.receiveShadow = true;
                 baseMesh.userData.clickableReader = true;
-                readerRoot.add(baseMesh);
+                baseGroup.add(baseMesh);
             }
 
-            // --- INTERNAL ELECTRONICS FITTED INSIDE REAL 74x100x25mm BASE CAVITY ---
+            // 1. ESP32 DevKit with dual YELLOW pin headers (bottom-left of base cavity)
             const espGroup = new THREE.Group();
             const espPcb = new THREE.Mesh(new THREE.BoxGeometry(24 * S, 50 * S, 2.2 * S), new THREE.MeshStandardMaterial({ color: 0x131720, roughness: 0.5, metalness: 0.3 }));
             espPcb.userData.compId = 'esp32';
@@ -17862,95 +17954,119 @@
             yhR.position.set(10 * S, -1 * S, 2.0 * S); yhR.userData.compId = 'esp32';
             espGroup.add(yhL, yhR);
             espGroup.position.set(-15 * S, -14 * S, -9.5 * S);
-            readerRoot.add(espGroup);
+            baseGroup.add(espGroup);
             dtState.compMeshes.esp32 = espPcb;
 
+            // 2. White mini-breadboard (bottom-right of base cavity)
             const bbMesh = new THREE.Mesh(new THREE.BoxGeometry(25 * S, 38 * S, 6.0 * S), new THREE.MeshStandardMaterial({ map: dtMakeBreadboardTexture(), roughness: 0.55 }));
             bbMesh.position.set(16 * S, -17 * S, -8.5 * S);
             bbMesh.userData.compId = 'power';
-            readerRoot.add(bbMesh);
+            baseGroup.add(bbMesh);
             dtState.compMeshes.power = bbMesh;
 
+            // 3. Anti-tamper microswitch + Buzzer (top-left of base cavity)
             const buz = new THREE.Mesh(new THREE.CylinderGeometry(5.5 * S, 5.5 * S, 5.5 * S, 24), new THREE.MeshStandardMaterial({ color: 0x1E222B, roughness: 0.4, metalness: 0.4 }));
             buz.rotation.x = Math.PI / 2;
             buz.position.set(-15 * S, 25 * S, -8.5 * S);
             buz.userData.compId = 'tamper';
-            readerRoot.add(buz);
+            baseGroup.add(buz);
             dtState.compMeshes.tamper = buz;
 
+            // 4. Clean internal I2C header & base jumpers (all self-contained inside base — zero dangling wires!)
+            const i2cHdr = new THREE.Mesh(new THREE.BoxGeometry(12 * S, 4 * S, 5 * S), new THREE.MeshStandardMaterial({ color: 0x0F1117, roughness: 0.45 }));
+            i2cHdr.position.set(14 * S, 22 * S, -8.5 * S);
+            baseGroup.add(i2cHdr);
             [
-                { pts: [[-9, -2, -7], [-2, 14, 1], [6, 33, 6]], col: 0xEF4444 },
-                { pts: [[-6, -5, -7], [2, 12, 2], [10, 31, 6]], col: 0xE5E7EB },
-                { pts: [[-4, -8, -7], [6, 10, 1], [14, 29, 6]], col: 0x38BDF8 },
-                { pts: [[-4, -18, -7], [4, -14, 0], [12, -16, -4]], col: 0x22C55E },
-                { pts: [[-4, -22, -7], [5, -20, 0], [14, -22, -4]], col: 0xF59E0B }
+                { pts: [[-5, 6, -7], [4, 14, -5], [10, 21, -7]], col: 0xEF4444 },
+                { pts: [[-5, 2, -7], [5, 11, -5], [14, 21, -7]], col: 0xE5E7EB },
+                { pts: [[-5, -2, -7], [6, 8, -5], [18, 21, -7]], col: 0x38BDF8 },
+                { pts: [[-5, -14, -7], [4, -13, -4], [11, -14, -5]], col: 0x22C55E },
+                { pts: [[-5, -19, -7], [4, -18, -4], [11, -19, -5]], col: 0xF59E0B },
+                { pts: [[-15, 10, -7], [-15, 18, -6], [-15, 23, -7]], col: 0xA855F7 }
             ].forEach(wd => {
                 const curve = new THREE.CatmullRomCurve3(wd.pts.map(p => new THREE.Vector3(p[0] * S, p[1] * S, p[2] * S)));
-                readerRoot.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 14, 0.95 * S, 6, false), new THREE.MeshStandardMaterial({ color: wd.col, roughness: 0.45 })));
+                baseGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.85 * S, 6, false), new THREE.MeshStandardMaterial({ color: wd.col, roughness: 0.45 })));
             });
+            readerRoot.add(baseGroup);
 
-            // --- HINGED TOP COVER: EXACT 1:1 TINKERCAD COVER + 3D SMART/CHECK/32 LETTERS! ---
+            // --- HALF 2: SEPARABLE / SIDE-HINGED COVER + 3D SMART/CHECK/32 + FLUSH LED + INNER RED PN532! ---
             const lidPivot = new THREE.Group();
-            lidPivot.position.set(0, 50.0 * S, 14.0 * S);
+            lidPivot.position.set(0, 0, 14.0 * S);
 
-            const lidInnerOffset = new THREE.Group();
-            lidInnerOffset.position.set(0, -50.0 * S, 0);
+            const lidInner = new THREE.Group();
+            lidInner.position.set(0, 0, 0);
 
             if (exact && exact.coverGeo) {
                 const covMesh = new THREE.Mesh(exact.coverGeo, coverCarbonMat);
                 covMesh.castShadow = true;
                 covMesh.receiveShadow = true;
                 covMesh.userData.clickableReader = true;
-                lidInnerOffset.add(covMesh);
+                lidInner.add(covMesh);
 
                 const redMesh = new THREE.Mesh(exact.redGeo, letterRedMat);
                 redMesh.userData.clickableReader = true;
-                lidInnerOffset.add(redMesh);
+                lidInner.add(redMesh);
 
                 const whiteMesh = new THREE.Mesh(exact.whiteGeo, letterWhiteMat);
                 whiteMesh.userData.clickableReader = true;
-                lidInnerOffset.add(whiteMesh);
+                lidInner.add(whiteMesh);
             }
 
-            // FIXED REALISTIC PINPOINT 5mm LED (recessed jewel diode + soft radial gradient glow, ZERO ugly hard disc!)
+            // Flush recessed 5mm status LED (sits cleanly INSIDE the Tinkercad hole, never pokes out!)
             const ledX = -22.80 * S;
             const ledY = 39.53 * S;
-            const ledMesh = new THREE.Mesh(new THREE.SphereGeometry(1.75 * S, 18, 18), new THREE.MeshBasicMaterial({ color: vis.hex }));
-            ledMesh.position.set(ledX, ledY, -0.45 * S);
+            const ledMesh = new THREE.Mesh(new THREE.SphereGeometry(1.60 * S, 18, 18), new THREE.MeshBasicMaterial({ color: vis.hex }));
+            ledMesh.position.set(ledX, ledY, -0.85 * S);
             ledMesh.userData.compId = 'led';
-            lidInnerOffset.add(ledMesh);
+            lidInner.add(ledMesh);
             dtState.ledMesh = ledMesh;
             dtState.compMeshes.led = ledMesh;
 
             const ledGlowMat = new THREE.MeshBasicMaterial({
                 map: dtMakeSoftLedGlowTexture(vis.css),
                 transparent: true,
-                opacity: 0.92,
+                opacity: 0.90,
                 blending: THREE.AdditiveBlending,
                 depthWrite: false
             });
-            const ledGlowMesh = new THREE.Mesh(new THREE.PlaneGeometry(7.2 * S, 7.2 * S), ledGlowMat);
-            ledGlowMesh.position.set(ledX, ledY, 0.35 * S);
-            lidInnerOffset.add(ledGlowMesh);
+            const ledGlowMesh = new THREE.Mesh(new THREE.PlaneGeometry(6.8 * S, 6.8 * S), ledGlowMat);
+            ledGlowMesh.position.set(ledX, ledY, 0.22 * S);
+            lidInner.add(ledGlowMesh);
             dtState.ledGlowMesh = ledGlowMesh;
 
             const ledLight = new THREE.PointLight(vis.hex, 0.44, 0.95);
             ledLight.position.set(ledX, ledY, 10 * S);
-            lidInnerOffset.add(ledLight);
+            lidInner.add(ledLight);
             dtState.ledLight = ledLight;
 
-            // Red PN532 NFC Module mounted on inner back face of the Tinkercad cover!
+            // Red PN532 NFC Module mounted cleanly on inner back face of the Tinkercad cover!
             const pnMesh = new THREE.Mesh(new THREE.BoxGeometry(36 * S, 36 * S, 2.2 * S), new THREE.MeshStandardMaterial({ map: dtMakePn532Texture(), roughness: 0.42, metalness: 0.18 }));
-            pnMesh.position.set(9.0 * S, 18.0 * S, -5.4 * S);
+            pnMesh.position.set(7.5 * S, 17.5 * S, -5.6 * S);
             pnMesh.userData.compId = 'pn532';
-            lidInnerOffset.add(pnMesh);
+            lidInner.add(pnMesh);
             dtState.compMeshes.pn532 = pnMesh;
 
-            lidPivot.add(lidInnerOffset);
+            // Small 4-pin I2C connector block on bottom edge of PN532
+            const pnHdr = new THREE.Mesh(new THREE.BoxGeometry(11 * S, 3.2 * S, 4.2 * S), new THREE.MeshStandardMaterial({ color: 0x0F1117, roughness: 0.45 }));
+            pnHdr.position.set(7.5 * S, -2.0 * S, -6.5 * S);
+            lidInner.add(pnHdr);
+
+            // Subtle technical alignment guide lines visible only when separated in Inspect mode!
+            const splitGuides = new THREE.Group();
+            splitGuides.visible = false;
+            [[-18, 42], [18, 42], [-18, -42], [18, -42]].forEach(([gx, gy]) => {
+                dtAddLineSegment(splitGuides, [-46 * S, gy * S, 0], [46 * S, gy * S, 0], 0.35, 0x00E5FF);
+            });
+            readerRoot.add(splitGuides);
+
+            lidPivot.add(lidInner);
             readerRoot.add(lidPivot);
             scene.add(readerRoot);
             dtState.readerRoot = readerRoot;
+            dtState.baseGroup = baseGroup;
             dtState.lidPivot = lidPivot;
+            dtState.lidInner = lidInner;
+            dtState.splitGuides = splitGuides;
 
             dtApplyModeAndStyleVisibility();
             dtApplyXrayMaterial();
@@ -18019,34 +18135,85 @@
             });
         }
 
+        function dtApplyPanDelta(dx, dy) {
+            if (!dtState.camera || !window.THREE) return;
+            const panScale = dtState.sph.radius * 0.0017;
+            const right = new THREE.Vector3(1, 0, 0).applyQuaternion(dtState.camera.quaternion);
+            const up = new THREE.Vector3(0, 1, 0).applyQuaternion(dtState.camera.quaternion);
+            dtState.sph.targetX = Math.max(-2.6, Math.min(2.6, dtState.sph.targetX - right.x * dx * panScale + up.x * dy * panScale));
+            dtState.sph.targetY = Math.max(0.2, Math.min(3.4, dtState.sph.targetY - right.y * dx * panScale + up.y * dy * panScale));
+            dtState.sph.targetZ = Math.max(-2.0, Math.min(2.0, (dtState.sph.targetZ || 0) - right.z * dx * panScale + up.z * dy * panScale));
+        }
+
         function dtBindPointerControls(stage) {
             if (dtState.pointerBound) return;
             dtState.pointerBound = true;
 
+            stage.addEventListener('contextmenu', (e) => e.preventDefault());
+
+            stage.addEventListener('dblclick', (e) => {
+                if (e.target.closest('button') || e.target.closest('input')) return;
+                dtResetCamera();
+            });
+
             stage.addEventListener('pointerdown', (e) => {
                 if (e.target.closest('button') || e.target.closest('input')) return;
+                dtState.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
                 dtState.dragging = true;
                 dtState.dragMoved = false;
+                dtState.dragMode = (e.button === 2 || e.button === 1 || e.shiftKey) ? 'pan' : 'orbit';
                 dtState.lastX = e.clientX;
                 dtState.lastY = e.clientY;
+                dtState.pinchLastDist = null;
+                dtState.pinchLastMid = null;
                 try { stage.setPointerCapture(e.pointerId); } catch (_) {}
             });
 
             stage.addEventListener('pointermove', (e) => {
+                if (!dtState.activePointers.has(e.pointerId)) return;
+                dtState.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+                // Multi-touch 2-finger pinch-to-zoom + 2-finger pan!
+                if (dtState.activePointers.size >= 2) {
+                    const pts = Array.from(dtState.activePointers.values());
+                    const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+                    const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+                    if (dtState.pinchLastDist != null && dtState.pinchLastMid) {
+                        const minR = dtState.cameraMode === 'wall' ? 1.8 : 0.72;
+                        const maxR = dtState.cameraMode === 'wall' ? 9.0 : 6.5;
+                        dtState.sph.radius = Math.max(minR, Math.min(maxR, dtState.sph.radius - (dist - dtState.pinchLastDist) * 0.008));
+                        dtApplyPanDelta(mid.x - dtState.pinchLastMid.x, mid.y - dtState.pinchLastMid.y);
+                    }
+                    dtState.pinchLastDist = dist;
+                    dtState.pinchLastMid = mid;
+                    dtState.dragMoved = true;
+                    return;
+                }
+
                 if (!dtState.dragging) return;
                 const dx = e.clientX - dtState.lastX;
                 const dy = e.clientY - dtState.lastY;
                 if (Math.abs(dx) + Math.abs(dy) > 3) dtState.dragMoved = true;
                 dtState.lastX = e.clientX;
                 dtState.lastY = e.clientY;
-                dtState.sph.theta -= dx * 0.0085;
-                dtState.sph.phi = Math.max(0.35, Math.min(2.25, dtState.sph.phi - dy * 0.0085));
+
+                if (dtState.dragMode === 'pan' || e.shiftKey) {
+                    dtApplyPanDelta(dx, dy);
+                } else {
+                    dtState.sph.theta -= dx * 0.0085;
+                    // Full pole-to-pole vertical orbit freedom!
+                    dtState.sph.phi = Math.max(0.12, Math.min(Math.PI - 0.12, dtState.sph.phi - dy * 0.0085));
+                }
             });
 
             const onUp = (e) => {
+                dtState.activePointers.delete(e.pointerId);
+                dtState.pinchLastDist = null;
+                dtState.pinchLastMid = null;
+                if (dtState.activePointers.size > 0) return;
                 if (!dtState.dragging) return;
                 dtState.dragging = false;
-                if (!dtState.dragMoved && dtState.camera && dtState.readerRoot && window.THREE) {
+                if (!dtState.dragMoved && e.button === 0 && dtState.camera && dtState.readerRoot && window.THREE) {
                     const rect = stage.getBoundingClientRect();
                     const ndc = new THREE.Vector2(
                         ((e.clientX - rect.left) / rect.width) * 2 - 1,
@@ -18067,9 +18234,9 @@
 
             stage.addEventListener('wheel', (e) => {
                 e.preventDefault();
-                const minR = dtState.cameraMode === 'wall' ? 2.4 : 1.35;
-                const maxR = dtState.cameraMode === 'wall' ? 8.5 : 4.2;
-                dtState.sph.radius = Math.max(minR, Math.min(maxR, dtState.sph.radius + e.deltaY * 0.0035));
+                const minR = dtState.cameraMode === 'wall' ? 1.8 : 0.72;
+                const maxR = dtState.cameraMode === 'wall' ? 9.0 : 6.5;
+                dtState.sph.radius = Math.max(minR, Math.min(maxR, dtState.sph.radius + e.deltaY * 0.0032));
             }, { passive: false });
         }
 
