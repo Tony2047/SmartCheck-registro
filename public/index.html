@@ -1001,175 +1001,310 @@
         .dt-cad-cta:hover { filter: brightness(1.07); transform: translateY(-1px); }
 
         /* =====================================================================
-           WHOLE-SITE GLOBAL THEMES: TESLA STUDIO DARK & CAD 3D WIREFRAME
-           Transforms Login, Hub, Classroom, Lab, Cabinet, Phones, Menu & Modals
+           WHOLE-SITE SUBSTANTIAL ARCHITECTURAL THEMES:
+           1) TESLA STUDIO (Automotive Minimalist HMI)
+           2) CAD 3D (Engineering Wireframe Viewport)
+           3) CLASSIC (Obsidian / Paper Lab — untouched)
            ===================================================================== */
 
-        /* ---------- THEME 1: TESLA STUDIO DARK (WHOLE SITE) ---------- */
+        /* Persistent CAD Viewport Framing Overlay (visible ONLY in CAD 3D theme!) */
+        #sc-cad-viewport-hud { display: none; }
+        [data-theme="cad"] #sc-cad-viewport-hud { display: block; }
+
+        /* =====================================================================
+           SKIN 1: TESLA STUDIO — FULL ARCHITECTURAL HMI REDESIGN
+           ===================================================================== */
         [data-theme="tesla"] {
-            --bg-chassis: #06070A;
+            --bg-chassis: #050608;
             --bg-grid: rgba(255, 255, 255, 0.0);
-            --bg-surface: rgba(18, 20, 26, 0.88);
-            --bg-surface-2: rgba(24, 27, 35, 0.92);
-            --bg-inset: rgba(11, 13, 17, 0.86);
-            --border-hair: rgba(255, 255, 255, 0.085);
-            --border-strong: rgba(255, 255, 255, 0.19);
-            --text-primary: #F5F7FA;
-            --text-secondary: #98A1B0;
-            --text-muted: #5D6575;
-            --accent: #E8EDF5;
-            --accent-fg: #090B0F;
-            --accent-glow: rgba(232, 237, 245, 0.22);
+            --bg-surface: rgba(18, 20, 26, 0.78);
+            --bg-surface-2: rgba(25, 28, 36, 0.88);
+            --bg-inset: rgba(10, 12, 16, 0.80);
+            --border-hair: rgba(255, 255, 255, 0.075);
+            --border-strong: rgba(255, 255, 255, 0.16);
+            --text-primary: #F6F8FC;
+            --text-secondary: #98A2B3;
+            --text-muted: #5E6676;
+            --accent: #F1F5F9;
+            --accent-fg: #07080B;
+            --accent-glow: rgba(241, 245, 249, 0.18);
             --signal-cyan: #38BDF8;
             --signal-amber: #F59E0B;
             --signal-red: #EF4444;
             --signal-violet: #A78BFA;
             --signal-indigo: #818CF8;
             --signal-emerald: #22C55E;
-            --shadow-panel: 0 28px 64px -22px rgba(0, 0, 0, 0.92);
-            --key-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 20px -10px rgba(0, 0, 0, 0.85);
-            --overlay-bg: rgba(4, 5, 8, 0.84);
+            --shadow-panel: 0 32px 72px -24px rgba(0, 0, 0, 0.94);
+            --key-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 10px 26px -12px rgba(0, 0, 0, 0.88);
+            --overlay-bg: rgba(4, 5, 8, 0.82);
         }
         [data-theme="tesla"] body {
-            background-color: #06070A;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #050608;
             background-image:
-                radial-gradient(ellipse 80% 55% at 50% -10%, rgba(56, 68, 92, 0.26) 0%, transparent 65%),
-                radial-gradient(circle at 82% 88%, rgba(30, 38, 54, 0.22) 0%, transparent 55%);
+                radial-gradient(ellipse 90% 50% at 50% -12%, rgba(74, 88, 118, 0.24) 0%, transparent 62%),
+                radial-gradient(circle at 18% 85%, rgba(28, 36, 52, 0.22) 0%, transparent 50%),
+                radial-gradient(circle at 86% 78%, rgba(36, 44, 62, 0.18) 0%, transparent 52%);
             background-size: 100% 100%;
             background-attachment: fixed;
         }
-        [data-theme="tesla"] .hw-panel {
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
-            border-radius: 22px;
-        }
+        /* Hide industrial oscilloscope & corner reticles in Tesla Studio for pure luxury minimalism */
         [data-theme="tesla"] .hw-reticle::before,
-        [data-theme="tesla"] .hw-reticle::after {
+        [data-theme="tesla"] .hw-reticle::after { display: none !important; }
+        [data-theme="tesla"] #view-login svg.scope-line,
+        [data-theme="tesla"] #view-login .scope-line { opacity: 0.25; }
+        [data-theme="tesla"] .sc-login-scope-box {
             display: none !important;
         }
+        /* Tesla floating glass panels & headers */
+        [data-theme="tesla"] .hw-panel {
+            backdrop-filter: blur(22px) saturate(130%);
+            -webkit-backdrop-filter: blur(22px) saturate(130%);
+            border-radius: 24px !important;
+            border: 1px solid rgba(255, 255, 255, 0.085);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 30px 70px -24px rgba(0, 0, 0, 0.94);
+        }
+        [data-theme="tesla"] #view-classroom > header {
+            background: rgba(10, 12, 16, 0.76) !important;
+            backdrop-filter: blur(24px) saturate(140%);
+            -webkit-backdrop-filter: blur(24px) saturate(140%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+            padding-top: 0.65rem;
+            padding-bottom: 0.65rem;
+        }
+        /* Hide numeric 01..05 prefixes on mode tabs in Tesla mode -> clean automotive segmented pill */
+        [data-theme="tesla"] #mode-btn-aula > span:first-child,
+        [data-theme="tesla"] #mode-btn-lab > span:first-child,
+        [data-theme="tesla"] #mode-btn-cabinet > span:first-child,
+        [data-theme="tesla"] #mode-btn-phones > span:first-child,
+        [data-theme="tesla"] #mode-btn-afternoon > span:first-child {
+            display: none !important;
+        }
+        [data-theme="tesla"] #mode-btn-aula,
+        [data-theme="tesla"] #mode-btn-lab,
+        [data-theme="tesla"] #mode-btn-cabinet,
+        [data-theme="tesla"] #mode-btn-phones,
+        [data-theme="tesla"] #mode-btn-afternoon {
+            border-radius: 9999px !important;
+            font-family: 'Plus Jakarta Sans', sans-serif !important;
+            letter-spacing: 0.03em;
+            padding-left: 0.85rem;
+            padding-right: 0.85rem;
+        }
+        /* Tesla metallic pill controls */
         [data-theme="tesla"] .hw-key {
-            border-radius: 9999px;
-            background: linear-gradient(180deg, rgba(36, 40, 50, 0.86) 0%, rgba(20, 23, 30, 0.94) 100%);
+            border-radius: 9999px !important;
+            background: linear-gradient(180deg, rgba(40, 45, 56, 0.82) 0%, rgba(20, 23, 30, 0.94) 100%);
             border: 1px solid rgba(255, 255, 255, 0.14);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 22px -12px rgba(0, 0, 0, 0.85);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13), 0 10px 24px -12px rgba(0, 0, 0, 0.90);
+            font-family: 'Plus Jakarta Sans', sans-serif !important;
         }
         [data-theme="tesla"] .hw-key:hover {
             border-color: rgba(255, 255, 255, 0.36);
-            background: linear-gradient(180deg, rgba(46, 51, 63, 0.92) 0%, rgba(25, 29, 38, 0.96) 100%);
+            background: linear-gradient(180deg, rgba(52, 58, 72, 0.90) 0%, rgba(25, 29, 38, 0.96) 100%);
         }
         [data-theme="tesla"] .hw-key-accent {
-            border-radius: 9999px;
-            background: linear-gradient(180deg, #F5F7FA 0%, #D9E0EA 100%);
-            color: #08090C;
-            border: 1px solid rgba(255, 255, 255, 0.72);
-            box-shadow: inset 0 1px 0 #FFFFFF, 0 12px 28px -10px rgba(0, 0, 0, 0.9);
+            border-radius: 9999px !important;
+            background: linear-gradient(180deg, rgba(64, 71, 86, 0.94) 0%, rgba(28, 32, 41, 0.98) 100%);
+            color: #F8FAFC !important;
+            border: 1px solid rgba(255, 255, 255, 0.32);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 14px 32px -12px rgba(0, 0, 0, 0.95);
+            font-family: 'Space Grotesk', sans-serif !important;
+            letter-spacing: 0.06em;
+        }
+        [data-theme="tesla"] .hw-key-accent:hover {
+            border-color: rgba(255, 255, 255, 0.58);
+            filter: brightness(1.09);
         }
         [data-theme="tesla"] .hw-input {
-            border-radius: 14px;
-            background: rgba(10, 12, 16, 0.85);
-            border-color: rgba(255, 255, 255, 0.13);
+            border-radius: 16px !important;
+            background: rgba(11, 13, 18, 0.86);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        /* Tesla Classroom Desks -> Sleek Floating Seat Pods (NO chunky 4px left stripe!) */
+        [data-theme="tesla"] .wing-col:not(:last-child)::after {
+            background: linear-gradient(to bottom, transparent, rgba(255,255,255,0.08), transparent);
+            opacity: 0.9;
         }
         [data-theme="tesla"] .desk-node {
-            border-radius: 16px;
-            background: rgba(20, 23, 30, 0.84);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-left-width: 3px;
-            box-shadow: 0 10px 26px -16px rgba(0, 0, 0, 0.85);
+            border-radius: 18px !important;
+            border: 1px solid rgba(255, 255, 255, 0.08) !important;
+            border-left-width: 1px !important;
+            background: linear-gradient(180deg, rgba(24, 27, 35, 0.88) 0%, rgba(14, 16, 22, 0.92) 100%) !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 28px -16px rgba(0, 0, 0, 0.9);
+            padding-top: 0.65rem;
+            padding-bottom: 0.65rem;
+        }
+        [data-theme="tesla"] .desk-node.status-presente {
+            border-color: rgba(34, 197, 94, 0.28) !important;
+            background: radial-gradient(circle at 0% 0%, rgba(34, 197, 94, 0.14) 0%, rgba(16, 19, 25, 0.92) 55%) !important;
+        }
+        [data-theme="tesla"] .desk-node.status-bagno {
+            border-color: rgba(56, 189, 248, 0.58) !important;
+            background: radial-gradient(circle at 0% 0%, rgba(56, 189, 248, 0.22) 0%, rgba(16, 19, 25, 0.94) 60%) !important;
+        }
+        [data-theme="tesla"] .desk-node.status-assente {
+            border-color: rgba(255, 255, 255, 0.05) !important;
+            background: rgba(12, 14, 18, 0.65) !important;
+            opacity: 0.52;
+        }
+        [data-theme="tesla"] .desk-node.status-ritardo,
+        [data-theme="tesla"] .desk-node.status-ritardo-breve {
+            border-color: rgba(245, 158, 11, 0.42) !important;
+            background: radial-gradient(circle at 0% 0%, rgba(245, 158, 11, 0.16) 0%, rgba(16, 19, 25, 0.92) 58%) !important;
+        }
+        [data-theme="tesla"] .desk-node.status-seconda-ora {
+            border-color: rgba(167, 139, 250, 0.42) !important;
+            background: radial-gradient(circle at 0% 0%, rgba(167, 139, 250, 0.16) 0%, rgba(16, 19, 25, 0.92) 58%) !important;
         }
         [data-theme="tesla"] .desk-node:hover:not(:disabled) {
-            border-color: rgba(255, 255, 255, 0.28);
-            box-shadow: 0 18px 36px -16px rgba(0, 0, 0, 0.95);
+            border-color: rgba(255, 255, 255, 0.34) !important;
+            transform: translateY(-2px);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 22px 42px -18px rgba(0, 0, 0, 0.96);
         }
+        /* Tesla Sector Hub Cards -> Sleek Vehicle/Room Cards */
         [data-theme="tesla"] .sc-hub-card {
-            border-radius: 18px;
-            border-top-width: 2px !important;
-            background: linear-gradient(180deg, rgba(24, 27, 35, 0.88) 0%, rgba(15, 17, 23, 0.92) 100%);
+            border-radius: 20px !important;
+            border: 1px solid rgba(255, 255, 255, 0.09) !important;
+            border-top-width: 1px !important;
+            background: linear-gradient(180deg, rgba(24, 27, 35, 0.88) 0%, rgba(14, 16, 22, 0.92) 100%) !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 18px 38px -20px rgba(0, 0, 0, 0.92);
+        }
+        [data-theme="tesla"] .sc-hub-card:hover {
+            border-color: rgba(255, 255, 255, 0.34) !important;
+            box-shadow: 0 24px 48px -20px rgba(0, 0, 0, 0.98), 0 0 0 1px rgba(255, 255, 255, 0.24) !important;
         }
         [data-theme="tesla"] .sc-um-tile {
-            border-radius: 14px;
-            background: rgba(16, 18, 24, 0.82);
+            border-radius: 16px !important;
+            background: rgba(18, 21, 28, 0.86) !important;
+            border-color: rgba(255, 255, 255, 0.08) !important;
+        }
+        [data-theme="tesla"] #teacher-desk {
+            border-radius: 20px !important;
+            background: linear-gradient(180deg, rgba(24, 27, 36, 0.86) 0%, rgba(14, 16, 22, 0.92) 100%) !important;
         }
 
-        /* ---------- THEME 2: CAD 3D WIREFRAME (WHOLE SITE) ---------- */
+        /* =====================================================================
+           SKIN 2: CAD 3D WIREFRAME — FULL ARCHITECTURAL DRAFTING REDESIGN
+           ===================================================================== */
         [data-theme="cad"] {
             --bg-chassis: #020305;
-            --bg-grid: rgba(255, 255, 255, 0.055);
-            --bg-surface: rgba(5, 7, 10, 0.94);
-            --bg-surface-2: rgba(9, 12, 16, 0.96);
-            --bg-inset: #030406;
-            --border-hair: rgba(255, 255, 255, 0.22);
-            --border-strong: rgba(255, 255, 255, 0.42);
+            --bg-grid: rgba(255, 255, 255, 0.06);
+            --bg-surface: rgba(4, 6, 9, 0.92);
+            --bg-surface-2: rgba(8, 11, 16, 0.96);
+            --bg-inset: #020305;
+            --border-hair: rgba(255, 255, 255, 0.24);
+            --border-strong: rgba(255, 255, 255, 0.46);
             --text-primary: #FFFFFF;
-            --text-secondary: #B4BCC9;
-            --text-muted: #6C7485;
+            --text-secondary: #B8C1D0;
+            --text-muted: #6C7688;
             --accent: #C8FF00;
             --accent-fg: #030406;
-            --accent-glow: rgba(200, 255, 0, 0.34);
+            --accent-glow: rgba(200, 255, 0, 0.36);
             --signal-cyan: #00E5FF;
             --signal-amber: #FF9F0A;
             --signal-red: #FF3B30;
             --signal-violet: #C084FC;
             --signal-indigo: #818CF8;
             --signal-emerald: #10E988;
-            --shadow-panel: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 22px 48px -20px rgba(0, 0, 0, 0.95);
+            --shadow-panel: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 24px 52px -24px rgba(0, 0, 0, 0.98);
             --key-bevel: none;
-            --overlay-bg: rgba(1, 2, 4, 0.90);
+            --overlay-bg: rgba(1, 2, 4, 0.92);
         }
         [data-theme="cad"] body {
+            font-family: 'JetBrains Mono', monospace;
             background-color: #020305;
             background-image:
-                linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-                linear-gradient(to right, rgba(255, 255, 255, 0.11) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(255, 255, 255, 0.11) 1px, transparent 1px);
+                linear-gradient(to right, rgba(255, 255, 255, 0.055) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.055) 1px, transparent 1px),
+                linear-gradient(to right, rgba(255, 255, 255, 0.13) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.13) 1px, transparent 1px);
             background-size: 28px 28px, 28px 28px, 140px 140px, 140px 140px;
+        }
+        [data-theme="cad"] h1, [data-theme="cad"] h2, [data-theme="cad"] h3, [data-theme="cad"] .font-display {
+            font-family: 'Space Grotesk', 'JetBrains Mono', monospace;
+            letter-spacing: -0.02em;
+            text-transform: uppercase;
         }
         [data-theme="cad"] .hw-panel,
         [data-theme="cad"] .hw-surface-2,
         [data-theme="cad"] .hw-inset {
-            border-radius: 6px !important;
-            border-color: rgba(255, 255, 255, 0.24);
+            border-radius: 3px !important;
+            border-color: rgba(255, 255, 255, 0.28);
+            backdrop-filter: none !important;
         }
         [data-theme="cad"] .hw-reticle::before,
         [data-theme="cad"] .hw-reticle::after {
-            width: 14px;
-            height: 14px;
+            width: 15px;
+            height: 15px;
             border-color: #FFFFFF;
-            opacity: 0.85;
+            opacity: 0.92;
+        }
+        [data-theme="cad"] #view-classroom > header {
+            background: rgba(2, 3, 5, 0.96) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.34) !important;
         }
         [data-theme="cad"] .hw-key {
-            border-radius: 4px !important;
-            background: rgba(6, 8, 12, 0.92);
-            border: 1px solid rgba(255, 255, 255, 0.34);
-            box-shadow: none;
+            border-radius: 2px !important;
+            background: rgba(3, 5, 8, 0.94);
+            border: 1px solid rgba(255, 255, 255, 0.38);
+            box-shadow: none !important;
         }
         [data-theme="cad"] .hw-key:hover {
             border-color: #C8FF00;
+            color: #C8FF00;
             background: rgba(200, 255, 0, 0.08);
         }
         [data-theme="cad"] .hw-key-accent {
-            border-radius: 4px !important;
-            box-shadow: 0 0 22px -4px rgba(200, 255, 0, 0.45);
+            border-radius: 2px !important;
+            background: #C8FF00 !important;
+            color: #030406 !important;
+            box-shadow: 0 0 24px -5px rgba(200, 255, 0, 0.55) !important;
         }
+        [data-theme="cad"] .hw-input {
+            border-radius: 2px !important;
+            background: #020305;
+            border: 1px solid rgba(255, 255, 255, 0.36);
+        }
+        /* CAD Blueprint Desks -> Wireframe Drafting Blocks with Registration Corner Ticks! */
         [data-theme="cad"] .desk-node {
-            border-radius: 4px !important;
-            background: rgba(4, 6, 9, 0.92) !important;
-            border: 1px solid rgba(255, 255, 255, 0.26);
-            border-left-width: 4px;
+            position: relative;
+            border-radius: 2px !important;
+            background: rgba(2, 4, 7, 0.88) !important;
+            border: 1px solid rgba(255, 255, 255, 0.30);
+            border-left-width: 3px;
+            font-family: 'JetBrains Mono', monospace;
         }
+        [data-theme="cad"] .desk-node::before,
+        [data-theme="cad"] .desk-node::after {
+            content: '';
+            position: absolute;
+            width: 7px;
+            height: 7px;
+            pointer-events: none;
+            border-color: rgba(255, 255, 255, 0.65);
+        }
+        [data-theme="cad"] .desk-node::before { top: -1px; right: -1px; border-top: 1.5px solid; border-right: 1.5px solid; }
+        [data-theme="cad"] .desk-node::after { bottom: -1px; right: -1px; border-bottom: 1.5px solid; border-right: 1.5px solid; }
         [data-theme="cad"] .desk-node:hover:not(:disabled) {
-            border-color: #FFFFFF;
-            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45);
+            border-color: #C8FF00 !important;
+            box-shadow: 0 0 0 1px rgba(200, 255, 0, 0.5), inset 0 0 18px -10px rgba(200, 255, 0, 0.35);
         }
         [data-theme="cad"] .sc-hub-card {
-            border-radius: 4px !important;
-            background: rgba(4, 6, 9, 0.94);
-            border: 1px solid rgba(255, 255, 255, 0.24);
+            border-radius: 2px !important;
+            background: rgba(2, 4, 7, 0.92) !important;
+            border: 1px solid rgba(255, 255, 255, 0.30) !important;
+        }
+        [data-theme="cad"] .sc-hub-card:hover {
+            border-color: #C8FF00 !important;
         }
         [data-theme="cad"] .sc-um-tile {
-            border-radius: 4px !important;
-            background: rgba(4, 6, 9, 0.95);
-            border-color: rgba(255, 255, 255, 0.22) !important;
+            border-radius: 2px !important;
+            background: rgba(3, 5, 8, 0.96) !important;
+            border: 1px solid rgba(255, 255, 255, 0.24) !important;
+        }
+        [data-theme="cad"] .sc-um-tile:hover {
+            border-color: #C8FF00 !important;
         }
 
         /* Compact 4-Style Theme Switcher Pill Bar */
@@ -1182,6 +1317,7 @@
             background: var(--bg-inset);
             border: 1px solid var(--border-strong);
         }
+        [data-theme="cad"] .sc-theme-switcher { border-radius: 3px; }
         .sc-theme-opt {
             padding: 4px 9px;
             border-radius: 9999px;
@@ -1193,6 +1329,7 @@
             transition: all 0.16s ease;
             white-space: nowrap;
         }
+        [data-theme="cad"] .sc-theme-opt { border-radius: 2px; }
         .sc-theme-opt:hover { color: var(--text-primary); }
         .sc-theme-opt.is-active {
             background: var(--accent);
@@ -1201,6 +1338,15 @@
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
+    <!-- CAD 3D GLOBAL VIEWPORT RETICLE OVERLAY (VISIBILE SOLO IN STILE CAD 3D) -->
+    <div id="sc-cad-viewport-hud" class="fixed inset-0 pointer-events-none z-[55]" aria-hidden="true">
+        <div class="fixed top-2 left-2 w-5 h-5 border-t border-l border-white/40"></div>
+        <div class="fixed top-2 right-2 w-5 h-5 border-t border-r border-white/40"></div>
+        <div class="fixed bottom-2 left-2 w-5 h-5 border-b border-l border-white/40"></div>
+        <div class="fixed bottom-2 right-2 w-5 h-5 border-b border-r border-white/40"></div>
+        <div class="hidden xl:block fixed bottom-3 left-5 font-mono text-[9px] tracking-[0.2em] text-white/35 uppercase">CAD.VIEW // GRID 28PX · 1:1</div>
+    </div>
+
 
     <!-- ================= BARRA SUPPORTO ADMIN ("VEDI COME" / IMPERSONATION) ================= -->
     <div id="global-impersonation-bar" class="hidden fixed top-0 inset-x-0 z-[270] px-3 sm:px-6 py-2 shadow-2xl border-b-2" style="background: linear-gradient(90deg, #4C1D95, #6D28D9, #4C1D95); border-color: #C8FF00; color: #FFFFFF;">
@@ -1407,11 +1553,11 @@
 
                     <h1 class="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[0.95] t-main">
                         SMARTCHECK<span class="t-accent">_</span><br>
-                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v59</span>
+                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v60</span>
                     </h1>
 
                     <!-- LIVE OSCILLOSCOPE / SIGNAL SUBSTRATE -->
-                    <div class="mt-6 mb-7 p-3.5 rounded-xl hw-inset relative overflow-hidden">
+                    <div class="sc-login-scope-box mt-6 mb-7 p-3.5 rounded-xl hw-inset relative overflow-hidden">
                         <div class="flex items-center justify-between text-[10px] font-mono t-muted mb-2">
                             <span>BUS: NFC_PN532 + LOADCELL_24 + TURSO_SYNC</span>
                             <span class="flex items-center gap-1.5" style="color: var(--signal-emerald);"><span class="led led-emerald"></span> READY</span>
@@ -16636,8 +16782,8 @@
                 // Iconic angled 3D CAD corridor perspective matching image_379683.jpg!
                 return { theta: 0.54, phi: 1.48, radius: 4.55, targetY: 1.62, targetX: 0.30 };
             }
-            // Iconic Tesla App 3/4 studio hero perspective matching image_3796bc.jpg!
-            return { theta: 0.34, phi: 1.46, radius: 5.15, targetY: 1.64, targetX: 0.05 };
+            // Iconic Tesla Studio dark 3/4 hero perspective matching image_370872.jpg!
+            return { theta: 0.42, phi: 1.47, radius: 5.20, targetY: 1.62, targetX: 0.06 };
         }
 
         async function openTeslaDigitalTwinModal(deviceCode = null, classOverride = null, forceStyle = null) {
@@ -16754,6 +16900,7 @@
         function dtSetRenderStyle(style) {
             dtState.renderStyle = style === 'cad' ? 'cad' : 'tesla';
             localStorage.setItem('SC_DT_STYLE', dtState.renderStyle);
+            dtState.csiOn = (dtState.renderStyle === 'cad');
             if (dtState.cameraMode === 'wall') {
                 dtState.sph = dtGetDefaultCameraForState();
             }
@@ -17107,12 +17254,38 @@
             const c = document.createElement('canvas');
             c.width = 512; c.height = 192;
             const ctx = c.getContext('2d');
-            const g = ctx.createRadialGradient(256, 40, 20, 256, 96, 300);
-            g.addColorStop(0, '#96A4B4');
-            g.addColorStop(0.55, '#626E7C');
-            g.addColorStop(1, '#39414C');
+            // Moody architectural dark-frosted glass gradient matching image_370872.jpg!
+            const g = ctx.createRadialGradient(290, 26, 18, 265, 92, 310);
+            g.addColorStop(0.0, '#727D8B');
+            g.addColorStop(0.45, '#414A56');
+            g.addColorStop(0.85, '#252B33');
+            g.addColorStop(1.0, '#181C22');
             ctx.fillStyle = g;
             ctx.fillRect(0, 0, 512, 192);
+            // Subtle architectural glass sheen band
+            const sheen = ctx.createLinearGradient(0, 0, 512, 192);
+            sheen.addColorStop(0, 'rgba(255,255,255,0.0)');
+            sheen.addColorStop(0.48, 'rgba(255,255,255,0.09)');
+            sheen.addColorStop(0.54, 'rgba(255,255,255,0.0)');
+            ctx.fillStyle = sheen;
+            ctx.fillRect(0, 0, 512, 192);
+            const tex = new THREE.CanvasTexture(c);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        function dtMakeSoftLedGlowTexture(cssColor) {
+            const c = document.createElement('canvas');
+            c.width = 128; c.height = 128;
+            const ctx = c.getContext('2d');
+            ctx.clearRect(0, 0, 128, 128);
+            const g = ctx.createRadialGradient(64, 64, 1, 64, 64, 60);
+            g.addColorStop(0.0, '#FFFFFF');
+            g.addColorStop(0.18, cssColor || '#10E988');
+            g.addColorStop(0.48, (cssColor || '#10E988') + '66');
+            g.addColorStop(1.0, 'rgba(0,0,0,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, 128, 128);
             const tex = new THREE.CanvasTexture(c);
             tex.encoding = THREE.sRGBEncoding;
             return tex;
@@ -17167,6 +17340,28 @@
             return m;
         }
 
+        // Hidden-Line-Removal (HLR) CAD Box: dark opaque inner core + razor-sharp crisp white wireframe edges!
+        function dtAddCadHlrBox(parent, w, h, d, x, y, z, edgeOpacity = 0.78, color = 0xFFFFFF, fillOpacity = 0.94) {
+            const g = new THREE.Group();
+            g.position.set(x, y, z);
+            const boxGeo = new THREE.BoxGeometry(w, h, d);
+            if (fillOpacity > 0) {
+                const occMat = new THREE.MeshBasicMaterial({
+                    color: 0x040508,
+                    transparent: fillOpacity < 1,
+                    opacity: fillOpacity,
+                    polygonOffset: true,
+                    polygonOffsetFactor: 1.5,
+                    polygonOffsetUnits: 1.5
+                });
+                g.add(new THREE.Mesh(boxGeo, occMat));
+            }
+            const edges = new THREE.EdgesGeometry(boxGeo);
+            g.add(new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color, transparent: true, opacity: edgeOpacity })));
+            parent.add(g);
+            return g;
+        }
+
         function dtAddWireBox(parent, w, h, d, x, y, z, opacity = 0.72, color = 0xFFFFFF) {
             const edges = new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d));
             const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color, transparent: true, opacity }));
@@ -17213,33 +17408,44 @@
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             renderer.outputEncoding = THREE.sRGBEncoding;
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
-            renderer.toneMappingExposure = 1.18;
+            renderer.toneMappingExposure = 0.98;
 
             const scene = new THREE.Scene();
-            scene.fog = new THREE.FogExp2(0x050608, 0.052);
-            const camera = new THREE.PerspectiveCamera(35, w / h, 0.1, 60);
+            scene.fog = new THREE.FogExp2(0x040507, 0.048);
+            const camera = new THREE.PerspectiveCamera(34, w / h, 0.1, 60);
 
-            // Studio Softbox Lighting Rig
-            scene.add(new THREE.HemisphereLight(0xE2E8F0, 0x090B0E, 0.58));
+            // MOODY STUDIO CHIAROSCURO LIGHTING RIG (EXACT MATCH TO image_370872.jpg — NO WASHED-OUT GREY!)
+            const hemi = new THREE.HemisphereLight(0x8899B2, 0x030406, 0.24);
+            scene.add(hemi);
 
-            const keyLight = new THREE.DirectionalLight(0xF8FAFC, 1.45);
-            keyLight.position.set(2.4, 6.2, 4.4);
-            keyLight.castShadow = true;
-            keyLight.shadow.mapSize.width = 1024;
-            keyLight.shadow.mapSize.height = 1024;
-            scene.add(keyLight);
+            // Focused overhead studio softbox SpotLight casting realistic architectural shadows
+            const keySpot = new THREE.SpotLight(0xF0F4FA, 2.35, 16, Math.PI / 4.0, 0.72, 1.35);
+            keySpot.position.set(-1.35, 5.4, 3.85);
+            keySpot.target.position.set(0.15, 1.45, 0.0);
+            keySpot.castShadow = true;
+            keySpot.shadow.mapSize.width = 2048;
+            keySpot.shadow.mapSize.height = 2048;
+            keySpot.shadow.bias = -0.0004;
+            scene.add(keySpot);
+            scene.add(keySpot.target);
 
-            const rimLight = new THREE.DirectionalLight(0x8BB0E8, 0.72);
-            rimLight.position.set(-4.0, 3.6, -2.8);
+            // Subtle architectural rim light grazing the dark beveled columns
+            const rimLight = new THREE.DirectionalLight(0x7B98C4, 0.56);
+            rimLight.position.set(-4.2, 3.2, -2.6);
             scene.add(rimLight);
 
-            const frontFill = new THREE.DirectionalLight(0xD8E2EE, 0.52);
-            frontFill.position.set(-1.6, 1.6, 4.5);
-            scene.add(frontFill);
+            // Gentle reader accent light so SMARTCHECK32 carbon weave & crimson letters always pop
+            const readerAccent = new THREE.DirectionalLight(0xE2EAF5, 0.36);
+            readerAccent.position.set(2.4, 2.1, 3.6);
+            scene.add(readerAccent);
 
+            dtState.lights = { hemi, keySpot, rimLight, readerAccent };
             dtState.renderer = renderer;
             dtState.scene = scene;
             dtState.camera = camera;
+
+            // Default CSI waves: OFF in Tesla Studio (clean gallery match to image_370872.jpg), ON in CAD 3D!
+            dtState.csiOn = (dtState.renderStyle === 'cad');
 
             dtRebuildEnvironmentAndReader();
             dtBindPointerControls(stage);
@@ -17300,29 +17506,21 @@
                     dtState.lidPivot.rotation.x = -(dtState.lidCurrentDeg * Math.PI) / 180;
                 }
 
-                // Live LED breathing / tamper flash
+                // Live pinpoint LED breathing / tamper flash (clean soft glow, zero harsh red disc!)
                 if (dtState.ledLight && dtState.ledGlowMesh) {
                     const vis = dtGetStatusVisual(dtGetActiveDevice());
-                    const pulse = vis.tamper ? (Math.sin(t * 14) > 0 ? 1.7 : 0.12) : (0.88 + Math.sin(t * 3.0) * 0.22);
-                    dtState.ledLight.intensity = 1.25 * pulse;
-                    dtState.ledGlowMesh.scale.setScalar(0.9 + pulse * 0.24);
+                    const pulse = vis.tamper ? (Math.sin(t * 14) > 0 ? 1.5 : 0.15) : (0.92 + Math.sin(t * 2.8) * 0.12);
+                    dtState.ledLight.intensity = 0.44 * pulse;
+                    dtState.ledGlowMesh.scale.setScalar(0.94 + pulse * 0.10);
                 }
 
-                // Animate CSI Radar waves (wall plane in CAD, floor plane in Tesla)
+                // Animate CSI Radar waves ONLY on wall plane around the SMARTCHECK32 reader (never on floor!)
                 if (dtState.csiWallGroup && dtState.csiWallGroup.visible) {
                     dtState.csiWallGroup.children.forEach((ring, idx) => {
-                        const phase = (t * 0.36 + idx / dtState.csiWallGroup.children.length) % 1;
-                        const s = 0.52 + phase * 1.45;
+                        const phase = (t * 0.34 + idx / dtState.csiWallGroup.children.length) % 1;
+                        const s = 0.56 + phase * 1.48;
                         ring.scale.set(s, s, 1);
-                        ring.material.opacity = (1 - phase) * 0.42;
-                    });
-                }
-                if (dtState.csiFloorGroup && dtState.csiFloorGroup.visible) {
-                    dtState.csiFloorGroup.children.forEach((ring, idx) => {
-                        const phase = (t * 0.38 + idx / dtState.csiFloorGroup.children.length) % 1;
-                        const s = 0.32 + phase * 1.75;
-                        ring.scale.set(s, s, 1);
-                        ring.material.opacity = (1 - phase) * 0.48;
+                        ring.material.opacity = (1 - phase) * 0.44;
                     });
                 }
 
@@ -17335,7 +17533,7 @@
             const scene = dtState.scene;
             if (!scene || !window.THREE) return;
 
-            [dtState.teslaEnvGroup, dtState.cadEnvGroup, dtState.readerRoot, dtState.csiWallGroup, dtState.csiFloorGroup]
+            [dtState.teslaEnvGroup, dtState.cadEnvGroup, dtState.readerRoot, dtState.csiWallGroup]
                 .forEach(g => { if (g) scene.remove(g); });
 
             dtState.shellMats = [];
@@ -17347,157 +17545,243 @@
             const mir = dtState.envType === 'door_right' ? -1 : 1;
             const isLab = dtState.envType === 'lab';
 
-            const px = isLab ? 0.0 : (0.94 * mir);
-            const readerMount = isLab ? { x: 0.0, y: 1.56, z: 0.14 } : { x: px, y: 1.38, z: 0.18 };
+            const px = isLab ? 0.0 : (0.88 * mir);
+            const readerMount = isLab ? { x: 0.0, y: 1.52, z: 0.16 } : { x: px, y: 1.32, z: 0.18 };
 
             // =================================================================
-            // ENVIRONMENT A: TESLA STUDIO DARK DIORAMA (1:1 WITH image_3796bc.jpg)
+            // ENVIRONMENT A: TESLA STUDIO DARK MONOLITH (1:1 WITH image_370872.jpg!)
+            // Deep obsidian matte charcoal, flush architectural top, refined door & 6-face plaque
             // =================================================================
             const teslaG = new THREE.Group();
-            const plinthMat = new THREE.MeshStandardMaterial({ color: 0x161920, roughness: 0.58, metalness: 0.25 });
-            const wallMat = new THREE.MeshStandardMaterial({ color: 0x20242D, roughness: 0.82, metalness: 0.12 });
-            const doorMat = new THREE.MeshStandardMaterial({ color: 0x181B22, roughness: 0.74, metalness: 0.16 });
-            const trimMat = new THREE.MeshStandardMaterial({ color: 0x2A2F3A, roughness: 0.62, metalness: 0.24 });
-            const metalMat = new THREE.MeshStandardMaterial({ color: 0xC6D0DC, roughness: 0.22, metalness: 0.90 });
-            const glassMat = new THREE.MeshStandardMaterial({ map: dtMakeFrostedGlassTexture(), roughness: 0.22, metalness: 0.12 });
+            const plinthMat   = new THREE.MeshStandardMaterial({ color: 0x0B0D11, roughness: 0.68, metalness: 0.18 });
+            const plinthTop   = new THREE.MeshStandardMaterial({ color: 0x101319, roughness: 0.62, metalness: 0.22 });
+            const wallMat     = new THREE.MeshStandardMaterial({ color: 0x12151B, roughness: 0.84, metalness: 0.10 });
+            const pillarMat   = new THREE.MeshStandardMaterial({ color: 0x151920, roughness: 0.78, metalness: 0.14 });
+            const doorMat     = new THREE.MeshStandardMaterial({ color: 0x0E1116, roughness: 0.76, metalness: 0.14 });
+            const doorPanelM  = new THREE.MeshStandardMaterial({ color: 0x11141A, roughness: 0.80, metalness: 0.12 });
+            const revealMat   = new THREE.MeshStandardMaterial({ color: 0x050608, roughness: 0.92, metalness: 0.05 });
+            const trimMat     = new THREE.MeshStandardMaterial({ color: 0x181C24, roughness: 0.64, metalness: 0.22 });
+            const metalMat    = new THREE.MeshStandardMaterial({ color: 0x9AA5B4, roughness: 0.28, metalness: 0.86 });
+            const glassMat    = new THREE.MeshStandardMaterial({ map: dtMakeFrostedGlassTexture(), roughness: 0.28, metalness: 0.14 });
+            const plaqueSideM = new THREE.MeshStandardMaterial({ color: 0x0E1116, roughness: 0.72, metalness: 0.16 });
+
+            // Subtle dark studio ground plane catching soft cast shadows
+            const floorPlane = new THREE.Mesh(
+                new THREE.PlaneGeometry(24, 24),
+                new THREE.MeshStandardMaterial({ color: 0x06070A, roughness: 0.90, metalness: 0.05 })
+            );
+            floorPlane.rotation.x = -Math.PI / 2;
+            floorPlane.position.y = 0.002;
+            floorPlane.receiveShadow = true;
+            teslaG.add(floorPlane);
 
             if (isLab) {
-                dtAddSolidBox(teslaG, 5.2, 0.16, 2.3, 0, 0.08, 0.30, plinthMat);
-                dtAddSolidBox(teslaG, 4.7, 3.25, 0.24, 0, 1.78, -0.28, wallMat);
-                dtAddSolidBox(teslaG, 1.14, 3.25, 0.30, 0, 1.78, -0.08, trimMat);
-                dtAddSolidBox(teslaG, 0.78, 0.30, 0.05, 0, 2.34, 0.09, new THREE.MeshStandardMaterial({ map: dtMakeTextPlaneTexture('LAB MISURE', 512, 200, { bg: '#222630', color: '#E8EDF5', font: '700 72px "Space Grotesk", sans-serif' }), roughness: 0.55 }));
+                dtAddSolidBox(teslaG, 4.9, 0.14, 2.2, 0, 0.07, 0.28, plinthMat);
+                dtAddSolidBox(teslaG, 4.5, 3.15, 0.26, 0, 1.72, -0.26, wallMat);
+                dtAddSolidBox(teslaG, 1.08, 3.15, 0.30, 0, 1.72, -0.06, pillarMat);
+                const labPlqTex = dtMakeTextPlaneTexture('LAB MISURE', 512, 200, { bg: '#151921', color: '#E8EDF5', font: '600 68px "Space Grotesk", sans-serif' });
+                const labPlqFront = new THREE.MeshStandardMaterial({ map: labPlqTex, roughness: 0.62, metalness: 0.12 });
+                dtAddSolidBox(teslaG, 0.76, 0.30, 0.045, 0, 2.26, 0.10, [plaqueSideM, plaqueSideM, plaqueSideM, plaqueSideM, labPlqFront, plaqueSideM]);
                 // Workbench + Oscilloscope SX
-                dtAddSolidBox(teslaG, 1.5, 0.08, 0.82, -1.52, 1.06, 0.26, trimMat);
-                dtAddSolidBox(teslaG, 0.08, 0.92, 0.72, -2.18, 0.58, 0.26, doorMat);
-                dtAddSolidBox(teslaG, 0.08, 0.92, 0.72, -0.86, 0.58, 0.26, doorMat);
-                dtAddSolidBox(teslaG, 0.58, 0.36, 0.34, -1.68, 1.28, 0.16, doorMat);
-                dtAddSolidBox(teslaG, 0.42, 0.26, 0.30, -1.10, 1.23, 0.18, trimMat);
+                dtAddSolidBox(teslaG, 1.48, 0.07, 0.80, -1.48, 1.04, 0.24, trimMat);
+                dtAddSolidBox(teslaG, 0.07, 0.90, 0.70, -2.14, 0.57, 0.24, doorMat);
+                dtAddSolidBox(teslaG, 0.07, 0.90, 0.70, -0.82, 0.57, 0.24, doorMat);
+                dtAddSolidBox(teslaG, 0.56, 0.34, 0.32, -1.64, 1.24, 0.16, doorMat);
+                dtAddSolidBox(teslaG, 0.40, 0.24, 0.28, -1.06, 1.19, 0.18, trimMat);
                 // Instrument Cabinet DX
-                dtAddSolidBox(teslaG, 1.26, 2.36, 0.62, 1.52, 1.34, 0.12, doorMat);
-                dtAddSolidBox(teslaG, 0.03, 0.38, 0.04, 1.46, 1.38, 0.45, metalMat);
-                dtAddSolidBox(teslaG, 0.03, 0.38, 0.04, 1.58, 1.38, 0.45, metalMat);
+                dtAddSolidBox(teslaG, 1.22, 2.28, 0.58, 1.48, 1.28, 0.10, doorMat);
+                dtAddSolidBox(teslaG, 0.025, 0.36, 0.035, 1.42, 1.32, 0.41, metalMat);
+                dtAddSolidBox(teslaG, 0.025, 0.36, 0.035, 1.54, 1.32, 0.41, metalMat);
             } else {
-                // Wide beveled plinth (Tesla Studio style)
-                dtAddSolidBox(teslaG, 4.35, 0.15, 2.05, 0, 0.075, 0.26, plinthMat);
-                dtAddSolidBox(teslaG, 4.18, 0.03, 1.90, 0, 0.16, 0.26, trimMat);
-                // Main back architectural wall
-                dtAddSolidBox(teslaG, 3.28, 3.36, 0.26, 0, 1.85, -0.14, wallMat);
-                // Outer frame pillars
-                dtAddSolidBox(teslaG, 0.24, 3.42, 0.32, -1.54, 1.88, -0.06, trimMat);
-                dtAddSolidBox(teslaG, 0.14, 3.42, 0.30, 1.58, 1.88, -0.06, trimMat);
-                // Frosted Glass Transom (top)
-                dtAddSolidBox(teslaG, 2.86, 0.80, 0.07, 0.05, 2.96, 0.00, glassMat);
-                dtAddSolidBox(teslaG, 3.00, 0.08, 0.30, 0.05, 3.40, -0.07, trimMat);
-                dtAddSolidBox(teslaG, 3.00, 0.08, 0.30, 0.05, 2.52, -0.07, trimMat);
+                // Stepped Dark Obsidian Architectural Plinth (exact match to image_370872.jpg!)
+                dtAddSolidBox(teslaG, 4.10, 0.13, 1.95, 0, 0.065, 0.28, plinthMat);
+                dtAddSolidBox(teslaG, 3.96, 0.025, 1.82, 0, 0.142, 0.28, plinthTop);
 
-                // Recessed Door Assembly
-                const dx = -0.54 * mir;
-                dtAddSolidBox(teslaG, 1.52, 2.32, 0.12, dx, 1.33, 0.01, trimMat);
-                dtAddSolidBox(teslaG, 1.34, 2.22, 0.08, dx, 1.28, 0.06, doorMat);
-                // Recessed inner door panel molding
-                dtAddSolidBox(teslaG, 1.04, 1.94, 0.03, dx, 1.28, 0.10, wallMat);
-                // Brushed steel lever handle + keyhole escutcheon
-                const hx = dx + 0.49 * mir;
-                dtAddSolidBox(teslaG, 0.045, 0.13, 0.035, hx, 1.20, 0.125, metalMat);
-                dtAddSolidBox(teslaG, 0.19, 0.028, 0.032, hx - 0.08 * mir, 1.24, 0.16, metalMat);
+                // Unified Flush-Top Architectural Monolith (height = 3.24, NO ugly sticking-up posts!)
+                dtAddSolidBox(teslaG, 3.06, 3.22, 0.32, -0.02, 1.76, -0.14, wallMat);
+                // Thick Left Structural Corner Pillar (flush at top y=3.37, subtle stepped base shoe)
+                dtAddSolidBox(teslaG, 0.34, 3.24, 0.38, -1.44 * mir, 1.77, -0.07, pillarMat);
+                dtAddSolidBox(teslaG, 0.40, 0.11, 0.44, -1.44 * mir, 0.205, -0.07, trimMat);
+                // Clean Flush Top Beam & Transom Mid-Beam (zero overhanging posts!)
+                dtAddSolidBox(teslaG, 2.74, 0.09, 0.34, 0.10 * mir, 3.345, -0.09, pillarMat);
+                dtAddSolidBox(teslaG, 2.74, 0.09, 0.30, 0.10 * mir, 2.44, -0.09, pillarMat);
+                // Right architectural vertical end trim (flush with transom beam, NOT taller!)
+                dtAddSolidBox(teslaG, 0.10, 3.24, 0.32, 1.44 * mir, 1.77, -0.10, pillarMat);
 
-                // Reader Pillar + Raised Matte 5AEE Plaque
-                dtAddSolidBox(teslaG, 1.18, 2.36, 0.28, px, 1.35, -0.05, wallMat);
-                const tPlaque = dtMakeTextPlaneTexture(cls, 512, 220, { bg: '#222630', color: '#EEF2F7', font: '700 108px "Space Grotesk", sans-serif' });
-                dtAddSolidBox(teslaG, 0.68, 0.32, 0.055, px, 2.04, 0.11, new THREE.MeshStandardMaterial({ map: tPlaque, roughness: 0.50, metalness: 0.18 }));
+                // Dark Recessed Frosted Glass Transom Window (top)
+                dtAddSolidBox(teslaG, 2.66, 0.82, 0.06, 0.09 * mir, 2.89, -0.03, glassMat);
+                dtAddSolidBox(teslaG, 2.66, 0.025, 0.10, 0.09 * mir, 3.29, -0.01, revealMat);
+                dtAddSolidBox(teslaG, 2.66, 0.025, 0.10, 0.09 * mir, 2.49, -0.01, revealMat);
 
-                // Subtle fine studio dimension ticks (100x140 mm beside reader, matching image_3796bc.jpg!)
-                const dimX = px + 0.44 * mir;
-                dtAddLineSegment(teslaG, [dimX, 0.95, 0.12], [dimX, 1.81, 0.12], 0.28);
-                dtAddLineSegment(teslaG, [dimX - 0.06, 0.95, 0.12], [dimX + 0.06, 0.95, 0.12], 0.28);
-                dtAddLineSegment(teslaG, [dimX - 0.06, 1.81, 0.12], [dimX + 0.06, 1.81, 0.12], 0.28);
-                dtAddLabelPlane(teslaG, '74×100 mm', 0.56, 0.16, dimX + 0.32 * mir, 1.38, 0.12, { cw: 300, ch: 80, color: 'rgba(203,213,225,0.65)', font: '600 32px "JetBrains Mono", monospace' });
+                // Recessed Dark Architectural Door Assembly (left of monolith)
+                const dx = -0.52 * mir;
+                // Outer recessed door casing + deep shadow reveal
+                dtAddSolidBox(teslaG, 1.46, 2.26, 0.14, dx, 1.28, -0.01, trimMat);
+                dtAddSolidBox(teslaG, 1.32, 2.18, 0.06, dx, 1.24, 0.04, revealMat);
+                // Main door leaf
+                dtAddSolidBox(teslaG, 1.26, 2.14, 0.07, dx, 1.22, 0.065, doorMat);
+                // Stepped inner molded panel recess (dark bevel + raised center slab, matching image_370872.jpg!)
+                dtAddSolidBox(teslaG, 0.98, 1.84, 0.025, dx, 1.23, 0.095, revealMat);
+                dtAddSolidBox(teslaG, 0.92, 1.78, 0.032, dx, 1.23, 0.102, doorPanelM);
+
+                // Sleek Cylindrical Stainless Lever Handle + Round Rose + Separate Keyhole Plate below
+                const hx = dx + 0.47 * mir;
+                const rose = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.018, 24), metalMat);
+                rose.rotation.x = Math.PI / 2;
+                rose.position.set(hx, 1.18, 0.115);
+                teslaG.add(rose);
+                const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.055, 16), metalMat);
+                stem.rotation.x = Math.PI / 2;
+                stem.position.set(hx, 1.18, 0.135);
+                teslaG.add(stem);
+                const lever = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.16, 16), metalMat);
+                lever.rotation.z = Math.PI / 2;
+                lever.position.set(hx - 0.07 * mir, 1.18, 0.162);
+                teslaG.add(lever);
+                // Small dark keyhole escutcheon just below handle
+                dtAddSolidBox(teslaG, 0.042, 0.065, 0.015, hx, 1.09, 0.112, trimMat);
+                dtAddSolidBox(teslaG, 0.012, 0.028, 0.018, hx, 1.09, 0.114, revealMat);
+
+                // Right Wall Section holding 5AEE Plaque & SMARTCHECK32 (cleanly flush, subtle base plinth)
+                dtAddSolidBox(teslaG, 1.16, 2.26, 0.28, px, 1.28, -0.05, wallMat);
+                dtAddSolidBox(teslaG, 1.20, 0.09, 0.32, px, 0.195, -0.05, trimMat);
+
+                // FIXED 6-FACE 5AEE PLAQUE (text ONLY on front +Z face, zero side stretching!)
+                const tPlaque = dtMakeTextPlaneTexture(cls, 512, 224, {
+                    bg: '#161A22', color: '#E2E8F0', font: '600 104px "Space Grotesk", sans-serif',
+                    border: 'rgba(255,255,255,0.06)', borderWidth: 3
+                });
+                const plaqueFrontM = new THREE.MeshStandardMaterial({ map: tPlaque, roughness: 0.58, metalness: 0.14 });
+                // Subtle shadow backing behind plaque
+                dtAddSolidBox(teslaG, 0.62, 0.28, 0.015, px, 2.02, 0.092, revealMat);
+                dtAddSolidBox(teslaG, 0.66, 0.30, 0.038, px, 2.02, 0.112, [
+                    plaqueSideM, plaqueSideM, plaqueSideM, plaqueSideM, plaqueFrontM, plaqueSideM
+                ]);
+
+                // Clean Fine Studio Dimension Lines OUTSIDE the right wall edge (never overlapping the wall!)
+                const dimX = 1.66 * mir;
+                dtAddLineSegment(teslaG, [dimX, 0.89, 0.12], [dimX, 1.75, 0.12], 0.28, 0x94A3B8);
+                dtAddLineSegment(teslaG, [dimX - 0.07, 0.89, 0.12], [dimX + 0.07, 0.89, 0.12], 0.28, 0x94A3B8);
+                dtAddLineSegment(teslaG, [dimX - 0.07, 1.75, 0.12], [dimX + 0.07, 1.75, 0.12], 0.28, 0x94A3B8);
+                dtAddLabelPlane(teslaG, '74×100 mm', 0.58, 0.16, dimX + 0.34 * mir, 1.32, 0.12, {
+                    cw: 300, ch: 80, color: 'rgba(186,196,210,0.68)', font: '500 32px "JetBrains Mono", monospace'
+                });
+                // Subtle architectural top transom measurement tick matching image_370872.jpg
+                dtAddLineSegment(teslaG, [dimX, 2.48, 0.06], [dimX, 3.34, 0.06], 0.16, 0x94A3B8);
+                dtAddLineSegment(teslaG, [dimX - 0.06, 2.48, 0.06], [dimX + 0.06, 2.48, 0.06], 0.16, 0x94A3B8);
+                dtAddLineSegment(teslaG, [dimX - 0.06, 3.34, 0.06], [dimX + 0.06, 3.34, 0.06], 0.16, 0x94A3B8);
             }
             scene.add(teslaG);
             dtState.teslaEnvGroup = teslaG;
 
             // =================================================================
-            // ENVIRONMENT B: FULL 3D PERSPECTIVE WIREFRAME HALLWAY (1:1 WITH image_379683.jpg!)
+            // ENVIRONMENT B: TRUE HLR CAD 3D WIREFRAME CORRIDOR (1:1 WITH image_379683.jpg!)
+            // Hidden-line dark occlusion cores + razor-sharp crisp white CAD lines
             // =================================================================
             const cadG = new THREE.Group();
             if (isLab) {
-                dtAddWireBox(cadG, 5.2, 3.3, 0.2, 0, 1.75, -0.22, 0.48);
-                dtAddWireBox(cadG, 1.15, 3.3, 0.26, 0, 1.75, -0.06, 0.72);
-                dtAddWireBox(cadG, 0.80, 0.30, 0.04, 0, 2.34, 0.08, 0.85);
-                dtAddLabelPlane(cadG, 'LAB MISURE', 0.76, 0.26, 0, 2.34, 0.11, { color: '#FFFFFF', font: '700 66px "Space Grotesk", sans-serif' });
-                // Wireframe Bench + Oscilloscope SX
-                dtAddWireBox(cadG, 1.55, 0.08, 0.82, -1.55, 1.05, 0.25, 0.72);
-                dtAddWireBox(cadG, 0.08, 0.94, 0.72, -2.22, 0.56, 0.25, 0.55);
-                dtAddWireBox(cadG, 0.08, 0.94, 0.72, -0.88, 0.56, 0.25, 0.55);
-                dtAddWireBox(cadG, 0.58, 0.36, 0.34, -1.68, 1.27, 0.16, 0.82);
-                dtAddLabelPlane(cadG, 'BANCO MISURE', 0.9, 0.2, -1.55, 0.75, 0.65, { color: 'rgba(255,255,255,0.6)', font: '600 32px "JetBrains Mono", monospace' });
-                // Wireframe Tall Cabinet DX
-                dtAddWireBox(cadG, 1.26, 2.36, 0.62, 1.54, 1.32, 0.12, 0.72);
-                dtAddLabelPlane(cadG, 'ARMADIO LAB', 0.9, 0.2, 1.54, 2.68, 0.12, { color: 'rgba(255,255,255,0.75)', font: '600 34px "JetBrains Mono", monospace' });
+                dtAddCadHlrBox(cadG, 5.1, 3.25, 0.20, 0, 1.72, -0.22, 0.55);
+                dtAddCadHlrBox(cadG, 1.12, 3.25, 0.26, 0, 1.72, -0.06, 0.80);
+                dtAddCadHlrBox(cadG, 0.80, 0.30, 0.035, 0, 2.26, 0.09, 0.90);
+                dtAddLabelPlane(cadG, 'LAB MISURE', 0.76, 0.26, 0, 2.26, 0.12, { color: '#FFFFFF', font: '700 66px "Space Grotesk", sans-serif' });
+                dtAddCadHlrBox(cadG, 1.50, 0.07, 0.80, -1.50, 1.04, 0.24, 0.78);
+                dtAddCadHlrBox(cadG, 0.07, 0.92, 0.70, -2.16, 0.56, 0.24, 0.62);
+                dtAddCadHlrBox(cadG, 0.07, 0.92, 0.70, -0.84, 0.56, 0.24, 0.62);
+                dtAddCadHlrBox(cadG, 0.56, 0.34, 0.32, -1.64, 1.24, 0.16, 0.88);
+                dtAddLabelPlane(cadG, 'BANCO MISURE', 0.9, 0.2, -1.50, 0.74, 0.66, { color: 'rgba(255,255,255,0.65)', font: '600 32px "JetBrains Mono", monospace' });
+                dtAddCadHlrBox(cadG, 1.22, 2.30, 0.58, 1.50, 1.29, 0.10, 0.78);
+                dtAddLabelPlane(cadG, 'ARMADIO LAB', 0.9, 0.2, 1.50, 2.64, 0.10, { color: 'rgba(255,255,255,0.78)', font: '600 34px "JetBrains Mono", monospace' });
             } else {
-                // Full receding 3D corridor walls, ceiling, baseboards & floor perspective lines!
                 const floorY = 0.12;
-                // Left corridor wall extending far back & forward
-                dtAddLineSegment(cadG, [-6.5, floorY, -0.02], [4.5, floorY, -0.02], 0.68);
-                dtAddLineSegment(cadG, [-6.5, floorY + 0.14, -0.01], [4.5, floorY + 0.14, -0.01], 0.34);
-                dtAddLineSegment(cadG, [-6.5, 3.55, -0.02], [4.5, 3.55, -0.02], 0.55);
-                // Corridor perspective floor grid tiles
-                for (let gz = 0.0; gz <= 4.2; gz += 0.6) {
-                    dtAddLineSegment(cadG, [-6.5, floorY, gz], [4.5, floorY, gz], 0.16);
-                }
-                for (let gx = -6.0; gx <= 4.2; gx += 0.7) {
-                    dtAddLineSegment(cadG, [gx, floorY, -0.02], [gx, floorY, 4.2], 0.15);
-                }
-                // Corridor receding structural pilasters (left background depth just like image_379683.jpg!)
-                dtAddWireBox(cadG, 0.34, 3.43, 0.28, -2.55 * mir, 1.835, 0.08, 0.52);
-                dtAddWireBox(cadG, 0.34, 3.43, 0.28, -4.45 * mir, 1.835, 0.08, 0.32);
+                // Continuous receding corridor wall line, baseboard double-line & ceiling cornice
+                dtAddLineSegment(cadG, [-7.2, floorY, -0.02], [4.6, floorY, -0.02], 0.72);
+                dtAddLineSegment(cadG, [-7.2, floorY + 0.13, -0.01], [4.6, floorY + 0.13, -0.01], 0.38);
+                dtAddLineSegment(cadG, [-7.2, 3.44, -0.02], [4.6, 3.44, -0.02], 0.62);
+                dtAddLineSegment(cadG, [-7.2, 3.36, -0.01], [4.6, 3.36, -0.01], 0.32);
 
-                // Main Entrance Architectural Frame (Door + Transom + Reader Pillar)
-                const dx = -0.54 * mir;
-                // Upper Glass Transom ("VETRO") + diagonal reflection lines
-                dtAddWireBox(cadG, 2.98, 0.82, 0.12, 0.08 * mir, 2.98, 0.04, 0.86);
-                dtAddWireBox(cadG, 2.86, 0.70, 0.04, 0.08 * mir, 2.98, 0.06, 0.42);
-                dtAddLineSegment(cadG, [-1.15 * mir, 2.66, 0.08], [-0.72 * mir, 3.30, 0.08], 0.32);
-                dtAddLineSegment(cadG, [-0.95 * mir, 2.66, 0.08], [-0.52 * mir, 3.30, 0.08], 0.32);
-                dtAddLineSegment(cadG, [0.78 * mir, 2.66, 0.08], [1.22 * mir, 3.30, 0.08], 0.32);
-                dtAddLabelPlane(cadG, 'VETRO', 1.4, 0.42, 0.08 * mir, 2.98, 0.10, { color: 'rgba(255,255,255,0.82)', font: '600 94px "Space Grotesk", sans-serif' });
+                // Subtle corridor perspective floor grid
+                for (let gz = 0.0; gz <= 4.4; gz += 0.62) {
+                    dtAddLineSegment(cadG, [-6.8, floorY, gz], [4.6, floorY, gz], 0.16);
+                }
+                for (let gx = -6.4; gx <= 4.2; gx += 0.72) {
+                    dtAddLineSegment(cadG, [gx, floorY, -0.02], [gx, floorY, 4.4], 0.14);
+                }
 
-                // Door Jamb Frame + Slightly Ajar Wireframe Door + Handle + "(PORTA)"
-                dtAddWireBox(cadG, 1.56, 2.40, 0.18, dx, 1.32, 0.02, 0.84);
-                // Slightly opened wireframe door leaf hinged on outer jamb for 3D depth!
+                // Receding corridor architectural columns on the left (clean HLR depth!)
+                dtAddCadHlrBox(cadG, 0.32, 3.32, 0.26, -2.45 * mir, 1.78, 0.04, 0.55);
+                dtAddCadHlrBox(cadG, 0.32, 3.32, 0.26, -4.35 * mir, 1.78, 0.04, 0.34);
+
+                const dx = -0.52 * mir;
+                // Left framing column & continuous transom structural beam (HLR)
+                dtAddCadHlrBox(cadG, 0.24, 3.32, 0.24, -1.42 * mir, 1.78, -0.02, 0.80);
+                dtAddCadHlrBox(cadG, 2.94, 0.10, 0.24, 0.06 * mir, 3.39, -0.02, 0.84);
+                dtAddCadHlrBox(cadG, 2.94, 0.09, 0.22, 0.06 * mir, 2.46, -0.01, 0.86);
+
+                // Upper Glass Transom ("VETRO") with architectural double-sash + crisp diagonal sheen lines
+                dtAddWireBox(cadG, 2.74, 0.84, 0.05, 0.06 * mir, 2.92, 0.04, 0.86);
+                dtAddWireBox(cadG, 2.64, 0.74, 0.02, 0.06 * mir, 2.92, 0.05, 0.36);
+                dtAddLineSegment(cadG, [-1.08 * mir, 2.58, 0.07], [-0.62 * mir, 3.26, 0.07], 0.38);
+                dtAddLineSegment(cadG, [-0.90 * mir, 2.58, 0.07], [-0.44 * mir, 3.26, 0.07], 0.24);
+                dtAddLineSegment(cadG, [0.74 * mir, 2.58, 0.07], [1.18 * mir, 3.26, 0.07], 0.38);
+                dtAddLineSegment(cadG, [0.90 * mir, 2.58, 0.07], [1.34 * mir, 3.26, 0.07], 0.22);
+                dtAddLabelPlane(cadG, 'VETRO', 1.38, 0.40, 0.05 * mir, 2.92, 0.09, {
+                    color: 'rgba(255,255,255,0.82)', font: '600 92px "Space Grotesk", sans-serif'
+                });
+
+                // Door Jamb Frame (HLR) + Slightly Ajar HLR Door Leaf + Wireframe Hinges + Handle + "(PORTA)"
+                dtAddCadHlrBox(cadG, 0.10, 2.34, 0.18, dx - 0.72 * mir, 1.29, 0.01, 0.86);
+                dtAddCadHlrBox(cadG, 0.10, 2.34, 0.18, dx + 0.72 * mir, 1.29, 0.01, 0.86);
+                dtAddCadHlrBox(cadG, 1.54, 0.09, 0.18, dx, 2.41, 0.01, 0.86);
+
+                // Hinged ajar HLR wireframe door leaf (matches exact crisp depth of image_379683.jpg!)
                 const doorPivot = new THREE.Group();
-                doorPivot.position.set(dx - 0.68 * mir, 1.28, 0.04);
-                doorPivot.rotation.y = 0.16 * mir;
-                dtAddWireBox(doorPivot, 1.36, 2.28, 0.06, 0.68 * mir, 0, 0, 0.88);
-                dtAddWireBox(doorPivot, 1.16, 2.04, 0.02, 0.68 * mir, 0, 0.03, 0.32);
-                // Wireframe handle + lock plate
-                dtAddWireBox(doorPivot, 0.18, 0.03, 0.03, 1.12 * mir, -0.05, 0.07, 0.92);
-                dtAddWireBox(doorPivot, 0.05, 0.14, 0.03, 1.20 * mir, -0.09, 0.05, 0.82);
-                dtAddLabelPlane(doorPivot, '(PORTA)', 1.0, 0.30, 0.68 * mir, 0.08, 0.06, { color: 'rgba(255,255,255,0.72)', font: '600 66px "JetBrains Mono", monospace' });
+                doorPivot.position.set(dx - 0.66 * mir, 1.24, 0.05);
+                doorPivot.rotation.y = 0.14 * mir;
+                dtAddCadHlrBox(doorPivot, 1.30, 2.22, 0.055, 0.65 * mir, 0, 0, 0.90, 0xFFFFFF, 0.92);
+                // Inner door panel recess wireframe
+                dtAddWireBox(doorPivot, 1.10, 1.98, 0.015, 0.65 * mir, 0, 0.032, 0.36);
+                // 3 Wireframe Barrel Hinges along outer vertical edge
+                [-0.78, 0.0, 0.78].forEach(hy => {
+                    dtAddCadHlrBox(doorPivot, 0.032, 0.11, 0.036, 0.01 * mir, hy, 0.025, 0.80);
+                });
+                // Wireframe Curved Lever Handle + Lock Cylinder Escutcheon
+                dtAddCadHlrBox(doorPivot, 0.17, 0.026, 0.026, 1.07 * mir, -0.05, 0.068, 0.95);
+                dtAddCadHlrBox(doorPivot, 0.048, 0.15, 0.024, 1.15 * mir, -0.09, 0.042, 0.85);
+                dtAddLabelPlane(doorPivot, '(PORTA)', 0.96, 0.28, 0.65 * mir, 0.08, 0.06, {
+                    color: 'rgba(255,255,255,0.74)', font: '500 62px "JetBrains Mono", monospace'
+                });
                 cadG.add(doorPivot);
-                // Interior room wireframe floor depth visible behind ajar door
-                for (let iz = -0.3; iz >= -2.1; iz -= 0.45) {
-                    dtAddLineSegment(cadG, [dx - 0.72, floorY, iz], [dx + 0.72, floorY, iz], 0.18);
-                }
 
-                // Vertical Structural Pillar holding Plaque + Reader
-                dtAddWireBox(cadG, 1.22, 2.40, 0.24, px, 1.32, -0.02, 0.80);
+                // Reader Pillar (HLR dark core + crisp bright edges)
+                dtAddCadHlrBox(cadG, 1.24, 2.34, 0.24, px, 1.29, -0.02, 0.84, 0xFFFFFF, 0.95);
 
-                // Wireframe Glass Plaque "5AEE" with 4 corner standoff dots
-                dtAddWireBox(cadG, 0.72, 0.34, 0.03, px, 2.04, 0.13, 0.88);
-                dtAddLabelPlane(cadG, cls, 0.68, 0.30, px, 2.04, 0.15, { color: '#FFFFFF', font: '700 108px "Space Grotesk", sans-serif' });
+                // Wireframe Glass Plaque "5AEE" with 4 visible corner standoff rings
+                dtAddCadHlrBox(cadG, 0.70, 0.32, 0.026, px, 2.02, 0.125, 0.92, 0xFFFFFF, 0.88);
+                [[-0.29, 0.11], [0.29, 0.11], [-0.29, -0.11], [0.29, -0.11]].forEach(([bx, by]) => {
+                    const bolt = new THREE.Mesh(new THREE.RingGeometry(0.010, 0.016, 14), new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.72, side: THREE.DoubleSide }));
+                    bolt.position.set(px + bx, 2.02 + by, 0.142);
+                    cadG.add(bolt);
+                });
+                dtAddLabelPlane(cadG, cls, 0.66, 0.28, px, 2.02, 0.145, {
+                    color: '#FFFFFF', font: '700 104px "Space Grotesk", sans-serif'
+                });
 
-                // CAD Dimension Callout Lines around the SMARTCHECK32 (exact match to image_379683.jpg!)
-                const dimX = px + 0.45 * mir;
-                dtAddLineSegment(cadG, [dimX, 0.95, 0.14], [dimX, 1.81, 0.14], 0.55, 0x94A3B8);
-                dtAddLineSegment(cadG, [dimX - 0.06, 0.95, 0.14], [dimX + 0.06, 0.95, 0.14], 0.55, 0x94A3B8);
-                dtAddLineSegment(cadG, [dimX - 0.06, 1.81, 0.14], [dimX + 0.06, 1.81, 0.14], 0.55, 0x94A3B8);
-                dtAddLabelPlane(cadG, '100mm', 0.42, 0.14, dimX + 0.22 * mir, 1.38, 0.14, { cw: 220, ch: 72, color: 'rgba(226,232,240,0.82)', font: '600 38px "JetBrains Mono", monospace' });
+                // Crisp CAD Dimension Lines & Cyan Callout Leader (1:1 to image_379683.jpg!)
+                const dimX = px + 0.44 * mir;
+                dtAddLineSegment(cadG, [dimX, 0.89, 0.14], [dimX, 1.75, 0.14], 0.62, 0x94A3B8);
+                dtAddLineSegment(cadG, [dimX - 0.06, 0.89, 0.14], [dimX + 0.06, 0.89, 0.14], 0.62, 0x94A3B8);
+                dtAddLineSegment(cadG, [dimX - 0.06, 1.75, 0.14], [dimX + 0.06, 1.75, 0.14], 0.62, 0x94A3B8);
+                dtAddLabelPlane(cadG, '100mm', 0.42, 0.14, dimX + 0.22 * mir, 1.32, 0.14, {
+                    cw: 220, ch: 72, color: 'rgba(226,232,240,0.88)', font: '600 38px "JetBrains Mono", monospace'
+                });
 
-                // Diagonal leader callout to bottom-right spec tag
-                dtAddLineSegment(cadG, [px + 0.28 * mir, 0.97, 0.24], [px + 0.56 * mir, 0.56, 0.24], 0.78, 0x00E5FF);
-                dtAddLineSegment(cadG, [px + 0.56 * mir, 0.56, 0.24], [px + 0.72 * mir, 0.56, 0.24], 0.78, 0x00E5FF);
-                dtAddLabelPlane(cadG, '', 1.24, 0.26, px + 1.32 * mir, 0.56, 0.24, {
+                // Cyan Callout Leader with Anchor Dot
+                const anchor = new THREE.Mesh(new THREE.CircleGeometry(0.016, 16), new THREE.MeshBasicMaterial({ color: 0x00E5FF }));
+                anchor.position.set(px + 0.28 * mir, 0.92, 0.24);
+                cadG.add(anchor);
+                dtAddLineSegment(cadG, [px + 0.28 * mir, 0.92, 0.24], [px + 0.56 * mir, 0.54, 0.24], 0.85, 0x00E5FF);
+                dtAddLineSegment(cadG, [px + 0.56 * mir, 0.54, 0.24], [px + 0.72 * mir, 0.54, 0.24], 0.85, 0x00E5FF);
+                dtAddLabelPlane(cadG, '', 1.24, 0.26, px + 1.34 * mir, 0.54, 0.24, {
                     cw: 620, ch: 120, color: '#67E8F9', font: '600 28px "JetBrains Mono", monospace', lineHeight: 38,
                     lines: ['[ SMARTCHECK32 NFC READER', '// GLB 1:1 · 74×100 MM ]']
                 });
@@ -17506,60 +17790,51 @@
             dtState.cadEnvGroup = cadG;
 
             // =================================================================
-            // WI-FI CSI RADAR RINGS (WALL PLANE IN CAD · FLOOR PLANE IN TESLA)
+            // WI-FI CSI RADAR RINGS — WALL PLANE ONLY, CENTERED ON READER (NEVER ON FLOOR!)
             // =================================================================
             const csiWall = new THREE.Group();
             for (let i = 0; i < 3; i++) {
-                const rg = new THREE.RingGeometry(0.46, 0.485, 64);
-                const rm = new THREE.MeshBasicMaterial({ color: 0x00E5FF, transparent: true, opacity: 0.35, side: THREE.DoubleSide });
+                const rg = new THREE.RingGeometry(0.36, 0.376, 72);
+                const rm = new THREE.MeshBasicMaterial({ color: 0x00E5FF, transparent: true, opacity: 0.38, side: THREE.DoubleSide });
                 csiWall.add(new THREE.Mesh(rg, rm));
             }
-            csiWall.position.set(readerMount.x, readerMount.y, readerMount.z - 0.05);
+            csiWall.position.set(readerMount.x, readerMount.y + 0.04, readerMount.z - 0.045);
             scene.add(csiWall);
             dtState.csiWallGroup = csiWall;
 
-            const csiFloor = new THREE.Group();
-            for (let i = 0; i < 3; i++) {
-                const rg = new THREE.RingGeometry(0.28, 0.315, 64);
-                const rm = new THREE.MeshBasicMaterial({ color: 0x00E5FF, transparent: true, opacity: 0.42, side: THREE.DoubleSide });
-                const m = new THREE.Mesh(rg, rm);
-                m.rotation.x = -Math.PI / 2;
-                csiFloor.add(m);
-            }
-            csiFloor.position.set(readerMount.x, 0.185, readerMount.z + 0.25);
-            scene.add(csiFloor);
-            dtState.csiFloorGroup = csiFloor;
-
             // =================================================================
             // EXACT 1:1 TINKERCAD .GLB SMARTCHECK32 (74 x 100 x 28 mm · 9,122 TRIANGLES!)
+            // =================================================================
             const S = 0.0086;
-            const rw = 74.0 * S, rh = 100.0 * S, rd = 28.0 * S;
             const readerRoot = new THREE.Group();
             readerRoot.userData.mountPos = new THREE.Vector3(readerMount.x, readerMount.y, readerMount.z);
             readerRoot.position.copy(readerRoot.userData.mountPos);
 
             const carbonTex = dtMakeCarbonWeaveBumpTexture();
             const baseMat = new THREE.MeshStandardMaterial({
-                color: 0x1A1D24,
-                roughness: 0.54,
+                color: 0x14171D,
+                roughness: 0.56,
                 metalness: 0.24
             });
             const coverCarbonMat = new THREE.MeshStandardMaterial({
                 map: carbonTex,
                 bumpMap: carbonTex,
-                bumpScale: 0.0035,
-                roughness: 0.42,
-                metalness: 0.30
+                bumpScale: 0.004,
+                roughness: 0.44,
+                metalness: 0.28
             });
+            // Rich authentic crimson red for SMART & 32 (never washed-out pink!)
             const letterRedMat = new THREE.MeshStandardMaterial({
-                color: 0xE83E32,
-                roughness: 0.36,
-                metalness: 0.12
+                color: 0xDC2626,
+                emissive: 0x260404,
+                roughness: 0.38,
+                metalness: 0.10
             });
             const letterWhiteMat = new THREE.MeshStandardMaterial({
-                color: 0xF4F7FB,
-                roughness: 0.34,
-                metalness: 0.10
+                color: 0xF1F5F9,
+                emissive: 0x101318,
+                roughness: 0.36,
+                metalness: 0.08
             });
             dtState.shellMats.push(baseMat, coverCarbonMat, letterRedMat, letterWhiteMat);
 
@@ -17573,7 +17848,6 @@
             }
 
             // --- INTERNAL ELECTRONICS FITTED INSIDE REAL 74x100x25mm BASE CAVITY ---
-            // 1. ESP32 DevKit with dual YELLOW pin headers (bottom-left of base)
             const espGroup = new THREE.Group();
             const espPcb = new THREE.Mesh(new THREE.BoxGeometry(24 * S, 50 * S, 2.2 * S), new THREE.MeshStandardMaterial({ color: 0x131720, roughness: 0.5, metalness: 0.3 }));
             espPcb.userData.compId = 'esp32';
@@ -17591,14 +17865,12 @@
             readerRoot.add(espGroup);
             dtState.compMeshes.esp32 = espPcb;
 
-            // 2. White mini-breadboard (bottom-right of base, matching 20261227_005350.jpg!)
             const bbMesh = new THREE.Mesh(new THREE.BoxGeometry(25 * S, 38 * S, 6.0 * S), new THREE.MeshStandardMaterial({ map: dtMakeBreadboardTexture(), roughness: 0.55 }));
             bbMesh.position.set(16 * S, -17 * S, -8.5 * S);
             bbMesh.userData.compId = 'power';
             readerRoot.add(bbMesh);
             dtState.compMeshes.power = bbMesh;
 
-            // 3. Anti-tamper switch & buzzer (top interior)
             const buz = new THREE.Mesh(new THREE.CylinderGeometry(5.5 * S, 5.5 * S, 5.5 * S, 24), new THREE.MeshStandardMaterial({ color: 0x1E222B, roughness: 0.4, metalness: 0.4 }));
             buz.rotation.x = Math.PI / 2;
             buz.position.set(-15 * S, 25 * S, -8.5 * S);
@@ -17606,7 +17878,6 @@
             readerRoot.add(buz);
             dtState.compMeshes.tamper = buz;
 
-            // 4. Curved 3D jumper wires
             [
                 { pts: [[-9, -2, -7], [-2, 14, 1], [6, 33, 6]], col: 0xEF4444 },
                 { pts: [[-6, -5, -7], [2, 12, 2], [10, 31, 6]], col: 0xE5E7EB },
@@ -17620,10 +17891,10 @@
 
             // --- HINGED TOP COVER: EXACT 1:1 TINKERCAD COVER + 3D SMART/CHECK/32 LETTERS! ---
             const lidPivot = new THREE.Group();
-            lidPivot.position.set(0, 50.0 * S, 14.0 * S); // Hinged cleanly along top front edge (+50mm, +14mm)
+            lidPivot.position.set(0, 50.0 * S, 14.0 * S);
 
             const lidInnerOffset = new THREE.Group();
-            lidInnerOffset.position.set(0, -50.0 * S, 0); // Shifts centered cover_3d so top edge sits on hinge!
+            lidInnerOffset.position.set(0, -50.0 * S, 0);
 
             if (exact && exact.coverGeo) {
                 const covMesh = new THREE.Mesh(exact.coverGeo, coverCarbonMat);
@@ -17641,26 +17912,30 @@
                 lidInnerOffset.add(whiteMesh);
             }
 
-            // Real 3D Glowing 5mm LED centered inside the EXACT Tinkercad LED hole (-22.80mm, +39.53mm)!
+            // FIXED REALISTIC PINPOINT 5mm LED (recessed jewel diode + soft radial gradient glow, ZERO ugly hard disc!)
             const ledX = -22.80 * S;
             const ledY = 39.53 * S;
-            const ledMesh = new THREE.Mesh(new THREE.SphereGeometry(2.5 * S, 18, 18), new THREE.MeshBasicMaterial({ color: vis.hex }));
-            ledMesh.position.set(ledX, ledY, -0.3 * S);
+            const ledMesh = new THREE.Mesh(new THREE.SphereGeometry(1.75 * S, 18, 18), new THREE.MeshBasicMaterial({ color: vis.hex }));
+            ledMesh.position.set(ledX, ledY, -0.45 * S);
             ledMesh.userData.compId = 'led';
             lidInnerOffset.add(ledMesh);
             dtState.ledMesh = ledMesh;
             dtState.compMeshes.led = ledMesh;
 
-            const ledGlowMesh = new THREE.Mesh(
-                new THREE.CircleGeometry(6.8 * S, 24),
-                new THREE.MeshBasicMaterial({ color: vis.hex, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false })
-            );
-            ledGlowMesh.position.set(ledX, ledY, 0.4 * S);
+            const ledGlowMat = new THREE.MeshBasicMaterial({
+                map: dtMakeSoftLedGlowTexture(vis.css),
+                transparent: true,
+                opacity: 0.92,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            const ledGlowMesh = new THREE.Mesh(new THREE.PlaneGeometry(7.2 * S, 7.2 * S), ledGlowMat);
+            ledGlowMesh.position.set(ledX, ledY, 0.35 * S);
             lidInnerOffset.add(ledGlowMesh);
             dtState.ledGlowMesh = ledGlowMesh;
 
-            const ledLight = new THREE.PointLight(vis.hex, 1.35, 2.2);
-            ledLight.position.set(ledX, ledY, 16 * S);
+            const ledLight = new THREE.PointLight(vis.hex, 0.44, 0.95);
+            ledLight.position.set(ledX, ledY, 10 * S);
             lidInnerOffset.add(ledLight);
             dtState.ledLight = ledLight;
 
@@ -17687,12 +17962,17 @@
             const isCad = dtState.renderStyle === 'cad';
 
             if (dtState.scene && dtState.scene.fog) {
-                dtState.scene.fog.density = (isWall && isCad) ? 0.072 : 0.025;
+                dtState.scene.fog.density = (isWall && isCad) ? 0.068 : 0.036;
+            }
+            if (dtState.lights) {
+                // Slightly brighter reader lighting in CAD & Inspect modes; moody studio chiaroscuro in Tesla Wall mode!
+                dtState.lights.hemi.intensity = (!isWall || isCad) ? 0.42 : 0.24;
+                dtState.lights.readerAccent.intensity = (!isWall || isCad) ? 0.68 : 0.36;
             }
             if (dtState.teslaEnvGroup) dtState.teslaEnvGroup.visible = isWall && !isCad;
             if (dtState.cadEnvGroup) dtState.cadEnvGroup.visible = isWall && isCad;
-            if (dtState.csiWallGroup) dtState.csiWallGroup.visible = isWall && isCad && dtState.csiOn;
-            if (dtState.csiFloorGroup) dtState.csiFloorGroup.visible = isWall && !isCad && dtState.csiOn;
+            // Wall-plane CSI rings around the SMARTCHECK32 reader whenever ONDA CSI is enabled (works in BOTH Tesla & CAD!)
+            if (dtState.csiWallGroup) dtState.csiWallGroup.visible = isWall && dtState.csiOn;
 
             if (dtState.readerRoot) {
                 if (isWall) {
@@ -17703,6 +17983,7 @@
                     dtState.readerRoot.scale.setScalar(1.55);
                 }
             }
+            dtSyncControlsUI();
         }
 
         function dtApplyXrayMaterial() {
@@ -17719,8 +18000,10 @@
             if (!dtState.ledMesh || !dtState.ledLight || !dtState.ledGlowMesh) return;
             const vis = dtGetStatusVisual(dtGetActiveDevice());
             dtState.ledMesh.material.color.setHex(vis.hex);
-            dtState.ledGlowMesh.material.color.setHex(vis.hex);
             dtState.ledLight.color.setHex(vis.hex);
+            if (dtState.ledGlowMesh.material.map) dtState.ledGlowMesh.material.map.dispose();
+            dtState.ledGlowMesh.material.map = dtMakeSoftLedGlowTexture(vis.css);
+            dtState.ledGlowMesh.material.needsUpdate = true;
         }
 
         function dtHighlightSelectedCompIn3D() {
@@ -17790,6 +18073,13 @@
             }, { passive: false });
         }
 
+        document.addEventListener('keydown', (e) => {
+            if (e.altKey && (e.key === 't' || e.key === 'T') && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) {
+                e.preventDefault();
+                toggleTheme();
+                toast('Stile Sito', getThemeDisplayName(), 'info', 1600);
+            }
+        });
         setTimeout(() => { initWebBackNavigationEngine(); syncPushToggleButtonsUI(); updateUnifiedMenuBadges(); }, 350);
 
     </script>
