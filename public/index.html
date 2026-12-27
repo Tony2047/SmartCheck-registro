@@ -1053,9 +1053,16 @@
         [data-theme="tesla"] .hw-reticle::after { display: none !important; }
         [data-theme="tesla"] #view-login svg.scope-line,
         [data-theme="tesla"] #view-login .scope-line { opacity: 0.25; }
-        [data-theme="tesla"] .sc-login-scope-box {
+        [data-theme="tesla"] .sc-login-scope-box,
+        [data-theme="tesla"] .sc-login-fieldos-sub,
+        [data-theme="tesla"] .sc-login-cursor,
+        [data-theme="tesla"] .sc-login-ch-tag,
+        [data-theme="tesla"] .sc-login-topbar-classic {
             display: none !important;
         }
+        .sc-login-tesla-only { display: none; }
+        [data-theme="tesla"] .sc-login-tesla-only { display: inline-block; }
+        [data-theme="tesla"] .sc-login-tesla-block { display: block !important; }
         /* Tesla floating glass panels & headers */
         [data-theme="tesla"] .hw-panel {
             backdrop-filter: blur(22px) saturate(130%);
@@ -1524,7 +1531,8 @@
             <div class="lg:col-span-12 px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 border-b" style="border-color: var(--border-hair); background: var(--bg-inset);">
                 <div class="flex items-center gap-2.5 font-mono text-[11px] font-bold tracking-wider t-sub">
                     <span class="led led-lime"></span>
-                    <span>SYS.NODE // SMARTCHECK FIELD OS</span>
+                    <span class="sc-login-topbar-classic">SYS.NODE // SMARTCHECK FIELD OS</span>
+                    <span class="sc-login-tesla-only">SMARTCHECK // INTRANET</span>
                     <span class="hidden sm:inline t-muted">|</span>
                     <span class="hidden sm:inline t-muted">A.S. <span class="school-year-label">2026/2027</span></span>
                 </div>
@@ -1546,15 +1554,17 @@
             <div class="lg:col-span-7 p-6 sm:p-9 lg:p-11 flex flex-col justify-between border-b lg:border-b-0 lg:border-r" style="border-color: var(--border-hair);">
                 <div>
                     <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded border font-mono text-[10px] font-bold uppercase tracking-[0.2em] mb-5" style="border-color: var(--border-strong); color: var(--accent);">
-                        <span>CH-01</span>
-                        <span class="t-muted">/</span>
+                        <span class="sc-login-ch-tag">CH-01</span>
+                        <span class="sc-login-ch-tag t-muted">/</span>
                         <span class="t-sub">INTRANET SCOLASTICA IOT</span>
                     </div>
 
                     <h1 class="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[0.95] t-main">
-                        SMARTCHECK<span class="t-accent">_</span><br>
-                        <span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v61</span>
+                        SMARTCHECK<span class="sc-login-cursor t-accent">_</span><span class="sc-login-fieldos-sub"><br><span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v62</span></span>
                     </h1>
+                    <p class="sc-login-tesla-block hidden mt-3 mb-7 text-sm sm:text-base t-sub font-normal max-w-md leading-relaxed">
+                        Registro digitale, gestione laboratori, custodia telefoni e Digital Twin 3D in tempo reale.
+                    </p>
 
                     <!-- LIVE OSCILLOSCOPE / SIGNAL SUBSTRATE -->
                     <div class="sc-login-scope-box mt-6 mb-7 p-3.5 rounded-xl hw-inset relative overflow-hidden">
@@ -1796,6 +1806,9 @@
                         <button type="button" data-theme-opt="obsidian" onclick="applyTheme('obsidian')" class="sc-theme-opt">OBSIDIAN</button>
                         <button type="button" data-theme-opt="paper" onclick="applyTheme('paper')" class="sc-theme-opt">PAPER</button>
                     </div>
+                    <button type="button" id="btn-hub-digital-twin" onclick="openTeslaDigitalTwinModal(null, null, null, 'manage')" class="hidden hw-key px-3.5 py-2 rounded-xl font-mono text-[11px] font-extrabold uppercase tracking-wider flex items-center gap-2" style="color:var(--signal-cyan); border-color:rgba(0,229,255,0.40);" title="Sezione dedicata: Digital Twin 3D &amp; Gestione Lettori SMARTCHECK32">
+                        <i class="fa-solid fa-cube"></i> <span>3D &amp; LETTORI</span>
+                    </button>
                     <button type="button" onclick="openUnifiedMenu()" class="relative hw-key-accent px-4 py-2 rounded-xl font-mono text-[11px] uppercase tracking-wider flex items-center gap-2" title="Apri il Menù Unico con tutti gli strumenti (Ctrl+K)">
                         <i class="fa-solid fa-bars"></i> <span>MENÙ UNICO</span>
                         <span id="badge-unified-menu-hub" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:#DC2626;color:#fff;">0</span>
@@ -1871,6 +1884,9 @@
                         <i class="fa-solid fa-restroom text-xs" style="color:var(--signal-cyan);"></i>
                         <span id="mob-wc-badge" class="hidden text-[10px] font-black" style="color:var(--signal-cyan);">0</span>
                     </button>
+                    <button type="button" id="mob-btn-digital-twin" onclick="openTeslaDigitalTwinModal(null, currentClass)" class="hidden hw-key w-9 h-9 rounded-xl flex items-center justify-center" style="color:var(--signal-cyan);" title="Digital Twin 3D &amp; Lettori">
+                        <i class="fa-solid fa-cube text-xs"></i>
+                    </button>
                     <button type="button" onclick="openUnifiedMenu()" class="hw-key-accent w-9 h-9 rounded-xl flex items-center justify-center" title="Menu & Strumenti">
                         <i class="fa-solid fa-bars text-sm"></i>
                     </button>
@@ -1944,6 +1960,9 @@
                         <div id="clock" class="mono text-sm sm:text-base font-extrabold t-main tracking-wider">00:00:00</div>
                         <div id="hour-badge" class="text-[0.5rem] sm:text-[0.56rem] font-mono font-bold uppercase tracking-wider t-accent mt-0.5">--</div>
                     </div>
+                    <button type="button" id="btn-aula-digital-twin" onclick="openTeslaDigitalTwinModal(null, currentClass)" title="Sezione dedicata: Digital Twin 3D &amp; Gestione Lettori SMARTCHECK32" class="hidden hw-key h-8 md:h-9 px-2.5 rounded-lg font-mono text-[0.68rem] font-extrabold uppercase tracking-wider flex items-center gap-1.5 shrink-0" style="color:var(--signal-cyan); border-color:rgba(0,229,255,0.40);">
+                        <i class="fa-solid fa-cube text-xs"></i> <span class="hidden xl:inline">3D &amp; LETTORI</span><span class="xl:hidden">3D</span>
+                    </button>
                     <button type="button" onclick="openUnifiedMenu()" title="Apri il Menù Unico con tutti gli strumenti (Ctrl+K)" class="relative hw-key-accent h-8 md:h-9 px-3 rounded-lg font-mono text-[0.7rem] uppercase tracking-wider flex items-center gap-1.5 shrink-0">
                         <i class="fa-solid fa-bars text-xs"></i> <span>MENÙ</span>
                         <span id="badge-unified-menu-aula" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black leading-none" style="background:#DC2626;color:#fff;">0</span>
@@ -2657,7 +2676,6 @@
                             <span id="fleet-live-label">LIVE 2s</span>
                         </button>
                         <span id="fleet-last-tick" class="text-[10px] font-mono t-muted hidden sm:inline">--:--:--</span>
-                        <button type="button" onclick="openTeslaDigitalTwinModal()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[10px] font-extrabold" style="color:var(--signal-cyan); border-color:rgba(0,229,255,0.42);"><i class="fa-solid fa-cube mr-1"></i>DIGITAL TWIN 3D</button>
                         <button type="button" onclick="switchAdminTab('settings', 'ota')" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-violet);"><i class="fa-solid fa-cloud-arrow-up mr-1"></i>OTA</button>
                         <button type="button" onclick="toggleEspRegisterForm()" class="hw-key-accent px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase">+ REGISTRA NODO</button>
                         <button type="button" onclick="toggleEspApiGuide()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold">API FIRMWARE</button>
@@ -4972,10 +4990,11 @@
                     </div>
                 </div>
 
-                <!-- SELETTORE VISTA CENTRALE -->
-                <div class="dt-seg flex items-center gap-0.5 font-mono text-[10.5px] font-bold">
-                    <button type="button" id="dt-mode-wall" onclick="dtSetCameraMode('wall')" class="dt-seg-btn is-active px-3.5 py-1.5">01 · PARETE 3D</button>
-                    <button type="button" id="dt-mode-inspect" onclick="dtSetCameraMode('inspect')" class="dt-seg-btn px-3.5 py-1.5">02 · MODELLO 3D &amp; INTERNO</button>
+                <!-- SELETTORE SEZIONI DEDICATE DIGITAL TWIN & GESTIONE LETTORI -->
+                <div class="dt-seg flex items-center gap-0.5 font-mono text-[10.5px] font-bold overflow-x-auto scrollbar-none">
+                    <button type="button" id="dt-mode-wall" onclick="dtSetCameraMode('wall')" class="dt-seg-btn is-active px-3 py-1.5 whitespace-nowrap">01 · PARETE 3D</button>
+                    <button type="button" id="dt-mode-inspect" onclick="dtSetCameraMode('inspect')" class="dt-seg-btn px-3 py-1.5 whitespace-nowrap">02 · MODELLO 3D &amp; INTERNO</button>
+                    <button type="button" id="dt-mode-manage" onclick="dtSetCameraMode('manage')" class="dt-seg-btn px-3 py-1.5 whitespace-nowrap">03 · GESTIONE LETTORI</button>
                 </div>
 
                 <!-- SELETTORE GRAFICA (TESLA vs CAD 3D) + NODO + AZIONI -->
@@ -4990,8 +5009,8 @@
                 </div>
             </div>
 
-            <!-- CORPO PRINCIPALE: VIEWPORT WEBGL (8/12) + SIDEBAR DUAL-STYLE (4/12) -->
-            <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4 overflow-y-auto lg:overflow-hidden">
+            <!-- CORPO 1: VIEWPORT WEBGL (8/12) + SIDEBAR DUAL-STYLE (4/12) -->
+            <div id="dt-3d-layout" class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4 overflow-y-auto lg:overflow-hidden">
 
                 <!-- VIEWPORT 3D WEBGL -->
                 <div id="dt-3d-stage" class="lg:col-span-8 dt-stage flex flex-col min-h-[420px] lg:min-h-0">
@@ -5070,6 +5089,9 @@
                 <!-- COLONNA DESTRA DUAL-SKIN (RENDERIZZATA SU MISURA PER TESLA O CAD 3D!) -->
                 <div id="dt-sidebar-container" class="lg:col-span-4 flex flex-col gap-3 min-h-[320px] lg:min-h-0 overflow-y-auto pr-0.5"></div>
             </div>
+
+            <!-- CORPO 2: SEZIONE DEDICATA GESTIONE LETTORI 3D & PREFERENZE DIGITAL TWIN -->
+            <div id="dt-manage-panel" class="hidden flex-1 min-h-0 overflow-y-auto pr-1 space-y-4"></div>
         </div>
     </div>
 
@@ -5944,6 +5966,8 @@
             document.getElementById('sign-btn')?.classList.toggle('hidden', isStud);
             document.getElementById('btn-header-cv-exc')?.classList.toggle('hidden', isStud);
             document.getElementById('mob-btn-cv-exc')?.classList.toggle('hidden', isStud);
+            document.getElementById('btn-aula-digital-twin')?.classList.toggle('hidden', isStud);
+            document.getElementById('mob-btn-digital-twin')?.classList.toggle('hidden', isStud);
             const cvLbl = document.getElementById('lbl-header-cv-exc');
             if (cvLbl) cvLbl.textContent = `ECCEZIONI ${cls}`;
             document.getElementById('mob-act-sign')?.classList.toggle('hidden', isStud);
@@ -13226,6 +13250,7 @@
 
             document.getElementById('btn-open-admin-console')?.classList.toggle('hidden', !isAdmin);
             document.getElementById('btn-open-dirigente-panel')?.classList.toggle('hidden', !isDir);
+            document.getElementById('btn-hub-digital-twin')?.classList.toggle('hidden', !isStaff);
             document.getElementById('btn-hub-chat')?.classList.toggle('hidden', !isStaff);
             document.getElementById('btn-hub-em-archive')?.classList.toggle('hidden', !isStaff);
             document.getElementById('btn-hub-emergency-launch')?.classList.toggle('hidden', !(isAdmin || isDir));
@@ -16383,10 +16408,6 @@
                         { icon: 'fa-wand-magic-sparkles', col: 'var(--accent)', lbl: 'Assistente AI Gemini', desc: 'Diagnostica, circolari e supporto', kw: 'ai gemini assistente chat intelligente', act: () => openAiHelperModal() },
                         { icon: 'fa-tv', col: 'var(--signal-cyan)', lbl: 'Schermo LIM / Proiettore', desc: 'Lavagna orologio, campanella e agenda', kw: 'lim schermo proiettore lavagna', act: () => ensureClassThen(() => openLimKiosk()) },
                         { icon: 'fa-bell', col: pushOn ? 'var(--signal-emerald)' : 'var(--text-secondary)', lbl: pushOn ? 'Notifiche Push Web (ON)' : 'Notifiche Push Web (OFF)', desc: 'Avvisi browser in tempo reale', kw: 'notifiche push browser alert', act: () => toggleWebPushNotifications() },
-                        ...(isStaff ? [
-                            { icon: 'fa-cube', col: 'var(--signal-cyan)', lbl: 'Digital Twin 3D (Tesla / CAD)', desc: `Stile attivo: ${localStorage.getItem('SC_DT_STYLE') === 'cad' ? 'CAD 3D Wireframe' : 'Tesla Studio Dark'}`, kw: 'digital twin 3d tesla cad lettore sc32 esp32 pn532 porta hardware', act: () => openTeslaDigitalTwinModal(null, clsLbl) },
-                            { icon: 'fa-drafting-compass', col: 'var(--accent)', lbl: 'Prospettiva CAD 3D Lettori', desc: 'Apri direttamente in modalità Wireframe CAD 3D', kw: 'cad 3d wireframe blueprint prospettiva lettore sc32', act: () => openTeslaDigitalTwinModal(null, clsLbl, 'cad') }
-                        ] : []),
                         ...(canReboot ? [{ icon: 'fa-power-off', col: 'var(--signal-amber)', lbl: 'Riavvio Remoto ESP32', desc: 'Ping, buzzer e reboot nodi hardware', kw: 'esp32 riavvio remoto reboot hardware', act: () => openRemoteRebootModal() }] : []),
                         ...(isAdmin ? [{ icon: 'fa-microchip', col: 'var(--signal-violet)', lbl: 'Console Admin (Root)', desc: 'Flotte ESP, Tag NFC, Utenti 360°, AI, CVIVA', badge: pwdPend, kw: 'admin console root nfc utenti vedi come classeviva ota', act: () => openAdminConsoleModal() }] : []),
                         ...(isDir ? [{ icon: 'fa-user-shield', col: 'var(--accent)', lbl: 'Gestione Reset & Permessi', desc: 'Reset password e permessi riavvio ESP', badge: pwdPend, kw: 'dirigente reset password permessi', act: () => openDirigentePanelModal() }] : [])
@@ -16790,17 +16811,27 @@
             return { label: 'ONLINE', hex: 0x10E988, css: '#10E988', pill: 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300', dot: 'bg-emerald-400', online: true, tamper: false };
         }
 
-        function dtGetDefaultCameraForState() {
-            if (dtState.cameraMode === 'inspect') {
-                return { theta: 0.30, phi: 1.42, radius: 2.55, targetX: 0.0, targetY: 1.56, targetZ: 0.0 };
-            }
-            if (dtState.renderStyle === 'cad') {
-                return { theta: 0.54, phi: 1.48, radius: 4.55, targetX: 0.30, targetY: 1.62, targetZ: 0.0 };
-            }
-            return { theta: 0.42, phi: 1.47, radius: 5.20, targetX: 0.06, targetY: 1.62, targetZ: 0.0 };
+        function dtGetAspectBoost() {
+            const stage = document.getElementById('dt-3d-stage');
+            const w = stage?.clientWidth || 900;
+            const h = stage?.clientHeight || 650;
+            const asp = Math.max(0.72, w / Math.max(240, h));
+            // Compensate smoothly on square / tall viewports so separated halves NEVER clip off the sides!
+            return asp < 1.32 ? (1.32 / asp) : 1.0;
         }
 
-        async function openTeslaDigitalTwinModal(deviceCode = null, classOverride = null, forceStyle = null) {
+        function dtGetDefaultCameraForState() {
+            const boost = dtGetAspectBoost();
+            if (dtState.cameraMode === 'inspect') {
+                return { theta: 0.28, phi: 1.44, radius: 2.75 * boost, targetX: 0.0, targetY: 1.56, targetZ: 0.0 };
+            }
+            if (dtState.renderStyle === 'cad') {
+                return { theta: 0.54, phi: 1.48, radius: 4.85 * Math.min(1.22, boost), targetX: 0.28, targetY: 1.62, targetZ: 0.0 };
+            }
+            return { theta: 0.42, phi: 1.47, radius: 5.50 * Math.min(1.22, boost), targetX: 0.06, targetY: 1.62, targetZ: 0.0 };
+        }
+
+        async function openTeslaDigitalTwinModal(deviceCode = null, classOverride = null, forceStyle = null, initialMode = 'wall') {
             if (!currentUser) return;
             dtState.open = true;
             dtState.deviceCode = deviceCode || null;
@@ -16811,8 +16842,9 @@
             } else {
                 dtState.renderStyle = localStorage.getItem('SC_DT_STYLE') === 'cad' ? 'cad' : 'tesla';
             }
-            dtState.cameraMode = 'wall';
-            dtState.envType = 'door_left';
+            dtState.cameraMode = ['wall', 'inspect', 'manage'].includes(initialMode) ? initialMode : 'wall';
+            dtState.envType = localStorage.getItem('SC_DT_ENV') || 'door_left';
+            dtState.openStyle = localStorage.getItem('SC_DT_OPEN_STYLE') === 'side' ? 'side' : 'split';
             dtState.lidTargetDeg = 0;
             dtState.lidCurrentDeg = 0;
             dtState.xrayOn = false;
@@ -16870,6 +16902,7 @@
             }
             dtPopulateNodeSelect();
             dtRenderSidebarAndHeader();
+            if (dtState.cameraMode === 'manage') dtRenderManagePanel();
             dtUpdateLiveLedIn3D();
         }
 
@@ -16894,16 +16927,30 @@
         }
 
         function dtSetCameraMode(mode) {
-            dtState.cameraMode = mode === 'inspect' ? 'inspect' : 'wall';
+            dtState.cameraMode = ['wall', 'inspect', 'manage'].includes(mode) ? mode : 'wall';
             if (dtState.cameraMode === 'wall') {
                 dtState.lidTargetDeg = 0;
                 dtState.xrayOn = false;
             }
-            dtState.sph = dtGetDefaultCameraForState();
+            if (dtState.cameraMode !== 'manage') {
+                dtState.sph = dtGetDefaultCameraForState();
+            }
             dtRenderSidebarAndHeader();
+            if (dtState.cameraMode === 'manage') {
+                dtRenderManagePanel();
+            }
             if (window.THREE && dtState.scene) {
                 dtApplyModeAndStyleVisibility();
                 dtApplyXrayMaterial();
+                // Trigger a clean resize once layout becomes visible again
+                setTimeout(() => {
+                    const stage = document.getElementById('dt-3d-stage');
+                    if (stage && dtState.renderer && dtState.camera && stage.clientWidth > 60) {
+                        dtState.camera.aspect = stage.clientWidth / Math.max(240, stage.clientHeight);
+                        dtState.camera.updateProjectionMatrix();
+                        dtState.renderer.setSize(stage.clientWidth, stage.clientHeight, false);
+                    }
+                }, 40);
             }
         }
 
@@ -16919,24 +16966,30 @@
                 dtState.sph = dtGetDefaultCameraForState();
             }
             dtRenderSidebarAndHeader();
+            if (dtState.cameraMode === 'manage') dtRenderManagePanel();
             if (window.THREE && dtState.scene) dtApplyModeAndStyleVisibility();
         }
 
         function dtSetEnvironment(envType) {
             dtState.envType = envType;
+            localStorage.setItem('SC_DT_ENV', envType);
             dtSyncControlsUI();
+            if (dtState.cameraMode === 'manage') dtRenderManagePanel();
             if (window.THREE && dtState.scene) dtRebuildEnvironmentAndReader();
         }
 
         function dtToggleCsiWaves() {
             dtState.csiOn = !dtState.csiOn;
             dtSyncControlsUI();
+            if (dtState.cameraMode === 'manage') dtRenderManagePanel();
             dtApplyModeAndStyleVisibility();
         }
 
         function dtSetOpenStyle(style) {
             dtState.openStyle = style === 'side' ? 'side' : 'split';
+            localStorage.setItem('SC_DT_OPEN_STYLE', dtState.openStyle);
             dtSyncControlsUI();
+            if (dtState.cameraMode === 'manage') dtRenderManagePanel();
             if (dtState.lidTargetDeg > 15) {
                 dtSetInspectPreset('inside');
             }
@@ -16972,17 +17025,18 @@
 
         function dtSetInspectPreset(preset) {
             if (dtState.cameraMode !== 'inspect') dtSetCameraMode('inspect');
+            const boost = dtGetAspectBoost();
             if (preset === 'inside') {
                 if (dtState.lidTargetDeg < 50) dtSetLidAngle(100);
                 if (dtState.openStyle === 'side') {
-                    dtState.sph = { theta: -0.06, phi: 1.50, radius: 3.15, targetX: -0.35, targetY: 1.56, targetZ: 0.0 };
+                    dtState.sph = { theta: -0.05, phi: 1.50, radius: 3.45 * boost, targetX: -0.28, targetY: 1.56, targetZ: 0.0 };
                 } else {
-                    dtState.sph = { theta: 0.0, phi: 1.52, radius: 3.25, targetX: 0.0, targetY: 1.56, targetZ: 0.0 };
+                    dtState.sph = { theta: 0.0, phi: 1.52, radius: 3.55 * boost, targetX: 0.0, targetY: 1.56, targetZ: 0.0 };
                 }
             } else if (preset === 'back') {
-                dtState.sph = { theta: Math.PI, phi: 1.50, radius: dtState.lidTargetDeg > 30 ? 3.25 : 2.55, targetX: 0.0, targetY: 1.56, targetZ: 0.0 };
+                dtState.sph = { theta: Math.PI, phi: 1.50, radius: (dtState.lidTargetDeg > 30 ? 3.55 : 2.75) * boost, targetX: 0.0, targetY: 1.56, targetZ: 0.0 };
             } else {
-                dtState.sph = { theta: 0.18, phi: 1.48, radius: dtState.lidTargetDeg > 30 ? 3.25 : 2.45, targetX: 0.0, targetY: 1.56, targetZ: 0.0 };
+                dtState.sph = { theta: 0.22, phi: 1.46, radius: (dtState.lidTargetDeg > 30 ? 3.55 : 2.75) * boost, targetX: 0.0, targetY: 1.56, targetZ: 0.0 };
             }
         }
 
@@ -16999,13 +17053,13 @@
         function dtSelectComponent(compId) {
             dtState.selectedComp = compId;
             if (dtState.cameraMode === 'inspect' && ['esp32', 'pn532', 'power', 'tamper'].includes(compId)) {
+                const boost = dtGetAspectBoost();
                 if (dtState.lidTargetDeg < 55 && !dtState.xrayOn) {
                     dtSetLidAngle(100);
                 }
-                // Gently focus the exact half holding the selected component (Left = Base/ESP32, Right = Cover/PN532)!
                 if (dtState.openStyle === 'split' && !dtState.xrayOn) {
-                    const tx = compId === 'pn532' ? 0.58 : -0.58;
-                    dtState.sph = { theta: compId === 'pn532' ? -0.14 : 0.14, phi: 1.50, radius: 2.35, targetX: tx, targetY: 1.56, targetZ: 0.0 };
+                    const tx = compId === 'pn532' ? 0.42 : -0.42;
+                    dtState.sph = { theta: compId === 'pn532' ? -0.10 : 0.10, phi: 1.50, radius: 2.75 * boost, targetX: tx, targetY: 1.56, targetZ: 0.0 };
                 } else if (!dtState.xrayOn) {
                     dtSetInspectPreset('inside');
                 }
@@ -17019,6 +17073,155 @@
             if (dev) sendDeviceCommand(dev.device_code, 'BUZZER_TEST');
         }
 
+
+        function dtJumpToNode3D(deviceCode, targetMode = 'wall') {
+            dtState.deviceCode = deviceCode || null;
+            const dev = dtGetActiveDevice();
+            if (dev?.class_name) dtState.className = String(dev.class_name).toUpperCase();
+            dtPopulateNodeSelect();
+            if (window.THREE && dtState.scene) dtRebuildEnvironmentAndReader();
+            dtSetCameraMode(targetMode);
+            if (targetMode === 'inspect') {
+                dtSetLidAngle(0);
+                dtResetCamera();
+            }
+        }
+
+        function dtRenderManagePanel() {
+            const box = document.getElementById('dt-manage-panel');
+            if (!box) return;
+            const list = dtState.devices || [];
+            const isAdmin = currentUser?.role === 'admin';
+            const canCmd = Boolean(isAdmin || currentUser?.role === 'dirigente' || currentUser?.can_remote_reboot);
+            const isCad = dtState.renderStyle === 'cad';
+
+            let onlineCnt = 0, offlineCnt = 0, tamperCnt = 0;
+            list.forEach(d => {
+                const v = dtGetStatusVisual(d);
+                if (v.tamper) tamperCnt++;
+                if (v.online) onlineCnt++; else offlineCnt++;
+            });
+
+            const cardCls = isCad ? 'dt-cad-panel' : 'dt-tesla-card';
+            const btnPrimary = isCad ? 'dt-cad-cta' : 'dt-tesla-cta';
+
+            box.innerHTML = `
+                <!-- KPI PANORAMICA LETTORI 3D -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 font-mono">
+                    <div class="${cardCls} p-4">
+                        <div class="text-[10px] uppercase text-zinc-400 font-bold">LETTORI SMARTCHECK32</div>
+                        <div class="font-display text-3xl font-bold text-white mt-1">${list.length}</div>
+                    </div>
+                    <div class="${cardCls} p-4">
+                        <div class="text-[10px] uppercase text-emerald-400 font-bold">ONLINE LIVE</div>
+                        <div class="font-display text-3xl font-bold text-emerald-400 mt-1">${onlineCnt}</div>
+                    </div>
+                    <div class="${cardCls} p-4">
+                        <div class="text-[10px] uppercase text-amber-400 font-bold">OFFLINE / ATTESA</div>
+                        <div class="font-display text-3xl font-bold text-amber-400 mt-1">${offlineCnt}</div>
+                    </div>
+                    <div class="${cardCls} p-4">
+                        <div class="text-[10px] uppercase text-red-400 font-bold">ALLARMI TAMPER</div>
+                        <div class="font-display text-3xl font-bold text-red-400 mt-1">${tamperCnt}</div>
+                    </div>
+                </div>
+
+                <!-- CONTROLLI GRAFICA & PREFERENZE DIGITAL TWIN -->
+                <div class="${cardCls} p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div class="space-y-1">
+                        <div class="font-mono text-[10px] font-bold uppercase tracking-widest text-zinc-400">CONFIGURAZIONE VISUALIZZATORE 3D &amp; GRAFICA</div>
+                        <div class="text-xs text-zinc-300">Scegli stile 3D, ambiente porta/laboratorio e apertura scocca predefinita per tutti i lettori.</div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 font-mono text-[10px] font-bold">
+                        <div class="dt-seg flex items-center gap-0.5">
+                            <button type="button" onclick="dtSetRenderStyle('tesla')" class="dt-seg-btn ${!isCad ? 'is-active' : ''} px-3 py-1.5">TESLA STUDIO</button>
+                            <button type="button" onclick="dtSetRenderStyle('cad')" class="dt-seg-btn ${isCad ? 'is-active' : ''} px-3 py-1.5">CAD 3D</button>
+                        </div>
+                        <div class="dt-seg flex items-center gap-0.5">
+                            <button type="button" onclick="dtSetEnvironment('door_left')" class="dt-seg-btn ${dtState.envType==='door_left' ? 'is-active' : ''} px-2.5 py-1.5">PORTA SX</button>
+                            <button type="button" onclick="dtSetEnvironment('door_right')" class="dt-seg-btn ${dtState.envType==='door_right' ? 'is-active' : ''} px-2.5 py-1.5">PORTA DX</button>
+                            <button type="button" onclick="dtSetEnvironment('lab')" class="dt-seg-btn ${dtState.envType==='lab' ? 'is-active' : ''} px-2.5 py-1.5">LAB. MISURE</button>
+                        </div>
+                        <div class="dt-seg flex items-center gap-0.5">
+                            <button type="button" onclick="dtSetOpenStyle('split')" class="dt-seg-btn ${dtState.openStyle==='split' ? 'is-active' : ''} px-2.5 py-1.5">SEPARATO</button>
+                            <button type="button" onclick="dtSetOpenStyle('side')" class="dt-seg-btn ${dtState.openStyle==='side' ? 'is-active' : ''} px-2.5 py-1.5">A LIBRO</button>
+                        </div>
+                        <button type="button" onclick="dtToggleCsiWaves()" class="px-3 py-1.5 rounded-full border font-mono text-[10px] font-bold transition ${dtState.csiOn ? 'border-cyan-400/60 bg-cyan-500/15 text-cyan-300' : 'border-white/15 bg-black/50 text-zinc-400'}">
+                            <i class="fa-solid fa-wifi mr-1"></i>CSI ${dtState.csiOn ? 'ON' : 'OFF'}
+                        </button>
+                    </div>
+                </div>
+
+                <!-- GRIGLIA COMPLETA LETTORI SMARTCHECK32 CON AZIONI DIRETTE 3D & TELEMETRIA -->
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                    ${list.length ? list.map(d => {
+                        const v = dtGetStatusVisual(d);
+                        const isCur = dtGetActiveDevice()?.device_code === d.device_code;
+                        const rssi = d.rssi != null && d.rssi !== 0 ? `${d.rssi} dBm` : '-- dBm';
+                        const temp = d.chip_temp_c != null ? `${Number(d.chip_temp_c).toFixed(1)}°C` : '--°C';
+                        const fw = d.fw_version || '3.2.0';
+                        const cls = (d.class_name || '5AEE').toUpperCase();
+                        return `
+                            <div class="${cardCls} p-4 flex flex-col justify-between gap-3 transition" style="${isCur ? 'border-color:rgba(0,229,255,0.55);' : ''}">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-2">
+                                            <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10 font-mono text-[10px] font-extrabold text-cyan-300">${esc(cls)}</span>
+                                            <span class="font-display text-base font-bold text-white truncate">${esc(d.device_code)}</span>
+                                        </div>
+                                        <div class="text-xs text-zinc-400 truncate mt-1">${esc(d.location || d.name || ('Ingresso Aula ' + cls))}</div>
+                                    </div>
+                                    <span class="px-2.5 py-0.5 rounded-full font-mono text-[9.5px] font-bold border shrink-0 flex items-center gap-1.5 ${v.pill}">
+                                        <span class="w-1.5 h-1.5 rounded-full ${v.dot}"></span><span>${esc(v.label)}</span>
+                                    </span>
+                                </div>
+
+                                <div class="grid grid-cols-3 gap-2 font-mono text-[10.5px]">
+                                    <div class="p-2 rounded-xl bg-black/55 border border-white/10">
+                                        <div class="text-[9px] text-zinc-500">WI-FI</div>
+                                        <div class="font-bold text-white mt-0.5">${esc(rssi)}</div>
+                                    </div>
+                                    <div class="p-2 rounded-xl bg-black/55 border border-white/10">
+                                        <div class="text-[9px] text-zinc-500">CPU</div>
+                                        <div class="font-bold text-white mt-0.5">${esc(temp)}</div>
+                                    </div>
+                                    <div class="p-2 rounded-xl bg-black/55 border border-white/10">
+                                        <div class="text-[9px] text-zinc-500">FW</div>
+                                        <div class="font-bold text-zinc-300 truncate mt-0.5">${esc(fw.split('-')[0])}</div>
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-white/10 font-mono text-[10px]">
+                                    <button type="button" onclick="dtJumpToNode3D('${esc(d.device_code)}', 'wall')" class="${btnPrimary} flex-1 py-2 px-3 uppercase flex items-center justify-center gap-1.5">
+                                        <i class="fa-solid fa-door-open"></i><span>PARETE 3D</span>
+                                    </button>
+                                    <button type="button" onclick="dtJumpToNode3D('${esc(d.device_code)}', 'inspect')" class="flex-1 py-2 px-3 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white font-bold uppercase flex items-center justify-center gap-1.5 transition">
+                                        <i class="fa-solid fa-cube"></i><span>3D INTERNO</span>
+                                    </button>
+                                </div>
+
+                                ${canCmd ? `
+                                <div class="flex flex-wrap items-center gap-1.5 font-mono text-[9.5px]">
+                                    <button type="button" onclick="sendDeviceCommand('${esc(d.device_code)}', 'PING')" class="flex-1 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 font-bold">PING</button>
+                                    <button type="button" onclick="sendDeviceCommand('${esc(d.device_code)}', 'BUZZER_TEST')" class="flex-1 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 font-bold">BUZZER</button>
+                                    <button type="button" onclick="sendDeviceCommand('${esc(d.device_code)}', 'REBOOT')" class="flex-1 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-400/30 text-amber-300 font-bold">RIAVVIA</button>
+                                    ${v.tamper && isAdmin ? `<button type="button" onclick="resetGlobalTamperAlarm('${esc(d.device_code)}')" class="w-full py-1.5 rounded-lg bg-red-500/20 border border-red-400/50 text-red-200 font-black uppercase">RESETTA ALLARME TAMPER</button>` : ''}
+                                </div>` : ''}
+                            </div>
+                        `;
+                    }).join('') : `
+                        <div class="${cardCls} md:col-span-2 xl:col-span-3 p-8 text-center font-mono text-xs text-zinc-400 space-y-3">
+                            <div>Nessun lettore ESP32 registrato in questa sessione · Puoi comunque esplorare la simulazione 3D completa del tuo SMARTCHECK32.</div>
+                            <div class="flex items-center justify-center gap-2">
+                                <button type="button" onclick="dtSetCameraMode('wall')" class="${btnPrimary} px-5 py-2.5 uppercase">APRI PARETE 3D</button>
+                                <button type="button" onclick="dtSetCameraMode('inspect')" class="px-5 py-2.5 rounded-full bg-white/10 border border-white/20 text-white font-bold uppercase">APRI MODELLO 3D</button>
+                            </div>
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+
         function dtOpenPitWall() {
             const dev = dtGetActiveDevice();
             if (!dev) return;
@@ -17028,6 +17231,8 @@
 
         function dtSyncControlsUI() {
             const isWall = dtState.cameraMode === 'wall';
+            const isInspect = dtState.cameraMode === 'inspect';
+            const isManage = dtState.cameraMode === 'manage';
             const isCad = dtState.renderStyle === 'cad';
 
             const shell = document.getElementById('dt-shell');
@@ -17038,12 +17243,16 @@
                 mWall.textContent = isCad ? '01 · PROSPETTIVA CAD 3D' : '01 · PARETE 3D';
                 mWall.classList.toggle('is-active', isWall);
             }
-            document.getElementById('dt-mode-inspect')?.classList.toggle('is-active', !isWall);
+            document.getElementById('dt-mode-inspect')?.classList.toggle('is-active', isInspect);
+            document.getElementById('dt-mode-manage')?.classList.toggle('is-active', isManage);
             document.getElementById('dt-style-tesla')?.classList.toggle('is-active', !isCad);
             document.getElementById('dt-style-cad')?.classList.toggle('is-active', isCad);
 
+            document.getElementById('dt-3d-layout')?.classList.toggle('hidden', isManage);
+            document.getElementById('dt-manage-panel')?.classList.toggle('hidden', !isManage);
+
             document.getElementById('dt-wall-pills')?.classList.toggle('hidden', !isWall);
-            document.getElementById('dt-inspect-pills')?.classList.toggle('hidden', isWall);
+            document.getElementById('dt-inspect-pills')?.classList.toggle('hidden', !isInspect);
 
             ['door_left', 'door_right', 'lab'].forEach(k => {
                 document.getElementById(`dt-sc-${k}`)?.classList.toggle('is-active', dtState.envType === k);
@@ -18096,7 +18305,7 @@
                     dtState.readerRoot.scale.setScalar(1.0);
                 } else {
                     dtState.readerRoot.position.set(0, 1.56, 0);
-                    dtState.readerRoot.scale.setScalar(1.55);
+                    dtState.readerRoot.scale.setScalar(1.05);
                 }
             }
             dtSyncControlsUI();
