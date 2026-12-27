@@ -1342,6 +1342,52 @@
             background: var(--accent);
             color: var(--accent-fg);
         }
+    
+/* ===== SmartCheck v63: livello di rifinitura ===== */
+:root{--r-panel:18px;--r-key:12px}
+body{font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent;text-rendering:optimizeLegibility}
+html[data-theme] .hw-panel{border-radius:var(--r-panel)}
+html[data-theme] :is(.hw-key,.hw-inset){border-radius:var(--r-key)}
+.hw-key{touch-action:manipulation;transition:filter .15s,box-shadow .15s,border-color .15s,scale .1s}
+@media(hover:hover){.hw-key:hover{filter:brightness(1.12);border-color:var(--border-strong)}
+ .desk-node:hover{outline:1px solid var(--border-strong);outline-offset:3px}}
+.hw-key:active{scale:.97}
+:is(button,a,input,select,textarea,[tabindex]):focus-visible{outline:2px solid var(--signal-cyan);outline-offset:2px}
+*{scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent}
+
+/* Tesla: vetro, pillole, gerarchia ariosa */
+html[data-theme="tesla"]{--r-panel:26px;--r-key:999px}
+html[data-theme="tesla"] .hw-inset{border-radius:18px}
+html[data-theme="tesla"] .hw-panel{border-color:var(--border-hair);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),var(--shadow-panel)}
+html[data-theme="tesla"] .font-display{letter-spacing:-.025em}
+/* CAD: spigoli vivi e squadrette di quotatura */
+html[data-theme="cad"]{--r-panel:3px;--r-key:2px}
+html[data-theme="cad"] .hw-panel{--c:var(--signal-cyan);background-image:
+ linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c));
+ background-repeat:no-repeat;background-size:14px 1px,1px 14px,14px 1px,1px 14px;
+ background-position:left top,left top,right bottom,right bottom}
+/* Obsidian: profondità morbida */
+html[data-theme="obsidian"] .hw-panel{box-shadow:inset 0 1px 0 rgba(255,255,255,.06),var(--shadow-panel)}
+/* Paper: stampa tecnica, ombra netta */
+html[data-theme="paper"]{--r-panel:10px;--r-key:8px}
+html[data-theme="paper"] .hw-panel{box-shadow:3px 3px 0 var(--border-strong)}
+
+@media(max-width:767px){
+ html[data-theme] .hw-panel{backdrop-filter:none;-webkit-backdrop-filter:none;background-color:var(--bg-chassis)}
+ input,select,textarea{font-size:16px!important}
+ #view-classroom,#view-hub{padding-bottom:calc(72px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+#sc-fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:90;height:48px;padding:0 18px;font-weight:700;font-size:14px;color:var(--text-primary);background:var(--bg-surface-2);border:1px solid var(--border-strong);border-radius:var(--r-key);box-shadow:var(--shadow-panel)}
+#sc-fab[hidden]{display:none}
+#sc-cmd{width:min(560px,calc(100vw - 24px));margin:10vh auto auto;padding:0;color:var(--text-primary);background:var(--bg-surface-2);border:1px solid var(--border-strong);border-radius:var(--r-panel);box-shadow:var(--shadow-panel);backdrop-filter:blur(24px)}
+#sc-cmd::backdrop{background:var(--overlay-bg)}
+#sc-cmd input{width:100%;padding:18px 20px;font-size:16px;background:transparent;color:inherit;border:0;border-bottom:1px solid var(--border-hair);outline:0}
+#sc-list{max-height:52vh;overflow:auto;padding:8px}
+#sc-list button{display:flex;justify-content:space-between;gap:12px;width:100%;padding:11px 12px;text-align:left;border-radius:var(--r-key)}
+#sc-list button[aria-selected="true"]{background:var(--bg-inset);box-shadow:inset 0 0 0 1px var(--border-strong)}
+#sc-list small{color:var(--text-secondary);white-space:nowrap}
+#sc-off{position:fixed;left:50%;translate:-50%;top:calc(8px + env(safe-area-inset-top));z-index:400;padding:8px 14px;border-radius:999px;background:var(--signal-red);color:#fff;font-size:13px;font-weight:700}
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -18459,5 +18505,65 @@
         setTimeout(() => { initWebBackNavigationEngine(); syncPushToggleButtonsUI(); updateUnifiedMenuBadges(); }, 350);
 
     </script>
+
+<button id="sc-fab" type="button" hidden>Cerca</button>
+<dialog id="sc-cmd" aria-label="Ricerca rapida"><input type="search" placeholder="Cerca un alunno o un comando" autocomplete="off"><div id="sc-list" role="listbox"></div></dialog>
+<div id="sc-off" role="status" hidden>Sei offline: i dati potrebbero non essere aggiornati</div>
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const dlg = $('#sc-cmd'), inp = dlg.querySelector('input'), list = $('#sc-list'), fab = $('#sc-fab');
+  const norm = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const shown = id => { const e = document.getElementById(id); return e && !e.classList.contains('hidden'); };
+  const view = () => ['view-classroom', 'view-hub'].find(shown);
+  let items = [], sel = 0;
+  function collect() {
+    const out = [], seen = new Set(), v = view();
+    if (v === 'view-classroom') for (const [id, s] of Object.entries(localSchoolDB[currentClass] || {}))
+      if (s?.name && s.name !== 'Libero') out.push({ t: s.name, h: String(s.status || '').replace(/_/g, ' '), run: () => openStudentDetail(id) });
+    // Solo i pulsanti già visibili: i permessi del ruolo restano rispettati
+    document.querySelectorAll('#' + v + ' button, #' + v + ' [role="button"]').forEach(b => {
+      if (!b.getClientRects().length || b.disabled || b.closest('.desk-node')) return;
+      const t = (b.title || b.getAttribute('aria-label') || b.innerText || '').trim().replace(/\s+/g, ' ');
+      if (t.length < 3 || t.length > 48 || seen.has(t)) return;
+      seen.add(t); out.push({ t, h: 'comando', run: () => b.click() });
+    });
+    return out;
+  }
+  function draw() {
+    const q = norm(inp.value.trim());
+    const found = items.filter(i => norm(i.t + ' ' + i.h).includes(q)).slice(0, 40);
+    sel = Math.max(0, Math.min(sel, found.length - 1));
+    list.replaceChildren(...found.map((i, n) => {
+      const b = document.createElement('button'), a = document.createElement('span'), h = document.createElement('small');
+      b.type = 'button'; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', n === sel);
+      a.textContent = i.t; h.textContent = i.h; b.append(a, h);
+      b.onclick = () => { dlg.close(); i.run(); };
+      return b;
+    }));
+    if (!found.length) list.textContent = 'Nessun risultato. Prova con il cognome.';
+    list.children[sel]?.scrollIntoView({ block: 'nearest' });
+  }
+  function open() { if (!view() || dlg.open) return; items = collect(); inp.value = ''; sel = 0; dlg.showModal(); draw(); }
+  fab.onclick = open;
+  inp.oninput = () => { sel = 0; draw(); };
+  inp.onkeydown = e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sel += e.key === 'ArrowDown' ? 1 : -1; draw(); }
+    if (e.key === 'Enter') { e.preventDefault(); list.querySelectorAll('button')[sel]?.click(); }
+  };
+  dlg.onclick = e => { if (e.target === dlg) dlg.close(); };
+  addEventListener('keydown', e => {
+    const typing = e.target.closest?.('input,textarea,select,[contenteditable]');
+    if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') || (e.key === '/' && !typing)) {
+      if (view()) { e.preventDefault(); open(); }
+    }
+  });
+  const sync = () => { fab.hidden = !view(); };
+  const mo = new MutationObserver(sync);
+  ['view-classroom', 'view-hub'].forEach(id => { const e = document.getElementById(id); if (e) mo.observe(e, { attributes: true, attributeFilter: ['class'] }); });
+  const net = () => { $('#sc-off').hidden = navigator.onLine; };
+  addEventListener('online', net); addEventListener('offline', net); net(); sync();
+})();
+</script>
 </body>
 </html>
