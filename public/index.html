@@ -1409,11 +1409,17 @@ html[data-theme="paper"] .hw-panel{box-shadow:3px 3px 0 var(--border-strong)}
     height: 100dvh;
     flex-shrink: 0;
     z-index: 45;
+    overflow-x: hidden;
 }
 .sc-rail-hub { width: 276px; }
 .sc-rail-classroom { width: 224px; }
-body.sc-rail-collapsed .sc-rail-classroom { width: 76px; }
+body.sc-rail-collapsed .sc-rail-classroom {
+    width: 72px;
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+}
 body.sc-rail-collapsed .sc-rail-classroom .sc-rail-lbl,
+body.sc-rail-collapsed .sc-rail-classroom .sc-rail-num,
 body.sc-rail-collapsed .sc-rail-classroom .sc-rail-section-title,
 body.sc-rail-collapsed .sc-rail-classroom .sc-rail-theme-grid,
 body.sc-rail-collapsed .sc-rail-classroom .sc-rail-role-wrap {
@@ -1423,10 +1429,60 @@ body.sc-rail-collapsed .sc-rail-classroom .sc-rail-btn {
     justify-content: center !important;
     padding-left: 0 !important;
     padding-right: 0 !important;
+    width: 44px !important;
+    height: 40px !important;
+    margin-left: auto;
+    margin-right: auto;
 }
 body.sc-rail-collapsed .sc-rail-classroom .sc-rail-class-card {
-    padding: 8px 4px !important;
+    padding: 6px !important;
     justify-content: center !important;
+}
+body.sc-rail-collapsed .sc-rail-classroom .sc-rail-footer-actions {
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+body.sc-rail-collapsed .sc-rail-classroom .sc-rail-footer-actions > button {
+    width: 42px !important;
+    height: 42px !important;
+    flex: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+/* Full-width Phone Vault Slot Cards */
+.sc-phone-slot {
+    background: var(--bg-inset);
+    border: 1px solid var(--border-hair);
+    border-radius: var(--r-key, 14px);
+    transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+.sc-phone-slot.is-interactive:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+    box-shadow: 0 12px 26px -14px rgba(0, 0, 0, 0.72);
+}
+.sc-phone-slot.is-in {
+    border-color: rgba(16, 233, 136, 0.52);
+    background: linear-gradient(145deg, rgba(16, 233, 136, 0.13) 0%, var(--bg-surface) 62%);
+}
+html[data-theme="tesla"] .sc-phone-slot {
+    border-radius: 18px !important;
+    background: linear-gradient(180deg, rgba(22, 25, 34, 0.85) 0%, rgba(13, 15, 21, 0.92) 100%);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+html[data-theme="tesla"] .sc-phone-slot.is-in {
+    border-color: rgba(34, 197, 94, 0.45);
+    background: radial-gradient(circle at 10% 0%, rgba(34, 197, 94, 0.18) 0%, rgba(15, 18, 25, 0.94) 64%);
+}
+html[data-theme="cad"] .sc-phone-slot {
+    border-radius: 2px !important;
+    border-color: rgba(255, 255, 255, 0.26);
+    background: rgba(2, 4, 7, 0.90);
+}
+html[data-theme="cad"] .sc-phone-slot.is-in {
+    border-color: #10E988;
 }
 
 .sc-rail-btn {
@@ -1890,7 +1946,7 @@ body.sc-em-masthead-on .sc-rail { top: 88px; height: calc(100dvh - 88px); }
                     </div>
 
                     <h1 class="font-display text-5xl sm:text-6xl xl:text-7xl font-bold tracking-tight leading-[0.94] t-main">
-                        SMARTCHECK<span class="sc-login-cursor t-accent">_</span><span class="sc-login-fieldos-sub"><br><span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v65</span></span>
+                        SMARTCHECK<span class="sc-login-cursor t-accent">_</span><span class="sc-login-fieldos-sub"><br><span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v66</span></span>
                     </h1>
                     <p class="sc-login-tesla-block hidden mt-4 text-sm sm:text-base t-sub font-normal max-w-lg leading-relaxed">
                         Spazio operativo integrato per presenze NFC in tempo reale, gestione laboratori, custodia telefoni e Digital Twin 3D.
@@ -2262,28 +2318,28 @@ body.sc-em-masthead-on .sc-rail { top: 88px; height: calc(100dvh - 88px); }
                     <div class="space-y-1">
                         <div class="sc-rail-section-title">AMBIENTI</div>
                         <button onclick="switchMainMode('aula')" id="mode-btn-aula" class="sc-rail-btn" title="Mappa Aula &amp; Presenze">
-                            <span class="opacity-55 text-[9.5px] shrink-0">01</span>
+                            <span class="sc-rail-num opacity-55 text-[9.5px] shrink-0">01</span>
                             <i class="fa-solid fa-chalkboard-user w-4 text-center shrink-0"></i>
                             <span class="sc-rail-lbl truncate">AULA</span>
                         </button>
                         <button onclick="switchMainMode('lab')" id="mode-btn-lab" class="sc-rail-btn" title="Banchi Laboratorio">
-                            <span class="opacity-55 text-[9.5px] shrink-0">02</span>
+                            <span class="sc-rail-num opacity-55 text-[9.5px] shrink-0">02</span>
                             <i class="fa-solid fa-screwdriver-wrench w-4 text-center shrink-0"></i>
                             <span class="sc-rail-lbl truncate flex-1">BANCHI LAB</span>
                             <span id="badge-lab-inuse" class="hidden px-1.5 py-0.5 rounded bg-amber-500 text-black text-[9px] font-black leading-none shrink-0">0</span>
                         </button>
                         <button onclick="switchMainMode('cabinet')" id="mode-btn-cabinet" class="sc-rail-btn" title="Armadio Strumenti">
-                            <span class="opacity-55 text-[9.5px] shrink-0">03</span>
+                            <span class="sc-rail-num opacity-55 text-[9.5px] shrink-0">03</span>
                             <i class="fa-solid fa-boxes-stacked w-4 text-center shrink-0"></i>
                             <span class="sc-rail-lbl truncate">ARMADIO</span>
                         </button>
                         <button onclick="switchMainMode('phones')" id="mode-btn-phones" class="sc-rail-btn" title="Cassetta Telefoni 24-Slot">
-                            <span class="opacity-55 text-[9.5px] shrink-0">04</span>
+                            <span class="sc-rail-num opacity-55 text-[9.5px] shrink-0">04</span>
                             <i class="fa-solid fa-mobile-screen-button w-4 text-center shrink-0"></i>
                             <span class="sc-rail-lbl truncate">TELEFONI</span>
                         </button>
                         <button onclick="switchMainMode('afternoon')" id="mode-btn-afternoon" class="sc-rail-btn" title="Corsi Pomeridiani &amp; Storico">
-                            <span class="opacity-55 text-[9.5px] shrink-0">05</span>
+                            <span class="sc-rail-num opacity-55 text-[9.5px] shrink-0">05</span>
                             <i class="fa-solid fa-graduation-cap w-4 text-center shrink-0"></i>
                             <span class="sc-rail-lbl truncate flex-1">CORSI / POM.</span>
                             <span id="badge-afternoon-live" class="hidden w-2 h-2 rounded-full animate-pulse shrink-0" style="background:var(--signal-cyan);"></span>
@@ -2324,7 +2380,7 @@ body.sc-em-masthead-on .sc-rail { top: 88px; height: calc(100dvh - 88px); }
                         <button type="button" data-theme-opt="obsidian" onclick="applyTheme('obsidian')" class="sc-theme-opt">OBSIDIAN</button>
                         <button type="button" data-theme-opt="paper" onclick="applyTheme('paper')" class="sc-theme-opt">PAPER</button>
                     </div>
-                    <div class="flex items-center gap-1.5">
+                    <div class="sc-rail-footer-actions flex items-center gap-1.5">
                         <button type="button" onclick="toggleClassroomRail()" title="Comprimi o espandi barra laterale" class="sc-rail-btn flex-1 justify-center py-2">
                             <i id="sc-rail-collapse-icon" class="fa-solid fa-angles-left text-xs"></i>
                             <span class="sc-rail-lbl text-[10px]">RIDUCI</span>
@@ -2536,18 +2592,35 @@ body.sc-em-masthead-on .sc-rail { top: 88px; height: calc(100dvh - 88px); }
                     </div>
                 </main>
 
-        <!-- ================= 3B. VISTA TELEFONI — 24-SLOT HARDWARE VAULT ================= -->
-        <main id="section-mode-phones" class="hidden flex-grow w-full max-w-[74rem] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-24">
-            <div class="hw-panel hw-reticle rounded-2xl p-3.5 sm:p-4 mb-3.5 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <div class="font-mono text-[10px] font-bold uppercase tracking-[0.22em] t-accent">RACK UNIT // PV-24</div>
+        <!-- ================= 3B. VISTA TELEFONI — FULL-WIDTH SPATIAL VAULT COCKPIT ================= -->
+        <main id="section-mode-phones" class="hidden flex-grow w-full px-3 sm:px-5 lg:px-6 xl:px-8 pt-3 pb-24 md:pb-6 flex flex-col gap-4">
+            <!-- HEADER FULL-WIDTH CON FILTRI, RICERCA & AVANZAMENTO LIVE -->
+            <div class="hw-panel hw-reticle p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="min-w-0">
+                    <div class="font-mono text-[10px] font-extrabold uppercase tracking-[0.22em] t-accent">CUSTODIA DISPOSITIVI // 24 SLOT</div>
                     <h2 class="font-display text-xl sm:text-2xl font-bold t-main mt-0.5">Cassetta Custodia Telefoni</h2>
-                    <p class="text-xs font-mono t-sub mt-0.5">Slot ordinati rigorosamente sull'elenco alfabetico di classe A→Z (N° Registro #01..#N).</p>
+                    <p class="text-xs font-mono t-sub mt-0.5">Slot numerati sull'elenco alfabetico di classe A→Z · Clicca uno slot per registrare consegna o ritiro.</p>
                 </div>
-                <div id="phone-vault-progress" class="font-mono text-right"></div>
+
+                <div class="flex flex-wrap items-center gap-2.5 lg:justify-end">
+                    <div class="hw-inset p-1 rounded-xl flex items-center gap-1 font-mono text-[10.5px] font-bold">
+                        <button type="button" id="pv-flt-all" onclick="setPhoneVaultFilter('all')" class="px-2.5 py-1.5 rounded-lg transition">TUTTI</button>
+                        <button type="button" id="pv-flt-in" onclick="setPhoneVaultFilter('in')" class="px-2.5 py-1.5 rounded-lg transition">CONSEGNATI</button>
+                        <button type="button" id="pv-flt-out" onclick="setPhoneVaultFilter('out')" class="px-2.5 py-1.5 rounded-lg transition">MANCANTI</button>
+                    </div>
+                    <div class="relative w-full sm:w-52">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 t-muted text-[11px]"></i>
+                        <input type="text" id="pv-search-input" oninput="renderPhones()" placeholder="Filtra alunno o #slot..." class="hw-input w-full pl-8 pr-3 py-1.5 rounded-xl font-mono text-xs">
+                    </div>
+                    <div id="phone-vault-progress" class="font-mono min-w-[140px]"></div>
+                </div>
             </div>
-            <div id="phone-box"></div>
-            <div id="phone-summary" class="grid md:grid-cols-2 gap-3.5 mt-4"></div>
+
+            <!-- CORPO FULL-WIDTH 2 COLONNE: MATRICE SLOT AMPIA (SX) + RIEPILOGO LIVE STICKY (DX) -->
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start flex-1">
+                <div id="phone-box" class="xl:col-span-8 2xl:col-span-9 min-w-0"></div>
+                <div id="phone-summary" class="xl:col-span-4 2xl:col-span-3 xl:sticky xl:top-16 min-w-0"></div>
+            </div>
         </main>
 
         <!-- ================= 3C. VISTA LABORATORI & PIANTA POSTAZIONI ================= -->
@@ -6600,49 +6673,142 @@ body.sc-em-masthead-on .sc-rail { top: 88px; height: calc(100dvh - 88px); }
             return w;
         }
 
+        let phoneVaultFilter = 'all';
+        let phoneSummaryTab = 'miss';
+
+        function setPhoneVaultFilter(f) {
+            phoneVaultFilter = f;
+            renderPhones();
+        }
+        function setPhoneSummaryTab(t) {
+            phoneSummaryTab = t;
+            renderPhones();
+        }
+
         function renderPhones() {
             const box = document.getElementById('phone-box'), sum = document.getElementById('phone-summary'), prog = document.getElementById('phone-vault-progress');
             if (!box || !sum) return;
             const all = Array.from({length: 24}, (_, i) => i + 1).filter(phoneStudent);
             const have = all.filter(n => phoneState[n]), miss = all.filter(n => !phoneState[n]);
             const pct = all.length ? Math.round((have.length / all.length) * 100) : 0;
+            const isStaff = Boolean(currentUser && currentUser.role !== 'studente');
+            const q = (document.getElementById('pv-search-input')?.value || '').trim().toLowerCase();
+
+            // Sync filter pills active look
+            ['all', 'in', 'out'].forEach(k => {
+                const btn = document.getElementById(`pv-flt-${k}`);
+                if (!btn) return;
+                const on = phoneVaultFilter === k;
+                btn.style.background = on ? 'var(--accent)' : 'transparent';
+                btn.style.color = on ? 'var(--accent-fg)' : 'var(--text-secondary)';
+            });
 
             if (prog) {
+                const barCol = pct === 100 && all.length ? 'var(--signal-emerald)' : (have.length > 0 ? 'var(--signal-cyan)' : 'var(--signal-red)');
                 prog.innerHTML = `
-                    <div class="text-2xl font-extrabold t-main">${have.length}<span class="t-muted">/${all.length}</span></div>
-                    <div class="text-[10px] uppercase tracking-wider t-sub">CONSEGNATI (${pct}%)</div>
-                `;
-            }
-
-            let slots = '';
-            for (let n = 1; n <= 24; n++) {
-                const nm = phoneStudent(n), on = nm && phoneState[n];
-                const ledCls = !nm ? 'led-off' : (on ? 'led-emerald' : 'led-red');
-                const shortNm = nm ? formatShortSurname(nm) : '---';
-                slots += `
-                    <div onclick="phoneToggle(${n})" title="${esc(nm || 'Slot libero')}" class="hw-inset p-2 rounded-xl flex flex-col items-center gap-1.5 transition ${nm ? 'cursor-pointer hover:border-[var(--accent)]' : 'opacity-35'}" style="${on ? 'border-color: var(--signal-emerald);' : ''}">
-                        <div class="w-full flex items-center justify-between font-mono text-[10px] font-bold">
-                            <span class="t-muted">#${String(n).padStart(2,'0')}</span>
-                            <span class="led ${ledCls}"></span>
+                    <div class="hw-inset px-3.5 py-2 rounded-xl space-y-1.5">
+                        <div class="flex items-baseline justify-between gap-3">
+                            <span class="text-lg font-extrabold t-main leading-none">${have.length}<span class="t-muted text-sm">/${all.length}</span></span>
+                            <span class="text-[10px] font-extrabold" style="color:${barCol};">${pct}%</span>
                         </div>
-                        <div class="w-full h-14 sm:h-[4.25rem] md:h-[4.6rem] rounded-lg hw-surface-2 flex items-center justify-center text-xl">
-                            ${on ? '<i class="fa-solid fa-mobile-screen-button" style="color:var(--signal-emerald);"></i>' : '<i class="fa-solid fa-mobile-screen-button opacity-20 t-muted"></i>'}
+                        <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:var(--border-hair);">
+                            <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%; background:${barCol};"></div>
                         </div>
-                        <div class="w-full text-center font-mono text-[10px] font-bold truncate t-sub">${esc(shortNm)}</div>
                     </div>
                 `;
             }
-            box.innerHTML = `<div class="hw-panel p-3 sm:p-4 rounded-2xl grid grid-cols-3 sm:grid-cols-6 md:grid-cols-8 gap-2 sm:gap-2.5">${slots}</div>`;
 
-            const row = (n, col) => `<div class="flex justify-between items-center py-2 border-b text-xs font-mono" style="border-color: var(--border-hair);"><span class="font-sans font-bold t-main">${esc(phoneStudent(n))}</span><span style="color:${col};">${phoneState[n] ? phoneState[n] : 'SLOT #' + n}</span></div>`;
+            const slotNumbers = Array.from({length: 24}, (_, i) => i + 1).filter(n => {
+                const nm = phoneStudent(n);
+                const on = Boolean(nm && phoneState[n]);
+                if (phoneVaultFilter === 'in') return on;
+                if (phoneVaultFilter === 'out') return Boolean(nm && !on);
+                if (q) {
+                    const hay = `${nm || ''} #${n} ${String(n).padStart(2,'0')}`.toLowerCase();
+                    return hay.includes(q);
+                }
+                return true;
+            });
+
+            let slots = '';
+            slotNumbers.forEach(n => {
+                const nm = phoneStudent(n), on = Boolean(nm && phoneState[n]);
+                const timeVal = on ? String(phoneState[n]) : '';
+                const parts = nm ? nm.trim().split(/\s+/) : [];
+                const surname = nm ? formatShortSurname(nm) : 'Slot libero';
+                const given = parts.length > 1 ? parts[parts.length - 1] : '';
+                const statusBadge = !nm
+                    ? `<span class="font-mono text-[9.5px] t-muted">VUOTO</span>`
+                    : (on
+                        ? `<span class="px-2 py-0.5 rounded-full font-mono text-[9.5px] font-extrabold" style="background:rgba(16,233,136,0.16); color:var(--signal-emerald);">${esc(timeVal && timeVal !== 'true' ? timeVal : 'DENTRO')}</span>`
+                        : `<span class="px-2 py-0.5 rounded-full font-mono text-[9.5px] font-extrabold" style="background:rgba(255,59,48,0.14); color:var(--signal-red);">FUORI</span>`);
+
+                slots += `
+                    <div onclick="phoneToggle(${n})" title="${esc(nm || 'Slot non assegnato')}" class="sc-phone-slot p-3.5 flex flex-col justify-between gap-3 min-h-[116px] ${nm && isStaff ? 'is-interactive cursor-pointer' : ''} ${on ? 'is-in' : ''} ${!nm ? 'opacity-35' : ''}">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-mono text-xs font-extrabold ${nm ? 't-sub' : 't-muted'}">#${String(n).padStart(2,'0')}</span>
+                            ${statusBadge}
+                        </div>
+
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl hw-surface-2 flex items-center justify-center shrink-0 text-base" style="border-color:${on ? 'rgba(16,233,136,0.45)' : 'var(--border-hair)'}; color:${on ? 'var(--signal-emerald)' : 'var(--text-muted)'};">
+                                <i class="fa-solid fa-mobile-screen-button ${on ? '' : 'opacity-40'}"></i>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="font-display text-sm font-bold ${nm ? 't-main' : 't-muted'} truncate leading-tight">${esc(surname)}</div>
+                                ${given ? `<div class="text-[11px] font-mono t-sub truncate mt-0.5">${esc(given)}</div>` : `<div class="text-[10px] font-mono t-muted mt-0.5">${nm ? 'Registro #' + n : 'Non assegnato'}</div>`}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            box.innerHTML = slots
+                ? `<div class="hw-panel p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 2xl:grid-cols-6 gap-3">${slots}</div>`
+                : `<div class="hw-panel p-10 text-center font-mono text-xs t-muted">Nessuno slot corrisponde al filtro selezionato.</div>`;
+
+            // Right Live Sidebar Roster (Mancanti / Consegnati with instant 1-click toggle for staff!)
+            const activeList = phoneSummaryTab === 'have' ? have : miss;
+            const activeCol = phoneSummaryTab === 'have' ? 'var(--signal-emerald)' : 'var(--signal-red)';
+            const listRows = activeList.map(n => {
+                const nm = phoneStudent(n);
+                const on = Boolean(phoneState[n]);
+                return `
+                    <div class="flex items-center justify-between gap-2 py-2.5 px-2.5 rounded-xl hover:bg-[var(--bg-inset)] transition border-b" style="border-color: var(--border-hair);">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="font-mono text-[10px] font-extrabold px-1.5 py-0.5 rounded hw-inset t-sub shrink-0">#${String(n).padStart(2,'0')}</span>
+                            <span class="font-sans text-xs font-bold t-main truncate">${esc(nm)}</span>
+                        </div>
+                        ${isStaff
+                            ? `<button type="button" onclick="phoneToggle(${n})" class="hw-key px-2.5 py-1 rounded-lg font-mono text-[10px] font-extrabold shrink-0" style="color:${on ? 'var(--signal-amber)' : 'var(--signal-emerald)'};">${on ? 'RITIRA' : 'SEGNA'}</button>`
+                            : `<span class="font-mono text-[10px] font-bold shrink-0" style="color:${activeCol};">${on ? (phoneState[n] === true ? 'DENTRO' : esc(phoneState[n])) : 'FUORI'}</span>`
+                        }
+                    </div>
+                `;
+            }).join('');
+
             sum.innerHTML = `
-                <div class="hw-panel rounded-2xl p-5">
-                    <div class="text-[11px] font-mono font-extrabold uppercase tracking-wider mb-2" style="color:var(--signal-emerald);">CONSEGNATI (${have.length})</div>
-                    ${have.map(n => row(n, 'var(--signal-emerald)')).join('') || '<div class="t-muted font-mono text-xs py-3">Nessun dispositivo in custodia</div>'}
-                </div>
-                <div class="hw-panel rounded-2xl p-5">
-                    <div class="text-[11px] font-mono font-extrabold uppercase tracking-wider mb-2" style="color:var(--signal-red);">MANCANTI (${miss.length})</div>
-                    ${miss.map(n => row(n, 'var(--signal-red)')).join('') || '<div class="font-mono text-xs py-3" style="color:var(--signal-emerald);">Tutti i telefoni consegnati</div>'}
+                <div class="hw-panel p-4 sm:p-5 flex flex-col gap-3.5 max-h-[calc(100dvh-10.5rem)]">
+                    <div class="flex items-center justify-between gap-2 pb-2.5 border-b shrink-0" style="border-color: var(--border-hair);">
+                        <div>
+                            <div class="font-mono text-[9.5px] font-extrabold uppercase tracking-widest t-muted">RIEPILOGO LIVE</div>
+                            <h3 class="font-display text-base font-bold t-main">Stato Consegne</h3>
+                        </div>
+                        <span class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg hw-inset" style="color:${activeCol};">${activeList.length}</span>
+                    </div>
+
+                    <div class="hw-inset p-1 rounded-xl grid grid-cols-2 gap-1 font-mono text-[10.5px] font-extrabold shrink-0">
+                        <button type="button" onclick="setPhoneSummaryTab('miss')" class="py-2 rounded-lg transition" style="${phoneSummaryTab === 'miss' ? 'background:rgba(255,59,48,0.18); color:var(--signal-red); border:1px solid rgba(255,59,48,0.42);' : 'color:var(--text-secondary);'}">
+                            MANCANTI (${miss.length})
+                        </button>
+                        <button type="button" onclick="setPhoneSummaryTab('have')" class="py-2 rounded-lg transition" style="${phoneSummaryTab === 'have' ? 'background:rgba(16,233,136,0.18); color:var(--signal-emerald); border:1px solid rgba(16,233,136,0.42);' : 'color:var(--text-secondary);'}">
+                            CONSEGNATI (${have.length})
+                        </button>
+                    </div>
+
+                    <div class="flex-1 overflow-y-auto pr-1 space-y-0.5">
+                        ${listRows || `<div class="py-8 text-center font-mono text-xs ${phoneSummaryTab === 'miss' ? '' : 't-muted'}" style="${phoneSummaryTab === 'miss' ? 'color:var(--signal-emerald);' : ''}">${phoneSummaryTab === 'miss' ? '✓ Tutti i telefoni consegnati!' : 'Nessun dispositivo in custodia'}</div>`}
+                    </div>
                 </div>
             `;
         }
