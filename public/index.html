@@ -1946,7 +1946,7 @@ body.sc-em-masthead-on .sc-rail { top: 88px; height: calc(100dvh - 88px); }
                     </div>
 
                     <h1 class="font-display text-5xl sm:text-6xl xl:text-7xl font-bold tracking-tight leading-[0.94] t-main">
-                        SMARTCHECK<span class="sc-login-cursor t-accent">_</span><span class="sc-login-fieldos-sub"><br><span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v66</span></span>
+                        SMARTCHECK<span class="sc-login-cursor t-accent">_</span><span class="sc-login-fieldos-sub"><br><span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v67</span></span>
                     </h1>
                     <p class="sc-login-tesla-block hidden mt-4 text-sm sm:text-base t-sub font-normal max-w-lg leading-relaxed">
                         Spazio operativo integrato per presenze NFC in tempo reale, gestione laboratori, custodia telefoni e Digital Twin 3D.
@@ -2597,7 +2597,7 @@ body.sc-em-masthead-on .sc-rail { top: 88px; height: calc(100dvh - 88px); }
             <!-- HEADER FULL-WIDTH CON FILTRI, RICERCA & AVANZAMENTO LIVE -->
             <div class="hw-panel hw-reticle p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div class="min-w-0">
-                    <div class="font-mono text-[10px] font-extrabold uppercase tracking-[0.22em] t-accent">CUSTODIA DISPOSITIVI // 24 SLOT</div>
+                    <div class="font-mono text-[10px] font-extrabold uppercase tracking-[0.22em] t-accent">CUSTODIA DISPOSITIVI // MATRICE 8×3 (24 SLOT)</div>
                     <h2 class="font-display text-xl sm:text-2xl font-bold t-main mt-0.5">Cassetta Custodia Telefoni</h2>
                     <p class="text-xs font-mono t-sub mt-0.5">Slot numerati sull'elenco alfabetico di classe A→Z · Clicca uno slot per registrare consegna o ritiro.</p>
                 </div>
@@ -2616,10 +2616,10 @@ body.sc-em-masthead-on .sc-rail { top: 88px; height: calc(100dvh - 88px); }
                 </div>
             </div>
 
-            <!-- CORPO FULL-WIDTH 2 COLONNE: MATRICE SLOT AMPIA (SX) + RIEPILOGO LIVE STICKY (DX) -->
-            <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start flex-1">
-                <div id="phone-box" class="xl:col-span-8 2xl:col-span-9 min-w-0"></div>
-                <div id="phone-summary" class="xl:col-span-4 2xl:col-span-3 xl:sticky xl:top-16 min-w-0"></div>
+            <!-- CORPO FULL-WIDTH 2 COLONNE: MATRICE 8x3 A PIENA ALTEZZA (SX) + RIEPILOGO LIVE (DX) -->
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 xl:gap-5 items-stretch flex-1 xl:min-h-[calc(100dvh-11.2rem)]">
+                <div id="phone-box" class="xl:col-span-9 min-w-0 flex flex-col"></div>
+                <div id="phone-summary" class="xl:col-span-3 min-w-0 flex flex-col"></div>
             </div>
         </main>
 
@@ -6730,42 +6730,46 @@ body.sc-em-masthead-on .sc-rail { top: 88px; height: calc(100dvh - 88px); }
                 return true;
             });
 
+            const isFullMatrix = (phoneVaultFilter === 'all' && !q && slotNumbers.length === 24);
             let slots = '';
             slotNumbers.forEach(n => {
                 const nm = phoneStudent(n), on = Boolean(nm && phoneState[n]);
                 const timeVal = on ? String(phoneState[n]) : '';
                 const parts = nm ? nm.trim().split(/\s+/) : [];
-                const surname = nm ? formatShortSurname(nm) : 'Slot libero';
+                const surname = nm ? formatShortSurname(nm) : 'Libero';
                 const given = parts.length > 1 ? parts[parts.length - 1] : '';
                 const statusBadge = !nm
-                    ? `<span class="font-mono text-[9.5px] t-muted">VUOTO</span>`
+                    ? `<span class="font-mono text-[9px] t-muted">VUOTO</span>`
                     : (on
-                        ? `<span class="px-2 py-0.5 rounded-full font-mono text-[9.5px] font-extrabold" style="background:rgba(16,233,136,0.16); color:var(--signal-emerald);">${esc(timeVal && timeVal !== 'true' ? timeVal : 'DENTRO')}</span>`
-                        : `<span class="px-2 py-0.5 rounded-full font-mono text-[9.5px] font-extrabold" style="background:rgba(255,59,48,0.14); color:var(--signal-red);">FUORI</span>`);
+                        ? `<span class="px-1.5 py-0.5 rounded-full font-mono text-[9px] font-extrabold leading-none" style="background:rgba(16,233,136,0.16); color:var(--signal-emerald);">${esc(timeVal && timeVal !== 'true' ? timeVal : 'DENTRO')}</span>`
+                        : `<span class="px-1.5 py-0.5 rounded-full font-mono text-[9px] font-extrabold leading-none" style="background:rgba(255,59,48,0.14); color:var(--signal-red);">FUORI</span>`);
 
                 slots += `
-                    <div onclick="phoneToggle(${n})" title="${esc(nm || 'Slot non assegnato')}" class="sc-phone-slot p-3.5 flex flex-col justify-between gap-3 min-h-[116px] ${nm && isStaff ? 'is-interactive cursor-pointer' : ''} ${on ? 'is-in' : ''} ${!nm ? 'opacity-35' : ''}">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="font-mono text-xs font-extrabold ${nm ? 't-sub' : 't-muted'}">#${String(n).padStart(2,'0')}</span>
+                    <div onclick="phoneToggle(${n})" title="${esc(nm || 'Slot non assegnato')}" class="sc-phone-slot p-3 xl:p-3.5 flex flex-col justify-between gap-2.5 min-h-[158px] xl:min-h-0 h-full ${nm && isStaff ? 'is-interactive cursor-pointer' : ''} ${on ? 'is-in' : ''} ${!nm ? 'opacity-35' : ''}">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="font-mono text-[11px] font-extrabold ${nm ? 't-sub' : 't-muted'}">#${String(n).padStart(2,'0')}</span>
                             ${statusBadge}
                         </div>
 
-                        <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-10 h-10 rounded-xl hw-surface-2 flex items-center justify-center shrink-0 text-base" style="border-color:${on ? 'rgba(16,233,136,0.45)' : 'var(--border-hair)'}; color:${on ? 'var(--signal-emerald)' : 'var(--text-muted)'};">
-                                <i class="fa-solid fa-mobile-screen-button ${on ? '' : 'opacity-40'}"></i>
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <div class="font-display text-sm font-bold ${nm ? 't-main' : 't-muted'} truncate leading-tight">${esc(surname)}</div>
-                                ${given ? `<div class="text-[11px] font-mono t-sub truncate mt-0.5">${esc(given)}</div>` : `<div class="text-[10px] font-mono t-muted mt-0.5">${nm ? 'Registro #' + n : 'Non assegnato'}</div>`}
-                            </div>
+                        <div class="flex-1 min-h-[58px] w-full rounded-xl hw-surface-2 flex flex-col items-center justify-center gap-1 transition" style="border-color:${on ? 'rgba(16,233,136,0.45)' : 'var(--border-hair)'}; color:${on ? 'var(--signal-emerald)' : 'var(--text-muted)'};">
+                            <i class="fa-solid fa-mobile-screen-button text-2xl xl:text-3xl ${on ? '' : 'opacity-25'}"></i>
+                        </div>
+
+                        <div class="w-full text-center min-w-0 pt-0.5">
+                            <div class="font-display text-xs xl:text-[13px] font-bold ${nm ? 't-main' : 't-muted'} truncate leading-tight">${esc(surname)}</div>
+                            <div class="text-[10px] font-mono ${given ? 't-sub' : 't-muted'} truncate mt-0.5">${esc(given || (nm ? 'Slot #' + n : '—'))}</div>
                         </div>
                     </div>
                 `;
             });
 
+            const gridModeCls = isFullMatrix
+                ? 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 lg:grid-rows-3 flex-1'
+                : 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 auto-rows-[minmax(168px,1fr)]';
+
             box.innerHTML = slots
-                ? `<div class="hw-panel p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 2xl:grid-cols-6 gap-3">${slots}</div>`
-                : `<div class="hw-panel p-10 text-center font-mono text-xs t-muted">Nessuno slot corrisponde al filtro selezionato.</div>`;
+                ? `<div class="hw-panel p-4 sm:p-5 lg:p-6 grid ${gridModeCls} gap-3.5 sm:gap-4 xl:gap-5 h-full">${slots}</div>`
+                : `<div class="hw-panel p-10 text-center font-mono text-xs t-muted flex-1 flex items-center justify-center">Nessuno slot corrisponde al filtro selezionato.</div>`;
 
             // Right Live Sidebar Roster (Mancanti / Consegnati with instant 1-click toggle for staff!)
             const activeList = phoneSummaryTab === 'have' ? have : miss;
@@ -6788,7 +6792,7 @@ body.sc-em-masthead-on .sc-rail { top: 88px; height: calc(100dvh - 88px); }
             }).join('');
 
             sum.innerHTML = `
-                <div class="hw-panel p-4 sm:p-5 flex flex-col gap-3.5 max-h-[calc(100dvh-10.5rem)]">
+                <div class="hw-panel p-4 sm:p-5 flex flex-col gap-3.5 flex-1 max-h-[calc(100dvh-11.2rem)]">
                     <div class="flex items-center justify-between gap-2 pb-2.5 border-b shrink-0" style="border-color: var(--border-hair);">
                         <div>
                             <div class="font-mono text-[9.5px] font-extrabold uppercase tracking-widest t-muted">RIEPILOGO LIVE</div>
