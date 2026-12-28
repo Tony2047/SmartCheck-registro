@@ -1342,6 +1342,334 @@
             background: var(--accent);
             color: var(--accent-fg);
         }
+    
+/* ===== SmartCheck v63: livello di rifinitura ===== */
+:root{--r-panel:18px;--r-key:12px}
+body{font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent;text-rendering:optimizeLegibility}
+html[data-theme] .hw-panel{border-radius:var(--r-panel)}
+html[data-theme] :is(.hw-key,.hw-inset){border-radius:var(--r-key)}
+.hw-key{touch-action:manipulation;transition:filter .15s,box-shadow .15s,border-color .15s,scale .1s}
+@media(hover:hover){.hw-key:hover{filter:brightness(1.12);border-color:var(--border-strong)}
+ .desk-node:hover{outline:1px solid var(--border-strong);outline-offset:3px}}
+.hw-key:active{scale:.97}
+:is(button,a,input,select,textarea,[tabindex]):focus-visible{outline:2px solid var(--signal-cyan);outline-offset:2px}
+*{scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent}
+
+/* Tesla: vetro, pillole, gerarchia ariosa */
+html[data-theme="tesla"]{--r-panel:26px;--r-key:999px}
+html[data-theme="tesla"] .hw-inset{border-radius:18px}
+html[data-theme="tesla"] .hw-panel{border-color:var(--border-hair);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),var(--shadow-panel)}
+html[data-theme="tesla"] .font-display{letter-spacing:-.025em}
+/* CAD: spigoli vivi e squadrette di quotatura */
+html[data-theme="cad"]{--r-panel:3px;--r-key:2px}
+html[data-theme="cad"] .hw-panel{--c:var(--signal-cyan);background-image:
+ linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c));
+ background-repeat:no-repeat;background-size:14px 1px,1px 14px,14px 1px,1px 14px;
+ background-position:left top,left top,right bottom,right bottom}
+/* Obsidian: profondità morbida */
+html[data-theme="obsidian"] .hw-panel{box-shadow:inset 0 1px 0 rgba(255,255,255,.06),var(--shadow-panel)}
+/* Paper: stampa tecnica, ombra netta */
+html[data-theme="paper"]{--r-panel:10px;--r-key:8px}
+html[data-theme="paper"] .hw-panel{box-shadow:3px 3px 0 var(--border-strong)}
+
+@media(max-width:767px){
+ html[data-theme] .hw-panel{backdrop-filter:none;-webkit-backdrop-filter:none;background-color:var(--bg-chassis)}
+ input,select,textarea{font-size:16px!important}
+ #view-classroom,#view-hub{padding-bottom:calc(72px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+#sc-fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:90;height:48px;padding:0 18px;font-weight:700;font-size:14px;color:var(--text-primary);background:var(--bg-surface-2);border:1px solid var(--border-strong);border-radius:var(--r-key);box-shadow:var(--shadow-panel)}
+#sc-fab[hidden]{display:none}
+#sc-cmd{width:min(560px,calc(100vw - 24px));margin:10vh auto auto;padding:0;color:var(--text-primary);background:var(--bg-surface-2);border:1px solid var(--border-strong);border-radius:var(--r-panel);box-shadow:var(--shadow-panel);backdrop-filter:blur(24px)}
+#sc-cmd::backdrop{background:var(--overlay-bg)}
+#sc-cmd input{width:100%;padding:18px 20px;font-size:16px;background:transparent;color:inherit;border:0;border-bottom:1px solid var(--border-hair);outline:0}
+#sc-list{max-height:52vh;overflow:auto;padding:8px}
+#sc-list button{display:flex;justify-content:space-between;gap:12px;width:100%;padding:11px 12px;text-align:left;border-radius:var(--r-key)}
+#sc-list button[aria-selected="true"]{background:var(--bg-inset);box-shadow:inset 0 0 0 1px var(--border-strong)}
+#sc-list small{color:var(--text-secondary);white-space:nowrap}
+#sc-off{position:fixed;left:50%;translate:-50%;top:calc(8px + env(safe-area-inset-top));z-index:400;padding:8px 14px;border-radius:999px;background:var(--signal-red);color:#fff;font-size:13px;font-weight:700}
+
+/* =====================================================================
+   SMARTCHECK v64 — SPATIAL APP-RAIL COCKPIT LAYOUT ARCHITECTURE
+   Completely new 3-zone spatial workspace across Login, Hub & Classroom
+   Fully tailored for ALL 4 styles: TESLA · CAD 3D · OBSIDIAN · PAPER
+   ===================================================================== */
+
+.sc-shell-grid {
+    display: flex;
+    min-height: 100dvh;
+    width: 100%;
+}
+.sc-rail {
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border-hair);
+    transition: width 0.22s cubic-bezier(.16,1,.3,1), margin 0.22s ease, border-radius 0.22s ease;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    flex-shrink: 0;
+    z-index: 45;
+}
+.sc-rail-hub { width: 276px; }
+.sc-rail-classroom { width: 224px; }
+body.sc-rail-collapsed .sc-rail-classroom { width: 76px; }
+body.sc-rail-collapsed .sc-rail-classroom .sc-rail-lbl,
+body.sc-rail-collapsed .sc-rail-classroom .sc-rail-section-title,
+body.sc-rail-collapsed .sc-rail-classroom .sc-rail-theme-grid,
+body.sc-rail-collapsed .sc-rail-classroom .sc-rail-role-wrap {
+    display: none !important;
+}
+body.sc-rail-collapsed .sc-rail-classroom .sc-rail-btn {
+    justify-content: center !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+}
+body.sc-rail-collapsed .sc-rail-classroom .sc-rail-class-card {
+    padding: 8px 4px !important;
+    justify-content: center !important;
+}
+
+.sc-rail-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: var(--r-key, 12px);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    border: 1px solid transparent;
+    transition: all 0.16s ease;
+    text-align: left;
+}
+.sc-rail-btn:hover {
+    color: var(--text-primary);
+    background: var(--bg-surface-2);
+    border-color: var(--border-hair);
+}
+.sc-rail-btn.is-mode-active {
+    background: var(--accent) !important;
+    color: var(--accent-fg) !important;
+    border-color: var(--accent) !important;
+    font-weight: 800;
+    box-shadow: 0 8px 22px -10px var(--accent-glow);
+}
+.sc-rail-section-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 0 10px;
+    margin-bottom: 4px;
+}
+
+.sc-hub-dept-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.sc-hub-dept-rail > button {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: left;
+    padding: 8px 12px !important;
+    font-size: 10.5px !important;
+}
+@media (max-width: 1023px) {
+    .sc-hub-dept-rail {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+    .sc-hub-dept-rail > button { width: auto; }
+}
+
+.sc-stage-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 38;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-hair);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+}
+
+.sc-inline-filter-bar {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hair);
+    border-radius: var(--r-key, 12px);
+}
+
+.sc-aula-console-deck {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 12px;
+    width: 100%;
+    align-items: stretch;
+}
+@media (max-width: 1023px) {
+    .sc-aula-console-deck {
+        grid-template-columns: 1fr;
+    }
+}
+
+.sc-rail-theme-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    background: var(--bg-inset);
+    border: 1px solid var(--border-hair);
+    border-radius: var(--r-key, 12px);
+}
+.sc-rail-theme-grid .sc-theme-opt {
+    text-align: center;
+    padding: 5px 4px;
+    font-size: 9px;
+}
+
+/* ---------- THEME-SPECIFIC SPATIAL SHELL PERSONALITY ---------- */
+
+/* TESLA STUDIO: Detached Floating Glass Sidebar + Pill Rail + Airy Floating Top Bar */
+html[data-theme="tesla"] .sc-rail {
+    margin: 12px 0 12px 12px;
+    height: calc(100dvh - 24px);
+    border-radius: 26px !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    background: rgba(16, 19, 25, 0.80) !important;
+    backdrop-filter: blur(26px) saturate(140%);
+    -webkit-backdrop-filter: blur(26px) saturate(140%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 28px 64px -24px rgba(0, 0, 0, 0.96);
+}
+html[data-theme="tesla"] .sc-stage-topbar {
+    margin: 12px 16px 0 16px;
+    border-radius: 20px !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    background: rgba(14, 17, 23, 0.78) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 16px 36px -20px rgba(0, 0, 0, 0.90);
+}
+html[data-theme="tesla"] .sc-rail-btn {
+    border-radius: 999px !important;
+    font-family: 'Plus Jakarta Sans', sans-serif !important;
+    font-size: 12px;
+    letter-spacing: 0.01em;
+}
+html[data-theme="tesla"] .sc-rail-btn.is-mode-active {
+    background: linear-gradient(180deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.09) 100%) !important;
+    color: #FFFFFF !important;
+    border-color: rgba(255, 255, 255, 0.28) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 10px 24px -12px rgba(0,0,0,0.9);
+}
+html[data-theme="tesla"] .sc-rail-theme-grid {
+    border-radius: 16px;
+    background: rgba(8, 10, 14, 0.82);
+}
+html[data-theme="tesla"] .sc-inline-filter-bar {
+    border-radius: 999px !important;
+    background: rgba(16, 19, 26, 0.72);
+    border-color: rgba(255, 255, 255, 0.075);
+}
+html[data-theme="tesla"] .sc-login-topbar-pill {
+    border-radius: 999px !important;
+    background: rgba(16, 19, 26, 0.76) !important;
+    backdrop-filter: blur(22px);
+}
+
+/* CAD 3D: Razor-Sharp Engineering Viewport + Hairline Structural Dividers + Cyan Reticles */
+html[data-theme="cad"] .sc-rail {
+    background: rgba(2, 4, 7, 0.96) !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.34) !important;
+    border-radius: 0 !important;
+}
+html[data-theme="cad"] .sc-stage-topbar {
+    background: rgba(2, 4, 7, 0.96) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.34) !important;
+}
+html[data-theme="cad"] .sc-rail-btn {
+    border-radius: 2px !important;
+    text-transform: uppercase;
+}
+html[data-theme="cad"] .sc-rail-btn:hover {
+    border-color: rgba(0, 229, 255, 0.55);
+    color: #00E5FF;
+}
+html[data-theme="cad"] .sc-rail-btn.is-mode-active {
+    background: #C8FF00 !important;
+    color: #020305 !important;
+    border-color: #C8FF00 !important;
+}
+html[data-theme="cad"] .sc-inline-filter-bar {
+    border-radius: 2px !important;
+    border-color: rgba(255, 255, 255, 0.28);
+    background: rgba(2, 4, 7, 0.92);
+}
+
+/* OBSIDIAN: Industrial Hardware Carbon Rack with Acid-Lime Active Left Bar */
+html[data-theme="obsidian"] .sc-rail {
+    background: #0D0F14;
+    border-right: 1px solid rgba(255, 255, 255, 0.11);
+}
+html[data-theme="obsidian"] .sc-rail-btn.is-mode-active {
+    background: rgba(200, 255, 0, 0.14) !important;
+    color: var(--accent) !important;
+    border-color: rgba(200, 255, 0, 0.42) !important;
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* PAPER LAB: Braun / Dieter Rams Architectural Drafting Sidebar with Ink Rules & Print Shadows */
+html[data-theme="paper"] .sc-rail {
+    background: #F7F6F2;
+    border-right: 2px solid rgba(17, 19, 24, 0.24);
+}
+html[data-theme="paper"] .sc-stage-topbar {
+    background: rgba(247, 246, 242, 0.94);
+    border-bottom: 2px solid rgba(17, 19, 24, 0.20);
+}
+html[data-theme="paper"] .sc-rail-btn.is-mode-active {
+    background: #FF4D00 !important;
+    color: #FFFFFF !important;
+    border-color: #111318 !important;
+    box-shadow: 2px 2px 0 rgba(17, 19, 24, 0.35);
+}
+
+/* Keep #sc-fab crisp and non-overlapping on both Desktop and Mobile */
+#sc-fab {
+    right: 18px;
+    bottom: 18px;
+    height: 42px;
+    padding: 0 15px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+@media (max-width: 767px) {
+    #sc-fab {
+        bottom: calc(74px + env(safe-area-inset-bottom));
+        right: 12px;
+        height: 40px;
+        padding: 0 13px;
+    }
+    html[data-theme="tesla"] .sc-stage-topbar {
+        margin: 0 !important;
+        border-radius: 0 !important;
+    }
+    html[data-theme="tesla"] .sc-rail {
+        margin: 0 !important;
+        height: auto !important;
+        border-radius: 0 0 22px 22px !important;
+    }
+}
+
+body.sc-impersonating .sc-rail { top: 44px; height: calc(100dvh - 44px); }
+body.sc-em-masthead-on .sc-rail { top: 88px; height: calc(100dvh - 88px); }
+
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -1523,12 +1851,12 @@
         <div id="curtain-hazard-bottom" class="h-4 w-full shrink-0 sc-hazard-drill"></div>
     </div>
 
-    <!-- ================= 1. LOGIN SCREEN — FIELD TERMINAL ACCESS DECK ================= -->
-    <div id="view-login" class="fixed inset-0 z-[100] overflow-y-auto flex items-center justify-center p-3 sm:p-6 md:p-10" style="background: var(--bg-chassis);">
-        <div class="w-full max-w-[82rem] hw-panel hw-reticle rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 fade-in my-auto">
+    <!-- ================= 1. LOGIN SCREEN — SPATIAL HORIZON ACCESS STAGE ================= -->
+    <div id="view-login" class="fixed inset-0 z-[100] overflow-y-auto flex flex-col justify-between p-4 sm:p-6 lg:p-8" style="background: var(--bg-chassis);">
 
-            <!-- TOP INSTRUMENT BAR -->
-            <div class="lg:col-span-12 px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 border-b" style="border-color: var(--border-hair); background: var(--bg-inset);">
+        <!-- FLOATING TOP STATUS PILL BAR -->
+        <div class="w-full max-w-[84rem] mx-auto">
+            <div class="sc-login-topbar-pill hw-panel px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5 font-mono text-[11px] font-bold tracking-wider t-sub">
                     <span class="led led-lime"></span>
                     <span class="sc-login-topbar-classic">SYS.NODE // SMARTCHECK FIELD OS</span>
@@ -1549,80 +1877,90 @@
                     </div>
                 </div>
             </div>
+        </div>
 
-            <!-- COLONNA SINISTRA: IDENTITÀ HARDWARE & OSCILLOSCOPE TELEMETRY -->
-            <div class="lg:col-span-7 p-6 sm:p-9 lg:p-11 flex flex-col justify-between border-b lg:border-b-0 lg:border-r" style="border-color: var(--border-hair);">
+        <!-- OPEN ASYMMETRIC HORIZON STAGE (BRAND HERO LEFT · FLOATING AUTH MONOLITH RIGHT) -->
+        <div class="w-full max-w-[84rem] mx-auto my-auto py-6 lg:py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center fade-in">
+
+            <!-- LEFT HERO STAGE -->
+            <div class="lg:col-span-7 space-y-7">
                 <div>
-                    <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded border font-mono text-[10px] font-bold uppercase tracking-[0.2em] mb-5" style="border-color: var(--border-strong); color: var(--accent);">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border font-mono text-[10px] font-bold uppercase tracking-[0.22em] mb-5" style="border-color: var(--border-strong); color: var(--accent); background: var(--bg-surface);">
                         <span class="sc-login-ch-tag">CH-01</span>
                         <span class="sc-login-ch-tag t-muted">/</span>
                         <span class="t-sub">INTRANET SCOLASTICA IOT</span>
                     </div>
 
-                    <h1 class="font-display text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[0.95] t-main">
-                        SMARTCHECK<span class="sc-login-cursor t-accent">_</span><span class="sc-login-fieldos-sub"><br><span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v62</span></span>
+                    <h1 class="font-display text-5xl sm:text-6xl xl:text-7xl font-bold tracking-tight leading-[0.94] t-main">
+                        SMARTCHECK<span class="sc-login-cursor t-accent">_</span><span class="sc-login-fieldos-sub"><br><span class="font-mono text-2xl sm:text-3xl xl:text-4xl font-semibold t-muted tracking-tight">FIELD.OS v64</span></span>
                     </h1>
-                    <p class="sc-login-tesla-block hidden mt-3 mb-7 text-sm sm:text-base t-sub font-normal max-w-md leading-relaxed">
-                        Registro digitale, gestione laboratori, custodia telefoni e Digital Twin 3D in tempo reale.
+                    <p class="sc-login-tesla-block hidden mt-4 text-sm sm:text-base t-sub font-normal max-w-lg leading-relaxed">
+                        Spazio operativo integrato per presenze NFC in tempo reale, gestione laboratori, custodia telefoni e Digital Twin 3D.
                     </p>
-
-                    <!-- LIVE OSCILLOSCOPE / SIGNAL SUBSTRATE -->
-                    <div class="sc-login-scope-box mt-6 mb-7 p-3.5 rounded-xl hw-inset relative overflow-hidden">
-                        <div class="flex items-center justify-between text-[10px] font-mono t-muted mb-2">
-                            <span>BUS: NFC_PN532 + LOADCELL_24 + TURSO_SYNC</span>
-                            <span class="flex items-center gap-1.5" style="color: var(--signal-emerald);"><span class="led led-emerald"></span> READY</span>
-                        </div>
-                        <svg viewBox="0 0 600 68" class="w-full h-14 overflow-visible" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <line x1="0" y1="34" x2="600" y2="34" stroke="currentColor" stroke-opacity="0.1" stroke-dasharray="4 4"/>
-                            <path d="M0 34 L55 34 L70 12 L84 56 L98 20 L112 34 L190 34 L205 16 L218 52 L232 34 L310 34 L322 8 L338 60 L354 24 L368 34 L460 34 L474 18 L488 48 L502 34 L600 34"
-                                  stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="scope-line"/>
-                        </svg>
-                    </div>
-
-                    <!-- 4 HARDWARE MODULES READOUT -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <div class="p-3.5 rounded-xl hw-surface-2 flex items-start gap-3">
-                            <span class="font-mono text-[10px] font-extrabold px-1.5 py-0.5 rounded" style="background: var(--bg-inset); color: var(--signal-emerald);">01</span>
-                            <div>
-                                <div class="font-display font-bold text-sm t-main leading-tight">Mappa Aula & Firme</div>
-                                <div class="text-[11px] font-mono t-sub mt-0.5">Presenze banchi + registro live</div>
-                            </div>
-                        </div>
-                        <div class="p-3.5 rounded-xl hw-surface-2 flex items-start gap-3">
-                            <span class="font-mono text-[10px] font-extrabold px-1.5 py-0.5 rounded" style="background: var(--bg-inset); color: var(--signal-cyan);">02</span>
-                            <div>
-                                <div class="font-display font-bold text-sm t-main leading-tight">Coda Bagno Smart</div>
-                                <div class="text-[11px] font-mono t-sub mt-0.5">Turni, timer uscita e storico</div>
-                            </div>
-                        </div>
-                        <div class="p-3.5 rounded-xl hw-surface-2 flex items-start gap-3">
-                            <span class="font-mono text-[10px] font-extrabold px-1.5 py-0.5 rounded" style="background: var(--bg-inset); color: var(--signal-amber);">03</span>
-                            <div>
-                                <div class="font-display font-bold text-sm t-main leading-tight">Banchi Lab & Armadio</div>
-                                <div class="text-[11px] font-mono t-sub mt-0.5">Tracciamento strumenti in uso</div>
-                            </div>
-                        </div>
-                        <div class="p-3.5 rounded-xl hw-surface-2 flex items-start gap-3">
-                            <span class="font-mono text-[10px] font-extrabold px-1.5 py-0.5 rounded" style="background: var(--bg-inset); color: var(--accent);">04</span>
-                            <div>
-                                <div class="font-display font-bold text-sm t-main leading-tight">Phone Vault 24-Slot</div>
-                                <div class="text-[11px] font-mono t-sub mt-0.5">Matrice LED consegne telefoni</div>
-                            </div>
-                        </div>
-                    </div>
                 </div>
 
-                <div class="mt-7 pt-4 border-t flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono t-muted" style="border-color: var(--border-hair);">
-                    <span>SCRYPT + REVOCABLE SESSION + AUDIT</span>
-                    <span class="font-bold" style="color: var(--signal-emerald);"><i class="fa-solid fa-shield-halved mr-1"></i>SECURED</span>
+                <!-- LIVE OSCILLOSCOPE SUBSTRATE (HIDDEN IN TESLA FOR PURE MINIMALISM) -->
+                <div class="sc-login-scope-box p-4 hw-panel relative overflow-hidden">
+                    <div class="flex items-center justify-between text-[10px] font-mono t-muted mb-2">
+                        <span>BUS: NFC_PN532 + LOADCELL_24 + TURSO_SYNC</span>
+                        <span class="flex items-center gap-1.5" style="color: var(--signal-emerald);"><span class="led led-emerald"></span> READY</span>
+                    </div>
+                    <svg viewBox="0 0 600 62" class="w-full h-12 overflow-visible" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <line x1="0" y1="31" x2="600" y2="31" stroke="currentColor" stroke-opacity="0.1" stroke-dasharray="4 4"/>
+                        <path d="M0 31 L55 31 L70 10 L84 52 L98 18 L112 31 L190 31 L205 14 L218 48 L232 31 L310 31 L322 7 L338 55 L354 22 L368 31 L460 31 L474 16 L488 45 L502 31 L600 31"
+                              stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="scope-line"/>
+                    </svg>
+                </div>
+
+                <!-- 4-MODULE BENTO CAPABILITY STRIP -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="hw-panel p-3.5 flex flex-col justify-between gap-2.5">
+                        <div class="flex items-center justify-between">
+                            <i class="fa-solid fa-chalkboard-user text-sm" style="color: var(--signal-emerald);"></i>
+                            <span class="font-mono text-[9.5px] font-extrabold t-muted">01</span>
+                        </div>
+                        <div>
+                            <div class="font-display font-bold text-xs sm:text-sm t-main leading-tight">Aula &amp; Firme</div>
+                            <div class="text-[10.5px] font-mono t-sub mt-0.5">Presenze banchi live</div>
+                        </div>
+                    </div>
+                    <div class="hw-panel p-3.5 flex flex-col justify-between gap-2.5">
+                        <div class="flex items-center justify-between">
+                            <i class="fa-solid fa-restroom text-sm" style="color: var(--signal-cyan);"></i>
+                            <span class="font-mono text-[9.5px] font-extrabold t-muted">02</span>
+                        </div>
+                        <div>
+                            <div class="font-display font-bold text-xs sm:text-sm t-main leading-tight">Coda Bagno</div>
+                            <div class="text-[10.5px] font-mono t-sub mt-0.5">Turni &amp; timer WC</div>
+                        </div>
+                    </div>
+                    <div class="hw-panel p-3.5 flex flex-col justify-between gap-2.5">
+                        <div class="flex items-center justify-between">
+                            <i class="fa-solid fa-microchip text-sm" style="color: var(--signal-amber);"></i>
+                            <span class="font-mono text-[9.5px] font-extrabold t-muted">03</span>
+                        </div>
+                        <div>
+                            <div class="font-display font-bold text-xs sm:text-sm t-main leading-tight">Lab &amp; Armadio</div>
+                            <div class="text-[10.5px] font-mono t-sub mt-0.5">Strumenti &amp; 3D</div>
+                        </div>
+                    </div>
+                    <div class="hw-panel p-3.5 flex flex-col justify-between gap-2.5">
+                        <div class="flex items-center justify-between">
+                            <i class="fa-solid fa-mobile-screen-button text-sm t-accent"></i>
+                            <span class="font-mono text-[9.5px] font-extrabold t-muted">04</span>
+                        </div>
+                        <div>
+                            <div class="font-display font-bold text-xs sm:text-sm t-main leading-tight">Phone Vault</div>
+                            <div class="text-[10.5px] font-mono t-sub mt-0.5">Matrice 24 slot</div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <!-- COLONNA DESTRA: TERMINALE AUTENTICAZIONE -->
-            <div class="lg:col-span-5 p-6 sm:p-9 lg:p-11 flex flex-col justify-center" style="background: var(--bg-surface-2);">
-                <div class="w-full max-w-md mx-auto space-y-6">
+            <!-- RIGHT FOCAL STAGE: ELEVATED AUTH MONOLITH -->
+            <div class="lg:col-span-5 flex justify-center lg:justify-end">
+                <div class="w-full max-w-[445px] hw-panel hw-reticle p-6 sm:p-8 space-y-6">
 
-                    <!-- STEPPER MECCANICO -->
                     <div class="flex items-center gap-2 font-mono text-[11px] font-bold">
                         <div id="login-step-1" class="flex items-center gap-2 px-3 py-1.5 rounded-lg border transition-all" style="border-color: var(--accent); background: var(--bg-inset); color: var(--accent);">
                             <span>01</span><span>IDENTITÀ</span>
@@ -1634,7 +1972,7 @@
                     </div>
 
                     <div>
-                        <h2 class="font-display text-3xl font-bold tracking-tight t-main">Accesso Terminale</h2>
+                        <h2 class="font-display text-3xl font-bold tracking-tight t-main">Accesso</h2>
                         <p class="text-xs sm:text-sm t-sub mt-1">Autenticati con username o email d'istituto.</p>
                     </div>
 
@@ -1702,6 +2040,12 @@
                     </p>
                 </div>
             </div>
+        </div>
+
+        <!-- CLEAN MINIMAL FOOTER -->
+        <div class="w-full max-w-[84rem] mx-auto pt-3 flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-mono t-muted">
+            <span>SCRYPT + REVOCABLE SESSION + AUDIT LOG</span>
+            <span class="font-bold" style="color: var(--signal-emerald);"><i class="fa-solid fa-shield-halved mr-1"></i>SECURED</span>
         </div>
     </div>
 
@@ -1782,319 +2126,417 @@
         </div>
     </div>
 
-    <!-- ================= 2. CLASS HUB — SECTOR CONTROL MATRIX ================= -->
-    <div id="view-hub" class="hidden min-h-screen px-4 sm:px-6 lg:px-10 xl:px-12 py-4 sm:py-6 fade-in w-full mx-auto flex flex-col justify-between">
-        <div>
-            <header class="hw-panel rounded-2xl px-5 sm:px-7 py-4 mb-6 flex flex-wrap justify-between items-center gap-4">
-                <div class="flex items-center gap-3.5">
-                    <div class="w-11 h-11 rounded-xl flex items-center justify-center font-mono font-extrabold text-sm shrink-0" style="background: var(--accent); color: var(--accent-fg);">
-                        SC//
-                    </div>
-                    <div>
-                        <div class="flex items-center gap-2.5">
-                            <h2 class="font-display text-xl sm:text-2xl font-bold t-main tracking-tight">SECTOR HUB</h2>
-                            <span id="hub-role-badge" class="text-[10px] font-mono font-extrabold px-2 py-0.5 rounded border uppercase" style="border-color: var(--border-strong); color: var(--accent);">--</span>
+    <!-- ================= 2. CLASS HUB — SPATIAL LEFT-RAIL + BENTO COMMAND DECK ================= -->
+    <div id="view-hub" class="hidden min-h-screen w-full fade-in">
+        <div class="sc-shell-grid flex-col lg:flex-row">
+
+            <!-- LEFT COMMAND SIDEBAR -->
+            <aside class="sc-rail sc-rail-hub w-full lg:w-[276px] h-auto lg:h-[100dvh] lg:sticky lg:top-0 p-4 flex flex-col justify-between gap-4 border-b lg:border-b-0">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between gap-2.5 pb-3 border-b" style="border-color: var(--border-hair);">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl flex items-center justify-center font-mono font-extrabold text-xs shrink-0" style="background: var(--accent); color: var(--accent-fg);">
+                                SC//
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <h2 class="font-display text-base font-bold t-main tracking-tight truncate">SECTOR HUB</h2>
+                                    <span id="hub-role-badge" class="text-[9px] font-mono font-extrabold px-1.5 py-0.5 rounded border uppercase shrink-0" style="border-color: var(--border-strong); color: var(--accent);">--</span>
+                                </div>
+                                <p class="text-[11px] font-mono t-sub truncate mt-0.5"><strong id="hub-user-name" class="t-main">--</strong></p>
+                            </div>
                         </div>
-                        <p class="text-xs font-mono t-sub mt-0.5">OPERATORE: <strong id="hub-user-name" class="t-main">--</strong></p>
+                        <button onclick="logout()" title="Disconnetti" class="lg:hidden hw-key w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="color: var(--signal-red);">
+                            <i class="fa-solid fa-power-off text-xs"></i>
+                        </button>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <div class="sc-rail-section-title hidden lg:block">COMANDI RAPIDI</div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1.5">
+                            <button type="button" onclick="openUnifiedMenu()" class="sc-rail-btn is-mode-active justify-between" title="Apri il Menù Unico completo (Ctrl+M)">
+                                <span class="flex items-center gap-2.5"><i class="fa-solid fa-bars w-4 text-center"></i><span>MENÙ UNICO</span></span>
+                                <span id="badge-unified-menu-hub" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:#DC2626;color:#fff;">0</span>
+                            </button>
+                            <button type="button" id="btn-hub-digital-twin" onclick="openTeslaDigitalTwinModal(null, null, null, 'manage')" class="hidden sc-rail-btn" style="color:var(--signal-cyan); border-color:rgba(0,229,255,0.28);" title="Digital Twin 3D &amp; Gestione Lettori SMARTCHECK32">
+                                <i class="fa-solid fa-cube w-4 text-center"></i><span>3D &amp; LETTORI</span>
+                            </button>
+                            <button id="btn-open-admin-console" onclick="openAdminConsoleModal()" class="hidden sc-rail-btn justify-between" style="color:var(--signal-violet); border-color:rgba(168,85,247,0.32);">
+                                <span class="flex items-center gap-2.5"><i class="fa-solid fa-microchip w-4 text-center"></i><span>CONSOLE ADMIN</span></span>
+                                <span id="badge-hub-pwd-req" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:#DC2626;color:#fff;">0</span>
+                            </button>
+                            <button id="btn-open-dirigente-panel" onclick="openDirigentePanelModal()" class="hidden sc-rail-btn justify-between">
+                                <span class="flex items-center gap-2.5"><i class="fa-solid fa-user-shield w-4 text-center t-accent"></i><span>DIRIGENZA PWD</span></span>
+                                <span id="badge-dir-pwd-req" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:#DC2626;color:#fff;">0</span>
+                            </button>
+                            <button id="btn-hub-emergency-launch" onclick="openEmergencyModal()" class="hidden sc-rail-btn font-black uppercase" style="background:#DC2626; color:#FFFFFF; border-color:#FF6B6B;" title="Avvia Evacuazione Reale o Prova di Evacuazione">
+                                <i class="fa-solid fa-triangle-exclamation w-4 text-center"></i><span id="btn-hub-em-label">EMERGENZA</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <div class="sc-rail-section-title hidden lg:block">INDIRIZZI &amp; SETTORI</div>
+                        <div id="class-dept-chips" class="sc-hub-dept-rail"></div>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2 flex-wrap">
-                    <div class="hidden xl:inline-flex sc-theme-switcher" title="Stile grafico globale del sito">
+                <div class="hidden lg:block space-y-2.5 pt-3 border-t" style="border-color: var(--border-hair);">
+                    <div class="sc-rail-section-title">STILE INTERFACCIA</div>
+                    <div class="sc-rail-theme-grid" title="Stile grafico globale del sito">
                         <button type="button" data-theme-opt="tesla" onclick="applyTheme('tesla')" class="sc-theme-opt">TESLA</button>
                         <button type="button" data-theme-opt="cad" onclick="applyTheme('cad')" class="sc-theme-opt">CAD 3D</button>
                         <button type="button" data-theme-opt="obsidian" onclick="applyTheme('obsidian')" class="sc-theme-opt">OBSIDIAN</button>
                         <button type="button" data-theme-opt="paper" onclick="applyTheme('paper')" class="sc-theme-opt">PAPER</button>
                     </div>
-                    <button type="button" id="btn-hub-digital-twin" onclick="openTeslaDigitalTwinModal(null, null, null, 'manage')" class="hidden hw-key px-3.5 py-2 rounded-xl font-mono text-[11px] font-extrabold uppercase tracking-wider flex items-center gap-2" style="color:var(--signal-cyan); border-color:rgba(0,229,255,0.40);" title="Sezione dedicata: Digital Twin 3D &amp; Gestione Lettori SMARTCHECK32">
-                        <i class="fa-solid fa-cube"></i> <span>3D &amp; LETTORI</span>
-                    </button>
-                    <button type="button" onclick="openUnifiedMenu()" class="relative hw-key-accent px-4 py-2 rounded-xl font-mono text-[11px] uppercase tracking-wider flex items-center gap-2" title="Apri il Menù Unico con tutti gli strumenti (Ctrl+K)">
-                        <i class="fa-solid fa-bars"></i> <span>MENÙ UNICO</span>
-                        <span id="badge-unified-menu-hub" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:#DC2626;color:#fff;">0</span>
-                    </button>
-                    <button id="btn-open-admin-console" onclick="openAdminConsoleModal()" class="hidden relative hw-key px-3.5 py-2 rounded-xl font-mono text-[11px] font-extrabold uppercase tracking-wider flex items-center gap-2" style="color:var(--signal-violet); border-color:var(--signal-violet);">
-                        <i class="fa-solid fa-microchip"></i> <span class="hidden sm:inline">Admin</span>
-                        <span id="badge-hub-pwd-req" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:#DC2626;color:#fff;">0</span>
-                    </button>
-                    <button id="btn-open-dirigente-panel" onclick="openDirigentePanelModal()" class="hidden relative hw-key px-3.5 py-2 rounded-xl font-mono text-[11px] font-extrabold uppercase tracking-wider flex items-center gap-2">
-                        <i class="fa-solid fa-user-shield t-accent"></i> <span class="hidden sm:inline">Reset Pwd</span>
-                        <span id="badge-dir-pwd-req" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black" style="background:#DC2626;color:#fff;">0</span>
-                    </button>
-                    <button id="btn-hub-emergency-launch" onclick="openEmergencyModal()" class="hidden px-3.5 py-2 rounded-xl font-mono text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-lg transition" style="background:#DC2626; color:#FFFFFF; border:1px solid #FF6B6B;" title="Avvia Evacuazione Reale o Prova di Evacuazione">
-                        <i class="fa-solid fa-triangle-exclamation"></i> <span id="btn-hub-em-label" class="hidden sm:inline">EMERGENZA</span>
-                    </button>
-                    <button onclick="logout()" title="Disconnetti" class="hw-key px-3 py-2 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5" style="color: var(--signal-red);">
-                        <i class="fa-solid fa-power-off"></i> <span class="hidden sm:inline">Esci</span>
+                    <button onclick="logout()" title="Disconnetti" class="sc-rail-btn justify-between" style="color: var(--signal-red);">
+                        <span class="flex items-center gap-2"><i class="fa-solid fa-power-off w-4 text-center"></i><span>Disconnetti</span></span>
+                        <span class="text-[9px] opacity-60">A.S. <span class="school-year-label">2026/2027</span></span>
                     </button>
                 </div>
-            </header>
+            </aside>
 
-            <section class="mb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-                <div>
-                    <div class="font-mono text-[10px] font-bold uppercase tracking-[0.26em] t-accent mb-1">SELEZIONE SETTORE DIDATTICO</div>
-                    <h3 class="font-display text-3xl sm:text-4xl font-bold t-main tracking-tight">Scegli una classe</h3>
-                </div>
-                <div class="relative w-full lg:w-[28rem]">
-                    <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 t-muted text-sm"></i>
-                    <input id="class-search" type="text" autocomplete="off" oninput="renderClassSelector()" placeholder="Filtra classe (es. 5AEE, 4AMM)..." class="hw-input w-full rounded-xl pl-11 pr-4 py-3.5 font-mono text-sm font-semibold">
-                </div>
-            </section>
+            <!-- RIGHT FLUID BENTO WORKSPACE -->
+            <main class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 xl:px-10 py-5 sm:py-6 flex flex-col justify-between gap-6">
+                <div class="space-y-6">
+                    <section class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
+                        <div class="xl:col-span-7 hw-panel p-5 flex flex-col justify-between gap-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <div class="font-mono text-[10px] font-bold uppercase tracking-[0.24em] t-accent">SELEZIONE SETTORE DIDATTICO</div>
+                                    <h3 class="font-display text-2xl sm:text-3xl font-bold t-main tracking-tight mt-0.5">Scegli una classe</h3>
+                                </div>
+                                <div class="lg:hidden sc-theme-switcher">
+                                    <button type="button" data-theme-opt="tesla" onclick="applyTheme('tesla')" class="sc-theme-opt">TESLA</button>
+                                    <button type="button" data-theme-opt="cad" onclick="applyTheme('cad')" class="sc-theme-opt">CAD</button>
+                                    <button type="button" data-theme-opt="obsidian" onclick="applyTheme('obsidian')" class="sc-theme-opt">OBS</button>
+                                    <button type="button" data-theme-opt="paper" onclick="applyTheme('paper')" class="sc-theme-opt">PAP</button>
+                                </div>
+                            </div>
+                            <div class="relative w-full">
+                                <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 t-muted text-sm"></i>
+                                <input id="class-search" type="text" autocomplete="off" oninput="renderClassSelector()" placeholder="Filtra classe (es. 5AEE, 4AMM)..." class="hw-input w-full rounded-xl pl-11 pr-4 py-3 font-mono text-sm font-semibold">
+                            </div>
+                        </div>
 
-            <div id="hub-teacher-cockpit" class="hidden mb-6"></div>
-            <div id="hub-early-exit-banner" class="hidden mb-5"></div>
-            <div id="class-resume"></div>
-            <div id="class-dept-chips" class="flex flex-wrap gap-2 mb-6"></div>
-            <div id="classes-container" class="space-y-8"></div>
+                        <div id="class-resume" class="xl:col-span-5 flex flex-col justify-center"></div>
+                    </section>
+
+                    <div id="hub-teacher-cockpit" class="hidden"></div>
+                    <div id="hub-early-exit-banner" class="hidden"></div>
+                    <div id="classes-container" class="space-y-8"></div>
+                </div>
+
+                <footer class="pt-4 border-t flex items-center justify-between text-[10px] font-mono t-muted" style="border-color: var(--border-hair);">
+                    <span>SMARTCHECK // SPATIAL COCKPIT</span>
+                    <span>A.S. <span class="school-year-label">2026/2027</span></span>
+                </footer>
+            </main>
         </div>
-
-        <footer class="mt-10 pt-4 border-t flex items-center justify-between text-[10px] font-mono t-muted" style="border-color: var(--border-hair);">
-            <span>SMARTCHECK // FIELD OS</span>
-            <span>A.S. <span class="school-year-label">2026/2027</span></span>
-        </footer>
     </div>
 
-    <!-- ================= 3. CLASSROOM & LABORATORY DECK ================= -->
-    <div id="view-classroom" class="hidden min-h-screen flex flex-col relative fade-in">
+    <!-- ================= 3. CLASSROOM & LABORATORY DECK — SPATIAL APP-RAIL SHELL ================= -->
+    <div id="view-classroom" class="hidden min-h-screen w-full relative fade-in">
+        <div class="sc-shell-grid flex-col md:flex-row">
 
-        <!-- TOP COMMAND RIBBON -->
-        <header class="sticky top-0 z-40 border-b px-3 sm:px-5 lg:px-8 xl:px-10 py-2" style="background: var(--bg-surface); border-color: var(--border-hair);">
-            <!-- MOBILE CLEAN 1-ROW APP BAR (< 768px) -->
-            <div class="flex md:hidden items-center justify-between gap-2 w-full">
-                <div class="flex items-center gap-2 min-w-0">
-                    <button id="mob-back-btn" onclick="goBackClassroomOrHub()" title="Torna all'Hub" class="hw-key w-9 h-9 rounded-xl flex items-center justify-center shrink-0">
-                        <i class="fa-solid fa-arrow-left text-xs"></i>
-                    </button>
-                    <div class="px-2.5 py-1.5 rounded-xl hw-inset flex items-center gap-1.5 min-w-0">
-                        <span class="led led-lime"></span>
-                        <span id="mob-class-name" class="font-mono text-sm font-extrabold t-main tracking-tight truncate">--</span>
-                    </div>
-                </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <div class="relative hw-key h-9 px-2.5 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5">
-                        <i class="fa-regular fa-calendar t-accent text-xs"></i>
-                        <span id="mob-date-display">OGGI</span>
-                        <input type="date" id="mob-date-picker" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20" onchange="changeDate(this.value)">
-                    </div>
-                    <button type="button" id="mob-btn-cv-exc" onclick="openCvExceptionsModal()" class="hidden hw-key relative h-9 px-2.5 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1" style="color:var(--signal-emerald);" title="Eccezioni ClasseViva della classe attiva">
-                        <i class="fa-solid fa-clipboard-list text-xs"></i>
-                        <span id="mob-cv-badge" class="hidden text-[10px] font-black">0</span>
-                    </button>
-                    <button type="button" onclick="openBathroomQueueModal()" class="hw-key relative h-9 px-2.5 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1" title="Coda Bagno">
-                        <i class="fa-solid fa-restroom text-xs" style="color:var(--signal-cyan);"></i>
-                        <span id="mob-wc-badge" class="hidden text-[10px] font-black" style="color:var(--signal-cyan);">0</span>
-                    </button>
-                    <button type="button" id="mob-btn-digital-twin" onclick="openTeslaDigitalTwinModal(null, currentClass)" class="hidden hw-key w-9 h-9 rounded-xl flex items-center justify-center" style="color:var(--signal-cyan);" title="Digital Twin 3D &amp; Lettori">
-                        <i class="fa-solid fa-cube text-xs"></i>
-                    </button>
-                    <button type="button" onclick="openUnifiedMenu()" class="hw-key-accent w-9 h-9 rounded-xl flex items-center justify-center" title="Menu & Strumenti">
-                        <i class="fa-solid fa-bars text-sm"></i>
-                    </button>
-                </div>
-            </div>
-
-            <!-- DESKTOP COMMAND RIBBON (>= 768px) -->
-            <div class="hidden md:flex md:flex-nowrap md:justify-between md:items-center md:gap-2.5 w-full mx-auto">
-
-                <!-- LEFT: BACK + CLASS ID + ROLE -->
-                <div class="col-start-1 row-start-1 flex items-center gap-2 shrink-0">
-                    <button id="back-btn" onclick="goBackClassroomOrHub()" title="Torna all'Hub" class="hw-key w-8 h-8 md:w-9 md:h-9 rounded-lg flex items-center justify-center shrink-0">
-                        <i class="fa-solid fa-arrow-left text-xs"></i>
-                    </button>
-                    <div class="px-2.5 py-1 rounded-lg hw-inset flex items-center gap-2">
-                        <span class="led led-lime"></span>
-                        <h1 class="font-mono text-sm sm:text-base md:text-lg font-extrabold t-main tracking-tight leading-none" id="class-header-name">--</h1>
-                    </div>
-                    <span id="role-badge" class="px-2 py-1 rounded-md text-[0.58rem] font-mono uppercase font-extrabold tracking-wider border">--</span>
-                </div>
-
-                <!-- CENTER: ECCEZIONI CLASSEVIVA + HARDWARE MODE SELECTOR + CONTROLS -->
-                <div class="col-span-2 row-start-2 border-t pt-2 md:border-t-0 md:pt-0 flex flex-wrap md:flex-nowrap items-center justify-between md:justify-end gap-1.5 sm:gap-2 md:ml-auto md:order-2 min-w-0" style="border-color: var(--border-hair);">
-
-                    <button type="button" id="btn-header-cv-exc" onclick="openCvExceptionsModal()" class="hidden hw-key h-8 md:h-9 px-2.5 rounded-lg font-mono text-[0.68rem] font-extrabold uppercase tracking-wider flex items-center gap-1.5 shrink-0" style="color:var(--signal-emerald); border-color:rgba(16,233,136,0.42);" title="Pronto per ClasseViva: Eccezioni della classe attualmente aperta (Assenti, Ritardi, 2ª Ora, Uscite)">
-                        <i class="fa-solid fa-clipboard-list text-xs"></i>
-                        <span id="lbl-header-cv-exc">ECCEZIONI</span>
-                        <span id="badge-header-cv-exc" class="px-1.5 py-0.5 rounded font-mono text-[9px] font-black leading-none" style="background:rgba(16,233,136,0.2);color:var(--signal-emerald);">0</span>
-                    </button>
-
-                    <div class="hw-inset p-1 rounded-xl flex items-center gap-1 max-w-full overflow-x-auto scrollbar-none font-mono text-[0.68rem] font-bold">
-                        <button onclick="switchMainMode('aula')" id="mode-btn-aula" class="px-2.5 py-1.5 rounded-lg whitespace-nowrap flex items-center gap-1.5 transition">
-                            <span class="opacity-60">01</span><span>AULA</span>
-                        </button>
-                        <button onclick="switchMainMode('lab')" id="mode-btn-lab" class="px-2.5 py-1.5 rounded-lg whitespace-nowrap flex items-center gap-1.5 transition">
-                            <span class="opacity-60">02</span><span>BANCHI LAB</span>
-                            <span id="badge-lab-inuse" class="hidden px-1.5 py-0.5 rounded bg-amber-500 text-black text-[0.58rem] font-black leading-none">0</span>
-                        </button>
-                        <button onclick="switchMainMode('cabinet')" id="mode-btn-cabinet" class="px-2.5 py-1.5 rounded-lg whitespace-nowrap flex items-center gap-1.5 transition">
-                            <span class="opacity-60">03</span><span>ARMADIO</span>
-                        </button>
-                        <button onclick="switchMainMode('phones')" id="mode-btn-phones" class="px-2.5 py-1.5 rounded-lg whitespace-nowrap flex items-center gap-1.5 transition">
-                            <span class="opacity-60">04</span><span>TELEFONI</span>
-                        </button>
-                        <button onclick="switchMainMode('afternoon')" id="mode-btn-afternoon" class="px-2.5 py-1.5 rounded-lg whitespace-nowrap flex items-center gap-1.5 transition">
-                            <span class="opacity-60">05</span><span>CORSI / POM.</span>
-                            <span id="badge-afternoon-live" class="hidden w-2 h-2 rounded-full animate-pulse" style="background:var(--signal-cyan);"></span>
-                        </button>
-                    </div>
-
-                    <!-- DATE PICKER -->
-                    <div class="relative cursor-pointer shrink-0" onclick="openNativeDatePicker()">
-                        <div class="hw-key h-8 md:h-9 px-2.5 rounded-lg flex items-center gap-1.5 relative">
-                            <i class="fa-regular fa-calendar text-xs t-accent"></i>
-                            <span id="date-display" class="font-mono text-[0.7rem] md:text-xs font-bold uppercase">OGGI</span>
-                            <input type="date" id="date-picker" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-30" onchange="changeDate(this.value)">
-                            <button type="button" onclick="event.stopPropagation(); resetToToday();" class="text-[0.52rem] font-mono font-extrabold px-1.5 py-0.5 rounded z-40 relative" style="background: var(--bg-inset); color: var(--accent);">NOW</button>
-                        </div>
-                    </div>
-
-                    <button id="sign-btn" onclick="openSignModal()" title="Giornale del Professore / Firme" class="hw-key h-8 md:h-9 px-3 rounded-lg font-mono text-[0.7rem] font-extrabold uppercase tracking-wider flex items-center gap-1.5 shrink-0">
-                        <i class="fa-solid fa-pen-nib text-xs t-accent"></i> <span class="hidden lg:inline">REGISTRO</span>
-                    </button>
-                </div>
-
-                <div class="header-divider shrink-0 h-6 w-[1px] mx-1 md:order-3" style="background: var(--border-strong);"></div>
-
-                <!-- RIGHT: CLOCK + MENÙ UNICO + POWER -->
-                <div class="col-start-2 row-start-1 justify-self-end flex items-center gap-2 md:order-4 shrink-0">
-                    <div class="text-right leading-none pr-1">
-                        <div id="clock" class="mono text-sm sm:text-base font-extrabold t-main tracking-wider">00:00:00</div>
-                        <div id="hour-badge" class="text-[0.5rem] sm:text-[0.56rem] font-mono font-bold uppercase tracking-wider t-accent mt-0.5">--</div>
-                    </div>
-                    <button type="button" id="btn-aula-digital-twin" onclick="openTeslaDigitalTwinModal(null, currentClass)" title="Sezione dedicata: Digital Twin 3D &amp; Gestione Lettori SMARTCHECK32" class="hidden hw-key h-8 md:h-9 px-2.5 rounded-lg font-mono text-[0.68rem] font-extrabold uppercase tracking-wider flex items-center gap-1.5 shrink-0" style="color:var(--signal-cyan); border-color:rgba(0,229,255,0.40);">
-                        <i class="fa-solid fa-cube text-xs"></i> <span class="hidden xl:inline">3D &amp; LETTORI</span><span class="xl:hidden">3D</span>
-                    </button>
-                    <button type="button" onclick="openUnifiedMenu()" title="Apri il Menù Unico con tutti gli strumenti (Ctrl+K)" class="relative hw-key-accent h-8 md:h-9 px-3 rounded-lg font-mono text-[0.7rem] uppercase tracking-wider flex items-center gap-1.5 shrink-0">
-                        <i class="fa-solid fa-bars text-xs"></i> <span>MENÙ</span>
-                        <span id="badge-unified-menu-aula" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black leading-none" style="background:#DC2626;color:#fff;">0</span>
-                    </button>
-                    <button onclick="logout()" title="Disconnetti" class="hw-key w-8 h-8 md:w-9 md:h-9 rounded-lg flex items-center justify-center shrink-0" style="color: var(--signal-red);">
-                        <i class="fa-solid fa-power-off text-xs"></i>
-                    </button>
-                </div>
-
-            </div>
-        </header>
-
-        <!-- ================= 3A. VISTA AULA — LIVE CLASSROOM TELEMETRY DECK ================= -->
-        <main id="section-mode-aula" class="flex-grow flex flex-col items-center justify-between w-full px-3 sm:px-5 lg:px-8 xl:px-10 pt-2.5 pb-[4.9rem] mx-auto min-h-[calc(100dvh-3.6rem)]">
-
-            <!-- LIVE TELEMETRY RIBBON: COUNTERS + SEATING CONTROLS + BATHROOM MONITOR -->
-            <div class="w-full mb-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
-                <div id="aula-telemetry-stats" class="flex items-center gap-1.5 sm:gap-2 flex-wrap font-mono text-[10px] sm:text-[11px] font-bold"></div>
-
-                <div class="hidden md:flex items-center gap-2 ml-auto flex-wrap justify-end">
-                    <button id="btn-open-early-exit" type="button" onclick="openEarlyExitModal()" class="hw-key relative px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" title="Richieste e Approvazioni Uscita Anticipata">
-                        <i class="fa-solid fa-door-open" style="color:#EAB308;"></i>
-                        <span id="lbl-open-early-exit">USCITE</span>
-                        <span id="badge-early-exit-pending" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black animate-pulse" style="background:var(--signal-red);color:#fff;">0</span>
-                    </button>
-                    <div id="history-warning" class="hidden px-3 py-1.5 rounded-lg border font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" style="background: rgba(255,159,10,0.14); border-color: var(--signal-amber); color: var(--signal-amber);">
-                        <i class="fa-solid fa-clock-rotate-left"></i> ARCHIVIO STORICO
-                    </div>
-                    <div id="bathroom-bar" onclick="openBathroomQueueModal()" class="cursor-pointer transition-transform hover:scale-[1.01]" title="Gestione Coda Bagno"></div>
-                </div>
-            </div>
-
-            <!-- BANNER MODALITÀ EMERGENZA / PROVA ATTIVA (ANCHE DA PULSANTE FISICO ESP32) -->
-            <div id="emergency-live-banner" class="hidden w-full mb-2.5 px-4 py-3 rounded-xl flex flex-wrap items-center justify-between gap-2 font-mono text-xs" style="background: rgba(220,38,38,0.22); border: 2px solid var(--signal-red);">
-                <div class="flex items-center gap-2.5 flex-wrap">
-                    <span id="emergency-live-badge" class="px-2 py-0.5 rounded font-black text-[10px]" style="background:#DC2626; color:#fff;">EVACUAZIONE REALE</span>
-                    <span id="emergency-live-text" class="font-extrabold t-main">ALLARME EVACUAZIONE ATTIVO — AVVIARE CONTRAPPELLO AL PUNTO DI RACCOLTA</span>
-                    <span id="emergency-live-timer" class="px-2 py-0.5 rounded hw-inset font-extrabold t-accent">00:00</span>
-                </div>
-                <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="openLimKiosk()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-extrabold"><i class="fa-solid fa-tv mr-1"></i>SCHERMO LIM</button>
-                    <button type="button" onclick="openEmergencyModal()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-extrabold" style="background:#DC2626; color:#fff; border-color:#DC2626;">CONTRAPPELLO</button>
-                </div>
-            </div>
-
-            <!-- BANNER LIVE RICHIESTE USCITA ANTICIPATA (STAFF: APPROVA/RIFIUTA · STUDENTE: STATO RICHIESTA) -->
-            <div id="early-exit-live-banner" class="hidden w-full mb-2.5"></div>
-
-            <!-- BANNER FINE GIORNATA / TUTTI A CASA / CORSO POMERIDIANO -->
-            <div id="day-control-banner" class="hidden w-full mb-2.5 px-4 py-2.5 rounded-xl hw-panel flex flex-wrap items-center justify-between gap-2 font-mono text-xs" style="border-left: 4px solid #14B8A6;">
-                <div class="flex items-center gap-2.5 flex-wrap">
-                    <span id="day-ctrl-badge" class="px-2 py-0.5 rounded font-black text-[10px]" style="background:#14B8A6; color:#08090C;">FINE GIORNATA</span>
-                    <span id="day-ctrl-text" class="font-bold t-main">--</span>
-                </div>
-                <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="switchMainMode('afternoon')" class="hw-key px-3 py-1 rounded-lg font-mono text-[10px] font-extrabold t-accent">APRI CORSI / RIEPILOGO</button>
-                    <button id="btn-day-ctrl-unlock" type="button" onclick="toggleQuickDayLock()" class="hidden hw-key px-3 py-1 rounded-lg font-mono text-[10px] font-extrabold" style="color:var(--signal-emerald);">SBLOCCA</button>
-                </div>
-            </div>
-
-            <!-- WATCHDOG ALERT BAGNO & ANOMALIE (SOLO STAFF) -->
-            <div id="watchdog-live-banner" class="hidden w-full mb-2.5 space-y-1.5"></div>
-
-            <!-- PROMEMORIA RIENTRO STRUMENTI ARMADIO PRIMA DELLA CAMPANELLA -->
-            <div id="lab-return-bell-banner" class="hidden w-full mb-2.5 px-4 py-2.5 rounded-xl hw-panel hazard-bg flex flex-wrap items-center justify-between gap-2 font-mono text-xs" style="border: 2px solid var(--signal-amber);">
-                <div class="flex items-center gap-2.5 flex-wrap">
-                    <span class="px-2 py-0.5 rounded font-black text-[10px] animate-pulse" style="background:var(--signal-amber); color:#08090C;">CAMPANELLA · ARMADIO</span>
-                    <span id="lab-return-bell-text" class="font-bold t-main">Strumenti ancora fuori dall'armadio prima della fine ora!</span>
-                </div>
-                <button type="button" onclick="switchMainMode('cabinet')" class="hw-key-accent px-3 py-1 rounded-lg font-mono text-[10px] uppercase">APRI ARMADIO</button>
-            </div>
-
-            <!-- BANNER MODALITÀ VERIFICA LIVE (TIMER + TELEFONI MANCANTI) -->
-            <div id="exam-live-banner" class="hidden w-full mb-2.5 px-4 py-2.5 rounded-xl hw-panel hazard-bg flex flex-wrap items-center justify-between gap-2 font-mono text-xs" style="border-left: 4px solid var(--signal-amber);">
-                <div class="flex items-center gap-3 flex-wrap">
-                    <span class="px-2 py-0.5 rounded font-black text-[10px]" style="background:var(--signal-amber); color:#08090C;">VERIFICA IN CORSO</span>
-                    <strong id="exam-banner-title" class="t-main">Verifica</strong>
-                    <span id="exam-banner-timer" class="px-2.5 py-0.5 rounded hw-inset font-extrabold text-sm t-accent">--:--</span>
-                    <span id="exam-banner-phones" class="px-2 py-0.5 rounded font-extrabold text-[10px]"></span>
-                    <span id="exam-banner-wc" class="hidden px-2 py-0.5 rounded font-bold text-[10px]" style="background:rgba(255,59,48,0.16); color:var(--signal-red);">WC BLOCCATO</span>
-                </div>
-                <button id="btn-stop-exam-inline" type="button" onclick="stopExamMode()" class="hidden hw-key px-3 py-1 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-red);">TERMINA</button>
-            </div>
-
-            <!-- BANNER AUTO-SEATING PER STUDENTI / STAFF -->
-            <div id="seating-auto-banner" class="hidden w-full mb-2.5 px-4 py-2.5 rounded-xl hw-panel flex flex-wrap items-center justify-between gap-2 font-mono text-xs" style="border-left: 4px solid var(--accent);">
-                <div class="flex items-center gap-2.5">
-                    <span class="led led-lime"></span>
-                    <span id="seating-auto-banner-text" class="t-main font-bold">Assegnazione automatica posti attiva: tocca un banco libero o passa il badge NFC.</span>
-                </div>
-                <span id="seating-unassigned-pill" class="px-2 py-0.5 rounded hw-inset text-[10px] font-extrabold t-accent"></span>
-            </div>
-
-            <!-- MOBILE AISLE SWITCHER + ORDER TOGGLE -->
-            <div class="desk-switcher-mobile w-full max-w-md mb-3 space-y-2">
-                <div class="hw-inset p-1 rounded-xl flex items-center gap-1 text-[11px] font-mono font-bold">
-                    <button onclick="switchMobileAisle('left')" id="tab-aisle-left" class="flex-1 py-2 rounded-lg text-center border border-transparent t-sub transition">SX</button>
-                    <button onclick="switchMobileAisle('center')" id="tab-aisle-center" class="flex-1 py-2 rounded-lg text-center border border-transparent t-sub transition">CENTRO</button>
-                    <button onclick="switchMobileAisle('right')" id="tab-aisle-right" class="flex-1 py-2 rounded-lg text-center border border-transparent t-sub transition">DX</button>
-                    <button onclick="switchMobileAisle('all')" id="tab-aisle-all" class="flex-1 py-2 rounded-lg text-center border border-transparent t-sub transition">TUTTI</button>
-                </div>
-                <div class="flex items-center justify-between px-1 font-mono text-[10px]">
-                    <span class="t-muted" id="mobile-order-hint">ORDINE: FONDO → CATTEDRA (COME PC)</span>
-                    <button type="button" onclick="toggleMobileOrder()" class="hw-key px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 t-accent">
-                        <i class="fa-solid fa-up-down text-[9px]"></i> INVERTI
-                    </button>
-                </div>
-            </div>
-
-            <div id="mobile-classroom-grid" class="w-full space-y-3.5"></div>
-            <div class="grid-cols-3 gap-9 lg:gap-[3.3rem] xl:gap-[4.2rem] w-full flex-1 items-stretch py-1" id="classroom-grid"></div>
-
-            <!-- CATTEDRA + MINI PHONE VAULT MATRIX -->
-            <div class="mt-4 mb-0.5 flex items-stretch justify-center gap-3 sm:gap-4 w-full max-w-5xl xl:max-w-6xl shrink-0">
-                <div id="teacher-desk" onclick="openSignModal()" class="hw-panel hw-reticle flex-1 min-w-0 min-h-[4.1rem] px-4 sm:px-6 py-2.5 rounded-xl flex items-center justify-between cursor-pointer hover:border-[var(--accent)] transition group">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center shrink-0 font-mono font-bold" style="background: var(--bg-inset); border: 1px solid var(--border-strong); color: var(--accent);">
-                            <i class="fa-solid fa-chalkboard-user text-sm"></i>
-                        </div>
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-2">
-                                <span class="font-mono font-extrabold uppercase tracking-[0.16em] text-[10px] sm:text-[11px] t-accent truncate">CATTEDRA // GIORNALE</span>
-                                <span class="led led-lime"></span>
+            <!-- DESKTOP COLLAPSIBLE LEFT VERTICAL NAVIGATION RAIL (>= 768px) -->
+            <aside id="sc-classroom-rail" class="hidden md:flex sc-rail sc-rail-classroom flex-col justify-between p-3 gap-3">
+                <div class="space-y-3.5 overflow-y-auto scrollbar-none">
+                    <div class="space-y-2 pb-3 border-b" style="border-color: var(--border-hair);">
+                        <div class="sc-rail-class-card hw-inset p-2.5 rounded-xl flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <button id="back-btn" onclick="goBackClassroomOrHub()" title="Torna all'Hub" class="hw-key w-8 h-8 rounded-lg flex items-center justify-center shrink-0">
+                                    <i class="fa-solid fa-arrow-left text-xs"></i>
+                                </button>
+                                <div class="sc-rail-lbl min-w-0">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="led led-lime"></span>
+                                        <h1 class="font-mono text-base font-extrabold t-main tracking-tight leading-none truncate" id="class-header-name">--</h1>
+                                    </div>
+                                    <div class="sc-rail-role-wrap mt-1">
+                                        <span id="role-badge" class="inline-block px-1.5 py-0.5 rounded text-[9px] font-mono uppercase font-extrabold tracking-wider border">--</span>
+                                    </div>
+                                </div>
                             </div>
-                            <div id="signature-display" class="text-xs t-sub font-mono mt-0.5 truncate">Clicca per aprire il Registro di Classe</div>
                         </div>
                     </div>
-                    <i class="fa-solid fa-arrow-right text-xs t-muted group-hover:t-accent hidden sm:inline ml-3"></i>
+
+                    <div class="space-y-1">
+                        <div class="sc-rail-section-title">AMBIENTI</div>
+                        <button onclick="switchMainMode('aula')" id="mode-btn-aula" class="sc-rail-btn" title="Mappa Aula &amp; Presenze">
+                            <span class="opacity-55 text-[9.5px] shrink-0">01</span>
+                            <i class="fa-solid fa-chalkboard-user w-4 text-center shrink-0"></i>
+                            <span class="sc-rail-lbl truncate">AULA</span>
+                        </button>
+                        <button onclick="switchMainMode('lab')" id="mode-btn-lab" class="sc-rail-btn" title="Banchi Laboratorio">
+                            <span class="opacity-55 text-[9.5px] shrink-0">02</span>
+                            <i class="fa-solid fa-screwdriver-wrench w-4 text-center shrink-0"></i>
+                            <span class="sc-rail-lbl truncate flex-1">BANCHI LAB</span>
+                            <span id="badge-lab-inuse" class="hidden px-1.5 py-0.5 rounded bg-amber-500 text-black text-[9px] font-black leading-none shrink-0">0</span>
+                        </button>
+                        <button onclick="switchMainMode('cabinet')" id="mode-btn-cabinet" class="sc-rail-btn" title="Armadio Strumenti">
+                            <span class="opacity-55 text-[9.5px] shrink-0">03</span>
+                            <i class="fa-solid fa-boxes-stacked w-4 text-center shrink-0"></i>
+                            <span class="sc-rail-lbl truncate">ARMADIO</span>
+                        </button>
+                        <button onclick="switchMainMode('phones')" id="mode-btn-phones" class="sc-rail-btn" title="Cassetta Telefoni 24-Slot">
+                            <span class="opacity-55 text-[9.5px] shrink-0">04</span>
+                            <i class="fa-solid fa-mobile-screen-button w-4 text-center shrink-0"></i>
+                            <span class="sc-rail-lbl truncate">TELEFONI</span>
+                        </button>
+                        <button onclick="switchMainMode('afternoon')" id="mode-btn-afternoon" class="sc-rail-btn" title="Corsi Pomeridiani &amp; Storico">
+                            <span class="opacity-55 text-[9.5px] shrink-0">05</span>
+                            <i class="fa-solid fa-graduation-cap w-4 text-center shrink-0"></i>
+                            <span class="sc-rail-lbl truncate flex-1">CORSI / POM.</span>
+                            <span id="badge-afternoon-live" class="hidden w-2 h-2 rounded-full animate-pulse shrink-0" style="background:var(--signal-cyan);"></span>
+                        </button>
+                    </div>
+
+                    <div class="space-y-1 pt-2 border-t" style="border-color: var(--border-hair);">
+                        <div class="sc-rail-section-title">STRUMENTI</div>
+                        <button id="sign-btn" onclick="openSignModal()" title="Giornale del Professore / Firme" class="sc-rail-btn">
+                            <i class="fa-solid fa-pen-nib w-4 text-center t-accent shrink-0"></i>
+                            <span class="sc-rail-lbl truncate">REGISTRO</span>
+                        </button>
+                        <button type="button" onclick="openAgendaModal()" title="Agenda di Classe" class="sc-rail-btn">
+                            <i class="fa-solid fa-calendar-check w-4 text-center shrink-0" style="color:#EC4899;"></i>
+                            <span class="sc-rail-lbl truncate">AGENDA</span>
+                        </button>
+                        <button type="button" onclick="toggleNoticeModal()" title="Circolari e Avvisi" class="sc-rail-btn">
+                            <i class="fa-solid fa-bullhorn w-4 text-center shrink-0" style="color:var(--signal-amber);"></i>
+                            <span class="sc-rail-lbl truncate">AVVISI</span>
+                        </button>
+                        <button type="button" id="btn-aula-digital-twin" onclick="openTeslaDigitalTwinModal(null, currentClass)" title="Digital Twin 3D &amp; Gestione Lettori SMARTCHECK32" class="hidden sc-rail-btn" style="color:var(--signal-cyan);">
+                            <i class="fa-solid fa-cube w-4 text-center shrink-0"></i>
+                            <span class="sc-rail-lbl truncate">3D &amp; LETTORI</span>
+                        </button>
+                        <button type="button" onclick="openUnifiedMenu()" title="Apri il Menù Unico completo (Ctrl+M)" class="sc-rail-btn relative" style="border-color: var(--border-strong); background: var(--bg-surface-2);">
+                            <i class="fa-solid fa-bars w-4 text-center t-accent shrink-0"></i>
+                            <span class="sc-rail-lbl truncate flex-1 font-extrabold t-main">MENÙ UNICO</span>
+                            <span id="badge-unified-menu-aula" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black leading-none shrink-0" style="background:#DC2626;color:#fff;">0</span>
+                        </button>
+                        <span id="badge-unified-menu-dock" class="hidden"></span>
+                    </div>
                 </div>
-                <div id="phone-card-slot" class="shrink-0 flex"></div>
-            </div>
-        </main>
+
+                <div class="space-y-2 pt-2.5 border-t shrink-0" style="border-color: var(--border-hair);">
+                    <div class="sc-rail-theme-grid" title="Cambia stile grafico del sito">
+                        <button type="button" data-theme-opt="tesla" onclick="applyTheme('tesla')" class="sc-theme-opt">TESLA</button>
+                        <button type="button" data-theme-opt="cad" onclick="applyTheme('cad')" class="sc-theme-opt">CAD 3D</button>
+                        <button type="button" data-theme-opt="obsidian" onclick="applyTheme('obsidian')" class="sc-theme-opt">OBSIDIAN</button>
+                        <button type="button" data-theme-opt="paper" onclick="applyTheme('paper')" class="sc-theme-opt">PAPER</button>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="toggleClassroomRail()" title="Comprimi o espandi barra laterale" class="sc-rail-btn flex-1 justify-center py-2">
+                            <i id="sc-rail-collapse-icon" class="fa-solid fa-angles-left text-xs"></i>
+                            <span class="sc-rail-lbl text-[10px]">RIDUCI</span>
+                        </button>
+                        <button onclick="logout()" title="Disconnetti" class="hw-key w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style="color: var(--signal-red);">
+                            <i class="fa-solid fa-power-off text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- RIGHT FLUID WORKSPACE STAGE -->
+            <div class="flex-1 min-w-0 flex flex-col min-h-screen">
+
+                <!-- SLIM TOP UTILITY STRIP -->
+                <header class="sc-stage-topbar px-3 sm:px-5 lg:px-6 py-2">
+                    <!-- MOBILE CLEAN 1-ROW APP BAR (< 768px) -->
+                    <div class="flex md:hidden items-center justify-between gap-2 w-full">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <button id="mob-back-btn" onclick="goBackClassroomOrHub()" title="Torna all'Hub" class="hw-key w-9 h-9 rounded-xl flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-arrow-left text-xs"></i>
+                            </button>
+                            <div class="px-2.5 py-1.5 rounded-xl hw-inset flex items-center gap-1.5 min-w-0">
+                                <span class="led led-lime"></span>
+                                <span id="mob-class-name" class="font-mono text-sm font-extrabold t-main tracking-tight truncate">--</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <div class="relative hw-key h-9 px-2.5 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1.5">
+                                <i class="fa-regular fa-calendar t-accent text-xs"></i>
+                                <span id="mob-date-display">OGGI</span>
+                                <input type="date" id="mob-date-picker" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20" onchange="changeDate(this.value)">
+                            </div>
+                            <button type="button" id="mob-btn-cv-exc" onclick="openCvExceptionsModal()" class="hidden hw-key relative h-9 px-2.5 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1" style="color:var(--signal-emerald);" title="Eccezioni ClasseViva della classe attiva">
+                                <i class="fa-solid fa-clipboard-list text-xs"></i>
+                                <span id="mob-cv-badge" class="hidden text-[10px] font-black">0</span>
+                            </button>
+                            <button type="button" onclick="openBathroomQueueModal()" class="hw-key relative h-9 px-2.5 rounded-xl font-mono text-[11px] font-bold flex items-center gap-1" title="Coda Bagno">
+                                <i class="fa-solid fa-restroom text-xs" style="color:var(--signal-cyan);"></i>
+                                <span id="mob-wc-badge" class="hidden text-[10px] font-black" style="color:var(--signal-cyan);">0</span>
+                            </button>
+                            <button type="button" id="mob-btn-digital-twin" onclick="openTeslaDigitalTwinModal(null, currentClass)" class="hidden hw-key w-9 h-9 rounded-xl flex items-center justify-center" style="color:var(--signal-cyan);" title="Digital Twin 3D &amp; Lettori">
+                                <i class="fa-solid fa-cube text-xs"></i>
+                            </button>
+                            <button type="button" onclick="openUnifiedMenu()" class="hw-key-accent w-9 h-9 rounded-xl flex items-center justify-center" title="Menu & Strumenti">
+                                <i class="fa-solid fa-bars text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- DESKTOP SLIM TELEMETRY & CONTEXT BAR (>= 768px) -->
+                    <div class="hidden md:flex items-center justify-between gap-3 w-full">
+                        <div class="flex items-center gap-2 flex-wrap min-w-0">
+                            <div id="aula-telemetry-stats" class="flex items-center gap-1.5 flex-wrap font-mono text-[10.5px] font-bold"></div>
+                            <div id="history-warning" class="hidden px-2.5 py-1 rounded-lg border font-mono text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5" style="background: rgba(255,159,10,0.14); border-color: var(--signal-amber); color: var(--signal-amber);">
+                                <i class="fa-solid fa-clock-rotate-left"></i> ARCHIVIO STORICO
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button" id="btn-header-cv-exc" onclick="openCvExceptionsModal()" class="hidden hw-key h-8 px-2.5 rounded-lg font-mono text-[10.5px] font-extrabold uppercase tracking-wider flex items-center gap-1.5 shrink-0" style="color:var(--signal-emerald); border-color:rgba(16,233,136,0.42);" title="Pronto per ClasseViva: Eccezioni della classe attiva">
+                                <i class="fa-solid fa-clipboard-list text-xs"></i>
+                                <span id="lbl-header-cv-exc">ECCEZIONI</span>
+                                <span id="badge-header-cv-exc" class="px-1.5 py-0.5 rounded font-mono text-[9px] font-black leading-none" style="background:rgba(16,233,136,0.2);color:var(--signal-emerald);">0</span>
+                            </button>
+
+                            <button id="btn-open-early-exit" type="button" onclick="openEarlyExitModal()" class="hw-key relative h-8 px-2.5 rounded-lg font-mono text-[10.5px] font-extrabold uppercase tracking-wider flex items-center gap-1.5 shrink-0" title="Richieste e Approvazioni Uscita Anticipata">
+                                <i class="fa-solid fa-door-open" style="color:#EAB308;"></i>
+                                <span id="lbl-open-early-exit">USCITE</span>
+                                <span id="badge-early-exit-pending" class="hidden px-1.5 py-0.5 rounded font-mono text-[9px] font-black animate-pulse" style="background:var(--signal-red);color:#fff;">0</span>
+                            </button>
+
+                            <div class="relative cursor-pointer shrink-0" onclick="openNativeDatePicker()">
+                                <div class="hw-key h-8 px-2.5 rounded-lg flex items-center gap-1.5 relative">
+                                    <i class="fa-regular fa-calendar text-xs t-accent"></i>
+                                    <span id="date-display" class="font-mono text-[11px] font-bold uppercase">OGGI</span>
+                                    <input type="date" id="date-picker" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-30" onchange="changeDate(this.value)">
+                                    <button type="button" onclick="event.stopPropagation(); resetToToday();" class="text-[9px] font-mono font-extrabold px-1.5 py-0.5 rounded z-40 relative" style="background: var(--bg-inset); color: var(--accent);">NOW</button>
+                                </div>
+                            </div>
+
+                            <div class="header-divider shrink-0 h-5 w-[1px]" style="background: var(--border-strong);"></div>
+
+                            <div class="text-right leading-none pl-0.5">
+                                <div id="clock" class="mono text-sm font-extrabold t-main tracking-wider">00:00:00</div>
+                                <div id="hour-badge" class="text-[9px] font-mono font-bold uppercase tracking-wider t-accent mt-0.5">--</div>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+
+                <!-- ================= 3A. VISTA AULA — FULL-BREATHING CLASSROOM STAGE ================= -->
+                <main id="section-mode-aula" class="flex-grow flex flex-col justify-between w-full px-3 sm:px-5 lg:px-6 xl:px-8 pt-3 pb-24 md:pb-5 gap-3">
+
+                    <!-- INLINE INTERACTIVE STATUS FILTER RIBBON (ZERO OVERLAP!) -->
+                    <div class="hidden md:flex sc-inline-filter-bar px-3 py-1.5 items-center justify-between gap-3 shrink-0">
+                        <span class="font-mono text-[9.5px] font-extrabold uppercase tracking-widest t-muted shrink-0">FILTRO STATO</span>
+                        <div id="status-legend-bar" class="flex items-center gap-1 text-[10px] font-mono uppercase font-bold overflow-x-auto scrollbar-none">
+                            <button type="button" onclick="toggleStatusFilter('presente')" data-filter="presente" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led led-emerald"></span>Presente</button>
+                            <button type="button" onclick="toggleStatusFilter('bagno')" data-filter="bagno" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led led-cyan"></span>Bagno</button>
+                            <button type="button" onclick="toggleStatusFilter('ritardo_breve')" data-filter="ritardo_breve" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led" style="background:#FB923C;box-shadow:0 0 8px #FB923C;"></span>Rit. Breve</button>
+                            <button type="button" onclick="toggleStatusFilter('ritardo')" data-filter="ritardo" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led led-amber"></span>Ritardo</button>
+                            <button type="button" onclick="toggleStatusFilter('seconda_ora')" data-filter="seconda_ora" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led led-violet"></span>2° Ora</button>
+                            <button type="button" onclick="toggleStatusFilter('uscita_anticipata')" data-filter="uscita_anticipata" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led" style="background:#EAB308;box-shadow:0 0 8px #EAB308;"></span>Uscita</button>
+                            <button type="button" onclick="toggleStatusFilter('fuori_aula')" data-filter="fuori_aula" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led led-indigo"></span>Fuori</button>
+                            <button type="button" onclick="toggleStatusFilter('uscita_casa')" data-filter="uscita_casa" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led" style="background:#14B8A6;box-shadow:0 0 8px #14B8A6;"></span>A Casa</button>
+                            <button type="button" onclick="toggleStatusFilter('assente')" data-filter="assente" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led led-red"></span>Assente</button>
+                        </div>
+                    </div>
+
+                    <!-- LIVE STATUS BANNERS STACK -->
+                    <div class="space-y-2 shrink-0 empty:hidden">
+                        <div id="emergency-live-banner" class="hidden w-full px-4 py-3 rounded-xl flex flex-wrap items-center justify-between gap-2 font-mono text-xs" style="background: rgba(220,38,38,0.22); border: 2px solid var(--signal-red);">
+                            <div class="flex items-center gap-2.5 flex-wrap">
+                                <span id="emergency-live-badge" class="px-2 py-0.5 rounded font-black text-[10px]" style="background:#DC2626; color:#fff;">EVACUAZIONE REALE</span>
+                                <span id="emergency-live-text" class="font-extrabold t-main">ALLARME EVACUAZIONE ATTIVO — AVVIARE CONTRAPPELLO AL PUNTO DI RACCOLTA</span>
+                                <span id="emergency-live-timer" class="px-2 py-0.5 rounded hw-inset font-extrabold t-accent">00:00</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="openLimKiosk()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-extrabold"><i class="fa-solid fa-tv mr-1"></i>SCHERMO LIM</button>
+                                <button type="button" onclick="openEmergencyModal()" class="hw-key px-3 py-1.5 rounded-lg font-mono text-[11px] font-extrabold" style="background:#DC2626; color:#fff; border-color:#DC2626;">CONTRAPPELLO</button>
+                            </div>
+                        </div>
+
+                        <div id="early-exit-live-banner" class="hidden w-full"></div>
+
+                        <div id="day-control-banner" class="hidden w-full px-4 py-2.5 rounded-xl hw-panel flex flex-wrap items-center justify-between gap-2 font-mono text-xs" style="border-left: 4px solid #14B8A6;">
+                            <div class="flex items-center gap-2.5 flex-wrap">
+                                <span id="day-ctrl-badge" class="px-2 py-0.5 rounded font-black text-[10px]" style="background:#14B8A6; color:#08090C;">FINE GIORNATA</span>
+                                <span id="day-ctrl-text" class="font-bold t-main">--</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="switchMainMode('afternoon')" class="hw-key px-3 py-1 rounded-lg font-mono text-[10px] font-extrabold t-accent">APRI CORSI / RIEPILOGO</button>
+                                <button id="btn-day-ctrl-unlock" type="button" onclick="toggleQuickDayLock()" class="hidden hw-key px-3 py-1 rounded-lg font-mono text-[10px] font-extrabold" style="color:var(--signal-emerald);">SBLOCCA</button>
+                            </div>
+                        </div>
+
+                        <div id="watchdog-live-banner" class="hidden w-full space-y-1.5"></div>
+
+                        <div id="lab-return-bell-banner" class="hidden w-full px-4 py-2.5 rounded-xl hw-panel hazard-bg flex flex-wrap items-center justify-between gap-2 font-mono text-xs" style="border: 2px solid var(--signal-amber);">
+                            <div class="flex items-center gap-2.5 flex-wrap">
+                                <span class="px-2 py-0.5 rounded font-black text-[10px] animate-pulse" style="background:var(--signal-amber); color:#08090C;">CAMPANELLA · ARMADIO</span>
+                                <span id="lab-return-bell-text" class="font-bold t-main">Strumenti ancora fuori dall'armadio prima della fine ora!</span>
+                            </div>
+                            <button type="button" onclick="switchMainMode('cabinet')" class="hw-key-accent px-3 py-1 rounded-lg font-mono text-[10px] uppercase">APRI ARMADIO</button>
+                        </div>
+
+                        <div id="exam-live-banner" class="hidden w-full px-4 py-2.5 rounded-xl hw-panel hazard-bg flex flex-wrap items-center justify-between gap-2 font-mono text-xs" style="border-left: 4px solid var(--signal-amber);">
+                            <div class="flex items-center gap-3 flex-wrap">
+                                <span class="px-2 py-0.5 rounded font-black text-[10px]" style="background:var(--signal-amber); color:#08090C;">VERIFICA IN CORSO</span>
+                                <strong id="exam-banner-title" class="t-main">Verifica</strong>
+                                <span id="exam-banner-timer" class="px-2.5 py-0.5 rounded hw-inset font-extrabold text-sm t-accent">--:--</span>
+                                <span id="exam-banner-phones" class="px-2 py-0.5 rounded font-extrabold text-[10px]"></span>
+                                <span id="exam-banner-wc" class="hidden px-2 py-0.5 rounded font-bold text-[10px]" style="background:rgba(255,59,48,0.16); color:var(--signal-red);">WC BLOCCATO</span>
+                            </div>
+                            <button id="btn-stop-exam-inline" type="button" onclick="stopExamMode()" class="hidden hw-key px-3 py-1 rounded-lg font-mono text-[10px] font-bold" style="color:var(--signal-red);">TERMINA</button>
+                        </div>
+
+                        <div id="seating-auto-banner" class="hidden w-full px-4 py-2.5 rounded-xl hw-panel flex flex-wrap items-center justify-between gap-2 font-mono text-xs" style="border-left: 4px solid var(--accent);">
+                            <div class="flex items-center gap-2.5">
+                                <span class="led led-lime"></span>
+                                <span id="seating-auto-banner-text" class="t-main font-bold">Assegnazione automatica posti attiva: tocca un banco libero o passa il badge NFC.</span>
+                            </div>
+                            <span id="seating-unassigned-pill" class="px-2 py-0.5 rounded hw-inset text-[10px] font-extrabold t-accent"></span>
+                        </div>
+                    </div>
+
+                    <!-- MOBILE AISLE SWITCHER + ORDER TOGGLE -->
+                    <div class="desk-switcher-mobile w-full max-w-md mx-auto space-y-2">
+                        <div class="hw-inset p-1 rounded-xl flex items-center gap-1 text-[11px] font-mono font-bold">
+                            <button onclick="switchMobileAisle('left')" id="tab-aisle-left" class="flex-1 py-2 rounded-lg text-center border border-transparent t-sub transition">SX</button>
+                            <button onclick="switchMobileAisle('center')" id="tab-aisle-center" class="flex-1 py-2 rounded-lg text-center border border-transparent t-sub transition">CENTRO</button>
+                            <button onclick="switchMobileAisle('right')" id="tab-aisle-right" class="flex-1 py-2 rounded-lg text-center border border-transparent t-sub transition">DX</button>
+                            <button onclick="switchMobileAisle('all')" id="tab-aisle-all" class="flex-1 py-2 rounded-lg text-center border border-transparent t-sub transition">TUTTI</button>
+                        </div>
+                        <div class="flex items-center justify-between px-1 font-mono text-[10px]">
+                            <span class="t-muted" id="mobile-order-hint">ORDINE: FONDO → CATTEDRA (COME PC)</span>
+                            <button type="button" onclick="toggleMobileOrder()" class="hw-key px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 t-accent">
+                                <i class="fa-solid fa-up-down text-[9px]"></i> INVERTI
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- CLASSROOM 3-WING SEATING CANVAS -->
+                    <div id="mobile-classroom-grid" class="w-full space-y-3.5"></div>
+                    <div class="grid-cols-3 gap-7 lg:gap-[2.8rem] xl:gap-[3.6rem] w-full flex-1 items-stretch py-1" id="classroom-grid"></div>
+
+                    <!-- UNIFIED 3-MODULE BOTTOM CONSOLE DECK (CATTEDRA + BAGNO SMART + PHONE VAULT — ZERO OVERLAP!) -->
+                    <div class="sc-aula-console-deck shrink-0 pt-1">
+                        <div id="teacher-desk" onclick="openSignModal()" class="hw-panel hw-reticle min-w-0 min-h-[4.3rem] px-4 sm:px-5 py-2.5 rounded-xl flex items-center justify-between cursor-pointer hover:border-[var(--accent)] transition group">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center shrink-0 font-mono font-bold" style="background: var(--bg-inset); border: 1px solid var(--border-strong); color: var(--accent);">
+                                    <i class="fa-solid fa-chalkboard-user text-sm"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-mono font-extrabold uppercase tracking-[0.16em] text-[10px] sm:text-[11px] t-accent truncate">CATTEDRA // GIORNALE</span>
+                                        <span class="led led-lime"></span>
+                                    </div>
+                                    <div id="signature-display" class="text-xs t-sub font-mono mt-0.5 truncate">Clicca per aprire il Registro di Classe</div>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-arrow-right text-xs t-muted group-hover:t-accent hidden sm:inline ml-3"></i>
+                        </div>
+
+                        <div id="bathroom-bar" onclick="openBathroomQueueModal()" class="hidden md:flex items-stretch cursor-pointer transition-transform hover:scale-[1.01]" title="Gestione Coda Bagno"></div>
+
+                        <div id="phone-card-slot" class="shrink-0 flex justify-center md:justify-end"></div>
+                    </div>
+                </main>
 
         <!-- ================= 3B. VISTA TELEFONI — 24-SLOT HARDWARE VAULT ================= -->
         <main id="section-mode-phones" class="hidden flex-grow w-full max-w-[74rem] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-24">
@@ -2394,6 +2836,9 @@
             </div>
         </section>
 
+            </div> <!-- /right fluid workspace stage -->
+        </div> <!-- /sc-shell-grid -->
+
         <!-- MOBILE NATIVE 5-TAB BOTTOM NAVIGATION BAR (< 768px) -->
         <nav class="md:hidden fixed bottom-0 inset-x-0 z-50 border-t px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-5 items-center text-center" style="background: var(--bg-surface); border-color: var(--border-strong);">
             <button type="button" id="mob-nav-aula" onclick="switchMainMode('aula')" class="flex flex-col items-center gap-0.5 py-1 font-mono text-[10px] font-bold t-sub mobile-tab-active">
@@ -2417,37 +2862,6 @@
                 <span>Menù</span>
             </button>
         </nav>
-
-        <!-- BOTTOM STATUS FILTER BAR (DESKTOP >= 768px — ZERO RIPETIZIONI) -->
-        <div class="hidden md:flex fixed bottom-2.5 left-1/2 -translate-x-1/2 w-[calc(100%-20px)] sm:w-auto max-w-6xl hw-panel px-2.5 sm:px-4 py-1.5 rounded-2xl items-center justify-between sm:justify-center gap-2.5 sm:gap-3.5 z-50">
-            <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" onclick="openUnifiedMenu()" title="Menù Unico di Gestione (Ctrl+K)" class="relative hw-key-accent w-8 h-8 rounded-xl flex items-center justify-center shrink-0">
-                    <i class="fa-solid fa-bars text-xs"></i>
-                    <span id="badge-unified-menu-dock" class="hidden -top-1.5 -right-1.5 absolute min-w-[16px] h-[16px] px-1 rounded-full font-mono text-[9px] font-black flex items-center justify-center" style="background:#DC2626;color:#fff;">0</span>
-                </button>
-                <button onclick="openAgendaModal()" class="hw-key px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 font-mono text-[10px] font-bold">
-                    <i class="fa-solid fa-calendar-check" style="color: #EC4899;"></i><span>AGENDA</span>
-                </button>
-                <button onclick="toggleNoticeModal()" class="hw-key px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 font-mono text-[10px] font-bold">
-                    <i class="fa-solid fa-bullhorn" style="color: var(--signal-amber);"></i><span>AVVISI</span>
-                </button>
-            </div>
-
-            <div class="h-5 w-[1px] shrink-0" style="background: var(--border-strong);"></div>
-
-            <!-- INTERACTIVE STATUS LEGEND (CLICK TO HIGHLIGHT DESKS) -->
-            <div id="status-legend-bar" class="flex items-center gap-1.5 text-[10px] font-mono uppercase font-bold overflow-x-auto py-0.5 scrollbar-none shrink">
-                <button type="button" onclick="toggleStatusFilter('presente')" data-filter="presente" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led led-emerald"></span>Presente</button>
-                <button type="button" onclick="toggleStatusFilter('bagno')" data-filter="bagno" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led led-cyan"></span>Bagno</button>
-                <button type="button" onclick="toggleStatusFilter('ritardo_breve')" data-filter="ritardo_breve" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led" style="background:#FB923C;box-shadow:0 0 8px #FB923C;"></span>Rit. Breve</button>
-                <button type="button" onclick="toggleStatusFilter('ritardo')" data-filter="ritardo" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led led-amber"></span>Ritardo</button>
-                <button type="button" onclick="toggleStatusFilter('seconda_ora')" data-filter="seconda_ora" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led led-violet"></span>2° Ora</button>
-                <button type="button" onclick="toggleStatusFilter('uscita_anticipata')" data-filter="uscita_anticipata" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led" style="background:#EAB308;box-shadow:0 0 8px #EAB308;"></span>Uscita</button>
-                <button type="button" onclick="toggleStatusFilter('fuori_aula')" data-filter="fuori_aula" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led led-indigo"></span>Fuori</button>
-                <button type="button" onclick="toggleStatusFilter('uscita_casa')" data-filter="uscita_casa" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led" style="background:#14B8A6;box-shadow:0 0 8px #14B8A6;"></span>A Casa</button>
-                <button type="button" onclick="toggleStatusFilter('assente')" data-filter="assente" class="px-2 py-1 rounded-md border border-transparent hover:border-[var(--border-strong)] flex items-center gap-1.5 whitespace-nowrap t-sub transition"><span class="led led-red"></span>Assente</button>
-            </div>
-        </div>
     </div>
 
     <!-- ================= MENÙ UNICO DI GESTIONE (DESKTOP & MOBILE · CTRL+K) ================= -->
@@ -5264,6 +5678,15 @@
             const cur = t || document.documentElement.getAttribute('data-theme') || 'tesla';
             return SC_THEME_NAMES[cur] || 'TESLA STUDIO';
         }
+        function toggleClassroomRail(forceVal = null) {
+            const next = typeof forceVal === 'boolean' ? forceVal : !document.body.classList.contains('sc-rail-collapsed');
+            document.body.classList.toggle('sc-rail-collapsed', next);
+            localStorage.setItem('SC_RAIL_COLLAPSED', next ? '1' : '0');
+            const ic = document.getElementById('sc-rail-collapse-icon');
+            if (ic) ic.className = next ? 'fa-solid fa-angles-right text-xs' : 'fa-solid fa-angles-left text-xs';
+        }
+        if (localStorage.getItem('SC_RAIL_COLLAPSED') === '1') toggleClassroomRail(true);
+
         function applyTheme(theme) {
             const t = SC_THEME_ORDER.includes(theme) ? theme : 'tesla';
             document.documentElement.setAttribute('data-theme', t);
@@ -7192,13 +7615,9 @@
             ['aula', 'lab', 'cabinet', 'phones', 'afternoon'].forEach(m => {
                 const btn = document.getElementById(`mode-btn-${m}`);
                 if (!btn) return;
-                if (m === mode) {
-                    btn.style.background = 'var(--accent)';
-                    btn.style.color = 'var(--accent-fg)';
-                } else {
-                    btn.style.background = 'transparent';
-                    btn.style.color = 'var(--text-secondary)';
-                }
+                btn.style.background = '';
+                btn.style.color = '';
+                btn.classList.toggle('is-mode-active', m === mode);
             });
             ['aula', 'lab', 'phones'].forEach(k => {
                 const el = document.getElementById(`mob-nav-${k}`);
@@ -8621,7 +9040,7 @@
                     const mins = elapsedMinutesSince(outSeat.time);
                     const over = mins !== null && mins >= 12;
                     bath.innerHTML = `
-                        <div class="hw-panel px-3.5 py-1.5 rounded-xl flex items-center gap-2 font-mono text-xs font-bold" style="border-color:${over ? 'var(--signal-red)' : 'var(--signal-cyan)'};">
+                        <div class="hw-panel px-4 py-2.5 rounded-xl flex items-center gap-2.5 font-mono text-xs font-bold h-full" style="border-color:${over ? 'var(--signal-red)' : 'var(--signal-cyan)'};">
                             <span class="led ${over ? 'led-red' : 'led-cyan'}"></span>
                             <span style="color:${over ? 'var(--signal-red)' : 'var(--signal-cyan)'};">WC:</span>
                             <strong class="t-main font-display">${esc(outSeat.name)}</strong>
@@ -8631,7 +9050,7 @@
                     `;
                 } else {
                     bath.innerHTML = `
-                        <div class="hw-panel px-3.5 py-1.5 rounded-xl flex items-center gap-2 font-mono text-xs font-bold">
+                        <div class="hw-panel px-4 py-2.5 rounded-xl flex items-center gap-2.5 font-mono text-xs font-bold h-full">
                             <span class="led led-emerald"></span>
                             <span style="color:var(--signal-emerald);">WC LIBERO</span>
                             ${qTag}
@@ -13282,7 +13701,7 @@
             const last = localStorage.getItem('SC_ACTIVE_CLASS');
             if (last && !q && depts.some(d => d.classes.includes(last))) {
                 const r = document.createElement('button'); r.type = 'button'; r.onclick = () => loadClassroom(last);
-                r.className = 'w-full mb-6 p-4 sm:p-5 rounded-2xl hw-panel hw-reticle hover:border-[var(--accent)] transition flex items-center justify-between text-left';
+                r.className = 'w-full h-full p-5 rounded-2xl hw-panel hw-reticle hover:border-[var(--accent)] transition flex items-center justify-between text-left';
                 r.innerHTML = `<div><div class="text-[10px] font-mono uppercase font-extrabold tracking-[0.22em] t-accent">RIPRENDI SESSIONE</div><div class="font-mono text-2xl sm:text-3xl font-extrabold t-main mt-1">${esc(last)}</div></div><span class="hw-key-accent px-3.5 py-2 rounded-xl font-mono text-xs uppercase">APRI →</span>`;
                 resume.appendChild(r);
             }
@@ -13317,7 +13736,7 @@
                         </div>
                         <span class="font-mono text-[10px] t-muted">SEC-0${dIdx + 1}</span>
                     </div>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5 sm:gap-4 lg:gap-5"></div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-4"></div>
                 `;
                 const grid = sec.lastElementChild;
                 list.forEach((c, idx) => {
@@ -16460,7 +16879,7 @@
         }
 
         document.addEventListener('keydown', e => {
-            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && currentUser) {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'm' && currentUser) {
                 e.preventDefault();
                 const m = document.getElementById('modal-unified-menu');
                 if (m && !m.classList.contains('hidden')) closeUnifiedMenu();
@@ -18459,5 +18878,65 @@
         setTimeout(() => { initWebBackNavigationEngine(); syncPushToggleButtonsUI(); updateUnifiedMenuBadges(); }, 350);
 
     </script>
+
+<button id="sc-fab" type="button" hidden aria-label="Cerca un alunno o un comando"><i class="fa-solid fa-magnifying-glass t-accent text-[11px]"></i><span>Cerca</span><kbd class="hidden sm:inline-block px-1.5 py-0.5 rounded hw-inset text-[9px] t-muted">/</kbd></button>
+<dialog id="sc-cmd" aria-label="Ricerca rapida"><input type="search" placeholder="Cerca un alunno o un comando" autocomplete="off"><div id="sc-list" role="listbox"></div></dialog>
+<div id="sc-off" role="status" hidden>Sei offline: i dati potrebbero non essere aggiornati</div>
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const dlg = $('#sc-cmd'), inp = dlg.querySelector('input'), list = $('#sc-list'), fab = $('#sc-fab');
+  const norm = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const shown = id => { const e = document.getElementById(id); return e && !e.classList.contains('hidden'); };
+  const view = () => ['view-classroom', 'view-hub'].find(shown);
+  let items = [], sel = 0;
+  function collect() {
+    const out = [], seen = new Set(), v = view();
+    if (v === 'view-classroom') for (const [id, s] of Object.entries(localSchoolDB[currentClass] || {}))
+      if (s?.name && s.name !== 'Libero') out.push({ t: s.name, h: String(s.status || '').replace(/_/g, ' '), run: () => openStudentDetail(id) });
+    // Solo i pulsanti già visibili: i permessi del ruolo restano rispettati
+    document.querySelectorAll('#' + v + ' button, #' + v + ' [role="button"]').forEach(b => {
+      if (!b.getClientRects().length || b.disabled || b.closest('.desk-node')) return;
+      const t = (b.title || b.getAttribute('aria-label') || b.innerText || '').trim().replace(/\s+/g, ' ');
+      if (t.length < 3 || t.length > 48 || seen.has(t)) return;
+      seen.add(t); out.push({ t, h: 'comando', run: () => b.click() });
+    });
+    return out;
+  }
+  function draw() {
+    const q = norm(inp.value.trim());
+    const found = items.filter(i => norm(i.t + ' ' + i.h).includes(q)).slice(0, 40);
+    sel = Math.max(0, Math.min(sel, found.length - 1));
+    list.replaceChildren(...found.map((i, n) => {
+      const b = document.createElement('button'), a = document.createElement('span'), h = document.createElement('small');
+      b.type = 'button'; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', n === sel);
+      a.textContent = i.t; h.textContent = i.h; b.append(a, h);
+      b.onclick = () => { dlg.close(); i.run(); };
+      return b;
+    }));
+    if (!found.length) list.textContent = 'Nessun risultato. Prova con il cognome.';
+    list.children[sel]?.scrollIntoView({ block: 'nearest' });
+  }
+  function open() { if (!view() || dlg.open) return; items = collect(); inp.value = ''; sel = 0; dlg.showModal(); draw(); }
+  fab.onclick = open;
+  inp.oninput = () => { sel = 0; draw(); };
+  inp.onkeydown = e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sel += e.key === 'ArrowDown' ? 1 : -1; draw(); }
+    if (e.key === 'Enter') { e.preventDefault(); list.querySelectorAll('button')[sel]?.click(); }
+  };
+  dlg.onclick = e => { if (e.target === dlg) dlg.close(); };
+  addEventListener('keydown', e => {
+    const typing = e.target.closest?.('input,textarea,select,[contenteditable]');
+    if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') || (e.key === '/' && !typing)) {
+      if (view()) { e.preventDefault(); open(); }
+    }
+  });
+  const sync = () => { fab.hidden = !view(); };
+  const mo = new MutationObserver(sync);
+  ['view-classroom', 'view-hub'].forEach(id => { const e = document.getElementById(id); if (e) mo.observe(e, { attributes: true, attributeFilter: ['class'] }); });
+  const net = () => { $('#sc-off').hidden = navigator.onLine; };
+  addEventListener('online', net); addEventListener('offline', net); net(); sync();
+})();
+</script>
 </body>
 </html>
