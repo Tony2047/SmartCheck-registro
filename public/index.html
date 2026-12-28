@@ -1389,6 +1389,40 @@ html[data-theme="paper"] .hw-panel{box-shadow:3px 3px 0 var(--border-strong)}
 #sc-list small{color:var(--text-secondary);white-space:nowrap}
 #sc-off{position:fixed;left:50%;translate:-50%;top:calc(8px + env(safe-area-inset-top));z-index:400;padding:8px 14px;border-radius:999px;background:var(--signal-red);color:#fff;font-size:13px;font-weight:700}
     </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+<style>
+/* ===== v65: nuova identità, comune a sito e app ===== */
+html[data-theme="obsidian"]{--bg-chassis:#0E1420;--bg-surface:#172033;--bg-surface-2:#1F2A42;--bg-inset:#111A2B;--border-hair:#26324D;--border-strong:#3B4A6E;--text-primary:#F4F7FF;--text-secondary:#AAB6D0;--text-muted:#8290AE;--accent:#FFC83D;--accent-fg:#161005}
+html[data-theme="paper"]{--bg-chassis:#EEF1F6;--bg-surface:#FFF;--bg-surface-2:#F6F8FB;--bg-inset:#E6EAF2;--accent:#1D4ED8;--accent-fg:#FFF}
+html[data-theme="obsidian"] body,html[data-theme="paper"] body{background:var(--bg-chassis)}
+html[data-theme]:not([data-theme="cad"]) :is(body,.font-mono,.mono,button,input,select){font-family:Barlow,system-ui,sans-serif!important}
+html[data-theme]:not([data-theme="cad"]) :is(.font-display,h1,h2,h3,#clock){font-family:'Barlow Semi Condensed',Barlow,sans-serif!important}
+html[data-theme]:not([data-theme="cad"]) *{letter-spacing:normal}
+html[data-theme] :is(.hw-panel,.hw-key,.hw-inset){box-shadow:none}
+html[data-theme] :is(.hw-panel,.hw-inset){border-color:transparent}
+html[data-theme] .hw-panel{background:var(--bg-surface);backdrop-filter:none}
+
+/* Finestre: pannelli laterali (PC) o dal basso (telefono) */
+[id^="modal-"].hw-modal-backdrop:not(#modal-pdf-preview){justify-content:flex-end;align-items:stretch;padding:0}
+[id^="modal-"].hw-modal-backdrop:not(#modal-pdf-preview)>*{height:100%;max-height:100%;margin:0;overflow-y:auto;border-radius:24px 0 0 24px}
+@media(max-width:767px){[id^="modal-"].hw-modal-backdrop:not(#modal-pdf-preview){align-items:flex-end}
+ [id^="modal-"].hw-modal-backdrop:not(#modal-pdf-preview)>*{width:100%;height:auto;max-height:92%;border-radius:24px 24px 0 0}}
+#view-classroom{animation:none;transform:none}
+@media(min-width:768px){
+ #view-classroom{padding-bottom:104px}
+ #view-classroom>header{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ #view-classroom>header .hw-inset.overflow-x-auto{position:fixed;left:50%;translate:-50%;bottom:16px;z-index:60;max-width:calc(100vw - 220px);padding:8px;gap:4px;border-radius:22px;background:var(--bg-surface-2);border:1px solid var(--border-strong)}
+ #view-classroom>header .hw-inset.overflow-x-auto>button{min-height:52px;padding-inline:18px;font-size:14px;border-radius:16px}
+}
+@media(min-width:1100px){
+ #section-mode-aula:not(.hidden){display:grid;grid-template-columns:230px minmax(0,1fr);column-gap:20px;align-content:start;align-items:start}
+ #section-mode-aula>*{grid-column:2}
+ #section-mode-aula>:has(>#aula-telemetry-stats){grid-column:1;grid-row:1/span 20;position:sticky;top:76px;flex-direction:column;align-items:stretch}
+ #section-mode-aula #aula-telemetry-stats{flex-direction:column;align-items:stretch;gap:8px;font-size:15px}
+ #section-mode-aula #aula-telemetry-stats>*{min-height:56px;padding:12px 16px}
+ #section-mode-aula>:has(>#aula-telemetry-stats)>:last-child{margin:0;flex-direction:column;align-items:stretch}
+}
+</style>
 </head>
 <body class="min-h-screen flex flex-col">
     <!-- CAD 3D GLOBAL VIEWPORT RETICLE OVERLAY (VISIBILE SOLO IN STILE CAD 3D) -->
@@ -18564,6 +18598,24 @@ html[data-theme="paper"] .hw-panel{box-shadow:3px 3px 0 var(--border-strong)}
   const net = () => { $('#sc-off').hidden = navigator.onLine; };
   addEventListener('online', net); addEventListener('offline', net); net(); sync();
 })();
+</script>
+
+<script>
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.closest?.('input,textarea,select,dialog,[contenteditable]')) return;
+  const vis = id => document.getElementById(id)?.getClientRects().length > 0;
+  const k = e.key.toLowerCase();
+  if (vis('modal-student-detail')) {
+    // Scheda alunno: P, A, B, R scelgono lo stato, Invio conferma
+    const st = { p: 'presente', a: 'assente', b: 'bagno', r: 'ritardo' }[k];
+    if (st) { if (!vis('status-edit-mode')) toggleStatusEdit(); if (vis('status-edit-mode')) selectStatusPreview(st); }
+    if (k === 'enter' && vis('status-edit-mode')) { e.preventDefault(); confirmStatusChange(); }
+    return;
+  }
+  if (document.querySelector('.hw-modal-backdrop:not(.hidden)')) return;
+  const mode = { 1: 'aula', 2: 'lab', 3: 'cabinet', 4: 'phones', 5: 'afternoon' }[k];
+  if (mode && vis('mode-btn-' + mode)) document.getElementById('mode-btn-' + mode).click();
+});
 </script>
 </body>
 </html>
